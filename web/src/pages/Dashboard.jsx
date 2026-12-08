@@ -3,6 +3,7 @@ import { useAuth } from '../AuthContext';
 import { supabase } from '../supabase';
 import { MOS } from '../data/catalog';
 import NavApp from '../components/NavApp';
+import SimOverlay from '../components/SimOverlay';
 import '../styles/dashboard.css';
 
 function getTasksForProfile(profile) {
@@ -30,6 +31,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
+  const [activePkg, setActivePkg] = useState(null);
 
   useEffect(() => {
     if (!user) return;
@@ -60,6 +62,10 @@ export default function Dashboard() {
         <span className="wordmark">VITAL</span>
       </div>
     );
+  }
+
+  if (activePkg) {
+    return <SimOverlay pkgId={activePkg} onClose={() => setActivePkg(null)} />;
   }
 
   return (
@@ -138,6 +144,7 @@ export default function Dashboard() {
                       className={`btn-launch ${task.pkg ? 'btn-launch--active' : 'btn-launch--disabled'}`}
                       disabled={!task.pkg}
                       title={task.pkg ? 'Launch simulation' : 'Coming soon'}
+                      onClick={task.pkg ? () => setActivePkg(task.pkg) : undefined}
                     >
                       {task.pkg ? 'Launch →' : 'Coming Soon'}
                     </button>
