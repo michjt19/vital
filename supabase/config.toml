@@ -1,0 +1,19 @@
+project_id = "sebunpcvjeccozxsxgbq"
+
+[auth]
+enabled = true
+site_url = "https://michjt19.github.io/vital/"
+additional_redirect_urls = ["https://michjt19.github.io/vital/", "http://localhost:5173"]
+jwt_expiry = 3600
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+secure_password_change = false
+max_frequency = "1s"
+otp_length = 6
+otp_expiry = 3600
