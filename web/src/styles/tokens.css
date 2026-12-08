@@ -1,106 +1,42 @@
-/* ─────────────────────────────────────────────────────────── */
-/* VITAL — design tokens                                         */
-/* OKLCH neutrals tinted toward the brand hue (220° slate-blue). */
-/* One accent (clinical blue, 250°). Semantic colors for status. */
-/* ─────────────────────────────────────────────────────────── */
-
 :root {
-  /* Surfaces & ink — all tinted ~0.004-0.015 chroma toward 220-240° */
-  --surface:        oklch(98.4% 0.004 220);
-  --surface-inset:  oklch(96%   0.006 220);
-  --surface-sunken: oklch(94%   0.008 225);
-  --surface-hover:  oklch(95.5% 0.008 225);
+  /* Army palette */
+  --c-black: #0a0a0a;
+  --c-tan: #b5924c;
+  --c-gold: #c9a84c;
+  --c-off-white: #f5f0e8;
+  --c-green: #4a5c3a;
 
-  --ink:            oklch(22%   0.015 240);
-  --ink-soft:       oklch(32%   0.013 240);
-  --ink-body:       oklch(42%   0.012 240);
-  --mute:           oklch(55%   0.011 240);
-  --mute-2:         oklch(68%   0.009 235);
+  /* UI surfaces */
+  --c-surface: #ffffff;
+  --c-surface-2: #f8f7f4;
+  --c-muted: #6b7280;
+  --c-border: #e5e1d8;
 
-  --rule:           oklch(91%   0.008 230);
-  --rule-strong:    oklch(82%   0.010 230);
+  /* Status colors */
+  --c-status-complete: #2d6a2d;
+  --c-status-progress: #c9a84c;
+  --c-status-planned: #9ca3af;
 
-  /* Accent — clinical blue, used only for primary action, live state, active nav */
-  --accent:         oklch(55%   0.17  250);
-  --accent-ink:     oklch(45%   0.18  250);
-  --accent-wash:    oklch(96%   0.025 250);
-  --accent-ring:    oklch(55%   0.17  250 / 0.30);
+  /* Spacing scale (4px base) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 16px;
+  --sp-4: 24px;
+  --sp-5: 32px;
+  --sp-6: 48px;
+  --sp-7: 64px;
+  --sp-8: 96px;
 
-  /* Semantic colors — status only, never decoration */
-  --go:             oklch(52%   0.13  155);
-  --go-wash:        oklch(96%   0.035 155);
-  --nogo:           oklch(54%   0.19  25);
-  --nogo-wash:      oklch(97%   0.030 25);
-  --due:            oklch(60%   0.15  75);
-  --due-wash:       oklch(97%   0.040 75);
+  /* Typography */
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', monospace;
 
-  /* Focus ring — accent, consistent across every interactive */
-  --focus-ring:     0 0 0 2px var(--surface), 0 0 0 4px var(--accent-ring);
+  /* Radius */
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
 
-  /* Type families
-     — General Sans: UI + body (ITF Fontshare, free)
-     — Departure Mono: task numbers, data (SIL OFL, free)
-     — Boska: large display, landing/auth hero only (ITF Fontshare, free)
-     Reflex-rejected: Inter, Plex, Instrument, DM, Space, Outfit, Jakarta,
-     Syne, Fraunces, Playfair, Newsreader, Lora, Cormorant, Crimson. */
-  --font-ui:      'General Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono:    'Martian Mono', ui-monospace, 'Cascadia Code', Menlo, monospace;
-  --font-display: 'General Sans', ui-sans-serif, sans-serif;
-
-  /* Type scale — modular, 1.25 ratio, fixed rem for product UI
-     and clamp() only on true display heads on marketing pages */
-  --t-11:    0.6875rem;   /* 11 — micro labels */
-  --t-12:    0.75rem;     /* 12 — data labels */
-  --t-13:    0.8125rem;   /* 13 — secondary UI */
-  --t-14:    0.875rem;    /* 14 — UI body */
-  --t-16:    1rem;        /* 16 — body */
-  --t-18:    1.125rem;    /* 18 — large body / lede */
-  --t-20:    1.25rem;     /* 20 — small head */
-  --t-24:    1.5rem;      /* 24 — h3 */
-  --t-30:    1.875rem;    /* 30 — h2 */
-  --t-40:    2.5rem;      /* 40 — h1 (app) */
-  --t-display-sm: clamp(2.5rem, 4vw + 1rem, 4rem);
-  --t-display-md: clamp(3rem, 5.5vw + 1rem, 5.5rem);
-  --t-display-lg: clamp(3.5rem, 7vw + 1rem, 7rem);
-
-  /* Spacing — 4pt scale with semantic names */
-  --space-2:  0.25rem;    /* 4  */
-  --space-3:  0.375rem;   /* 6  */
-  --space-4:  0.5rem;     /* 8  */
-  --space-6:  0.75rem;    /* 12 */
-  --space-8:  1rem;       /* 16 */
-  --space-10: 1.25rem;    /* 20 */
-  --space-12: 1.5rem;     /* 24 */
-  --space-16: 2rem;       /* 32 */
-  --space-20: 2.5rem;     /* 40 */
-  --space-24: 3rem;       /* 48 */
-  --space-32: 4rem;       /* 64 */
-  --space-40: 5rem;       /* 80 */
-  --space-48: 6rem;       /* 96 */
-  --space-64: 8rem;       /* 128 */
-
-  /* Shape — software uses slight corner softness, never pill */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-
-  /* Layout */
-  --measure: 65ch;
-  --wrap-max: 1200px;
-  --wrap-pad: clamp(1.25rem, 4vw, 2.75rem);
-  --app-max: 1240px;
-
-  /* Elevation — restrained, two steps */
-  --shadow-sm: 0 1px 2px oklch(22% 0.015 240 / 0.04),
-               0 1px 1px oklch(22% 0.015 240 / 0.02);
-  --shadow-md: 0 4px 12px oklch(22% 0.015 240 / 0.06),
-               0 2px 4px  oklch(22% 0.015 240 / 0.04);
-
-  /* Timing */
-  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
-  --duration-1: 120ms;
-  --duration-2: 200ms;
-  --duration-3: 320ms;
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
 }

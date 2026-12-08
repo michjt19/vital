@@ -2,31 +2,47 @@ import { Link } from 'react-router-dom';
 import NavPublic from '../components/NavPublic';
 import '../styles/landing.css';
 
-const PILLARS = [
+const FEATURES = [
   {
-    facet: 'Practice',
-    title: 'A casualty in your browser.',
-    body: 'A real-time 3D casualty model responds to hands-on actions — tourniquets, IO, chest decompression. Every step is scored against the task standard.',
+    title: '3D Simulation',
+    desc: 'Practice procedural tasks on a realistic 3D casualty model — tourniquet, IO, needle decompression, and more. Immediate feedback on every action.',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5"/>
+        <path d="M2 12l10 5 10-5"/>
+      </svg>
+    ),
   },
   {
-    facet: 'Doctrine',
-    title: 'Mapped to task numbers.',
-    body: 'Each simulation corresponds to an Individual Critical Task. Instructional mode walks the steps; evaluation mode scores GO or NO-GO against the standard.',
+    title: 'Doctrine-Aligned',
+    desc: 'Every task maps to an Army task number. Evaluation mode scores you against the standard. Instructional mode walks you through each step.',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <polyline points="9 12 11 14 15 10"/>
+      </svg>
+    ),
   },
   {
-    facet: 'Record',
-    title: 'A training log, kept.',
-    body: 'Every attempt is logged. Sustainment windows are tracked. Readiness is one page — portable between units, not stuck in a binder.',
+    title: 'Track Readiness',
+    desc: 'Your training record follows you. Know your GO/NO-GO status and when sustainment is due — without paperwork or spreadsheets.',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+        <polyline points="2 20 22 20"/>
+      </svg>
+    ),
   },
 ];
 
-const CATALOG = [
-  { mos: 'ALL', title: 'Apply a tourniquet to an extremity',           num: '081-COM-1005', status: 'live',    last: 'Sep 2026' },
-  { mos: '68W', title: 'Insert an intraosseous device',                num: '081-833-0263', status: 'live',    last: 'Sep 2026' },
-  { mos: '68W', title: 'Perform needle chest decompression',           num: '081-833-0019', status: 'live',    last: 'Oct 2026' },
-  { mos: 'ALL', title: 'Apply a pressure dressing',                    num: '081-COM-1001', status: 'planned', last: '—' },
-  { mos: '68W', title: 'Insert a nasopharyngeal airway',               num: '081-833-0018', status: 'planned', last: '—' },
-  { mos: '68W', title: 'Initiate a saline lock',                       num: '081-833-0033', status: 'planned', last: '—' },
+const PREVIEW_TASKS = [
+  { title: 'Apply a limb tourniquet (two-handed windlass, TFC)', mos: 'ALL', status: 'available' },
+  { title: 'Place an intraosseous device', mos: '68W', status: 'available' },
+  { title: 'Perform needle chest decompression', mos: '68W', status: 'available' },
+  { title: 'Apply a pressure dressing to an extremity', mos: 'ALL', status: 'coming-soon' },
+  { title: 'Insert a nasopharyngeal airway', mos: '68W', status: 'coming-soon' },
 ];
 
 export default function Landing() {
@@ -34,164 +50,96 @@ export default function Landing() {
     <>
       <NavPublic />
 
-      {/* ── Hero: real task exhibit as the memorable moment ──── */}
+      {/* ── Hero ── */}
       <section className="hero">
-        <div className="hero__wrap">
-          <div className="hero__copy">
-            <div className="hero__eyebrow">Army ICT training · v2.4</div>
-            <h1 className="hero__title">
-              Critical skills, <em>practiced&nbsp;cold.</em>
-            </h1>
-            <p className="hero__lede">
-              VITAL is a browser-based simulator for the Army&rsquo;s
-              Individual Critical Task list. Practice to standard, get scored,
-              and keep a record that moves with you.
-            </p>
-            <div className="hero__ctas">
-              <Link to="/register" className="btn-primary">Create account</Link>
-              <a href="#catalog" className="btn-link">See the catalog</a>
-            </div>
+        <div className="hero__content">
+          <span className="hero__eyebrow">DHA Innovation Fellowship</span>
+          <h1 className="hero__title">
+            Train Anywhere.<br /><em>Stay Ready.</em>
+          </h1>
+          <p className="hero__subtitle">
+            VITAL brings Army Individual Critical Task training to any browser —
+            no skills lab, no travel, no scheduling conflicts.
+          </p>
+          <div className="hero__ctas">
+            <Link to="/register" className="btn-hero-primary">Get Access — Free</Link>
+            <a href="#what" className="btn-hero-secondary">See How It Works ↓</a>
           </div>
-
-          <aside className="hero__exhibit" aria-label="Example task">
-            <div className="exhibit__row">
-              <span className="exhibit__tasknum">081-833-0019</span>
-              <span className="chip chip--none" style={{ background: 'var(--surface-inset)', color: 'var(--ink)' }}>68W</span>
-              <span className="chip chip--live">Live</span>
-            </div>
-            <h2 className="exhibit__title">
-              Perform needle chest decompression.
-            </h2>
-            <div className="exhibit__meta">
-              <span>Tactical Field Care</span>
-              <span className="exhibit__meta-sep">·</span>
-              <span>12 performance steps</span>
-              <span className="exhibit__meta-sep">·</span>
-              <span>~6&nbsp;min</span>
-            </div>
-            <div className="exhibit__footer">
-              <span className="exhibit__modes">Instructional · Evaluation</span>
-              <Link to="/register" className="exhibit__launch">
-                Launch task
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                </svg>
-              </Link>
-            </div>
-          </aside>
+        </div>
+        <div className="hero__scroll-hint">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
         </div>
       </section>
 
-      {/* ── What you get ─────────────────────────────────────── */}
-      <section className="section section--inset" id="what">
+      {/* ── What is VITAL ── */}
+      <section className="section-what" id="what">
         <div className="section__inner">
-          <p className="section__kicker">What VITAL is</p>
-          <h2 className="section__title">
-            Skills that save lives, kept current.
-          </h2>
-          <p className="section__intro">
-            Procedural proficiency decays between training cycles. VITAL closes
-            the gap with simulation that runs wherever the soldier is — laptop,
-            tablet, or phone.
+          <p className="section__label">What is VITAL</p>
+          <h2 className="section__title">Skills that save lives,<br />practiced on demand.</h2>
+          <p className="section__subtitle">
+            Soldiers lose procedural proficiency between training cycles. VITAL
+            closes that gap with browser-based 3D simulation — available anywhere,
+            on any device.
           </p>
-          <div className="pillars">
-            {PILLARS.map(p => (
-              <article className="pillar" key={p.title}>
-                <p className="pillar__facet">{p.facet}</p>
-                <h3 className="pillar__title">{p.title}</h3>
-                <p className="pillar__body">{p.body}</p>
-              </article>
+          <div className="features-grid">
+            {FEATURES.map(f => (
+              <div className="feature-card" key={f.title}>
+                <div className="feature-card__icon">{f.icon}</div>
+                <h3>{f.title}</h3>
+                <p>{f.desc}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── Catalog ──────────────────────────────────────────── */}
-      <section className="section" id="catalog">
+      {/* ── Task preview strip ── */}
+      <section className="section-tasks">
         <div className="section__inner">
-          <div className="catalog-head">
-            <div>
-              <p className="section__kicker">Task catalog</p>
-              <h2 className="section__title">Three playable today. More each cycle.</h2>
-              <p className="catalog-head__lede">
-                Every task is verified against current doctrine before release.
-                Everything in development is marked clearly and dated.
-              </p>
-            </div>
-          </div>
-
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th style={{ width: '64px' }}>MOS</th>
-                <th>Task</th>
-                <th style={{ width: '140px' }}>Task&nbsp;№</th>
-                <th style={{ width: '120px' }}>Status</th>
-                <th style={{ width: '120px' }}>Last update</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CATALOG.map(t => (
-                <tr key={t.num}>
-                  <td><span className="task-table__mos">{t.mos}</span></td>
-                  <td><span className="task-table__title">{t.title}</span></td>
-                  <td><span className="task-table__num">{t.num}</span></td>
-                  <td>
-                    <span className={`chip ${t.status === 'live' ? 'chip--live' : 'chip--planned'}`}>
-                      {t.status === 'live' ? 'Live' : 'In development'}
-                    </span>
-                  </td>
-                  <td><span className="task-table__num">{t.last}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* ── CTA panel ────────────────────────────────────────── */}
-      <section className="cta-panel">
-        <div className="cta-panel__inner">
-          <div className="cta-panel__card">
-            <div>
-              <h2 className="cta-panel__title">Free for Army personnel.</h2>
-              <p className="cta-panel__body">
-                Create an account in under a minute. No unit approval required.
-                Your training record is yours — it moves with you between units.
-              </p>
-            </div>
-            <Link to="/register" className="btn-cta-light">
-              Create account
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-              </svg>
-            </Link>
+          <p className="section__label">Tasks available now</p>
+          <h2 className="section__title">Start with what matters most.</h2>
+          <p className="section__subtitle">
+            Three fully playable TCCC tasks today. More added each cycle as content
+            is verified against doctrine.
+          </p>
+          <div className="tasks-strip">
+            {PREVIEW_TASKS.map(t => (
+              <div className="task-preview-card" key={t.title}>
+                <span className="task-preview-card__mos">{t.mos}</span>
+                <h4>{t.title}</h4>
+                <span className={`st ${t.status === 'available' ? 'st-not-started' : 'st-planned'}`}>
+                  {t.status === 'available' ? 'Available' : 'Coming soon'}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── Footer ───────────────────────────────────────────── */}
+      {/* ── CTA banner ── */}
+      <section className="section-cta">
+        <div className="section__inner">
+          <h2>Ready to train?</h2>
+          <p>Create your free account — takes 30 seconds. No unit approval required.</p>
+          <Link to="/register" className="btn-cta">Get Access</Link>
+        </div>
+      </section>
+
+      {/* ── Footer ── */}
       <footer className="landing-footer">
         <div className="landing-footer__inner">
           <div className="landing-footer__brand">
-            <div className="wordmark">VITAL</div>
-            <p>Virtual Individual Task Assessment &amp; Learning. A proof of concept for the Defense Health Agency Innovation Fellowship.</p>
+            <span className="wordmark">VITAL</span>
+            <p>Virtual Individual Task Assessment &amp; Learning — a proof of concept for the Defense Health Agency Innovation Fellowship Program.</p>
           </div>
-
-          <p className="landing-footer__disclaimer">
-            <strong>Training aid only.</strong> Real care follows current clinical
-            guidelines and unit SOPs. Task content is verified against doctrine
-            before release.
-          </p>
-
-          <div className="landing-footer__meta">
-            <div>v2.4 · updated {new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</div>
-            <div>Army use only</div>
+          <div className="landing-footer__disclaimer">
+            <strong>Training aid only.</strong> Real care follows current guidelines and unit SOPs. ICT content is verified against doctrine before release.
           </div>
         </div>
-        <div className="landing-footer__rule">
-          <span>© {new Date().getFullYear()} VITAL</span>
-          <span>DHA Innovation Fellowship</span>
+        <div className="landing-footer__inner">
+          <p className="landing-footer__copy">© {new Date().getFullYear()} VITAL Platform. Army use only.</p>
         </div>
       </footer>
     </>

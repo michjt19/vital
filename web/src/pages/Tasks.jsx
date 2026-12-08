@@ -28,55 +28,37 @@ export default function Tasks() {
     return <SimOverlay pkgId={activePkg} onClose={() => setActivePkg(null)} />;
   }
 
-  const liveCount = tasks.filter(t => t.pkg).length;
-
   return (
     <div className="tasks-page">
-      <header className="page-head">
-        <div>
-          <p className="page-head__kicker">Catalog</p>
-          <h1>Tasks</h1>
-          {profile?.mos && (
-            <p className="page-head__sub">
-              Tasks required of MOS {profile.mos} and all soldiers.
-            </p>
-          )}
-        </div>
-        <div className="page-head__meta">
-          <div>{tasks.length} total</div>
-          <div>{liveCount} playable</div>
-        </div>
-      </header>
+      <div className="tasks-page__header">
+        <h1>My Tasks</h1>
+        {profile?.mos && (
+          <p className="tasks-page__subtitle">
+            Tasks for <strong>MOS {profile.mos}</strong> and all soldiers
+          </p>
+        )}
+      </div>
 
-      <div className="tasks-grid" role="table">
-        <div className="tasks-grid__thead" role="row">
-          <span>MOS</span>
-          <span>Task</span>
-          <span>Task&nbsp;№</span>
-          <span>Status</span>
-          <span>Action</span>
-        </div>
+      <div className="tasks-grid">
         {tasks.map(task => {
           const status = task.pkg ? 'not-started' : 'planned';
-          const num = task.number || task.id || '—';
           return (
-            <div className="task-card" key={task.title} role="row">
-              <span className="task-card__mos">{task.mosCode}</span>
-              <span className="task-card__title">{task.title}</span>
-              <span className="task-card__num">{num}</span>
-              <span>
-                <span className={`chip ${task.pkg ? 'chip--live' : 'chip--planned'}`}>
-                  {task.pkg ? 'Live' : 'In development'}
-                </span>
-              </span>
+            <div className={`task-card task-card--${status}`} key={task.title}>
+              <div className="task-card__header">
+                <span className="task-card__title">{task.title}</span>
+                <span className="task-card__mos">{task.mosCode}</span>
+              </div>
               <div className="task-card__footer">
+                <span className={`st st-${status}`}>
+                  {status === 'not-started' ? 'Not started' : 'In development'}
+                </span>
                 <button
                   className={`btn-launch ${task.pkg ? 'btn-launch--active' : 'btn-launch--disabled'}`}
                   disabled={!task.pkg}
                   title={task.pkg ? 'Launch simulation' : 'Coming soon'}
                   onClick={task.pkg ? () => setActivePkg(task.pkg) : undefined}
                 >
-                  {task.pkg ? 'Launch' : 'Soon'}
+                  {task.pkg ? 'Launch →' : 'Coming Soon'}
                 </button>
               </div>
             </div>
