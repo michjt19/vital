@@ -56,7 +56,7 @@ export default function Register() {
 
     const user = data.user;
     if (user) {
-      const { error: profileError } = await supabase.from('profiles').insert({
+      const { error: profileError } = await supabase.from('profiles').upsert({
         id: user.id,
         full_name: form.full_name,
         rank: form.rank,
