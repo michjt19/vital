@@ -75,26 +75,19 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-page">
-      <aside className="auth-page__brand-pane">
-        <Link to="/" className="auth-page__brand-top" style={{ textDecoration: 'none' }}>
-          <span className="wordmark">VITAL</span>
-          <span className="tagline">Virtual Individual Task Assessment &amp; Learning</span>
+    <div className="auth-shell">
+      <header className="auth-shell__head">
+        <Link to="/" className="auth-shell__brand">
+          <span className="auth-shell__mark" aria-hidden="true">V</span>
+          <span className="auth-shell__wordmark">Vital</span>
         </Link>
+        <Link to="/" className="auth-shell__back">← Back to home</Link>
+      </header>
 
-        <div className="auth-page__brand-quote">
-          <div className="auth-page__brand-quote-rule" />
-          <p>Every task mapped to a task number. Every attempt recorded. Every record follows the soldier.</p>
-          <cite>DHA Innovation Fellowship · 2026</cite>
-        </div>
-
-        <div className="auth-page__brand-foot">Army use only · v2.4</div>
-      </aside>
-
-      <main className="auth-page__form-pane">
+      <main className="auth-page">
         <div className="auth-card">
-          <p className="auth-card__kicker">Request access</p>
-          <h1>Create your account.</h1>
+          <p className="auth-card__kicker">Create account</p>
+          <h1>Start training.</h1>
           <p className="auth-subtitle">
             Free for Army personnel. No unit approval required. Your training
             record belongs to you.
@@ -102,100 +95,117 @@ export default function Register() {
 
           {error && <div className="auth-error">{error}</div>}
 
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="full_name">Full name</label>
-              <input
-                id="full_name"
-                type="text"
-                value={form.full_name}
-                onChange={set('full_name')}
-                required
-                placeholder="John Smith"
-              />
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="form-section__head">
+              <span className="form-section__step">01</span>
+              <span className="form-section__label">Who you are</span>
+              <span className="form-section__rule" />
             </div>
-
-            <div className="form-row">
+            <div className="form-section">
               <div className="form-group">
-                <label htmlFor="rank">Rank</label>
-                <select id="rank" value={form.rank} onChange={set('rank')} required>
-                  <option value="">Select rank</option>
-                  {RANKS.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label htmlFor="mos">MOS</label>
-                <select id="mos" value={form.mos} onChange={set('mos')} required>
-                  <option value="">Select MOS</option>
-                  {MOS.filter(m => m.code !== 'ALL').map(m => (
-                    <option key={m.code} value={m.code}>{m.code} — {m.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="unit">Unit</label>
-              <input
-                id="unit"
-                type="text"
-                value={form.unit}
-                onChange={set('unit')}
-                required
-                placeholder="2-7 CAV, 1st Cav Div"
-              />
-            </div>
-
-            <hr className="auth-divider" />
-
-            <div className="form-group">
-              <label htmlFor="email">Email address</label>
-              <input
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={set('email')}
-                required
-                autoComplete="email"
-                placeholder="soldier@army.mil"
-              />
-            </div>
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="password">Password</label>
+                <label htmlFor="full_name">Full name</label>
                 <input
-                  id="password"
-                  type="password"
-                  value={form.password}
-                  onChange={set('password')}
+                  id="full_name"
+                  type="text"
+                  value={form.full_name}
+                  onChange={set('full_name')}
                   required
-                  autoComplete="new-password"
-                  placeholder="Minimum 8 characters"
+                  placeholder="John Smith"
                 />
               </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="rank">Rank</label>
+                  <select id="rank" value={form.rank} onChange={set('rank')} required>
+                    <option value="">Select rank</option>
+                    {RANKS.map(r => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="mos">MOS</label>
+                  <select id="mos" value={form.mos} onChange={set('mos')} required>
+                    <option value="">Select MOS</option>
+                    {MOS.filter(m => m.code !== 'ALL').map(m => (
+                      <option key={m.code} value={m.code}>{m.code} — {m.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               <div className="form-group">
-                <label htmlFor="confirmPassword">Confirm</label>
+                <label htmlFor="unit">Unit</label>
                 <input
-                  id="confirmPassword"
-                  type="password"
-                  value={form.confirmPassword}
-                  onChange={set('confirmPassword')}
+                  id="unit"
+                  type="text"
+                  value={form.unit}
+                  onChange={set('unit')}
                   required
-                  autoComplete="new-password"
+                  placeholder="2-7 CAV, 1st Cav Div"
                 />
               </div>
             </div>
 
-            <button type="submit" className="btn-primary" disabled={loading}>
+            <div className="form-section__head">
+              <span className="form-section__step">02</span>
+              <span className="form-section__label">Account</span>
+              <span className="form-section__rule" />
+            </div>
+            <div className="form-section">
+              <div className="form-group">
+                <label htmlFor="email">Email</label>
+                <input
+                  id="email"
+                  type="email"
+                  value={form.email}
+                  onChange={set('email')}
+                  required
+                  autoComplete="email"
+                  placeholder="soldier@army.mil"
+                />
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="password">Password</label>
+                  <input
+                    id="password"
+                    type="password"
+                    value={form.password}
+                    onChange={set('password')}
+                    required
+                    autoComplete="new-password"
+                    placeholder="At least 8 characters"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="confirmPassword">Confirm</label>
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    value={form.confirmPassword}
+                    onChange={set('confirmPassword')}
+                    required
+                    autoComplete="new-password"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" className="auth-btn-primary" disabled={loading}>
               {loading ? 'Creating account…' : 'Create account'}
             </button>
           </form>
 
           <div className="auth-footer">
-            Already enrolled? <Link to="/login">Sign in</Link>.
+            Already have an account? <Link to="/login">Sign in</Link>.
           </div>
         </div>
       </main>
+
+      <footer className="auth-shell__foot">
+        <span>Army use only · v2.4</span>
+        <span>DHA Innovation Fellowship</span>
+      </footer>
     </div>
   );
 }

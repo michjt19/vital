@@ -45,7 +45,8 @@ export default function AppShell() {
       <nav className="nav-app">
         <div className="nav-app__inner">
           <Link to="/app" className="nav-app__brand">
-            <span className="nav-app__wordmark">VITAL</span>
+            <span className="nav-app__mark" aria-hidden="true">V</span>
+            <span className="nav-app__wordmark">Vital</span>
           </Link>
           <div className="nav-app__links">
             <NavLink to="/app" end className={({ isActive }) => 'nav-app__link' + (isActive ? ' active' : '')}>
@@ -61,7 +62,7 @@ export default function AppShell() {
           <div className="nav-app__user">
             <span className="nav-app__name">{displayName}</span>
             <button className="nav-app__signout" onClick={handleSignOut}>
-              Sign Out
+              Sign out
             </button>
           </div>
         </div>
@@ -72,8 +73,8 @@ export default function AppShell() {
       </main>
 
       <footer className="dashboard-footer">
-        <strong>Training aid only.</strong> Real care follows current guidelines and unit SOPs.
-        ICT content is verified against doctrine before release.
+        <span><strong>Training aid only.</strong> Real care follows current clinical guidelines and unit SOPs.</span>
+        <span>v2.4 · Army use only</span>
       </footer>
     </div>
   );

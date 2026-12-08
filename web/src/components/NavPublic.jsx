@@ -8,16 +8,18 @@ export default function NavPublic() {
     <nav className="nav-public">
       <div className="nav-public__inner">
         <Link to="/" className="nav-public__brand">
-          <span className="nav-public__wordmark">VITAL</span>
-          <span className="nav-public__sub">Army ICT Training</span>
+          <span className="nav-public__mark" aria-hidden="true">V</span>
+          <span className="nav-public__wordmark">Vital</span>
+          <span className="nav-public__sub">Army ICT training</span>
         </Link>
+        <div />
         <div className="nav-public__actions">
           {session ? (
-            <Link to="/dashboard" className="btn-nav-primary">Go to Dashboard</Link>
+            <Link to="/app" className="btn-nav-primary">Open app</Link>
           ) : (
             <>
-              <Link to="/login" className="btn-nav-ghost">Sign In</Link>
-              <Link to="/register" className="btn-nav-primary">Get Access</Link>
+              <Link to="/login" className="btn-nav-ghost">Sign in</Link>
+              <Link to="/register" className="btn-nav-primary">Start free</Link>
             </>
           )}
         </div>
