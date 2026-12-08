@@ -7,6 +7,16 @@
     <title>VITAL — Virtual Individual Task Assessment &amp; Learning</title>
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/global.css" />
+    <script>
+      // Restore path encoded by 404.html redirect
+      (function() {
+        var p = window.location.search.match(/[?&]p=([^&]+)/);
+        if (p) {
+          var path = decodeURIComponent(p[1]);
+          window.history.replaceState(null, null, '/' + path);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
