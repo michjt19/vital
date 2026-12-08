@@ -23,7 +23,7 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (session) navigate('/dashboard', { replace: true });
+    if (session) navigate('/app', { replace: true });
   }, [session, navigate]);
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
@@ -71,7 +71,7 @@ export default function Register() {
       }
     }
 
-    navigate('/dashboard', { replace: true });
+    navigate('/app', { replace: true });
   }
 
   return (

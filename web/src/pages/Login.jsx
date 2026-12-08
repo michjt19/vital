@@ -13,7 +13,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (session) navigate('/dashboard', { replace: true });
+    if (session) navigate('/app', { replace: true });
   }, [session, navigate]);
 
   async function handleSubmit(e) {
@@ -25,7 +25,7 @@ export default function Login() {
       setError(error.message);
       setLoading(false);
     } else {
-      navigate('/dashboard', { replace: true });
+      navigate('/app', { replace: true });
     }
   }
 

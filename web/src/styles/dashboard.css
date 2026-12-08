@@ -83,7 +83,254 @@
   border-color: rgba(201,168,76,0.4);
 }
 
-/* ── Dashboard layout ───────────────────────────────────── */
+/* ── App shell ──────────────────────────────────────────── */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface-2);
+}
+
+.app-shell__main {
+  flex: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-4) var(--sp-8);
+}
+
+/* ── Home page ──────────────────────────────────────────── */
+.home-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.home-welcome {
+  background: var(--c-black);
+  border-radius: var(--r-lg);
+  padding: var(--sp-6) var(--sp-5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-4);
+  border: 1px solid rgba(201,168,76,0.15);
+}
+
+.home-welcome__greeting {
+  font-size: 1rem;
+  color: rgba(245,240,232,0.55);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.home-welcome__name {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  color: var(--c-off-white);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin-bottom: var(--sp-2);
+}
+
+.home-welcome__platform {
+  font-size: 0.9375rem;
+  color: rgba(245,240,232,0.6);
+  line-height: 1.5;
+}
+
+.home-welcome__platform strong {
+  color: var(--c-gold);
+  font-weight: 700;
+}
+
+.home-welcome__expand {
+  color: rgba(245,240,232,0.45);
+}
+
+.home-welcome__shield {
+  width: 88px;
+  height: 88px;
+  background: rgba(201,168,76,0.08);
+  border: 1.5px solid rgba(201,168,76,0.2);
+  border-radius: var(--r-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--c-gold);
+}
+
+.home-profile-strip {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.home-profile-strip__item {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+}
+
+.home-profile-strip__label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+.home-profile-strip__value {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--c-black);
+}
+
+.home-profile-strip__value--active {
+  color: var(--c-status-complete);
+}
+
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--sp-3);
+}
+
+.home-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  text-decoration: none;
+  color: var(--c-black);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+.home-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--c-tan);
+  text-decoration: none;
+  color: var(--c-black);
+}
+
+.home-card--primary {
+  border-left: 4px solid var(--c-gold);
+}
+
+.home-card__icon {
+  width: 48px;
+  height: 48px;
+  background: var(--c-black);
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--c-gold);
+}
+
+.home-card__icon svg { width: 22px; height: 22px; }
+
+.home-card__body {
+  flex: 1;
+}
+
+.home-card__body h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.home-card__body p {
+  font-size: 0.875rem;
+  color: var(--c-muted);
+  line-height: 1.5;
+}
+
+.home-card__arrow {
+  font-size: 1.25rem;
+  color: var(--c-tan);
+  flex-shrink: 0;
+}
+
+.home-disclaimer {
+  font-size: 0.8125rem;
+  color: var(--c-muted);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  line-height: 1.6;
+}
+
+/* ── Tasks page ─────────────────────────────────────────── */
+.tasks-page__header {
+  margin-bottom: var(--sp-5);
+}
+
+.tasks-page__header h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--c-black);
+  margin-bottom: var(--sp-1);
+}
+
+.tasks-page__subtitle {
+  font-size: 0.9375rem;
+  color: var(--c-muted);
+}
+
+.tasks-page__subtitle strong {
+  color: var(--c-tan);
+}
+
+/* ── Records page ───────────────────────────────────────── */
+.records-page {}
+
+.records-empty {
+  text-align: center;
+  padding: var(--sp-8) var(--sp-4);
+  color: var(--c-muted);
+}
+
+.records-empty__icon {
+  width: 80px;
+  height: 80px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--sp-4);
+  color: var(--c-muted);
+}
+
+.records-empty h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--c-black);
+  margin-bottom: var(--sp-2);
+}
+
+.records-empty p {
+  font-size: 0.9375rem;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+/* ── Dashboard layout (legacy — keep for compat) ────────── */
 .dashboard {
   min-height: calc(100vh - 60px);
   background: var(--c-surface-2);
