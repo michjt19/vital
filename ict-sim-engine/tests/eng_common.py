@@ -1,0 +1,27 @@
+import math
+import os, pathlib
+# Points at ../engine/dist/ict_sim_engine.html relative to this file (override with ICT_URL env var)
+URL=os.environ.get('ICT_URL', (pathlib.Path(__file__).resolve().parent.parent/'engine'/'dist'/'ict_sim_engine.html').as_uri())
+ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+def wt(pg): pg.wait_for_function('()=>!__ICT.R.tweening', timeout=90000); pg.wait_for_timeout(150)
+def proj(pg,v): return pg.evaluate("v=>{const R=__ICT.R;const p=R.project(v);const r=R.canvas.getBoundingClientRect();return [p.x+r.left,p.y+r.top]}", v)
+def ctr(pg,sel):
+    b=pg.locator(sel).first.bounding_box(); return (b['x']+b['width']/2,b['y']+b['height']/2)
+def drag_path(pg,pts):
+    pg.mouse.move(*pts[0]); pg.mouse.down()
+    for q in pts[1:]: pg.mouse.move(*q)
+    pg.mouse.up()
+def drag(pg,a,b,n=16): drag_path(pg,[(a[0]+(b[0]-a[0])*i/n, a[1]+(b[1]-a[1])*i/n) for i in range(n+1)])
+def H(pg,k): return pg.evaluate("k=>__ICT.scene.handles(__ICT.S)[k]",k)
+def st(pg): return pg.evaluate("()=>{const S=__ICT.S;if(!S)return null;return {step:__ICT.pkg.STEPS[S.stepIdx].id,err:S.totalErrors,failed:S.failed&&S.failed.code,run:S.running}}")
+def tool(pg,tid,target):
+    wt(pg); t=target() if callable(target) else target; drag(pg, ctr(pg,f'.tool[data-tool={tid}]'), t); pg.wait_for_timeout(250)
+def quiz_all_correct(pg):
+    for i in range(10):
+        a=pg.evaluate("()=>{const q=document.querySelector('#quizBody');return null}")
+        ans=pg.evaluate("""()=>{const items=[...document.querySelectorAll('.choice')];return null}""")
+        # read correct index via engine bank: find question text
+        qa=pg.evaluate("""()=>{const t=document.querySelector('#qh').textContent;const q=__ICT.pkg.QUESTION_BANK.find(x=>x.q===t);return q.a}""")
+        pg.click('.choice[data-c="%d"]'%qa); pg.click('[data-q=%s]'%('submit' if i==9 else 'next'))
+
+def skip_onb(pg, theme='dark'): pg.add_init_script("try{const k='ictse.prefs.v1';const p=JSON.parse(localStorage.getItem(k)||'{}');p.onboarded=true;p.theme='%s';localStorage.setItem(k,JSON.stringify(p))}catch(e){}" % theme)

@@ -1,0 +1,404 @@
+// main.js — VITAL shell: boot, prefs, registry, router, pages (home, catalog, task detail, records,
+// instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
+import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
+import { createStore } from './engine/store.js';
+import { createRegistry } from './engine/registry.js';
+import { createRenderer, disposeTree } from './engine/render.js';
+import { createRunner } from './engine/runner.js';
+import { createCasualty } from './engine/casualty.js';
+import { kitThumb, toolImg } from './engine/thumbs.js';
+import { MOS } from './catalog.js';
+import tq from './ict/tq/index.js';
+import io from './ict/io/index.js';
+import orient from './ict/orient/index.js';
+import nd from './ict/nd/index.js';
+
+const ENGINE_VERSION = '2.0.0-proto';
+const bus = createBus();
+const store = createStore(bus);
+const registry = createRegistry();
+[tq, io, nd, orient].forEach((p) => registry.register(p));
+
+// ---------- preferences (device-local) ----------
+const PREF_KEY = 'ictse.prefs.v1';
+const DEFAULT_PREFS = { theme: 'system', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '' };
+let prefs = { ...DEFAULT_PREFS };
+try { prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { /* storage blocked: defaults, in-memory */ }
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* in-memory only */ } };
+const mq = matchMedia('(prefers-color-scheme: light)');
+const themeNow = () => (prefs.theme === 'system' ? (mq.matches ? 'light' : 'dark') : prefs.theme);
+
+let R;
+try { R = createRenderer($('#gl')); }
+catch (err) { $('#fatal').hidden = false; $('#fatal').textContent = 'WebGL failed to start — the 3D simulator needs a WebGL-capable browser. Catalog and records still work. ' + err.message; }
+const runner = R ? createRunner({ R, store, bus }) : null;
+
+let applied3D = {};
+function applyPrefs() {
+  const d = document.documentElement, t = themeNow();
+  d.dataset.theme = t; d.dataset.text = prefs.text; d.dataset.motion = prefs.motion;
+  if (applied3D.t !== t) R?.setTheme(t); if (applied3D.q !== prefs.quality) R?.setQuality(prefs.quality); applied3D = { t, q: prefs.quality }; runner?.setPrefs({ sound: prefs.sound === 'on', creditUrl: prefs.creditUrl });
+  $$('#v-settings .seg').forEach((g) => { const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality' }[g.id]; $$('button', g).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === prefs[k])); });
+}
+mq.addEventListener?.('change', applyPrefs);
+
+const isTask = (p) => p.kind !== 'orientation';
+const playable = () => registry.ids().filter((id) => registry.get(id).validation.ok && isTask(registry.get(id).pkg));
+const titles = () => Object.fromEntries(registry.all().map(({ pkg }) => [pkg.id, `${pkg.TASK.number} ${pkg.TASK.title}`]));
+const STATUS = { 'not-started': 'Not started', 'in-progress': 'In progress', complete: 'GO · current', due: 'Sustain soon', overdue: 'Overdue', planned: 'In development' };
+const chip = (s) => `<span class="st st-${s}">${STATUS[s] || s}</span>`;
+const entryStatus = (it) => (it.pkg && registry.get(it.pkg) ? store.progress(it.pkg).status : 'planned');
+const orientDone = () => store.events.some((e) => e.type === 'orientation.completed');
+const heroImg = (pkg, w = 240) => { const u = R && pkg.heroTool ? kitThumbBig(pkg, w) : null; return u ? `<img src="${u}" alt="">` : ''; };
+const BIG = new Map();
+function kitThumbBig(pkg, w) {
+  const k = pkg.id + ':' + w; if (BIG.has(k)) return BIG.get(k);
+  let url = null; try { const m = pkg.toolModel?.(pkg.heroTool); if (m) { url = R.snapshot(m, { w, h: Math.round(w * 0.8), dir: pkg.toolView?.[pkg.heroTool] }).url; disposeTree(m); } } catch (e) { console.error('hero render', e); }
+  BIG.set(k, url); return url;
+}
+const ICON_PLANNED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6.5V12c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6.5z"/><path d="M12 8v5M12 16v.5"/></svg>';
+
+// ---------- router ----------
+const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'instructor', 'help', 'settings', 'about'];
+let lastView = 'dashboard', lastArg = null, pendingMode = null;
+function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' + id; }
+function route() {
+  const h = (location.hash || '#dashboard').slice(1);
+  closeDrawer();
+  if (h.startsWith('ict-')) {
+    const id = h.slice(4), r = registry.get(id);
+    if (!r || !r.validation.ok || !runner) { location.hash = '#catalog'; return; }
+    if (!runner.active || runner.pkg.id !== id) runner.open(r.pkg, { mode: pendingMode }); pendingMode = null;
+    return;
+  }
+  if (runner?.active) runner.close(false);
+  const i = h.indexOf('-'), view0 = i < 0 ? h : h.slice(0, i), arg = i < 0 ? null : h.slice(i + 1);
+  const v = VIEWS.includes(view0) ? view0 : 'dashboard'; lastView = v; lastArg = arg;
+  $$('.view').forEach((el) => (el.hidden = el.id !== `v-${v}`));
+  const navKey = v === 'task' ? 'catalog' : v;
+  $$('[data-nav]').forEach((a) => a.setAttribute('aria-current', a.dataset.nav === navKey ? 'page' : 'false'));
+  ({ dashboard: renderDashboard, catalog: () => renderCatalog(arg), task: () => renderTask(arg), records: renderRecords, instructor: renderInstructor, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
+  $('#shellMain').scrollTop = 0;
+  if (routedOnce) $(`#v-${v} h1`)?.focus({ preventScroll: true }); routedOnce = true;
+}
+let routedOnce = false;
+window.addEventListener('hashchange', route);
+bus.on('runner:exit', (o) => {
+  const to = o?.to;
+  location.hash = to ? '#' + to : lastView === 'task' && lastArg ? '#task-' + lastArg : '#' + (lastView || 'dashboard');
+});
+function crumbs(parts) { $('#crumbs').innerHTML = parts.map((p, i) => (i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span>${p}</span><span aria-hidden="true">›</span>`)).join(''); }
+
+// ---------- mobile drawer ----------
+function closeDrawer() { $('#side').classList.remove('open'); $('#scrim').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); }
+$('#menuBtn').addEventListener('click', () => { const o = !$('#side').classList.contains('open'); $('#side').classList.toggle('open', o); $('#scrim').hidden = !o; $('#menuBtn').setAttribute('aria-expanded', o); });
+$('#scrim').addEventListener('click', closeDrawer);
+$('#side').addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) closeDrawer(); });
+
+// ---------- search (top bar → catalog) ----------
+let catQuery = '', catFilter = 'all', catMos = null;
+$('#topSearch').addEventListener('input', (e) => { catQuery = e.target.value; if (lastView !== 'catalog') location.hash = '#catalog'; else renderCatalog(); });
+
+// ---------- HOME ----------
+function recommend() {
+  const ps = playable().map((id) => ({ id, p: store.progress(id) }));
+  return ps.find((x) => x.p.status === 'overdue') || ps.find((x) => x.p.status === 'in-progress') || ps.find((x) => x.p.status === 'due') || ps.find((x) => x.p.status === 'not-started') || null;
+}
+function renderDashboard() {
+  crumbs(['Home']);
+  const L = store.learner, ids = playable(), k = store.kpis(ids);
+  const pct = k.available ? Math.round((k.complete / k.available) * 100) : 0, hr = new Date().getHours();
+  $('#dDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#dGreeting').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + L.name : ''}`;
+  $('#dSub').textContent = L.unit ? `${L.unit}${prefs.mos ? ' · ' + prefs.mos : ''}` : 'Your training readiness at a glance.';
+  $('#dProfileCta').innerHTML = L.name ? '' : '<a class="btn" href="#settings">Set up profile</a>';
+  const C = 2 * Math.PI * 52;
+  $('#dRing').innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/>${pct ? `<circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 60 60)"/>` : ''}</svg><div class="ringtxt"><b>${pct}%</b><span>ready</span></div>`;
+  $('#dReadyTxt').innerHTML = `<b>${k.complete} of ${k.available}</b> available ICTs are GO and current.${k.due ? ` <span class="warn">${k.due} need sustainment within 30 days.</span>` : ''}`;
+  const tile = (label, val, sub, cls = '') => `<div class="card kpi ${cls}"><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
+  $('#dKpis').innerHTML = tile('ICTs GO', `${k.complete}<i>/ ${k.available}</i>`, 'available in engine') + tile('Eval GO rate', k.goRate == null ? '—' : `${k.goRate}<i>%</i>`, `${k.evalRuns} evaluation run${k.evalRuns === 1 ? '' : 's'}`)
+    + tile('Knowledge pass', k.testPassRate == null ? '—' : `${k.testPassRate}<i>%</i>`, '100% required per attempt') + tile('Sustainment', k.due, 'due ≤ 30 days', k.due ? 'alert' : '') + tile('Hands-on time', `${k.minutes}<i>min</i>`, 'in 3D simulation');
+  const r = recommend();
+  if (r) {
+    const p = r.p, pk = registry.get(r.id).pkg, fresh = p.status === 'not-started';
+    const verb = { overdue: 'Overdue — sustain now', 'in-progress': 'Continue training', due: 'Sustain soon', 'not-started': 'Recommended next' }[p.status];
+    $('#dNext').innerHTML = `<div><p class="kicker">${verb}</p><h2>${esc(pk.TASK.title)}</h2><p class="meta"><span class="mono">${esc(pk.TASK.number)}</span> · ${esc(pk.TASK.mos.join(' / '))} · ${pk.STEPS.length} steps</p>
+      <div class="nextstats">${chip(p.status)}<span>Eval GO <b>${p.evalGo}/${p.evalRuns}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.lastPlayed ? `<span>Last ${fmtAgo(p.lastPlayed)}</span>` : ''}</div>
+      <div class="row">${fresh ? `<button class="primary" data-launch="${pk.id}" data-mode="instructional">Practice (guided)</button><button data-launch="${pk.id}" data-mode="evaluation">Evaluate</button>` : `<button class="primary" data-launch="${pk.id}" data-mode="evaluation">Evaluate (GO / NO-GO)</button><button data-launch="${pk.id}" data-mode="instructional">Practice</button>`}<a class="btn quiet" href="#task-${pk.id}">Details</a></div></div>
+      ${heroImg(pk, 240).replace('<img', '<img class="heroimg"')}`;
+  } else $('#dNext').innerHTML = '<div><p class="kicker">All current</p><h2>Every available ICT is GO and current.</h2><div class="row"><a class="btn" href="#catalog">Browse catalog</a></div></div>';
+  $('#dMos').innerHTML = `<div class="cardhead"><h2>Progress by MOS</h2><a href="#catalog" class="lnk">Open catalog</a></div><ul class="mosbars">${MOS.map((m) => {
+    const av = m.items.filter((i) => i.pkg && registry.get(i.pkg)?.validation.ok), done = av.filter((i) => ['complete', 'due'].includes(store.progress(i.pkg).status)).length, w = av.length ? (done / av.length) * 100 : 0;
+    return `<li><a href="#catalog-${m.code.toLowerCase()}"><span class="code">${m.code}</span><span class="nm">${esc(m.name)}</span><span class="bar"><i style="width:${w}%"></i></span><span class="cnt">${av.length ? `${done}/${av.length}` : '—'}<small>${m.items.length - av.length} in dev.</small></span></a></li>`;
+  }).join('')}</ul>`;
+  const acts = store.activity(6);
+  $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start with the orientation, then your first ICT.</p>'}`;
+  const od = orientDone();
+  $('#dOrient').hidden = od;
+  if (!od) $('#dOrient').innerHTML = `<span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>New here? Take the 3-minute orientation</h2><p>Learn every control the simulator grades — orbit, kit drag-and-drop, handles and holds — on a real 3D casualty. Not scored.</p></div><a class="btn primary" href="#ict-orient-101">Start orientation</a>`;
+  renderBodyMap();
+}
+function actRow(e) {
+  const t = registry.get(e.ict)?.pkg.TASK.short || e.ict;
+  const m = e.type === 'run.completed' ? [e.mode === 'evaluation' ? (e.go ? 'go' : 'nogo') : 'inst', e.mode === 'evaluation' ? (e.go ? '✓' : '✕') : 'P', `${e.mode === 'evaluation' ? (e.go ? 'GO' : 'NO-GO') : 'Practice run'} · ${t}`, `${mmss(e.time)} · ${e.errors} error${e.errors === 1 ? '' : 's'}`]
+    : e.type === 'test.submitted' ? [e.pass ? 'go' : 'nogo', e.pass ? '✓' : '✕', `Knowledge check ${e.pass ? 'passed' : 'not passed'} · ${t}`, `${e.correct}/${e.total} correct`]
+    : e.type === 'ict.completed' ? ['done', '★', `Task complete · ${t}`, 'Recorded on this device']
+    : e.type === 'practice.completed' ? ['inst', 'P', `Targeted practice · ${t}`, `${e.steps.length} step${e.steps.length > 1 ? 's' : ''}`]
+    : e.type === 'orientation.completed' ? ['done', '✓', 'Orientation complete', `${mmss(e.time || 0)}`]
+    : ['', '–', `Run abandoned · ${t}`, `at ${e.step || '—'}`];
+  return `<li class="tl-${m[0]}"><span class="tdot">${m[1]}</span><span><b>${esc(m[2])}</b><span>${esc(m[3])}</span></span><time>${fmtAgo(e.ts)}</time></li>`;
+}
+
+// ---------- 3D body map: the real casualty mesh, rendered once top-down; task markers projected from joints ----------
+const REGION_BONES = { head: ['head'], chest: ['spine_03'], torso: ['spine_01'], pelvis: ['pelvis'], shoulder: ['upperarm_r'], arm: ['upperarm_r', 'lowerarm_r'], forearm: ['lowerarm_r', 'hand_r'], hand: ['hand_r'], thigh: ['thigh_r', 'calf_r'] };
+let bodyMap = null;
+function buildBodyMap() {
+  if (bodyMap || !R) return bodyMap;
+  try {
+    const cas = createCasualty(R, {}), pos = {};
+    Object.entries(REGION_BONES).forEach(([k, b]) => { const v = b.map((n) => cas.jointWorld(n)); const c = v.reduce((a, x) => a.add(x), v[0].clone().multiplyScalar(0)).multiplyScalar(1 / v.length); pos[k] = [c.x, c.y, c.z]; });
+    const shot = R.snapshot(cas.root, { w: 320, h: 560, ortho: true, dir: [0, 1, 0], up: [-1, 0, 0], pad: 1.0 });
+    bodyMap = { url: shot.url, spots: Object.fromEntries(Object.entries(pos).map(([k, p]) => [k, shot.project(p)])) };
+    cas.dispose();
+  } catch (e) { console.error('Body map render failed', e); bodyMap = { url: null, spots: {} }; }
+  return bodyMap;
+}
+function renderBodyMap() {
+  const el = $('#bodyMap'), bm = buildBodyMap();
+  if (!bm || !bm.url) { el.innerHTML = '<p class="empty">3D body map unavailable (WebGL off).</p>'; return; }
+  const byRegion = {}, seen = new Set(), ORDER = ['overdue', 'due', 'in-progress', 'not-started', 'complete', 'planned'];
+  MOS.forEach((m) => m.items.forEach((it) => { const key = it.pkg || it.title; if (seen.has(key)) return; seen.add(key); (byRegion[it.region] ||= []).push({ ...it, status: entryStatus(it) }); }));
+  const spots = Object.entries(byRegion).filter(([r]) => bm.spots[r]).map(([r, items]) => {
+    const live = items.filter((i) => i.pkg), s = (live.length ? live : items).map((i) => i.status).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0];
+    const [u, v] = bm.spots[r], tip = items.map((i) => `${i.title} — ${STATUS[i.status]}`).join('\n');
+    return `<button class="spot" data-s="${s}" data-region="${r}" style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%" aria-label="${esc(r)}: ${esc(tip)}" title="${esc(tip)}">${items.length}</button>`;
+  }).join('');
+  el.innerHTML = `<div class="fig"><img src="${bm.url}" alt="3D casualty figure with task locations">${spots}</div>`;
+}
+$('#bodyMap').addEventListener('click', (e) => {
+  const b = e.target.closest('.spot'); if (!b) return; const r = b.dataset.region;
+  const live = MOS.flatMap((m) => m.items).find((i) => i.region === r && i.pkg && registry.get(i.pkg));
+  if (live) location.hash = '#task-' + live.pkg; else { catQuery = ''; $('#topSearch').value = ''; catMos = null; location.hash = '#catalog'; }
+});
+
+// ---------- CATALOG ----------
+function catalogEntries() {
+  const map = new Map();
+  MOS.forEach((m) => m.items.forEach((it) => { const key = it.pkg || it.title; if (!map.has(key)) map.set(key, { ...it, mos: [] }); map.get(key).mos.push(m.code); }));
+  return [...map.values()].map((it) => ({ ...it, pk: it.pkg && registry.get(it.pkg), status: entryStatus(it) }));
+}
+function renderCatalog(arg) {
+  crumbs(['Task catalog']);
+  if (arg) catMos = arg.toUpperCase(); if (catMos == null) catMos = 'ALLMOS';
+  const all = catalogEntries(), q = catQuery.trim().toLowerCase();
+  $('#mosNav').innerHTML = [['ALLMOS', 'All MOS', all.length], ...MOS.map((m) => [m.code, `${m.code} · ${m.name}`, m.items.length])].map(([c, n, k]) => `<button data-mos="${c}" aria-pressed="${c === catMos}"><span>${esc(n)}</span><span>${k}</span></button>`).join('');
+  const grp = MOS.find((m) => m.code === catMos);
+  let items = grp ? all.filter((i) => i.mos.includes(grp.code)) : all;
+  if (catFilter === 'available') items = items.filter((i) => i.pk); if (catFilter === 'planned') items = items.filter((i) => !i.pk);
+  if (q) items = items.filter((i) => `${i.mos.join(' ')} ${i.title} ${i.region} ${i.pk?.pkg.TASK.number || ''}`.toLowerCase().includes(q));
+  items.sort((a, b) => (b.pk ? 1 : 0) - (a.pk ? 1 : 0));
+  $('#catGroupTitle').textContent = grp ? `${grp.code} — ${grp.name}` : 'All tasks';
+  $('#catGroupSub').textContent = `${grp ? grp.branch + ' · ' : ''}${items.filter((i) => i.pk).length} available · ${items.filter((i) => !i.pk).length} in development${q ? ` · matching “${catQuery.trim()}”` : ''}`;
+  $('#catList').innerHTML = items.length ? items.map((it) => {
+    if (it.pk) { const pk = it.pk.pkg, v = it.pk.validation;
+      return `<li class="tcard live"><div class="tim">${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(pk.TASK.number)}</p><p class="ttl">${esc(it.title)}</p>
+        <div class="tags">${chip(it.status)}${it.mos.map((c) => `<span class="tag">${c}</span>`).join('')}</div>
+        <div class="tf"><span class="small">3D · ${pk.STEPS.length} steps${v.ok ? '' : ' · <b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`; }
+    return `<li class="tcard planned"><div class="tim">${ICON_PLANNED}</div><div class="tb"><p class="num">Task # pending source document</p><p class="ttl">${esc(it.title)}</p><div class="tags">${chip('planned')}${it.mos.map((c) => `<span class="tag">${c}</span>`).join('')}</div><div class="tf"><span class="small">Body region: ${esc(it.region)}</span></div></div></li>`;
+  }).join('') : '<li class="empty">No tasks match.</li>';
+  const live = new Set(all.filter((i) => i.pk).map((i) => i.pkg)).size;
+  $('#catSummary').textContent = `${MOS.length} MOS groups · ${live} available ICT packages · ${all.filter((i) => !i.pk).length} in development`;
+  $('#navCount').textContent = live;
+}
+$('#mosNav').addEventListener('click', (e) => { const b = e.target.closest('[data-mos]'); if (!b) return; catMos = b.dataset.mos; renderCatalog(); });
+$('#catFilters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; catFilter = b.dataset.f; $$('#catFilters [data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b)); renderCatalog(); });
+
+// ---------- TASK DETAIL ----------
+function renderTask(id) {
+  const r = registry.get(id);
+  if (!r || !isTask(r.pkg)) { location.hash = '#catalog'; return; }
+  const pk = r.pkg, t = pk.TASK, p = store.progress(pk.id), v = r.validation, li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join('');
+  crumbs(['<a href="#catalog" class="lnk">Task catalog</a>', t.short]);
+  const facts = [['Status', chip(p.status)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']];
+  $('#taskBody').innerHTML = `
+    <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
+      <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Pending SME verification</span>'}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
+      <p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div><div class="tdimg">${heroImg(pk, 300)}</div></div>
+    <div class="tdgrid"><div class="stack">
+      <div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
+      <div class="card" style="border-color:color-mix(in srgb,var(--nogo) 35%,transparent)"><h2 class="bad">Cautions</h2><ul class="cautions">${li(t.cautions)}</ul></div>
+      <div class="card"><h2>Procedure · ${pk.STEPS.length} validated steps</h2><ol class="stepl">${pk.STEPS.map((s) => `<li><span><b>${esc(s.title)}</b><span>${esc(s.ref)}</span></span></li>`).join('')}</ol></div>
+      <div class="card"><h2>Kit</h2><p class="small" style="margin:-4px 0 12px">Everything in the tray. Not every item is correct for this task.</p><div class="kit">${pk.TOOLS.map((x) => `<figure>${toolImg(R, pk, x)}<figcaption>${esc(x.label)}</figcaption></figure>`).join('')}</div></div>
+      <div class="card"><h2>Learning objectives</h2><ul class="cautions">${li(pk.OBJECTIVES.map((o) => o.text))}</ul></div>
+      <div class="card"><h2>References</h2><ul class="reflist">${li(t.refs)}</ul>${t.modelNote ? `<p class="small" style="margin-top:10px">${esc(t.modelNote)}</p>` : ''}</div>
+    </div><div class="stack">
+      <div class="card"><h2>Start</h2><div class="launch">
+        <button class="opt" data-launch="${pk.id}" data-mode="instructional"${v.ok ? '' : ' disabled'}><b>Practice · Instructional</b><small>Hints and coaching, wider tolerances, no time pressure, no failure.</small></button>
+        <button class="opt primary" data-launch="${pk.id}" data-mode="evaluation"${v.ok ? '' : ' disabled'}><b>Evaluate · GO / NO-GO</b><small>No hints, standard tolerances, timer on. Safety-critical errors end the run.</small></button></div>
+        <p class="small" style="margin-top:12px">After a GO: 10-question knowledge check, 100% to pass.</p></div>
+      <div class="card"><h2>Your record</h2>${facts.map(([a, b]) => `<div class="factrow"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+      <div class="card"><h2>Recent attempts</h2>${(() => { const ev = store.events.filter((e) => e.ict === pk.id && ['run.completed', 'test.submitted', 'run.abandoned', 'ict.completed', 'practice.completed'].includes(e.type)).slice(-6).reverse(); return ev.length ? `<ol class="timeline">${ev.map(actRow).join('')}</ol>` : '<p class="empty small">No attempts yet.</p>'; })()}</div>
+      <div class="card"><h2>Scope</h2><h3>Included</h3><ul class="cautions small">${li(t.scopeIn)}</ul><h3 style="margin-top:10px">Not included</h3><ul class="cautions small">${li(t.scopeOut)}</ul></div>
+      <div class="callout"><b>Training aid only.</b> Supplements hands-on training. Real care follows current guidelines and unit SOP.</div>
+    </div></div>`;
+  $('#tdTitle').focus({ preventScroll: true });
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-launch]'); if (b && !b.disabled) launch(b.dataset.launch, b.dataset.mode); });
+
+// ---------- RECORDS ----------
+function renderRecords() {
+  crumbs(['My training']);
+  const L = store.learner, ids = playable();
+  $('#recLearner').innerHTML = `<div><small>Learner ID (pseudonymous)</small><b class="mono">${esc(L.id)}</b></div><div><small>Name</small><b>${esc(L.name || '—')}</b></div><div><small>Unit</small><b>${esc(L.unit || '—')}</b></div><div><small>Orientation</small><b>${orientDone() ? '<span class="ok">Complete</span>' : 'Not yet'}</b></div><a class="btn" href="#settings" style="justify-self:start">Edit profile</a>`;
+  $('#recTable').innerHTML = `<div class="tablewrap"><table class="stack"><thead><tr><th>ICT</th><th>Status</th><th class="num">Eval GO</th><th class="num">Best time</th><th class="num">Tests passed</th><th>Completed</th><th>Sustain by</th></tr></thead><tbody>${ids.map((id) => { const pk = registry.get(id).pkg, p = store.progress(id);
+    return `<tr><td data-l="ICT"><a class="lnk" href="#task-${pk.id}">${esc(pk.TASK.short)}</a><br><small class="mono muted">${esc(pk.TASK.number)}</small></td><td data-l="Status">${chip(p.status)}</td><td data-l="Eval GO" class="num">${p.evalGo}/${p.evalRuns}</td><td data-l="Best time" class="num">${Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'}</td><td data-l="Tests passed" class="num">${p.testsPassed}/${p.tests}</td><td data-l="Completed">${p.completedAt ? fmtDate(p.completedAt) : '—'}</td><td data-l="Sustain by">${p.dueAt ? fmtDate(p.dueAt) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const acts = store.activity(40);
+  $('#recAct').innerHTML = acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No activity yet.</p>';
+  const x = store.toXapi(titles());
+  $('#recXapi').innerHTML = `<p class="small" style="font-size:14px">${store.events.length} events → <b>${x.length}</b> xAPI statements (ADL verbs). Stored ${store.persistent ? 'on this device only' : '<b class="warn">in memory only — this browser blocks storage; export before closing</b>'}.</p>
+    <div class="row"><button class="primary" data-act="dlx">Download xAPI (.json)</button><button data-act="copyx">Copy to clipboard</button><button class="ghostbtn" data-act="reset">Erase records…</button></div>
+    ${x.length ? `<details><summary>Preview latest statement</summary><pre>${esc(JSON.stringify(x[x.length - 1], null, 2))}</pre></details>` : ''}`;
+}
+
+// ---------- INSTRUCTOR ----------
+let insPkg = null;
+function renderInstructor() {
+  crumbs(['Instructor']);
+  $('#insReg').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Package</th><th>Kind</th><th>Version</th><th>Contract</th><th>Notes</th></tr></thead><tbody>${registry.all().map(({ pkg, validation: v }) => `<tr><td><b>${esc(pkg.TASK.short)}</b><br><small class="mono muted">${esc(pkg.id)}</small></td><td>${pkg.kind === 'orientation' ? 'Orientation' : 'ICT'}</td><td class="mono">${esc(pkg.version)}</td><td class="${v.ok ? 'ok' : 'bad'}">${v.ok ? '✓ Valid' : '✕ ' + v.issues.length + ' issue(s)'}</td><td class="small">${esc([...v.issues, ...v.warn].join(' · ') || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  const ids = playable(); if (!insPkg || !ids.includes(insPkg)) insPkg = ids[0];
+  if (!insPkg) { $('#insTol').innerHTML = $('#insQ').innerHTML = ''; $('#insPkg').innerHTML = ''; $('#insQn').textContent = 'No valid ICT packages loaded.'; return; }
+  $('#insPkg').innerHTML = ids.map((id) => `<option value="${id}"${id === insPkg ? ' selected' : ''}>${esc(registry.get(id).pkg.TASK.short)}</option>`).join('');
+  const pk = registry.get(insPkg).pkg, keys = [...new Set(Object.values(pk.MODES).flatMap((m) => Object.keys(m.tol || {})))];
+  $('#insTol').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Tolerance</th>${Object.values(pk.MODES).map((m) => `<th class="num">${esc(m.label)}</th>`).join('')}</tr></thead><tbody>${keys.map((k) => `<tr><td class="mono">${esc(k)}</td>${Object.values(pk.MODES).map((m) => `<td class="num mono">${m.tol?.[k] ?? '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  $('#insQn').textContent = `${pk.QUESTION_BANK.length} items · ${pk.QUIZ?.perAttempt || 10} per attempt · 100% to pass`;
+  $('#insQ').innerHTML = pk.QUESTION_BANK.map((q) => { const st = pk.STEPS.find((s) => s.id === q.step);
+    return `<li><div class="qm"><span class="tag">${esc(q.id)}</span><span class="tag">${esc(q.step)} · ${esc(st?.title || '?')}</span></div><p><b>${esc(q.q)}</b></p><p class="ans">✓ ${esc(q.c[q.a])}</p><p class="small">${esc(q.why)}</p></li>`; }).join('');
+}
+$('#insPkg').addEventListener('change', (e) => { insPkg = e.target.value; renderInstructor(); });
+
+// ---------- SETTINGS / ABOUT ----------
+function renderSettings() {
+  crumbs(['Settings']);
+  $('#sCredit').value = prefs.creditUrl || ''; $('#sCreditMsg').textContent = '';
+  const L = store.learner; $('#sName').value = L.name || ''; $('#sUnit').value = L.unit || ''; $('#setLid').textContent = 'Learner ID ' + L.id;
+  $('#sMos').innerHTML = `<option value="">—</option>${MOS.map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}`;
+  applyPrefs();
+}
+$('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
+$('#v-settings').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg button'); if (!b) return; const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality' }[b.parentElement.id]; if (!k) return;
+  prefs[k] = b.dataset.v; savePrefs(); applyPrefs();
+});
+$('#setUnit').addEventListener('submit', (e) => {
+  e.preventDefault(); const v = $('#sCredit').value.trim();
+  if (v && !/^https:\/\/[^\s]+$/i.test(v)) { $('#sCreditMsg').textContent = 'Link must start with https:// and contain no spaces.'; $('#sCreditMsg').className = 'small bad'; return; }
+  prefs.creditUrl = v; savePrefs(); applyPrefs(); $('#sCreditMsg').className = 'small ok'; $('#sCreditMsg').textContent = v ? 'Saved — shown on completion screens.' : 'Cleared.';
+});
+function renderAbout() { crumbs(['About']); $('#abVer').textContent = `Engine ${ENGINE_VERSION} · ${registry.all().length} packages · ${R ? '3D ready' : '3D unavailable'} · runs offline`; }
+
+// ---------- records backup / restore / print ----------
+function showText(afterSel, text, note) { const host = $(afterSel); host.textContent = note; let ta = host.nextElementSibling; if (!ta || ta.tagName !== 'TEXTAREA') { ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 8; ta.style.cssText = 'width:100%;font:12px var(--mono);background:var(--bg-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px'; host.after(ta); } ta.value = text; ta.focus(); ta.select(); }
+$('#restoreFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return; const msg = $('#restoreMsg');
+  try { const n = store.restore(JSON.parse(await f.text())); msg.className = 'small ok'; msg.textContent = `Restored ${n} new event${n === 1 ? '' : 's'} from ${f.name}.`; }
+  catch (err) { msg.className = 'small bad'; msg.textContent = 'Restore failed: ' + err.message; }
+  e.target.value = '';
+});
+function printTranscript() {
+  const L = store.learner, rows = playable().map((id) => { const pk = registry.get(id).pkg, p = store.progress(id); return `<tr><td>${esc(pk.TASK.title)}<br><small>${esc(pk.TASK.number)}</small></td><td>${STATUS[p.status]}</td><td>${p.evalGo}/${p.evalRuns}</td><td>${p.testsPassed}/${p.tests}</td><td>${p.completedAt ? fmtDate(p.completedAt) : '—'}</td><td>${p.dueAt ? fmtDate(p.dueAt) : '—'}</td></tr>`; }).join('');
+  $('#printRec').innerHTML = `<h1>ICT Training Transcript</h1><p class="pr-sub">${esc(L.name || '________________')} · ${esc(L.unit || '________________')} · Learner ${esc(L.id)} · printed ${fmtDate(Date.now())}</p>
+    <table><tr><th style="width:auto">ICT</th><th style="width:auto">Status</th><th style="width:auto">Eval GO</th><th style="width:auto">Tests passed</th><th style="width:auto">Completed</th><th style="width:auto">Sustain by</th></tr>${rows}</table>
+    <p class="pr-note">Simulator and knowledge-check record only. ICT credit requires hands-on validation by a qualified trainer IAW unit SOP.</p>`;
+  window.print();
+}
+
+// ---------- global actions ----------
+// Embedded viewers (e.g. a sandboxed iframe) block file downloads and often the clipboard: fall back to selectable text.
+const FRAMED = (() => { try { return window.self !== window.top; } catch { return true; } })();
+function showExportText() {
+  const box = $('#recXapi'); let ta = box.querySelector('textarea');
+  if (!ta) { ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 10; ta.setAttribute('aria-label', 'xAPI statements (select all and copy)'); ta.style.cssText = 'width:100%;margin-top:12px;font:12px var(--mono);background:var(--bg-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px'; box.appendChild(ta);
+    const n = document.createElement('p'); n.className = 'small'; n.textContent = 'Downloads and clipboard are blocked here. Select all text below and copy it, or open the offline file to download.'; box.appendChild(n); }
+  ta.value = JSON.stringify(store.toXapi(titles()), null, 1); ta.focus(); ta.select();
+}
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
+  if (a === 'profile') { $('#pfName').value = store.learner.name; $('#pfUnit').value = store.learner.unit; $('#profileDlg').hidden = false; $('#pfName').focus(); }
+  if (a === 'copyx') { try { await navigator.clipboard.writeText(JSON.stringify(store.toXapi(titles()), null, 1)); e.target.textContent = 'Copied ✓'; } catch { showExportText(); } }
+  if (a === 'dlx' && FRAMED) { showExportText(); return; }
+  if (a === 'dlx') { const blob = new Blob([JSON.stringify(store.toXapi(titles()), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = `ict-record-${store.learner.id}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+  if (a === 'reset') { $('#resetDlg').hidden = false; $('#resetNo').focus(); }
+  if (a === 'onboard') openOnboarding(0);
+  if (a === 'backup') { const json = JSON.stringify(store.backup(), null, 1); if (FRAMED) { showText('#restoreMsg', json, 'Downloads are blocked here — select all and copy, then save as a .json file.'); return; }
+    const u = URL.createObjectURL(new Blob([json], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `ict-backup-${store.learner.id}-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+  if (a === 'printtx') printTranscript();
+});
+$('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; route(); });
+$('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));
+$('#resetNo').addEventListener('click', () => ($('#resetDlg').hidden = true));
+$('#resetYes').addEventListener('click', () => { store.reset(); $('#resetDlg').hidden = true; route(); });
+bus.on('store:learner', () => { const L = store.learner, n = L.name; $('#whoInit').textContent = n ? n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '··'; $('#meName').textContent = n || 'Set up your profile'; $('#meSub').textContent = n ? (L.unit || 'Learner ' + L.id) : 'Name and unit'; });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg'].forEach((s) => ($(s).hidden = true)); } });
+
+// ---------- first-run onboarding ----------
+let onbStep = 0;
+const ONB = [
+  { art: () => heroImg(tq, 260), body: () => `<p class="kicker">Welcome</p><h2 id="onbT">Train critical tasks on a 3D casualty</h2><p>VITAL lets you practice and self-evaluate Individual Critical Tasks with validated hands-on interaction — then proves knowledge with a check you must pass at 100%.</p>
+      <ul class="feat"><li><span class="fi">1</span><span><b>Real anatomy, real devices.</b> Every action is checked by position, angle and sequence — no click-through.</span></li><li><span class="fi">2</span><span><b>Practice, then evaluate.</b> Guided mode coaches you; evaluation mode is GO / NO-GO.</span></li><li><span class="fi">3</span><span><b>Private and offline.</b> Your record stays on this device. Export it any time.</span></li></ul>` },
+  { art: () => '<svg viewBox="0 0 24 24" width="84" height="84" class="ico" style="width:84px;height:84px;stroke:var(--accent-text)"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    body: () => `<p class="kicker">Profile</p><h2 id="onbT">Who is training?</h2><p>Used on your record and export. Stored on this device only — never enter SSN or DoD ID.</p>
+      <div class="formgrid"><label>Name or rank &amp; name<input id="oName" maxlength="40" value="${esc(store.learner.name)}" placeholder="e.g. SSG Casner" autocomplete="off"></label><label>Unit<input id="oUnit" maxlength="40" value="${esc(store.learner.unit)}" placeholder="e.g. BACH HESD" autocomplete="off"></label>
+      <label>Primary MOS<select id="oMos"><option value="">—</option>${MOS.filter((m) => m.code !== 'ALL').map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}</select></label></div>`,
+    leave() { store.setLearner({ name: $('#oName').value.trim().slice(0, 40), unit: $('#oUnit').value.trim().slice(0, 40) }); prefs.mos = $('#oMos').value; savePrefs(); } },
+  { art: () => '<svg viewBox="0 0 24 24" class="ico" style="width:84px;height:84px;stroke:var(--accent-text)"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    body: () => `<p class="kicker">Display</p><h2 id="onbT">Set up your view</h2><p>Change these any time in Settings.</p>
+      <p class="small" style="margin:14px 0 0"><b>Theme</b></p><div class="chooser" data-k="theme">${[['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${prefs.theme === v}">${l}</button>`).join('')}</div>
+      <p class="small" style="margin:14px 0 0"><b>Graphics</b></p><div class="chooser" data-k="quality" style="grid-template-columns:1fr 1fr">${[['high', 'High quality'], ['low', 'Battery saver']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${prefs.quality === v}">${l}</button>`).join('')}</div>` },
+  { art: () => heroImg(tq, 260), body: () => `<p class="kicker">Orientation</p><h2 id="onbT">Learn the controls in 3 minutes</h2><p>A short guided run on a 3D casualty teaches every control the simulator grades: orbit and zoom, dragging kit onto the body, drop zones, handles and holds. Nothing is scored.</p>
+      <div class="callout info">Recommended before your first ICT. You can replay it from Help any time.</div>`, next: 'Start orientation', skip: true },
+];
+function openOnboarding(i) { onbStep = i; $('#onb').hidden = false; renderOnb(); }
+function renderOnb() {
+  const s = ONB[onbStep];
+  $('#onbArt').innerHTML = s.art() || ''; $('#onbBody').innerHTML = s.body();
+  $('#onbDots').innerHTML = ONB.map((_, i) => `<i class="${i === onbStep ? 'on' : ''}"></i>`).join('');
+  $('#onbBack').textContent = onbStep === 0 ? 'Skip' : s.skip ? 'Skip for now' : 'Back';
+  $('#onbNext').textContent = s.next || 'Continue';
+  ($('#onbBody input') || $('#onbNext')).focus();
+}
+function finishOnb(go) { prefs.onboarded = true; savePrefs(); $('#onb').hidden = true; if (go) location.hash = '#ict-orient-101'; else route(); }
+$('#onbNext').addEventListener('click', () => { ONB[onbStep].leave?.(); if (onbStep === ONB.length - 1) finishOnb(true); else { onbStep++; renderOnb(); } });
+$('#onbBack').addEventListener('click', () => { if (onbStep === 0 || ONB[onbStep].skip) return finishOnb(false); ONB[onbStep].leave?.(); onbStep--; renderOnb(); });
+$('#onbBody').addEventListener('click', (e) => { const b = e.target.closest('.chooser button'); if (!b) return; const k = b.parentElement.dataset.k; prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); $$('button', b.parentElement).forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+
+// ---------- robustness: fail loudly, never silently ----------
+function surfaceError(msg) {
+  const f = $('#fatal'); f.hidden = false;
+  f.innerHTML = `<b>Something went wrong.</b> ${esc(msg).slice(0, 300)} <button class="btn sm" id="fatalReload">Reload</button> <button class="btn sm quiet" id="fatalHide">Dismiss</button>`;
+  $('#fatalReload').onclick = () => location.reload(); $('#fatalHide').onclick = () => (f.hidden = true);
+}
+window.addEventListener('error', (e) => { if (e.message) surfaceError(e.message); });
+window.addEventListener('unhandledrejection', (e) => surfaceError(String(e.reason?.message || e.reason)));
+$('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); surfaceError('The 3D view was lost (graphics driver reset or memory pressure). Reload to continue — completed runs are already saved.'); });
+if (store.recovered) surfaceError(`Your saved record was unreadable (other version or damaged). It was set aside as "${store.recovered}" in this browser's storage, not deleted.`);
+if (!store.persistent) { const p = $('#offPill'); p.innerHTML = '<i style="background:var(--warn)"></i>Not saving — export records'; p.title = 'This browser blocks local storage. Records last until you close the tab.'; }
+// Skip link must not change the hash (the router owns it).
+$('#skipLink').addEventListener('click', (e) => { e.preventDefault(); $('.view:not([hidden]) h1')?.focus(); });
+// Keep Tab focus inside any open modal dialog.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return; const dlg = [...document.querySelectorAll('.dlg')].find((d) => !d.hidden); if (!dlg) return;
+  const f = [...dlg.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent);
+  if (!f.length) return; const first = f[0], last = f[f.length - 1];
+  if (!dlg.contains(document.activeElement)) { first.focus(); e.preventDefault(); }
+  else if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+  else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+});
+
+// ---------- boot ----------
+applyPrefs();
+bus.emit('store:learner');
+renderCatalog(); // primes nav count
+route();
+$('#boot').remove();
+if (!prefs.onboarded && !(location.hash || '').startsWith('#ict-')) openOnboarding(0);
+window.__ICT = { bus, store, registry, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; } };

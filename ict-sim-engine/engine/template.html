@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>VITAL</title>
+<style>
+/* VITAL — design system v2
+   Goal: a calm, credible professional training application. Neutral slate surfaces, one restrained accent
+   (Army gold) for primary actions and selection only, semantic colors reserved for status (GO/NO-GO/due/info).
+   System font stack only — runs fully offline, no network fonts. Minimum text 13px; data uses tabular numerals. */
+:root{
+  --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --r-sm:6px;--r:10px;--r-lg:14px;
+  --fs:15px;--side:248px;--top:60px;
+}
+html[data-theme=dark]{
+  --bg:#0b0e12;--bg-2:#0f1318;--surface:#141920;--surface-2:#192029;--raised:#1e2631;--hover:#222b37;
+  --border:#252e3a;--border-2:#334051;--text:#e9edf2;--text-2:#aab4c0;--text-3:#7f8a97;
+  --accent:#f2b705;--accent-2:#ffcf3d;--accent-ink:#1b1500;--accent-text:#f6c632;--accent-soft:rgba(242,183,5,.12);
+  --go:#3cc480;--go-soft:rgba(60,196,128,.13);--nogo:#f2645b;--nogo-soft:rgba(242,100,91,.13);--warn:#f2a73b;--warn-soft:rgba(242,167,59,.14);--info:#5aa7f2;--info-soft:rgba(90,167,242,.13);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.25);--scrim:rgba(5,7,10,.72);--glass:rgba(16,20,26,.86);
+}
+html[data-theme=light]{
+  --bg:#f3f5f8;--bg-2:#eef1f5;--surface:#ffffff;--surface-2:#f8f9fb;--raised:#ffffff;--hover:#f0f3f7;
+  --border:#e1e6ec;--border-2:#cfd6df;--text:#121821;--text-2:#4b5563;--text-3:#6b7684;
+  --accent:#f2b705;--accent-2:#ffcf3d;--accent-ink:#1b1500;--accent-text:#8a6400;--accent-soft:rgba(242,183,5,.16);
+  --go:#14874f;--go-soft:rgba(20,135,79,.10);--nogo:#c9362d;--nogo-soft:rgba(201,54,45,.09);--warn:#a8650a;--warn-soft:rgba(168,101,10,.11);--info:#1f6fc4;--info-soft:rgba(31,111,196,.09);
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.07);--scrim:rgba(18,24,33,.45);--glass:rgba(255,255,255,.9);
+}
+html[data-text=lg]{--fs:17px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:var(--fs)/1.55 var(--font);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}
+a{color:var(--accent-text)}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tnum{font-variant-numeric:tabular-nums}
+button,.cta,.ghostbtn,.btn{font:600 14px/1.2 var(--font);color:var(--text);min-height:40px;border-radius:var(--r-sm);border:1px solid var(--border-2);background:var(--surface-2);padding:9px 16px;cursor:pointer;touch-action:manipulation;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s,box-shadow .15s}
+button:hover,.ghostbtn:hover,.btn:hover{background:var(--hover);border-color:var(--border-2)}
+button.primary,.cta,.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.primary:hover,.cta:hover,.btn.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.ghostbtn,.btn.quiet{background:transparent}
+.btn.sm,.cta.sm{min-height:34px;padding:6px 12px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[tabindex="-1"]:focus,[tabindex="-1"]:focus-visible{outline:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border-2);border-radius:var(--r-sm);min-height:40px;padding:8px 12px}
+.kicker{margin:0;color:var(--text-3);font:600 12px/1.3 var(--font);letter-spacing:.06em;text-transform:uppercase}
+.small{font-size:13px;color:var(--text-2)}
+.muted{color:var(--text-3)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;font-weight:650}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.lnk{color:var(--accent-text);font-weight:600;font-size:13px;text-decoration:none}.lnk:hover{text-decoration:underline}
+.empty{color:var(--text-3)}
+.st{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--font);padding:5px 9px;border-radius:999px;white-space:nowrap;background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st-complete{color:var(--go);background:var(--go-soft);border-color:transparent}.st-due{color:var(--warn);background:var(--warn-soft);border-color:transparent}.st-overdue{color:var(--nogo);background:var(--nogo-soft);border-color:transparent}.st-in-progress{color:var(--info);background:var(--info-soft);border-color:transparent}.st-planned{color:var(--text-3)}
+.tag{display:inline-flex;align-items:center;font:600 12px/1 var(--font);padding:5px 8px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--text-2);border:1px solid var(--border);white-space:nowrap}
+.tag.ok{color:var(--go)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--nogo)}
+.ok{color:var(--go)}.bad{color:var(--nogo)}.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-3);font:600 12px var(--font);letter-spacing:.04em;text-transform:uppercase;background:var(--surface-2)}
+td.num,th.num{text-align:right}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r)}.tablewrap table tr:last-child td{border-bottom:0}
+details pre,pre.code{white-space:pre-wrap;word-break:break-word;background:var(--bg-2);border:1px solid var(--border);padding:12px;border-radius:var(--r-sm);font:12px/1.5 var(--mono);max-height:320px;overflow:auto}
+summary{cursor:pointer;color:var(--accent-text);font-weight:600;margin-top:10px}
+.callout{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:var(--r);padding:12px 14px;margin:14px 0}
+.callout.info{background:var(--info-soft);border-color:color-mix(in srgb,var(--info) 30%,transparent)}
+.callout.danger{background:var(--nogo-soft);border-color:color-mix(in srgb,var(--nogo) 30%,transparent)}
+.ico{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<style>
+#gl,#ov{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block}#gl{touch-action:none}#ov{pointer-events:none;z-index:1}
+#boot{position:fixed;inset:0;display:grid;place-items:center;z-index:50;background:var(--bg);color:var(--text-2);font:600 14px var(--font)}
+#boot .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--border-2);border-top-color:var(--accent);animation:spin 1s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#fatal{position:fixed;inset:auto 16px 16px;z-index:60;background:var(--raised);border:1px solid var(--nogo);box-shadow:var(--shadow);color:var(--text);padding:14px;border-radius:var(--r);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style>
+<canvas id="gl" aria-label="3D task scene" hidden></canvas><canvas id="ov" aria-hidden="true" hidden></canvas>
+<div id="boot" role="status"><div><div class="spin"></div>Loading VITAL…</div></div><div id="fatal" role="alert" hidden></div>
+
+<!-- ================= APP SHELL ================= -->
+<style>
+#shell{position:fixed;inset:0;display:grid;grid-template-columns:var(--side) minmax(0,1fr);background:var(--bg)}
+body.in-ict #shell,body.in-ict .skip{display:none}
+.skip{position:fixed;left:12px;top:-60px;z-index:70;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:var(--r-sm);font-weight:700;text-decoration:none}.skip:focus{top:12px}
+.side{display:flex;flex-direction:column;gap:4px;padding:16px 12px;background:var(--bg-2);border-right:1px solid var(--border);overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 10px 18px;color:var(--text);text-decoration:none}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
+.brand b{display:block;font:700 15px/1.15 var(--font);letter-spacing:.01em}.brand small{display:block;font-size:12px;color:var(--text-3)}
+.navgrp{margin:12px 10px 4px;font:600 11px var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:var(--r-sm);color:var(--text-2);text-decoration:none;font-weight:550;font-size:14px;min-height:40px;position:relative}
+.nav a:hover{background:var(--hover);color:var(--text)}
+.nav a[aria-current=page]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
+.nav a[aria-current=page]::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.nav .count{margin-left:auto;font:600 12px var(--font);color:var(--text-3);background:var(--surface-2);border-radius:999px;padding:2px 8px}
+.side .grow{flex:1}
+.me{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);text-decoration:none;margin-top:8px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font:700 13px var(--font);flex:none;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.me b{display:block;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.me small{display:block;font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.maincol{display:flex;flex-direction:column;min-height:0}
+.topbar{flex:none;height:var(--top);display:flex;align-items:center;gap:14px;padding:0 24px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px)}
+.topbar .crumbs{font-size:14px;color:var(--text-3);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
+.topbar .crumbs b{color:var(--text);font-weight:650}
+.topsearch{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:var(--r-sm);padding:0 10px;width:min(340px,40vw);color:var(--text-3)}
+.topsearch input{border:0;background:transparent;min-height:38px;padding:0;flex:1;outline:none}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--font);color:var(--text-2);padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--go)}
+#menuBtn{display:none;min-height:40px;padding:8px}
+#shellMain{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{max-width:1240px;margin:0 auto;padding:28px 28px 56px}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.pagehead h1{font-size:clamp(24px,2.6vw,30px);font-weight:700;letter-spacing:-.01em;margin-top:4px;outline:none}
+.pagehead p.sub{margin:6px 0 0;color:var(--text-2)}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:19}
+#shell>.scrim{grid-column:1/-1}
+@media(max-width:960px){
+  #shell{grid-template-columns:1fr}
+  .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:20;transform:translateX(-102%);transition:transform .2s ease;box-shadow:var(--shadow)}
+  .side.open{transform:none}
+  #menuBtn{display:inline-flex}
+  .topbar{padding:0 12px;gap:10px}.topsearch{width:auto;flex:1;margin-left:0}.topbar .crumbs{display:none}#offPill{display:none}
+  .view{padding:20px 16px 48px}
+}
+</style>
+<a href="#shellMain" class="skip" id="skipLink">Skip to content</a>
+<div id="shell">
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="side" id="side" aria-label="Primary">
+    <a class="brand" href="#dashboard" aria-label="VITAL home">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z" fill="none" stroke="#1b1500" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.2l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 15l-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#1b1500"/></svg></span>
+      <span><b>VITAL</b><small>Virtual Individual Task Assessment &amp; Learning</small></span>
+    </a>
+    <p class="navgrp">Train</p>
+    <nav class="nav" aria-label="Train">
+      <a href="#dashboard" data-nav="dashboard"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+      <a href="#catalog" data-nav="catalog"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Task catalog<span class="count" id="navCount"></span></a>
+      <a href="#records" data-nav="records"><svg class="ico" viewBox="0 0 24 24"><path d="M8 4h8M9 2.5h6a1 1 0 0 1 1 1V5H8V3.5a1 1 0 0 1 1-1z"/><path d="M8 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2"/><path d="m8.5 13 2.2 2.2L15.5 10"/></svg>My training</a>
+    </nav>
+    <p class="navgrp">Support</p>
+    <nav class="nav" aria-label="Support">
+      <a href="#help" data-nav="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Help &amp; tutorials</a>
+      <a href="#instructor" data-nav="instructor"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6.5V12c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6.5z"/><path d="M9 12l2 2 4-4"/></svg>Instructor</a>
+    </nav>
+    <div class="grow"></div>
+    <nav class="nav" aria-label="Account">
+      <a href="#settings" data-nav="settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      <a href="#about" data-nav="about"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>About</a>
+    </nav>
+    <a class="me" href="#settings" id="meCard"><span class="avatar" id="whoInit">··</span><span><b id="meName">Set up your profile</b><small id="meSub">Name and unit</small></span></a>
+  </aside>
+  <div class="maincol">
+    <header class="topbar">
+      <button id="menuBtn" class="ghostbtn" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="crumbs" id="crumbs"></div>
+      <label class="topsearch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="topSearch" type="search" placeholder="Search tasks, MOS, task numbers" aria-label="Search tasks"></label>
+      <span class="pill" id="offPill" title="Everything runs on this device — no network needed"><i></i>Offline ready</span>
+    </header>
+    <div id="shellMain">
+
+<!-- ===== HOME ===== -->
+<style>
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.hero{grid-column:span 8;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:center;padding:24px;background:linear-gradient(135deg,var(--surface) 55%,color-mix(in srgb,var(--accent) 7%,var(--surface)))}
+.hero h2{font-size:22px;font-weight:700;margin:8px 0 6px}
+.hero .meta{margin:0;color:var(--text-2);font-size:14px}
+.hero .heroimg{width:220px;height:180px;object-fit:contain;filter:drop-shadow(0 18px 22px rgba(0,0,0,.35))}
+.nextstats{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:14px;font-size:14px;color:var(--text-2)}.nextstats b{color:var(--text)}
+.readiness{grid-column:span 4;display:flex;gap:18px;align-items:center}
+#dRing{position:relative;width:132px;height:132px;flex:none}#dRing svg{width:100%;height:100%}
+#dRing .trk{fill:none;stroke:var(--border);stroke-width:10}#dRing .val{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .6s}
+.ringtxt{position:absolute;inset:0;display:grid;place-items:center;align-content:center;text-align:center}.ringtxt b{font:700 32px/1 var(--font);font-variant-numeric:tabular-nums}.ringtxt span{font-size:12px;color:var(--text-3);margin-top:4px}
+.readiness h2{font-size:16px}.readiness p{margin:6px 0 0;color:var(--text-2);font-size:14px}
+#dKpis{grid-column:span 12;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.kpi{padding:16px 18px}.kpi small{display:block;font-size:13px;color:var(--text-2);font-weight:550}
+.kpi b{display:block;font:700 28px/1.15 var(--font);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}.kpi b i{font-style:normal;font-size:15px;color:var(--text-3);margin-left:3px;font-weight:600}
+.kpi span{font-size:13px;color:var(--text-3)}
+.kpi.alert b{color:var(--warn)}
+.bodymap{grid-column:span 5;grid-row:span 2;display:flex;flex-direction:column}
+.bm{position:relative;height:470px;overflow:hidden;display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--info) 9%,transparent),transparent 65%);border-radius:var(--r-sm)}
+.bm .fig{position:relative;height:450px;width:257px;flex:none}
+.bm img{width:100%;height:100%;object-fit:contain;display:block}
+.spot{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:var(--c,#7f8a97);box-shadow:0 0 0 4px color-mix(in srgb,var(--c,#7f8a97) 30%,transparent),0 4px 10px rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;font:700 11px var(--font);cursor:pointer;padding:0;min-height:0}
+.spot:hover,.spot:focus-visible{transform:translate(-50%,-50%) scale(1.15)}
+.spot[data-s=complete]{--c:var(--go)}.spot[data-s=in-progress]{--c:var(--info)}.spot[data-s=due]{--c:var(--warn)}.spot[data-s=overdue]{--c:var(--nogo)}.spot[data-s=not-started]{--c:#8b95a2}.spot[data-s=planned]{--c:transparent;border-style:dashed;border-color:var(--text-3);box-shadow:none;color:var(--text-3)}
+.bmtip{position:absolute;z-index:2;pointer-events:none;background:var(--raised);border:1px solid var(--border-2);border-radius:var(--r-sm);padding:8px 10px;font-size:13px;box-shadow:var(--shadow);max-width:240px}
+.legend{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-2)}
+.legend li{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:50%}
+.d-mos{grid-column:span 7}.d-act{grid-column:span 7}.d-orient{grid-column:span 12}
+.mosbars{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.mosbars a{display:grid;grid-template-columns:54px minmax(0,1fr) 28% 64px;gap:14px;align-items:center;padding:9px 8px;border-radius:var(--r-sm);color:var(--text);text-decoration:none}
+.mosbars a:hover{background:var(--hover)}
+.code{font:700 13px var(--font);color:var(--text);background:var(--surface-2);border:1px solid var(--border);padding:5px 0;text-align:center;border-radius:var(--r-sm)}
+.mosbars .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:6px;background:var(--surface-2);border-radius:999px;overflow:hidden;border:1px solid var(--border)}.bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.cnt{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.cnt small{display:block;font-size:12px;color:var(--text-3)}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--border)}.timeline li:last-child{border-bottom:0}
+.timeline .tdot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--text-3);font:700 12px var(--font)}
+.timeline b{display:block;font-size:14px;font-weight:600}.timeline span{font-size:13px;color:var(--text-3)}.timeline time{font-size:13px;color:var(--text-3);white-space:nowrap}
+.tl-go .tdot{background:var(--go-soft);color:var(--go)}.tl-nogo .tdot{background:var(--nogo-soft);color:var(--nogo)}.tl-done .tdot{background:var(--accent-soft);color:var(--accent-text)}.tl-inst .tdot{background:var(--info-soft);color:var(--info)}
+.orient{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(90deg,var(--info-soft),transparent 70%),var(--surface)}
+.orient .oi{width:48px;height:48px;border-radius:12px;background:var(--info-soft);color:var(--info);display:grid;place-items:center;flex:none}
+.orient div{flex:1 1 280px}.orient h2{font-size:16px}.orient p{margin:4px 0 0;color:var(--text-2);font-size:14px}
+@media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}.bodymap{grid-column:span 12;grid-row:auto}.d-mos,.d-act{grid-column:span 12}#dKpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}}
+@media(max-width:620px){.hero{grid-template-columns:1fr}.hero .heroimg{width:100%;height:150px;order:-1}.mosbars a{grid-template-columns:48px minmax(0,1fr) 56px}.mosbars .bar{display:none}.bm{height:400px}.bm .fig{height:380px;width:217px}}
+</style>
+    <section id="v-dashboard" class="view" aria-labelledby="dGreeting">
+      <div class="pagehead"><div><p class="kicker" id="dDate"></p><h1 id="dGreeting" tabindex="-1">Welcome</h1><p class="sub" id="dSub"></p></div><div id="dProfileCta"></div></div>
+      <div class="dash">
+        <div class="card hero" id="dNext"></div>
+        <div class="card readiness"><div id="dRing"></div><div><h2>ICT readiness</h2><p id="dReadyTxt"></p></div></div>
+        <div id="dKpis"></div>
+        <div class="card bodymap"><div class="cardhead"><h2>Task map</h2><span class="small">Tap a marker</span></div><div class="bm" id="bodyMap"><p class="empty">Rendering body map…</p></div>
+          <ul class="legend"><li><i style="background:var(--go)"></i>GO · current</li><li><i style="background:var(--info)"></i>In progress</li><li><i style="background:var(--warn)"></i>Sustain soon</li><li><i style="background:#8b95a2"></i>Not started</li><li><i style="border:1.5px dashed var(--text-3)"></i>In development</li></ul></div>
+        <div class="card d-mos" id="dMos"></div>
+        <div class="card d-act" id="dAct"></div>
+        <div class="card orient d-orient" id="dOrient" hidden></div>
+      </div>
+    </section>
+
+<!-- ===== CATALOG ===== -->
+<style>
+.catlay{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+.mosnav{position:sticky;top:0;display:grid;gap:2px}
+.mosnav button{justify-content:space-between;background:transparent;border-color:transparent;font-weight:550;color:var(--text-2);min-height:38px;padding:7px 10px;width:100%}
+.mosnav button:hover{background:var(--hover)}.mosnav button{text-align:left}.mosnav button span:first-child{flex:1}
+.mosnav button[aria-pressed=true]{background:var(--surface);border-color:var(--border);color:var(--text);box-shadow:var(--shadow)}
+.mosnav button span:last-child{font:600 12px var(--font);color:var(--text-3)}
+.catctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden;background:var(--surface)}.seg button{border:0;border-radius:0;background:transparent;min-height:36px;font-size:13px;color:var(--text-2)}
+.seg button[aria-pressed=true]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+#catGroupTitle{margin:0 0 4px;font-size:18px}#catGroupSub{margin:0 0 16px;color:var(--text-2);font-size:14px}
+#catList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.tcard{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+.tcard.live:hover{border-color:var(--border-2);transform:translateY(-2px)}
+.tcard .tim{height:140px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,var(--surface-2),var(--bg-2));border-bottom:1px solid var(--border)}
+.tcard .tim img{height:126px;width:auto;max-width:90%;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
+.tcard .tim svg{width:46px;height:46px;stroke:var(--text-3);fill:none;stroke-width:1.5}
+.tcard .tb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.tcard .num{margin:0;font:600 12px var(--mono);color:var(--text-3)}
+.tcard .ttl{margin:0;font-weight:650;font-size:15px;line-height:1.35}
+.tcard .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tcard .tf{margin-top:auto;display:flex;gap:8px;align-items:center;justify-content:space-between;padding-top:6px}
+.tcard.planned{opacity:.82}.tcard.planned .tim{background:repeating-linear-gradient(135deg,var(--bg-2) 0 10px,var(--surface-2) 10px 20px)}
+@media(max-width:860px){.catlay{grid-template-columns:1fr}.mosnav{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}.mosnav button{width:auto;flex:none;white-space:nowrap;border-color:var(--border);background:var(--surface)}.mosnav button span:last-child{margin-left:8px}}
+</style>
+    <section id="v-catalog" class="view" hidden aria-labelledby="catTitle">
+      <div class="pagehead"><div><p class="kicker">Catalog</p><h1 id="catTitle" tabindex="-1">Tasks by MOS</h1><p class="sub" id="catSummary"></p></div>
+        <div class="seg" id="catFilters" role="group" aria-label="Show"><button data-f="all" aria-pressed="true">All</button><button data-f="available" aria-pressed="false">Available</button><button data-f="planned" aria-pressed="false">In development</button></div></div>
+      <div class="catlay">
+        <nav class="mosnav" id="mosNav" aria-label="MOS"></nav>
+        <div><h2 id="catGroupTitle"></h2><p id="catGroupSub"></p><ul id="catList"></ul>
+          <p class="small" style="margin-top:18px">Tasks in development show no task number until the source STP / CAR publication is in hand and verified. Available packages pass the engine contract check at load.</p></div>
+      </div>
+    </section>
+
+<!-- ===== TASK DETAIL ===== -->
+<style>
+.tdhead{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:center;margin-bottom:22px}
+.tdhead h1{font-size:clamp(22px,2.4vw,28px);font-weight:700;margin:6px 0 10px;outline:none}
+.tdhead .tdimg{height:220px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,var(--surface-2),var(--bg));border:1px solid var(--border);border-radius:var(--r-lg)}
+.tdhead .tdimg img{max-height:200px;max-width:92%;filter:drop-shadow(0 16px 20px rgba(0,0,0,.35))}
+.tdgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.tdgrid .card h2{margin-bottom:10px}
+.tdgrid .stack{display:grid;gap:16px}
+.cs{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cs p{margin:6px 0 0;color:var(--text-2)}
+.cs h3,.card h3{font-size:13px;font-weight:650;color:var(--text);margin:0}
+ol.stepl{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.stepl li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}ol.stepl li:last-child{border:0}
+ol.stepl li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;font:600 12px var(--font);color:var(--text-2)}
+ol.stepl b{display:block;font-size:14px;font-weight:600;color:var(--text)}ol.stepl span{font-size:13px;color:var(--text-3)}
+.kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.kit figure{margin:0;text-align:center;font-size:12px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 6px}
+.kit img,.kit svg{width:64px;height:64px;object-fit:contain;display:block;margin:0 auto 4px}
+.reflist{margin:0;padding-left:18px;font-size:14px;color:var(--text-2)}.reflist li{margin:4px 0}
+.factrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}.factrow:last-child{border:0}.factrow span{color:var(--text-2)}.factrow b{font-variant-numeric:tabular-nums}
+.launch{display:grid;gap:10px}
+.launch .opt{display:block;text-align:left;padding:12px 14px;border:1px solid var(--border-2);border-radius:var(--r);background:var(--surface-2);cursor:pointer;width:100%;font-weight:400}
+.launch .opt b{display:block;font-size:15px}.launch .opt small{display:block;color:var(--text-2);font-size:13px;margin-top:2px}
+.launch .opt.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.launch .opt.primary small{color:color-mix(in srgb,var(--accent-ink) 75%,transparent)}
+.cautions{margin:0;padding-left:18px}.cautions li{margin:4px 0}
+@media(max-width:980px){.tdhead,.tdgrid{grid-template-columns:1fr}.tdhead .tdimg{order:-1;height:180px}.cs{grid-template-columns:1fr}}
+</style>
+    <section id="v-task" class="view" hidden aria-labelledby="tdTitle"><div id="taskBody"></div></section>
+
+<!-- ===== RECORDS ===== -->
+<style>
+.rgrid{display:grid;gap:16px}
+.idcard{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;align-items:center}
+.idcard small{display:block;font-size:13px;color:var(--text-3)}.idcard b{font-size:16px}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--border)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:left;margin-inline-start:-9em;width:8.5em;color:var(--text-3);font-size:13px}}
+</style>
+    <section id="v-records" class="view" hidden aria-labelledby="recTitle">
+      <div class="pagehead"><div><p class="kicker">My training</p><h1 id="recTitle" tabindex="-1">Training record</h1><p class="sub">Every run, test and completion — stored on this device, exportable as xAPI.</p></div></div>
+      <div class="rgrid">
+        <div class="card idcard" id="recLearner"></div>
+        <div class="card"><div class="cardhead"><h2>Transcript</h2><button class="btn sm" data-act="printtx">Print transcript</button></div><div id="recTable"></div></div>
+        <div class="card"><div class="cardhead"><h2>Activity</h2></div><div id="recAct"></div></div>
+        <div class="card"><div class="cardhead"><h2>Export</h2></div><div id="recXapi"></div></div>
+      </div>
+    </section>
+
+<!-- ===== INSTRUCTOR ===== -->
+<style>
+.qbank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.qbank li{border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;background:var(--surface-2)}
+.qbank .qm{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.qbank p{margin:4px 0;font-size:14px}.qbank .ans{color:var(--go);font-weight:600}
+.steps-doc{counter-reset:c;list-style:none;padding:0;margin:0}.steps-doc li{counter-increment:c;padding:6px 0 6px 34px;position:relative}.steps-doc li::before{content:counter(c);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;font:600 12px var(--font)}
+</style>
+    <section id="v-instructor" class="view" hidden aria-labelledby="insTitle">
+      <div class="pagehead"><div><p class="kicker">Instructor</p><h1 id="insTitle" tabindex="-1">Instructor &amp; QA tools</h1><p class="sub">Package validation, tolerances, question banks and calibration. Read-only here.</p></div></div>
+      <div class="callout danger"><b>Overrides void GO.</b> In-task instructor mode (press <kbd>D</kbd> or the Instructor button) can skip steps and change tolerances; every override is logged and the run cannot be scored GO. It is never on by default.</div>
+      <div class="rgrid">
+        <div class="card"><div class="cardhead"><h2>Package registry · contract validation</h2></div><div id="insReg"></div></div>
+        <div class="card"><div class="cardhead"><h2>Tolerances by mode</h2><select id="insPkg" aria-label="Package"></select></div><div id="insTol"></div></div>
+        <div class="card"><div class="cardhead"><h2>Question bank</h2><span class="small" id="insQn"></span></div><ul class="qbank" id="insQ"></ul></div>
+        <div class="card"><div class="cardhead"><h2>Calibration workflow</h2></div><ol class="steps-doc">
+          <li>Launch the ICT, start a run, press <kbd>D</kbd> to open the instructor panel.</li><li>Keep <b>Hotspots &amp; hit radii</b> on — handle radii and target zones render over the 3D scene.</li>
+          <li>Tap the casualty to read world coordinates and the distance to the validated target.</li><li>Adjust tolerances live; each change is logged and voids GO for the run.</li>
+          <li>Run one clean pass (must reach GO with overrides off) and one deliberate-failure pass (must fail on the expected error).</li><li>Record final values in the package <code>MODES.*.tol</code> config and in the change log.</li></ol></div>
+      </div>
+    </section>
+
+<!-- ===== HELP ===== -->
+<style>
+.helpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.ctl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 14px;font-size:14px;margin:0}.ctl dt{font-weight:650}.ctl dd{margin:0;color:var(--text-2)}
+kbd{font:600 12px var(--mono);padding:2px 6px;border-radius:5px;border:1px solid var(--border-2);background:var(--surface-2);box-shadow:inset 0 -1px 0 var(--border-2)}
+.faq details{border-bottom:1px solid var(--border);padding:10px 0}.faq details:last-child{border:0}.faq summary{color:var(--text);margin:0}.faq p{margin:8px 0 0;color:var(--text-2);font-size:14px}
+</style>
+    <section id="v-help" class="view" hidden aria-labelledby="helpTitle">
+      <div class="pagehead"><div><p class="kicker">Help</p><h1 id="helpTitle" tabindex="-1">Help &amp; tutorials</h1><p class="sub">How the simulator works, how you are graded, and every control.</p></div></div>
+      <div class="card orient" style="margin-bottom:16px"><span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>Simulator orientation</h2><p>A 3-minute guided run on a 3D casualty that teaches every graded control. Not scored.</p></div><a class="btn primary" href="#ict-orient-101">Start orientation</a><button class="btn" data-act="onboard">Replay welcome tour</button></div>
+      <div class="card" style="margin-bottom:16px"><h2 style="margin-bottom:10px">Instructor quick-start: running a session</h2><ol class="steps-doc">
+        <li><b>Orientation</b> (3 min, not scored) — every Soldier, first time only.</li>
+        <li><b>Instructional run</b> — hints and coaching; repeat until the sequence is clean.</li>
+        <li><b>Evaluation run</b> — GO / NO-GO under standard tolerances. Safety-critical errors end the run.</li>
+        <li><b>Knowledge check</b> — 10 random items, 100% to pass; misses route to targeted practice and a fresh test.</li>
+        <li><b>Print the completion record</b> and validate hands-on on a trainer/manikin. Sign GO / NO-GO.</li>
+        <li><b>Record credit</b> via the unit credit link (Settings) and collect backups if needed.</li></ol></div>
+      <div class="helpgrid">
+        <div class="card"><h2 style="margin-bottom:12px">Controls</h2><dl class="ctl">
+          <dt>Orbit</dt><dd>Drag on empty space (one finger on touch).</dd><dt>Zoom</dt><dd>Scroll wheel, trackpad, or pinch.</dd><dt>Recenter</dt><dd><kbd>R</kbd> or the View button.</dd>
+          <dt>Use kit</dt><dd>Drag an item from the kit tray onto the casualty or a drop zone. Wrong item = logged error.</dd><dt>Tap</dt><dd>Tap the casualty to identify a finding.</dd>
+          <dt>Handles</dt><dd>Drag the highlighted part of a device — pull, slide or circle it.</dd><dt>Hold</dt><dd>Press and hold the round button or <kbd>Space</kbd>; release at the right moment.</dd>
+          <dt>Instructor</dt><dd><kbd>D</kbd> — instructor/debug panel (voids GO).</dd></dl></div>
+        <div class="card"><h2 style="margin-bottom:12px">How you're graded</h2>
+          <p class="small" style="font-size:14px"><b>Evaluation mode</b> (default) mirrors GO / NO-GO: no hints, standard tolerances, timer on. Sequence is enforced and safety-critical errors end the run immediately as NO-GO.</p>
+          <p class="small" style="font-size:14px"><b>Instructional mode</b> coaches you: hints, wider tolerances, no failure. Use it to learn; it is never scored GO.</p>
+          <p class="small" style="font-size:14px">After a GO you take a <b>10-question knowledge check</b> drawn from a 15–25 item bank. <b>100% is required.</b> Miss any and you get targeted practice on only the related steps, then a fresh test.</p></div>
+        <div class="card faq"><h2 style="margin-bottom:6px">FAQ</h2>
+          <details><summary>Does this replace hands-on training?</summary><p>No. It is a training aid that supplements hands-on instruction and sign-off by a qualified trainer. Real patient care follows current guidelines and your unit SOP.</p></details>
+          <details><summary>Where is my data stored?</summary><p>Only in this browser on this device. Nothing is sent anywhere. Export your record as xAPI from My training.</p></details>
+          <details><summary>Why do some tasks have no task number?</summary><p>Tasks in development show a number only after the source publication is in hand and verified by an SME.</p></details>
+          <details><summary>The 3D view is slow.</summary><p>Set Graphics to “Battery saver” in Settings. Close other heavy tabs. A WebGL-capable browser is required.</p></details>
+          <details><summary>Is the casualty a real person?</summary><p>No. The body is a CC0 parametric human model (MakeHuman). Devices are generic trainer models with no brand trade dress.</p></details></div>
+      </div>
+    </section>
+
+<!-- ===== SETTINGS ===== -->
+<style>
+.setgrid{display:grid;gap:16px;max-width:820px}
+.setrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}.setrow:last-child{border:0;padding-bottom:0}.setrow:first-of-type{padding-top:0}
+.setrow b{display:block;font-size:14px}.setrow small{display:block;color:var(--text-2);font-size:13px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.formgrid label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--text-2)}
+@media(max-width:600px){.formgrid{grid-template-columns:1fr}.setrow{grid-template-columns:1fr}}
+</style>
+    <section id="v-settings" class="view" hidden aria-labelledby="setTitle">
+      <div class="pagehead"><div><p class="kicker">Settings</p><h1 id="setTitle" tabindex="-1">Settings</h1><p class="sub">Saved on this device.</p></div></div>
+      <div class="setgrid">
+        <form class="card" id="setProfile"><div class="cardhead"><h2>Profile</h2><span class="small" id="setLid"></span></div>
+          <div class="formgrid"><label>Name or rank &amp; name<input id="sName" maxlength="40" autocomplete="off" placeholder="e.g. SSG Casner"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. BACH HESD"></label>
+          <label>Primary MOS<select id="sMos"></select></label></div>
+          <p class="small">Stored on this device only. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div></form>
+        <div class="card"><h2 style="margin-bottom:10px">Appearance &amp; accessibility</h2>
+          <div class="setrow"><div><b>Theme</b><small>Dark is easier in low light; light suits bright rooms and projectors.</small></div><div class="seg" id="sTheme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+          <div class="setrow"><div><b>Text size</b><small>Applies across the app and in-task text.</small></div><div class="seg" id="sText"><button data-v="md">Default</button><button data-v="lg">Large</button></div></div>
+          <div class="setrow"><div><b>Reduce motion</b><small>Turns off camera fly-ins, placement easing and pulsing cues.</small></div><div class="seg" id="sMotion"><button data-v="full">Off</button><button data-v="reduce">On</button></div></div>
+          <div class="setrow"><div><b>Sound</b><small>Device audio (e.g. powered driver load).</small></div><div class="seg" id="sSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+          <div class="setrow"><div><b>Graphics</b><small>Battery saver lowers resolution and shadow detail.</small></div><div class="seg" id="sQuality"><button data-v="high">High</button><button data-v="low">Battery saver</button></div></div></div>
+        <form class="card" id="setUnit"><h2 style="margin-bottom:6px">Unit credit link</h2><p class="small" style="margin:0 0 12px">Shown on every completion screen so Soldiers can record credit (e.g. your unit's training tracker or form). Instructor setting. Must start with https://.</p>
+          <div class="formgrid" style="grid-template-columns:1fr auto;align-items:end"><label>Credit URL<input id="sCredit" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label><button type="submit">Save link</button></div><p class="small" id="sCreditMsg" role="status"></p></form>
+        <div class="card"><h2 style="margin-bottom:10px">Data</h2>
+          <div class="setrow"><div><b>Welcome tour</b><small>Show the first-run tour again.</small></div><button data-act="onboard">Replay tour</button></div>
+          <div class="setrow"><div><b>Back up records</b><small>Save every run, test and completion to a file — move to a new device or hand to an instructor.</small></div><button data-act="backup">Download backup</button></div>
+          <div class="setrow"><div><b>Restore from backup</b><small>Merges a backup file into this device. Nothing is overwritten; duplicates are skipped.</small></div><label class="btn" style="cursor:pointer">Choose file…<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div>
+          <p class="small" id="restoreMsg" role="status"></p>
+          <div class="setrow"><div><b>Erase records</b><small>Deletes every run, test and completion on this device.</small></div><button data-act="reset">Erase…</button></div></div>
+      </div>
+    </section>
+
+<!-- ===== ABOUT ===== -->
+    <section id="v-about" class="view" hidden aria-labelledby="abTitle">
+      <div class="pagehead"><div><p class="kicker">About</p><h1 id="abTitle" tabindex="-1">About VITAL</h1><p class="sub" id="abVer"></p></div></div>
+      <div class="helpgrid">
+        <div class="card"><h2 style="margin-bottom:8px">Purpose</h2><p class="small" style="font-size:14px">An offline, publication-traceable, deterministic simulator for Army Individual Critical Tasks — Virtual Individual Task Assessment &amp; Learning. Every step is validated by math (position, angle, sequence, state) — no click-through. Built for crawl–walk–run: instructional practice, evaluated GO / NO-GO, knowledge check, targeted remediation.</p></div>
+        <div class="card"><h2 style="margin-bottom:8px">Safety statement</h2><p class="small" style="font-size:14px">Training aid only. It supplements, and never replaces, hands-on training and evaluation by qualified trainers. Real care follows current clinical guidelines and unit SOP. Content shows alignment to cited publications; it is not clinical instruction.</p></div>
+        <div class="card"><h2 style="margin-bottom:8px">Deployment</h2><p class="small" style="font-size:14px">Single HTML file. No server, no install, no network. Copy the folder and open it in a modern browser with WebGL.</p></div>
+        <div class="card"><h2 style="margin-bottom:8px">Third-party assets</h2><ul class="reflist"><li>3D human: MakeHuman / MPFB2 base mesh, rig and targets — CC0 1.0.</li><li>three.js r170 — MIT License.</li><li>All devices are original procedural models; no brand trade dress.</li></ul></div>
+      </div>
+    </section>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DIALOGS ===== -->
+<style>
+.dlg{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--scrim);backdrop-filter:blur(3px);padding:16px}
+.dlg .box{width:min(460px,100%);background:var(--raised);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.dlg h2{font-size:20px;margin:6px 0 10px}
+.dlg label{display:grid;gap:6px;margin:12px 0;font-size:13px;font-weight:600;color:var(--text-2)}
+/* onboarding */
+#onb .box{width:min(620px,100%);padding:0;overflow:hidden}
+.onbart{height:170px;background:radial-gradient(ellipse at 30% 40%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 60%),radial-gradient(ellipse at 80% 80%,var(--info-soft),transparent 60%),var(--surface-2);display:grid;place-items:center;border-bottom:1px solid var(--border);position:relative}
+.onbart img{max-height:150px;max-width:70%;filter:drop-shadow(0 14px 18px rgba(0,0,0,.35))}
+.onbbody{padding:24px 26px}
+.onbbody h2{font-size:22px;margin:4px 0 8px}.onbbody p{color:var(--text-2);margin:0 0 10px}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--border-2)}.dots i.on{background:var(--accent);width:22px;border-radius:999px}
+.onbfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 26px;border-top:1px solid var(--border);background:var(--surface-2)}
+.feat{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}.feat li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;font-size:14px;color:var(--text-2)}.feat b{color:var(--text)}
+.feat .fi{width:30px;height:30px;border-radius:8px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font:700 13px var(--font)}
+.chooser{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.chooser button{flex-direction:column;min-height:72px;font-weight:600}.chooser button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+</style>
+<div id="onb" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="onbT"><div class="box"><div class="onbart" id="onbArt"></div><div class="onbbody" id="onbBody"></div><div class="onbfoot"><div class="dots" id="onbDots"></div><div class="row" style="margin:0"><button id="onbBack" class="ghostbtn">Back</button><button id="onbNext" class="primary">Next</button></div></div></div></div>
+<div id="profileDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="pfT"><form class="box" id="profileForm"><p class="kicker">Profile</p><h2 id="pfT">Who is training?</h2>
+  <label>Name or rank &amp; name<input id="pfName" autocomplete="off" maxlength="40" placeholder="e.g. SSG Casner"></label><label>Unit<input id="pfUnit" autocomplete="off" maxlength="40" placeholder="e.g. BACH HESD"></label>
+  <p class="small">Stored on this device only. Avoid SSN or DoD ID — the record uses a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save</button><button type="button" id="pfCancel">Cancel</button></div></form></div>
+<div id="resetDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="box"><p class="kicker">Confirm</p><h2 id="rsT">Erase all training records on this device?</h2><p class="small">This clears every run, test and completion. It cannot be undone — export your record first.</p><div class="row"><button id="resetYes" class="primary">Erase records</button><button id="resetNo">Keep</button></div></div></div>
+<div id="exitDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="exT"><div class="box"><p class="kicker">Leave task</p><h2 id="exT">Exit this task?</h2><p class="small">An unfinished run is logged as abandoned. Completed runs and tests stay in your record.</p><div class="row"><button id="exitLeave" class="primary">Exit task</button><button id="exitStay">Stay</button></div></div></div>
+
+<!-- ================= RUNNER (in-task HUD) ================= -->
+<style>
+#hud{position:fixed;top:10px;left:10px;right:10px;height:56px;z-index:5;display:flex;align-items:center;gap:12px;padding:0 8px 0 6px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+#hExit{min-height:40px;padding:6px 12px;background:transparent;border-color:transparent;font-size:14px}#hExit:hover{background:var(--hover)}
+.hmain{flex:1;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.hline{display:flex;align-items:baseline;gap:10px;white-space:nowrap;overflow:hidden}
+#hStep{font:700 13px var(--font);color:var(--accent-text);font-variant-numeric:tabular-nums}#hTask{font:12px var(--mono);color:var(--text-3)}
+#hTitle{font:650 15px var(--font);overflow:hidden;text-overflow:ellipsis}
+#hSeg{display:flex;gap:3px;height:4px}#hSeg i{flex:1;border-radius:2px;background:var(--border-2)}#hSeg i.d{background:var(--go)}#hSeg i.c{background:var(--accent)}
+.chip{font:600 12px var(--font);padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid var(--border-2);color:var(--text-2)}.chip.evaluation{color:var(--accent-text);background:var(--accent-soft);border-color:transparent}.chip.instructional{color:var(--info);background:var(--info-soft);border-color:transparent}
+#hExtra{display:flex;gap:14px;align-items:center}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;white-space:nowrap}.stat b{font:700 16px var(--font);font-variant-numeric:tabular-nums}.stat small{font-size:11px;color:var(--text-3);font-weight:600}
+.stat.warn b{color:var(--warn)}.stat.crit b{color:var(--nogo)}
+.bleed{font:700 12px var(--font);padding:5px 10px;border-radius:999px;white-space:nowrap;text-transform:uppercase;letter-spacing:.03em}.bleed.on{background:var(--nogo-soft);color:var(--nogo);animation:blink 1.1s infinite}.bleed.off{background:var(--go-soft);color:var(--go)}
+@keyframes blink{50%{opacity:.55}}
+.hbtns{display:flex;gap:4px}
+#hud .hbtns button{min-height:38px;padding:6px 10px;font-size:13px;background:transparent;border-color:transparent;color:var(--text-2)}#hud .hbtns button:hover{background:var(--hover);color:var(--text)}
+#hud .hbtns button{gap:6px}#hud .hbtns .ico{width:18px;height:18px}#dbgBtn[aria-pressed=true]{background:var(--info-soft)!important;color:var(--info)!important}#soundBtn[aria-pressed=false]{color:var(--text-3)!important}#soundBtn[aria-pressed=false] span{text-decoration:line-through}
+#prog{display:none}
+@media(max-width:820px){#hud{top:6px;left:6px;right:6px;gap:8px;height:52px}#hTask,#hud .chip,#hExtra .bleed,#soundBtn,#hExit span,#hud .hbtns span{display:none}}
+@media(max-width:600px){#hTitle{display:none}#hud .stat small{font-size:10px}#hExit{padding:6px 8px}.hbtns button{padding:6px 8px!important}}
+#zones{position:fixed;top:78px;left:12px;z-index:4;display:flex;flex-direction:column;gap:8px}
+.zone{width:104px;height:64px;border:1px solid var(--border-2);border-radius:var(--r);display:grid;place-items:center;align-content:center;gap:2px;background:var(--glass);backdrop-filter:blur(10px);font:600 12px var(--font);color:var(--text-2);text-align:center;box-shadow:var(--shadow)}
+.zone svg{width:22px;height:22px}.zone.hover{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}.zone.on{border-color:color-mix(in srgb,var(--go) 60%,transparent);color:var(--go)}.zone.cue{animation:cue 1.2s infinite}
+@keyframes cue{50%{box-shadow:0 0 0 5px var(--accent-soft)}}
+#holdUI{position:fixed;right:18px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;align-items:center;gap:8px}
+#holdBtn{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--nogo) 85%,#fff 0%),color-mix(in srgb,var(--nogo) 70%,#000));border:4px solid color-mix(in srgb,var(--nogo) 50%,#fff);color:#fff;font:800 14px/1.15 var(--font);letter-spacing:.04em;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#holdBtn:active{transform:scale(.96)}
+.load{width:104px;height:8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden;display:flex}.load i{display:block;width:0;background:var(--go);border-radius:999px}.load.hi i{background:var(--warn)}
+#loadTxt{font:600 12px var(--font);color:var(--text-2);background:var(--glass);padding:3px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+.find{margin:6px 0;padding-left:18px;font-size:15px}.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.fld select,.fld input{width:60%;font-size:15px}
+.toast{pointer-events:none;position:fixed;top:78px;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));z-index:7;padding:10px 14px;border-radius:var(--r);font-weight:600;font-size:15px;background:var(--raised);border:1px solid var(--border-2);box-shadow:var(--shadow);animation:pop .18s ease-out}
+.toast.anchored{transform:none}
+@keyframes pop{from{opacity:0;margin-top:6px}}
+.toast.ok{border-color:color-mix(in srgb,var(--go) 50%,transparent);background:color-mix(in srgb,var(--go) 14%,var(--raised))}.toast.error{border-color:var(--nogo);background:color-mix(in srgb,var(--nogo) 16%,var(--raised))}.toast.coach{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--raised))}
+#banner{position:fixed;inset:0;z-index:30;display:grid;place-items:center;align-content:center;gap:10px;background:color-mix(in srgb,var(--nogo) 30%,rgba(0,0,0,.6));text-align:center;padding:24px}
+#banner b{font:800 clamp(56px,12vw,104px)/1 var(--font);color:#fff;letter-spacing:.04em}#banner span{font-size:20px;color:#fff}
+#inst,#panel{position:fixed;left:12px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:4;width:min(520px,calc(100vw - 24px));background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow)}
+#panel{z-index:6;border-color:color-mix(in srgb,var(--info) 45%,transparent)}#inst{pointer-events:none}#inst button{pointer-events:auto}
+.ititle{margin:0;font:700 12px var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--accent-text)}.itext{margin:4px 0 0;font-size:16px;line-height:1.4;font-weight:500}
+.iref{margin:8px 0 0;font-size:12px;color:var(--text-3)}.kbd{margin:6px 0 0;font-size:13px;color:var(--text-2)}
+.hints{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.hint{min-height:32px;padding:4px 12px;font-size:13px;color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent);background:var(--warn-soft)}
+.hintTxt{display:block;width:100%;padding:8px 10px;border-radius:var(--r-sm);background:var(--warn-soft);color:var(--text);font-size:14px}
+.wave{width:100%;height:64px;margin:6px 0;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r-sm)}.wave path{fill:none;stroke:var(--go);stroke-width:2}
+#tray{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;max-width:calc(100vw - 20px);padding:8px;overflow-x:auto;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.tool{flex:none;width:88px;height:96px;-webkit-touch-callout:none;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:var(--r);background:var(--surface-2);border-color:var(--border)}
+.tool:hover{border-color:var(--border-2)}
+.tool svg,.tool img{width:58px;height:52px;object-fit:contain;pointer-events:none}.tool span{font-size:12px;line-height:1.15;text-align:center;color:var(--text-2);pointer-events:none;font-weight:550;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tool.cue{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+@media(pointer:coarse){.tool{touch-action:pan-x}#tray{overscroll-behavior-x:contain;scroll-snap-type:x proximity}.tool{scroll-snap-align:start}}
+.ghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none}.ghost .gi{position:absolute;left:-36px;top:-96px;width:72px;height:72px;padding:6px;border-radius:var(--r);background:var(--glass);border:1px solid var(--accent);box-shadow:var(--shadow)}.ghost .gi img,.ghost .gi svg{width:100%;height:100%;object-fit:contain}
+.ghost .gi{left:-36px;top:-36px;opacity:.88}.ghost .reticle{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border:2px solid var(--accent);border-radius:50%;background:rgba(242,183,5,.25);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+#readout{position:fixed;left:0;top:0;z-index:21;pointer-events:none;padding:5px 9px;border-radius:var(--r-sm);background:var(--raised);border:1px solid var(--border-2);color:var(--text);font:600 13px var(--font);white-space:nowrap;box-shadow:var(--shadow);font-variant-numeric:tabular-nums}
+@media(max-width:600px){#inst,#panel{padding:10px 12px;bottom:calc(104px + env(safe-area-inset-bottom));left:8px;width:calc(100vw - 16px)}.itext{font-size:15px}#holdBtn{width:88px;height:88px}#holdUI{bottom:auto;top:38%;right:10px}.zone{width:66px;height:58px;font-size:10px;line-height:1.1;padding:2px}.zone svg{width:20px;height:20px}#zones{top:66px;left:8px}.tool{width:72px;height:80px}.tool img,.tool svg{width:48px;height:44px}#tray{bottom:calc(6px + env(safe-area-inset-bottom));padding:6px;gap:6px;left:6px;right:6px;transform:none;max-width:none}}
+@media(hover:none){.kbd.keys{display:none}}
+#dbg{position:fixed;top:76px;right:10px;bottom:112px;width:min(320px,calc(100vw - 20px));z-index:8;overflow:auto;background:var(--raised);border:1px solid color-mix(in srgb,var(--info) 50%,transparent);border-radius:var(--r-lg);padding:14px;font:13px/1.45 var(--font);box-shadow:var(--shadow)}
+#dbg header{display:flex;justify-content:space-between;align-items:center;gap:8px}#dbg header b{color:var(--info)}#dbg button{min-height:34px;padding:4px 10px;font-size:13px}
+#dbg label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;font-family:var(--mono);font-size:12px}#dbg input[type=number]{width:90px;min-height:32px;padding:4px 6px;font:13px var(--mono)}
+#dbg pre{white-space:pre-wrap;background:var(--bg-2);padding:8px;border-radius:var(--r-sm);font:12px var(--mono);border:1px solid var(--border)}#dbgCal{color:var(--warn);font-family:var(--mono);font-size:12px}
+</style>
+<header id="hud" hidden>
+  <button id="hExit" aria-label="Exit task"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span>Exit</span></button>
+  <div class="hmain"><div class="hline"><span id="hStep">Step 1</span><span id="hTitle"></span><span id="hTask"></span></div><div id="hSeg" aria-hidden="true"></div></div>
+  <span id="hMode" class="chip"></span>
+  <div id="hExtra"></div><div class="stat" id="hTimeBox"><small>Time</small><b id="hTime">00:00</b></div><div class="stat"><small>Errors</small><b id="hErr">0</b></div>
+  <div class="hbtns"><button id="soundBtn" aria-pressed="true" title="Sound" aria-label="Sound"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><span>Sound</span></button><button id="recenter" title="Recenter view (R)" aria-label="Recenter view"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>View</span></button><button id="dbgBtn" aria-pressed="false" title="Instructor / debug mode (D)" aria-label="Instructor mode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6.5V12c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6.5z"/><path d="M9 12l2 2 4-4"/></svg><span>Instructor</span></button></div>
+</header>
+<div id="prog" hidden></div>
+<div id="zones" hidden></div>
+<section id="panel" hidden></section>
+<div id="holdUI" hidden><div id="load" class="load"><i></i></div><button id="holdBtn" aria-label="Hold">HOLD</button><span id="loadTxt">Motor load</span></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="banner" role="alert" hidden></div>
+<section id="inst" aria-live="polite" hidden></section>
+<nav id="tray" aria-label="Kit" hidden></nav>
+<div id="readout" hidden></div>
+<aside id="dbg" hidden aria-label="Instructor and debug panel">
+  <header><b>Instructor / debug</b><button id="dbgClose" aria-label="Close instructor panel">✕</button></header>
+  <p class="small">Never default. Every override is logged and voids GO for the run.</p>
+  <label><span>Hotspots &amp; hit radii</span><input type="checkbox" id="dbgHot" checked></label>
+  <div id="dbgTol"></div><div class="row"><button id="dbgSkip">Skip step (override)</button></div>
+  <p class="small">Calibration: 1) hotspots on 2) tap the model to read position 3) adjust tolerances 4) run one clean pass and one failure pass.</p>
+  <p id="dbgCal">Tap model to read position…</p><pre id="dbgState"></pre>
+</aside>
+
+<!-- ================= RUNNER SCREENS ================= -->
+<style>
+.screen{position:fixed;inset:0;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg)}
+.sheet{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+.screen:not(.intro) .sheet{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);margin:32px auto;padding:36px 40px 40px;box-shadow:var(--shadow)}
+.screen h1{font-size:clamp(24px,3vw,32px);font-weight:750;margin:6px 0 12px;outline:none;letter-spacing:-.01em}.screen h2{font-size:clamp(19px,2.2vw,24px);line-height:1.3;margin:12px 0;outline:none}
+.screen h3{font:700 13px var(--font);letter-spacing:.04em;text-transform:uppercase;margin:26px 0 8px;color:var(--text-3)}
+.screen ul,.screen ol{padding-left:20px;margin:6px 0}.screen li{margin:4px 0}
+.lead{font-size:16px;color:var(--text-2);margin:0 0 8px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:0}.badge{font:600 12px var(--font);padding:5px 9px;border-radius:999px;border:1px solid var(--border);color:var(--text-2);background:var(--surface-2)}.badge.ok{color:var(--go);background:var(--go-soft);border-color:transparent}.badge.warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+.recstrip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:14px;color:var(--text-2);background:var(--surface-2)}.recstrip b{color:var(--text)}
+.warnbox{border:1px solid color-mix(in srgb,var(--nogo) 35%,transparent);background:var(--nogo-soft);border-radius:var(--r);padding:12px 16px;margin:16px 0}.warnbox h3{color:var(--nogo);margin-top:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 28px}
+.mode{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--border-2);border-radius:var(--r);margin:8px 0;cursor:pointer;background:var(--surface-2)}
+.mode input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);min-height:0}.mode b{display:block}.mode small{display:block;color:var(--text-2);font-size:14px}
+.mode:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.screen.intro{background:none;pointer-events:none}.intro .sheet{pointer-events:auto;max-width:560px;margin:10px;min-height:calc(100% - 20px);height:calc(100% - 20px);overflow-y:auto;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:var(--r-lg);padding:28px 28px 0;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.intro .sheet > *{flex:none}
+.ifoot{position:sticky;bottom:0;margin:20px -28px 0;padding:14px 28px 18px;background:var(--glass);backdrop-filter:blur(16px);border-top:1px solid var(--border);margin-top:auto}
+.ifoot .row{margin-top:10px}
+.modepick{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}.modepick legend{font:700 12px var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--text-3);margin-bottom:6px;padding:0}
+.modepick label{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border-2);border-radius:var(--r);background:var(--surface-2);cursor:pointer}
+.modepick input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--accent);flex:none}.modepick b{display:block;font-size:14px}.modepick small{display:block;font-size:12px;color:var(--text-2)}
+.modepick label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.mblurb{margin:8px 0 0;font-size:13px;color:var(--text-2)}
+.glance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 4px}.glance div{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px}.glance small{display:block;font-size:12px;color:var(--text-3)}.glance b{font-size:14px;white-space:nowrap}
+@media(max-width:480px){.glance{grid-template-columns:1fr 1fr}}
+ol.steps{padding:0;list-style:none;display:grid;gap:6px;counter-reset:o}ol.steps li{counter-increment:o;display:grid;grid-template-columns:28px 130px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}ol.steps li::before{content:counter(o);width:24px;height:24px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;font:600 12px var(--font)}ol.steps span{color:var(--text-2)}
+@media(max-width:760px){.intro .sheet{position:absolute;left:0;right:0;bottom:0;top:34vh;margin:0;min-height:0;height:auto;max-width:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:var(--r-lg) var(--r-lg) 0 0;padding:22px 18px 0}.ifoot{margin:20px -18px 0;padding:12px 18px calc(14px + env(safe-area-inset-bottom))}.screen:not(.intro) .sheet{margin:0;border-radius:0;border:0;padding:28px 18px 60px}}
+.verdict{display:inline-flex;align-items:center;gap:10px;font:800 clamp(34px,7vw,56px)/1 var(--font);letter-spacing:.03em;padding:12px 22px;border-radius:var(--r);margin:4px 0 12px}
+.verdict.go{background:var(--go-soft);color:var(--go);border:2px solid color-mix(in srgb,var(--go) 50%,transparent)}.verdict.nogo{background:var(--nogo-soft);color:var(--nogo);border:2px solid color-mix(in srgb,var(--nogo) 50%,transparent)}
+.verdict.inst{font-size:clamp(18px,3vw,24px);background:var(--info-soft);color:var(--info);border:2px solid transparent}.verdict.big{font-size:clamp(28px,5vw,44px)}
+.reason{background:var(--nogo-soft);border-left:3px solid var(--nogo);padding:10px 12px;border-radius:var(--r-sm)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}.stats div{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px}
+.stats small{display:block;color:var(--text-3);font:600 12px var(--font)}.stats b{font:700 24px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+.checks{list-style:none;padding:0!important}.checks li{display:flex;gap:10px}.checks li span{width:18px;flex:none;font-weight:700}.checks small{color:var(--text-3)}.checks li.ok span{color:var(--go)}.checks li.bad span{color:var(--nogo)}.checks li.warn span{color:var(--warn)}
+.elog{list-style:none;padding:0!important}.elog .mono{color:var(--text-3);margin-right:6px}
+.note{color:var(--text-3);font-size:13px}
+.qprog{display:flex;justify-content:space-between;color:var(--text-3);font:600 13px var(--font);margin-top:12px}.screen .bar{height:6px;margin:6px 0 8px}
+.choices{display:grid;gap:10px}.choice{text-align:left;justify-content:flex-start;padding:14px 16px;font-size:16px;font-weight:500;background:var(--surface-2);min-height:52px}.choice.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}
+.score{font:700 18px var(--font);font-variant-numeric:tabular-nums}
+.review{padding-left:0!important;list-style:none}.review li{border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;margin:10px 0;background:var(--surface-2)}.review li.bad{border-color:color-mix(in srgb,var(--nogo) 45%,transparent)}
+.review p{margin:4px 0}.review .qq{font-weight:600}.review .qq span{display:inline-block;width:20px}.why{background:var(--warn-soft);border-radius:var(--r-sm);padding:8px 10px}
+.rlist{list-style:none;padding:0!important;display:grid;gap:12px}.rcard{border:1px solid var(--border);border-left:3px solid var(--warn);border-radius:var(--r);padding:12px 16px;background:var(--surface-2)}.rcard h3{margin:2px 0 4px;font:700 17px var(--font);text-transform:none;letter-spacing:0;color:var(--text)}
+.screen:not(.intro) .sheet>.row:last-child{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:24px -40px -40px;padding:14px 40px 18px;border-top:1px solid var(--border);border-radius:0 0 var(--r-lg) var(--r-lg)}
+@media(max-width:760px){.screen:not(.intro) .sheet>.row:last-child{margin:24px -18px -60px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-radius:0}}
+.choice{gap:12px}.choice .ck{flex:none;min-width:26px;text-align:center}
+@media(hover:none){.note .keys{display:none}}
+@media(max-width:760px){.mblurb,.ifoot .note{display:none}.modepick label{padding:8px 10px}.modepick small{font-size:11px}}
+#printRec{display:none}
+@media print{body>*:not(#printRec){display:none!important}#printRec{display:block!important;color:#000;background:#fff;font:12pt/1.45 Arial,sans-serif;padding:0}html,body{overflow:visible!important;height:auto;background:#fff}
+#printRec h1{font-size:20pt;margin:0 0 2pt}#printRec h2{font-size:13pt;margin:18pt 0 6pt}.pr-sub{margin:0 0 12pt;color:#444}#printRec table{width:100%;border-collapse:collapse}#printRec th,#printRec td{border:1px solid #999;padding:5pt 8pt;text-align:left;color:#000;background:#fff;font:11pt Arial,sans-serif;text-transform:none;letter-spacing:0}#printRec th{width:32%;background:#f2f2f2}
+.sig{display:grid;grid-template-columns:2fr 2fr 1fr;gap:18pt;margin-top:34pt}.sig div{border-top:1px solid #000;padding-top:3pt;font-size:10pt}.pr-note{margin-top:22pt;font-size:9.5pt;color:#333}}
+.btnlink{display:inline-flex;padding:10px 18px;border-radius:var(--r-sm);background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
+</style>
+<section class="screen intro" id="s-intro" hidden><div class="sheet" id="introBody"></div></section>
+<section class="screen" id="s-debrief" hidden><div class="sheet" id="debriefBody"></div></section>
+<section class="screen" id="s-quiz" hidden><div class="sheet" id="quizBody"></div></section>
+<section class="screen" id="s-results" hidden><div class="sheet" id="resultsBody"></div></section>
+<section class="screen" id="s-remed" hidden><div class="sheet" id="remedBody"></div></section>
+<section class="screen" id="s-done" hidden><div class="sheet" id="doneBody"></div></section>
+
+<section id="printRec" aria-hidden="true"></section>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

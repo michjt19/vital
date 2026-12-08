@@ -1,0 +1,16 @@
+{
+  "name": "vital",
+  "version": "2.4.0",
+  "description": "VITAL — Virtual Individual Task Assessment & Learning. Offline, deterministic Army ICT training simulator (single-file HTML build)",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node dev.mjs",
+    "test": "python3 ../tests/eng_run.py"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  },
+  "private": true
+}
