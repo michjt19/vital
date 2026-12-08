@@ -5,6 +5,7 @@
 
 # Supabase
 .supabase/
+supabase/.temp/
 
 # Node
 node_modules/
