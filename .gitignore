@@ -17,3 +17,9 @@ Thumbs.db
 
 # VS Code local state
 .vscode/*.log
+
+# Superpowers workspace (scratch, recoverable from git log)
+.superpowers/
+
+# Web app env
+web/.env.local

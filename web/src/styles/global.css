@@ -1,0 +1,95 @@
+@import './tokens.css';
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  background: var(--c-surface);
+  color: var(--c-black);
+  -webkit-font-smoothing: antialiased;
+}
+
+img, video {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--c-tan);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-gold);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-black);
+  color: var(--c-gold);
+  gap: var(--sp-3);
+}
+
+.loading-screen .wordmark {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Status chips (mirror engine .st chips) */
+.st {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 100px;
+}
+
+.st-complete   { background: #d1fae5; color: #065f46; }
+.st-in-progress { background: #fef3c7; color: #92400e; }
+.st-not-started { background: var(--c-border); color: var(--c-muted); }
+.st-planned    { background: #f3f4f6; color: #6b7280; }
+.st-overdue    { background: #fee2e2; color: #991b1b; }
+.st-due        { background: #ffedd5; color: #9a3412; }
