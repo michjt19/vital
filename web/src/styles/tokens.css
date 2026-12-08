@@ -1,42 +1,58 @@
 :root {
-  /* Army palette */
-  --c-black: #0a0a0a;
-  --c-tan: #b5924c;
-  --c-gold: #c9a84c;
-  --c-off-white: #f5f0e8;
-  --c-green: #4a5c3a;
+  /* Paper · ink · olive — the 60/30/10 base */
+  --c-paper:        #F7F6F2;   /* 60% — cool off-white, slight olive bias */
+  --c-paper-2:      #EFEDE5;   /* alternate surface for inset/subdued blocks */
+  --c-ink:          #141514;   /* 30% — near-black with faint green undertone */
+  --c-ink-2:        #3A3C37;   /* body ink, softer */
+  --c-mute:         #8A8A85;   /* secondary text */
+  --c-rule:         #DAD6C9;   /* hairline rule; most structure comes from this */
+  --c-rule-strong:  #B9B4A3;
 
-  /* UI surfaces */
-  --c-surface: #ffffff;
-  --c-surface-2: #f8f7f4;
-  --c-muted: #6b7280;
-  --c-border: #e5e1d8;
+  --c-olive:        #5C6B3A;   /* 10% — single accent, used sparingly */
+  --c-olive-ink:    #3F4B27;   /* hover / pressed */
+  --c-olive-wash:   #E8EADC;   /* very quiet olive tint, almost imperceptible */
 
-  /* Status colors */
-  --c-status-complete: #2d6a2d;
-  --c-status-progress: #c9a84c;
-  --c-status-planned: #9ca3af;
+  /* Semantic / status — flat, not gradient */
+  --c-go:           #2F5D2F;
+  --c-nogo:         #B6321C;
+  --c-pending:      #8A6A1F;
 
-  /* Spacing scale (4px base) */
+  /* Spacing — 4px base, editorial extremes */
   --sp-1: 4px;
   --sp-2: 8px;
-  --sp-3: 16px;
-  --sp-4: 24px;
-  --sp-5: 32px;
-  --sp-6: 48px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 40px;
   --sp-7: 64px;
   --sp-8: 96px;
+  --sp-9: 144px;
 
-  /* Typography */
-  --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', monospace;
+  /* Typography families */
+  --font-display: 'IBM Plex Sans Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif;
+  --font-serif:   'IBM Plex Serif', 'Georgia', 'Times New Roman', serif;
+  --font-mono:    'IBM Plex Mono', ui-monospace, 'Cascadia Code', 'Consolas', monospace;
 
-  /* Radius */
-  --r-sm: 4px;
-  --r-md: 8px;
-  --r-lg: 12px;
+  /* Type scale */
+  --t-micro: 11px;
+  --t-label: 12px;
+  --t-small: 14px;
+  --t-body:  16px;
+  --t-lede:  19px;
+  --t-h3:    22px;
+  --t-h2:    32px;
+  --t-h1:    52px;
+  --t-hero:  clamp(44px, 8vw, 96px);
 
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+  /* Layout */
+  --measure-text: 62ch;      /* comfortable reading line length */
+  --content-max:  1120px;
+  --content-pad:  clamp(20px, 5vw, 56px);
+
+  /* Hairlines only — no shadows, no radii on structural elements */
+  --border-hair: 1px solid var(--c-rule);
+  --border-ink:  1px solid var(--c-ink);
+
+  /* Keep tiny radii available for form controls only */
+  --r-input: 2px;
 }

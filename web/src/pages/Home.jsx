@@ -7,25 +7,27 @@ export default function Home() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const name = profile ? `${profile.rank} ${profile.full_name}` : user?.email ?? '';
+  const today = new Date().toLocaleDateString('en-US', {
+    weekday: 'long', month: 'short', day: 'numeric',
+  });
 
   return (
     <div className="home-page">
-      <div className="home-welcome">
+      <header className="home-welcome">
+        <div className="home-welcome__meta">
+          <div>{today}</div>
+          <div>Platform v2.4</div>
+          <div>Army use only</div>
+        </div>
         <div className="home-welcome__text">
-          <p className="home-welcome__greeting">{greeting},</p>
+          <p className="home-welcome__greeting">{greeting}.</p>
           <h1 className="home-welcome__name">{name}</h1>
           <p className="home-welcome__platform">
-            Welcome to the <strong>VITAL Simulation Platform</strong>
-            <span className="home-welcome__expand"> — Virtual Individual Task Assessment &amp; Learning</span>
+            Welcome to <strong>VITAL</strong>
+            <span className="home-welcome__expand"> — Virtual Individual Task Assessment &amp; Learning.</span>
           </p>
         </div>
-        <div className="home-welcome__shield" aria-hidden="true">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25">
-            <path d="M12 2l-8 4v5c0 5.25 3.4 10.14 8 11.08C16.6 21.14 20 16.25 20 11V6z"/>
-            <polyline points="9 12 11 14 15 10"/>
-          </svg>
-        </div>
-      </div>
+      </header>
 
       {profile && (
         <div className="home-profile-strip">
@@ -46,41 +48,26 @@ export default function Home() {
 
       <div className="home-cards">
         <Link to="/app/tasks" className="home-card home-card--primary">
-          <div className="home-card__icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-              <path d="M2 17l10 5 10-5"/>
-              <path d="M2 12l10 5 10-5"/>
-            </svg>
-          </div>
           <div className="home-card__body">
-            <h2>My Tasks</h2>
-            <p>Practice and evaluate your individual critical tasks. 3D simulation with GO/NO-GO scoring.</p>
+            <h2>My tasks</h2>
+            <p>Practice and evaluate your individual critical tasks. Simulation runs in the browser; every attempt is scored GO or NO-GO against the standard.</p>
           </div>
-          <span className="home-card__arrow">→</span>
+          <span className="home-card__arrow">Open tasks →</span>
         </Link>
 
         <Link to="/app/records" className="home-card">
-          <div className="home-card__icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="20" x2="18" y2="10"/>
-              <line x1="12" y1="20" x2="12" y2="4"/>
-              <line x1="6" y1="20" x2="6" y2="14"/>
-              <polyline points="2 20 22 20"/>
-            </svg>
-          </div>
           <div className="home-card__body">
-            <h2>Training Records</h2>
-            <p>View your GO/NO-GO history, evaluation scores, and sustainment due dates.</p>
+            <h2>Training records</h2>
+            <p>Your attempts, scores, and sustainment windows. The record moves with you — not the unit.</p>
           </div>
-          <span className="home-card__arrow">→</span>
+          <span className="home-card__arrow">Open records →</span>
         </Link>
       </div>
 
-      <div className="home-disclaimer">
-        <strong>Training aid only.</strong> Real care follows current guidelines and unit SOPs.
-        ICT content is verified against doctrine before release.
-      </div>
+      <p className="home-disclaimer">
+        <strong>Training aid only.</strong> Real care follows current clinical
+        guidelines and unit SOPs. Task content is verified against doctrine before release.
+      </p>
     </div>
   );
 }

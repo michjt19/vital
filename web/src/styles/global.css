@@ -1,5 +1,8 @@
 @import './tokens.css';
 
+/* Fonts — IBM Plex family. Served from Google Fonts. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;500;600&display=swap');
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -12,12 +15,13 @@ html {
 }
 
 body {
-  font-family: var(--font-body);
-  font-size: 1rem;
+  font-family: var(--font-serif);
+  font-size: var(--t-body);
   line-height: 1.6;
-  background: var(--c-surface);
-  color: var(--c-black);
+  background: var(--c-paper);
+  color: var(--c-ink);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 img, video {
@@ -26,18 +30,21 @@ img, video {
 }
 
 a {
-  color: var(--c-tan);
-  text-decoration: none;
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--c-rule-strong);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
 
 a:hover {
-  text-decoration: underline;
+  text-decoration-color: var(--c-olive);
+  color: var(--c-olive-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--c-gold);
-  outline-offset: 3px;
-  border-radius: var(--r-sm);
+  outline: 2px solid var(--c-olive);
+  outline-offset: 2px;
 }
 
 button {
@@ -45,51 +52,84 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+  color: inherit;
 }
 
 input, select, textarea {
   font-family: inherit;
   font-size: inherit;
+  color: inherit;
 }
 
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--c-ink);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+/* ─────────────────────────────────────────────────────────── */
+/* Loading screen — spare, no pulse on gold                     */
+/* ─────────────────────────────────────────────────────────── */
 .loading-screen {
   position: fixed;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--c-black);
-  color: var(--c-gold);
-  gap: var(--sp-3);
+  background: var(--c-paper);
+  color: var(--c-ink);
 }
 
 .loading-screen .wordmark {
-  font-size: 2rem;
+  font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: 0.15em;
-  animation: pulse 1.4s ease-in-out infinite;
+  font-size: 24px;
+  letter-spacing: 0.22em;
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-
-/* Status chips (mirror engine .st chips) */
+/* ─────────────────────────────────────────────────────────── */
+/* Status labels — flat, square-cornered, Plex Mono. No pills.  */
+/* ─────────────────────────────────────────────────────────── */
 .st {
   display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-family: var(--font-mono);
+  font-size: var(--t-micro);
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 2px 8px;
-  border-radius: 100px;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  color: var(--c-mute);
+  background: transparent;
+  border-radius: 0;
+  line-height: 1.4;
 }
 
-.st-complete   { background: #d1fae5; color: #065f46; }
-.st-in-progress { background: #fef3c7; color: #92400e; }
-.st-not-started { background: var(--c-border); color: var(--c-muted); }
-.st-planned    { background: #f3f4f6; color: #6b7280; }
-.st-overdue    { background: #fee2e2; color: #991b1b; }
-.st-due        { background: #ffedd5; color: #9a3412; }
+.st-complete,
+.st-go              { color: var(--c-go); }
+.st-in-progress,
+.st-due             { color: var(--c-pending); }
+.st-not-started,
+.st-available       { color: var(--c-ink); }
+.st-planned         { color: var(--c-mute); }
+.st-overdue,
+.st-nogo            { color: var(--c-nogo); }
+
+/* ─────────────────────────────────────────────────────────── */
+/* Utility                                                      */
+/* ─────────────────────────────────────────────────────────── */
+.wrap {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding-left: var(--content-pad);
+  padding-right: var(--content-pad);
+}
+
+.rule {
+  height: 1px;
+  background: var(--c-rule);
+  border: 0;
+  width: 100%;
+}
