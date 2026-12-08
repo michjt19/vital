@@ -1,0 +1,13 @@
+{
+  "folders": [
+    {
+      "name": "VITAL",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "editor.formatOnSave": true,
+    "files.eol": "\n",
+    "git.autofetch": true
+  }
+}

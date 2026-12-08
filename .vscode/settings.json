@@ -1,0 +1,9 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "files.eol": "\n",
+  "git.autofetch": true,
+  "git.enableSmartCommit": true,
+  "supabase.projectRef": "sebunpcvjeccozxsxgbq",
+  "supabase.region": "us-east-2"
+}

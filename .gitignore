@@ -1,0 +1,18 @@
+# env — never commit secrets
+.env.local
+.env.*.local
+.env
+
+# Supabase
+.supabase/
+
+# Node
+node_modules/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# VS Code local state
+.vscode/*.log
