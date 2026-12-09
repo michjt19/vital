@@ -28,15 +28,15 @@ export function createRenderer(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(); const BG = { dark: 0x161a20, light: 0xc9ced6 }; scene.background = new THREE.Color(BG.dark); scene.fog = new THREE.Fog(BG.dark, 2.2, 5.5);
+  const scene = new THREE.Scene(); const BG = { dark: 0x161a20, light: 0xE7E4DC }; scene.background = new THREE.Color(BG.dark); scene.fog = new THREE.Fog(BG.dark, 2.2, 5.5);
   const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
   const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 20); camera.position.set(0.3, 0.8, 1.2);
-  scene.add(new THREE.HemisphereLight(0xe4e8cf, 0x2a2618, 0.55));
+  scene.add(new THREE.HemisphereLight(0xe8ead8, 0x2a2618, 0.70));
   const key = new THREE.DirectionalLight(0xfff4e6, 2.6); key.position.set(-0.6, 1.7, 1.0); key.castShadow = true; scene.add(key.target);
   Object.assign(key.shadow.camera, { left: -0.85, right: 0.85, top: 0.85, bottom: -0.85, near: 0.1, far: 5 }); key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; scene.add(key);
   const rim = new THREE.DirectionalLight(0xa9bcff, 0.8); rim.position.set(0.9, 0.6, -1.3); scene.add(rim);
   // Simulation-bay floor: neutral, low-contrast, radial light falloff + faint 10 cm grid (scale cue without clutter)
-  const floorTex = (dark) => canvasTex(1024, 1024, (g, w, h) => { const c = dark ? ['#2a3038', '#14181d'] : ['#e9ecf0', '#b8bec7']; const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const floorTex = (dark) => canvasTex(1024, 1024, (g, w, h) => { const c = dark ? ['#2a3038', '#14181d'] : ['#dedad2', '#c8c4ba']; const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.strokeStyle = dark ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.06)'; g.lineWidth = 1; for (let i = 0; i <= w; i += w / 80) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(true), roughness: 0.95 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), floorMat); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);

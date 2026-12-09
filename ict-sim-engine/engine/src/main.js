@@ -1,6 +1,7 @@
 // main.js — VITAL shell: boot, prefs, registry, router, pages (home, catalog, task detail, records,
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
+import { FAVICON } from './assets/brand.js';
 import { createStore } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
 import { createRenderer, disposeTree } from './engine/render.js';
@@ -21,7 +22,7 @@ const registry = createRegistry();
 
 // ---------- preferences (device-local) ----------
 const PREF_KEY = 'ictse.prefs.v1';
-const DEFAULT_PREFS = { theme: 'system', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '' };
+const DEFAULT_PREFS = { theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '' };
 let prefs = { ...DEFAULT_PREFS };
 try { prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { /* storage blocked: defaults, in-memory */ }
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* in-memory only */ } };
@@ -32,6 +33,10 @@ let R;
 try { R = createRenderer($('#gl')); }
 catch (err) { $('#fatal').hidden = false; $('#fatal').textContent = 'WebGL failed to start — the 3D simulator needs a WebGL-capable browser. Catalog and records still work. ' + err.message; }
 const runner = R ? createRunner({ R, store, bus }) : null;
+
+// Inject favicon as inline data URI (no network call)
+const faviconEl = document.getElementById('favicon');
+if (faviconEl) faviconEl.href = 'data:image/svg+xml,' + encodeURIComponent(FAVICON);
 
 let applied3D = {};
 function applyPrefs() {
