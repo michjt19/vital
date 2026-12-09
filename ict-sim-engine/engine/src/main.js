@@ -2,6 +2,7 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
+import { signIn, signUp, signOut, getSession, onAuthChange } from './auth.js';
 import { createStore } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
 import { createRenderer, disposeTree } from './engine/render.js';
@@ -63,6 +64,20 @@ function kitThumbBig(pkg, w) {
 }
 const ICON_PLANNED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6.5V12c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6.5z"/><path d="M12 8v5M12 16v.5"/></svg>';
 
+// ---------- auth state ----------
+let session = null;
+const AUTH_VIEWS = ['landing', 'login', 'register'];
+
+function setAuthMode(authView) {
+  // authView: 'landing'|'login'|'register'|false
+  const inAuth = !!authView;
+  $('#shell').hidden = inAuth;
+  AUTH_VIEWS.forEach((id) => {
+    const el = $(`#v-${id}`);
+    if (el) el.hidden = authView !== id;
+  });
+}
+
 // ---------- router ----------
 const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'instructor', 'help', 'settings', 'about'];
 let lastView = 'dashboard', lastArg = null, pendingMode = null;
@@ -70,6 +85,15 @@ function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' 
 function route() {
   const h = (location.hash || '#dashboard').slice(1);
   closeDrawer();
+
+  // Auth views — no session required
+  if (AUTH_VIEWS.includes(h)) { setAuthMode(h); return; }
+
+  // All other views require a session
+  if (!session) { location.hash = '#landing'; return; }
+
+  setAuthMode(false);
+
   if (h.startsWith('ict-')) {
     const id = h.slice(4), r = registry.get(id);
     if (!r || !r.validation.ok || !runner) { location.hash = '#catalog'; return; }
@@ -337,6 +361,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'backup') { const json = JSON.stringify(store.backup(), null, 1); if (FRAMED) { showText('#restoreMsg', json, 'Downloads are blocked here — select all and copy, then save as a .json file.'); return; }
     const u = URL.createObjectURL(new Blob([json], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `ict-backup-${store.learner.id}-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   if (a === 'printtx') printTranscript();
+  if (a === 'signout') { await signOut(); session = null; location.hash = '#landing'; }
 });
 $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; route(); });
 $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));
@@ -399,11 +424,67 @@ document.addEventListener('keydown', (e) => {
   else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
 });
 
+// ---------- auth form handlers ----------
+function showAuthError(id, msg) { const el = $(id); el.textContent = msg; el.hidden = !msg; }
+
+$('#authToLogin').addEventListener('click', () => { location.hash = '#login'; });
+$('#authToRegister').addEventListener('click', () => { location.hash = '#register'; });
+$('#loginToRegister').addEventListener('click', () => { location.hash = '#register'; });
+$('#registerToLogin').addEventListener('click', () => { location.hash = '#login'; });
+
+$('#authSubmit').addEventListener('click', async () => {
+  showAuthError('#authError', '');
+  const email = $('#authEmail').value.trim();
+  const password = $('#authPassword').value;
+  if (!email || !password) { showAuthError('#authError', 'Email and password are required.'); return; }
+  $('#authSubmit').disabled = true;
+  const { session: s, error } = await signIn(email, password);
+  $('#authSubmit').disabled = false;
+  if (error) { showAuthError('#authError', error.message); return; }
+  session = s;
+  location.hash = '#dashboard';
+});
+
+$('#regSubmit').addEventListener('click', async () => {
+  showAuthError('#regError', '');
+  const name = $('#regName').value.trim();
+  const rank = $('#regRank').value;
+  const mos = $('#regMos').value;
+  const unit = $('#regUnit').value.trim();
+  const email = $('#regEmail').value.trim();
+  const password = $('#regPassword').value;
+  const confirm = $('#regConfirm').value;
+  if (!name || !rank || !mos || !unit || !email || !password) { showAuthError('#regError', 'All fields are required.'); return; }
+  if (password !== confirm) { showAuthError('#regError', 'Passwords do not match.'); return; }
+  if (password.length < 8) { showAuthError('#regError', 'Password must be at least 8 characters.'); return; }
+  $('#regSubmit').disabled = true;
+  const { session: s, error } = await signUp(email, password, { full_name: name, rank, mos, unit });
+  $('#regSubmit').disabled = false;
+  if (error) { showAuthError('#regError', error.message); return; }
+  session = s;
+  location.hash = '#dashboard';
+});
+
+// Populate MOS select on registration form
+(function populateMosSelect() {
+  const sel = $('#regMos');
+  if (!sel) return;
+  MOS.forEach((m) => { const o = document.createElement('option'); o.value = m.code; o.textContent = `${m.code} · ${m.name}`; sel.appendChild(o); });
+})();
+
 // ---------- boot ----------
-applyPrefs();
-bus.emit('store:learner');
-renderCatalog(); // primes nav count
-route();
-$('#boot').remove();
-if (!prefs.onboarded && !(location.hash || '').startsWith('#ict-')) openOnboarding(0);
+(async () => {
+  session = await getSession();
+  applyPrefs();
+  bus.emit('store:learner');
+  renderCatalog();
+  route();
+  $('#boot').remove();
+  if (session && !prefs.onboarded && !(location.hash || '').startsWith('#ict-')) openOnboarding(0);
+  onAuthChange((event, s) => {
+    session = s;
+    if (!s && !AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#landing';
+    if (s && AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#dashboard';
+  });
+})();
 window.__ICT = { bus, store, registry, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; } };

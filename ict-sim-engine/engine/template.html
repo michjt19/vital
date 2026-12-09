@@ -366,172 +366,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
   .form-row{grid-template-columns:1fr}
 }
 </style>
-    <!-- ── LANDING GATE ── -->
-    <section id="v-landing" class="view" hidden>
-      <div class="landing-gate">
-        <div class="landing-gate__brand">
-          <svg class="landing-gate__mark" viewBox="0 0 160 160" aria-hidden="true">
-            <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
-          </svg>
-          <span class="landing-gate__wordmark" aria-hidden="true">
-            <svg viewBox="0 0 300 100">
-              <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-            </svg>
-          </span>
-        </div>
-        <p class="landing-gate__pitch">Army Individual Critical Task training — offline, in any browser. Practice to standard, get scored, keep a record.</p>
-        <div class="landing-gate__actions">
-          <button class="primary" id="authToLogin">Log in</button>
-          <button id="authToRegister">Get access</button>
-        </div>
-        <p class="landing-gate__disclaimer">Training aid only. Supplements hands-on training and evaluation by qualified trainers. Real care follows current guidelines and unit SOP.</p>
-      </div>
-    </section>
 
-    <!-- ── LOGIN ── -->
-    <section id="v-login" class="view auth-view" hidden>
-      <aside class="auth-aside">
-        <a class="auth-aside__brand" href="#landing" aria-label="VITAL home">
-          <span class="mark" aria-hidden="true">
-            <svg viewBox="0 0 160 160">
-              <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
-            </svg>
-          </span>
-          <span class="wordmark" aria-hidden="true">
-            <svg viewBox="0 0 300 100">
-              <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-            </svg>
-          </span>
-        </a>
-        <div class="auth-aside__mid">
-          <p class="auth-aside__kicker">Train Anywhere</p>
-          <h2 class="auth-aside__headline">Stay <em>Ready.</em></h2>
-          <p class="auth-aside__body">Browser-based simulation for the Army Individual Critical Task list. Practice to standard, get scored, keep a record.</p>
-        </div>
-        <div class="auth-aside__foot">
-          <span>DHA Innovation Fellowship</span>
-          <span>v2.4</span>
-        </div>
-      </aside>
-      <main class="auth-main">
-        <div class="auth-card">
-          <p class="auth-card__kicker">Sign in</p>
-          <h1>Welcome back.</h1>
-          <p class="auth-subtitle">Access your training dashboard.</p>
-          <div id="authError" class="auth-error" hidden></div>
-          <div class="form-group">
-            <label for="authEmail">Email address</label>
-            <input id="authEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
-          </div>
-          <div class="form-group">
-            <label for="authPassword">Password</label>
-            <input id="authPassword" type="password" autocomplete="current-password" required/>
-          </div>
-          <button class="primary" id="authSubmit" type="button">Sign in</button>
-          <p class="auth-footer-link">Don't have an account? <button type="button" id="loginToRegister">Get access</button></p>
-        </div>
-      </main>
-    </section>
-
-    <!-- ── REGISTER ── -->
-    <section id="v-register" class="view auth-view" hidden>
-      <aside class="auth-aside">
-        <a class="auth-aside__brand" href="#landing" aria-label="VITAL home">
-          <span class="mark" aria-hidden="true">
-            <svg viewBox="0 0 160 160">
-              <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
-            </svg>
-          </span>
-          <span class="wordmark" aria-hidden="true">
-            <svg viewBox="0 0 300 100">
-              <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-              <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
-            </svg>
-          </span>
-        </a>
-        <div class="auth-aside__mid">
-          <p class="auth-aside__kicker">Free for Army Personnel</p>
-          <h2 class="auth-aside__headline">Your record, <em>yours to keep.</em></h2>
-          <p class="auth-aside__body">No unit approval required. Training history and sustainment windows follow your account between units.</p>
-        </div>
-        <div class="auth-aside__foot">
-          <span>DHA Innovation Fellowship</span>
-          <span>v2.4</span>
-        </div>
-      </aside>
-      <main class="auth-main">
-        <div class="auth-card">
-          <p class="auth-card__kicker">Get access</p>
-          <h1>Create your account.</h1>
-          <p class="auth-subtitle">Takes about 30 seconds. Free for Army personnel.</p>
-          <div id="regError" class="auth-error" hidden></div>
-          <div class="form-group">
-            <label for="regName">Full name</label>
-            <input id="regName" type="text" placeholder="John Smith" required/>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="regRank">Rank</label>
-              <select id="regRank" required>
-                <option value="">Select rank</option>
-                <option>PVT</option><option>PV2</option><option>PFC</option><option>SPC</option><option>CPL</option>
-                <option>SGT</option><option>SSG</option><option>SFC</option><option>MSG</option><option>1SG</option><option>SGM</option><option>CSM</option>
-                <option>2LT</option><option>1LT</option><option>CPT</option><option>MAJ</option><option>LTC</option><option>COL</option>
-                <option>WO1</option><option>CW2</option><option>CW3</option><option>CW4</option><option>CW5</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="regMos">MOS</label>
-              <select id="regMos" required><option value="">Select MOS</option></select>
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="regUnit">Unit</label>
-            <input id="regUnit" type="text" placeholder="e.g. 2-7 CAV, 1st Cav Div" required/>
-          </div>
-          <hr class="auth-divider"/>
-          <div class="form-group">
-            <label for="regEmail">Email address</label>
-            <input id="regEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="regPassword">Password</label>
-              <input id="regPassword" type="password" autocomplete="new-password" placeholder="Min. 8 characters" required/>
-            </div>
-            <div class="form-group">
-              <label for="regConfirm">Confirm</label>
-              <input id="regConfirm" type="password" autocomplete="new-password" required/>
-            </div>
-          </div>
-          <button class="primary" id="regSubmit" type="button">Get access</button>
-          <p class="auth-footer-link">Already have an account? <button type="button" id="registerToLogin">Sign in</button></p>
-        </div>
-      </main>
-    </section>
 
     <section id="v-dashboard" class="view" aria-labelledby="dGreeting">
       <div class="pagehead"><div><p class="kicker" id="dDate"></p><h1 id="dGreeting" tabindex="-1">Welcome</h1><p class="sub" id="dSub"></p></div><div id="dProfileCta"></div></div>
@@ -717,7 +552,8 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="setrow"><div><b>Back up records</b><small>Save every run, test and completion to a file — move to a new device or hand to an instructor.</small></div><button data-act="backup">Download backup</button></div>
           <div class="setrow"><div><b>Restore from backup</b><small>Merges a backup file into this device. Nothing is overwritten; duplicates are skipped.</small></div><label class="btn" style="cursor:pointer">Choose file…<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div>
           <p class="small" id="restoreMsg" role="status"></p>
-          <div class="setrow"><div><b>Erase records</b><small>Deletes every run, test and completion on this device.</small></div><button data-act="reset">Erase…</button></div></div>
+          <div class="setrow"><div><b>Erase records</b><small>Deletes every run, test and completion on this device.</small></div><button data-act="reset">Erase…</button></div>
+          <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Account</b><small>Sign out of VITAL on this device.</small></div><button data-act="signout">Sign out</button></div></div>
       </div>
     </section>
 
@@ -750,6 +586,171 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
     </div>
   </div>
 </div>
+
+<!-- ===== AUTH VIEWS (outside #shell so hidden shell doesn't clip them) ===== -->
+<section id="v-landing" hidden>
+  <div class="landing-gate">
+    <div class="landing-gate__brand">
+      <svg class="landing-gate__mark" viewBox="0 0 160 160" aria-hidden="true">
+        <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
+      </svg>
+      <span class="landing-gate__wordmark" aria-hidden="true">
+        <svg viewBox="0 0 300 100">
+          <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+        </svg>
+      </span>
+    </div>
+    <p class="landing-gate__pitch">Army Individual Critical Task training — offline, in any browser. Practice to standard, get scored, keep a record.</p>
+    <div class="landing-gate__actions">
+      <button class="primary" id="authToLogin">Log in</button>
+      <button id="authToRegister">Get access</button>
+    </div>
+    <p class="landing-gate__disclaimer">Training aid only. Supplements hands-on training and evaluation by qualified trainers. Real care follows current guidelines and unit SOP.</p>
+  </div>
+</section>
+
+<section id="v-login" class="auth-view" hidden>
+  <aside class="auth-aside">
+    <a class="auth-aside__brand" href="#landing" aria-label="VITAL home">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 160 160">
+          <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
+        </svg>
+      </span>
+      <span class="wordmark" aria-hidden="true">
+        <svg viewBox="0 0 300 100">
+          <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+        </svg>
+      </span>
+    </a>
+    <div class="auth-aside__mid">
+      <p class="auth-aside__kicker">Train Anywhere</p>
+      <h2 class="auth-aside__headline">Stay <em>Ready.</em></h2>
+      <p class="auth-aside__body">Browser-based simulation for the Army Individual Critical Task list. Practice to standard, get scored, keep a record.</p>
+    </div>
+    <div class="auth-aside__foot">
+      <span>DHA Innovation Fellowship</span>
+      <span>v2.4</span>
+    </div>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <p class="auth-card__kicker">Sign in</p>
+      <h1>Welcome back.</h1>
+      <p class="auth-subtitle">Access your training dashboard.</p>
+      <div id="authError" class="auth-error" hidden></div>
+      <div class="form-group">
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
+      </div>
+      <div class="form-group">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" autocomplete="current-password" required/>
+      </div>
+      <button class="primary" id="authSubmit" type="button">Sign in</button>
+      <p class="auth-footer-link">Don't have an account? <button type="button" id="loginToRegister">Get access</button></p>
+    </div>
+  </main>
+</section>
+
+<section id="v-register" class="auth-view" hidden>
+  <aside class="auth-aside">
+    <a class="auth-aside__brand" href="#landing" aria-label="VITAL home">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 160 160">
+          <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
+        </svg>
+      </span>
+      <span class="wordmark" aria-hidden="true">
+        <svg viewBox="0 0 300 100">
+          <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+          <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+        </svg>
+      </span>
+    </a>
+    <div class="auth-aside__mid">
+      <p class="auth-aside__kicker">Free for Army Personnel</p>
+      <h2 class="auth-aside__headline">Your record, <em>yours to keep.</em></h2>
+      <p class="auth-aside__body">No unit approval required. Training history and sustainment windows follow your account between units.</p>
+    </div>
+    <div class="auth-aside__foot">
+      <span>DHA Innovation Fellowship</span>
+      <span>v2.4</span>
+    </div>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <p class="auth-card__kicker">Get access</p>
+      <h1>Create your account.</h1>
+      <p class="auth-subtitle">Takes about 30 seconds. Free for Army personnel.</p>
+      <div id="regError" class="auth-error" hidden></div>
+      <div class="form-group">
+        <label for="regName">Full name</label>
+        <input id="regName" type="text" placeholder="John Smith" required/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="regRank">Rank</label>
+          <select id="regRank" required>
+            <option value="">Select rank</option>
+            <option>PVT</option><option>PV2</option><option>PFC</option><option>SPC</option><option>CPL</option>
+            <option>SGT</option><option>SSG</option><option>SFC</option><option>MSG</option><option>1SG</option><option>SGM</option><option>CSM</option>
+            <option>2LT</option><option>1LT</option><option>CPT</option><option>MAJ</option><option>LTC</option><option>COL</option>
+            <option>WO1</option><option>CW2</option><option>CW3</option><option>CW4</option><option>CW5</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="regMos">MOS</label>
+          <select id="regMos" required><option value="">Select MOS</option></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="regUnit">Unit</label>
+        <input id="regUnit" type="text" placeholder="e.g. 2-7 CAV, 1st Cav Div" required/>
+      </div>
+      <hr class="auth-divider"/>
+      <div class="form-group">
+        <label for="regEmail">Email address</label>
+        <input id="regEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="regPassword">Password</label>
+          <input id="regPassword" type="password" autocomplete="new-password" placeholder="Min. 8 characters" required/>
+        </div>
+        <div class="form-group">
+          <label for="regConfirm">Confirm</label>
+          <input id="regConfirm" type="password" autocomplete="new-password" required/>
+        </div>
+      </div>
+      <button class="primary" id="regSubmit" type="button">Get access</button>
+      <p class="auth-footer-link">Already have an account? <button type="button" id="registerToLogin">Sign in</button></p>
+    </div>
+  </main>
+</section>
 
 <!-- ===== DIALOGS ===== -->
 <style>

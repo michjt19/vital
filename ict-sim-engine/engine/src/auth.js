@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
-const sb = createClient('__SUPABASE_URL__', '__SUPABASE_ANON_KEY__');
+const sb = createClient(__SUPABASE_URL__, __SUPABASE_ANON_KEY__);
 
 export async function signIn(email, password) {
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
