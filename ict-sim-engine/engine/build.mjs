@@ -53,3 +53,7 @@ let out = tpl.replace('/*__FONTS__*/', () => fontCSS);
 out = out.replace('/*__BUNDLE__*/', () => js);
 fs.writeFileSync('dist/ict_sim_engine.html', out);
 console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`);
+
+// Write index.html redirect so GitHub Pages root resolves to the engine
+const redirect = `<!doctype html><meta http-equiv="refresh" content="0;url=ict_sim_engine.html">`;
+fs.writeFileSync('dist/index.html', redirect);
