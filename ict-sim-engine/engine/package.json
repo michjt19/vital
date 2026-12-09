@@ -9,6 +9,7 @@
   },
   "license": "UNLICENSED",
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "esbuild": "^0.28.2",
     "three": "^0.170.0"
   },
