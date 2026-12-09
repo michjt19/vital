@@ -322,7 +322,217 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .orient div{flex:1 1 280px}.orient h2{font-size:16px}.orient p{margin:4px 0 0;color:var(--text-2);font-size:14px}
 @media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}.bodymap{grid-column:span 12;grid-row:auto}.d-mos,.d-act{grid-column:span 12}#dKpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}}
 @media(max-width:620px){.hero{grid-template-columns:1fr}.hero .heroimg{width:100%;height:150px;order:-1}.mosbars a{grid-template-columns:48px minmax(0,1fr) 56px}.mosbars .bar{display:none}.bm{height:400px}.bm .fig{height:380px;width:217px}}
+/* ── Auth views ── */
+.auth-view{display:flex;min-height:100dvh;background:var(--bg)}
+.auth-aside{width:320px;flex-shrink:0;background:var(--bg-2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:2.5rem;gap:2rem}
+.auth-aside__brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+.auth-aside__brand .mark{width:36px;height:36px;flex:none}
+.auth-aside__brand .mark svg{width:36px;height:36px}
+.auth-aside__brand .wordmark{height:20px;color:var(--text)}
+.auth-aside__brand .wordmark svg{height:20px;width:auto}
+.auth-aside__mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:.75rem}
+.auth-aside__kicker{font-size:.75rem;font-weight:600;letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase;margin:0}
+.auth-aside__headline{font-family:var(--font-display);font-size:2rem;line-height:1.15;color:var(--text);margin:0}
+.auth-aside__headline em{font-style:normal;color:var(--accent-text)}
+.auth-aside__body{color:var(--text-2);font-size:.9375rem;line-height:1.6;margin:0}
+.auth-aside__foot{display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-3)}
+.auth-main{flex:1;display:flex;align-items:center;justify-content:center;padding:2rem;background:var(--bg)}
+.auth-card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:1.25rem}
+.auth-card__kicker{font-size:.75rem;font-weight:600;letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase;margin:0}
+.auth-card h1{font-family:var(--font-display);font-size:1.75rem;margin:0;color:var(--text)}
+.auth-subtitle{color:var(--text-2);margin:0;font-size:.9375rem}
+.auth-error{background:var(--nogo-soft);color:var(--nogo);border-radius:var(--r);padding:.75rem 1rem;font-size:.875rem;margin:0}
+.form-group{display:flex;flex-direction:column;gap:.375rem}
+.form-group label{font-size:.875rem;font-weight:500;color:var(--text-2)}
+.form-group input,.form-group select{border:1px solid var(--border-2);border-radius:var(--r);padding:.625rem .875rem;font:inherit;font-size:.9375rem;background:var(--surface);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:var(--focus)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.auth-divider{border:none;border-top:1px solid var(--border);margin:.25rem 0}
+.auth-footer-link{font-size:.875rem;color:var(--text-2);text-align:center;margin:0}
+.auth-footer-link button{background:none;border:none;padding:0;color:var(--accent-text);font:inherit;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.landing-gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;gap:2rem;padding:2rem;background:var(--bg);text-align:center}
+.landing-gate__brand{display:flex;flex-direction:column;align-items:center;gap:1rem}
+.landing-gate__mark{width:64px;height:64px}
+.landing-gate__wordmark{height:28px;color:var(--text)}
+.landing-gate__wordmark svg{height:28px;width:auto}
+.landing-gate__pitch{color:var(--text-2);font-size:1.0625rem;max-width:380px;margin:0;line-height:1.6}
+.landing-gate__actions{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center}
+.landing-gate__disclaimer{font-size:.75rem;color:var(--text-3);max-width:360px;margin:0}
+@media(max-width:640px){
+  .auth-view{flex-direction:column}
+  .auth-aside{width:auto;padding:1.25rem 1.5rem;flex-direction:row;align-items:center;gap:1rem;border-right:none;border-bottom:1px solid var(--border)}
+  .auth-aside__mid,.auth-aside__foot{display:none}
+  .auth-main{padding:1.25rem 1rem;align-items:flex-start}
+  .form-row{grid-template-columns:1fr}
+}
 </style>
+    <!-- ── LANDING GATE ── -->
+    <section id="v-landing" class="view" hidden>
+      <div class="landing-gate">
+        <div class="landing-gate__brand">
+          <svg class="landing-gate__mark" viewBox="0 0 160 160" aria-hidden="true">
+            <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
+          </svg>
+          <span class="landing-gate__wordmark" aria-hidden="true">
+            <svg viewBox="0 0 300 100">
+              <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+            </svg>
+          </span>
+        </div>
+        <p class="landing-gate__pitch">Army Individual Critical Task training — offline, in any browser. Practice to standard, get scored, keep a record.</p>
+        <div class="landing-gate__actions">
+          <button class="primary" id="authToLogin">Log in</button>
+          <button id="authToRegister">Get access</button>
+        </div>
+        <p class="landing-gate__disclaimer">Training aid only. Supplements hands-on training and evaluation by qualified trainers. Real care follows current guidelines and unit SOP.</p>
+      </div>
+    </section>
+
+    <!-- ── LOGIN ── -->
+    <section id="v-login" class="view auth-view" hidden>
+      <aside class="auth-aside">
+        <a class="auth-aside__brand" href="#landing" aria-label="VITAL home">
+          <span class="mark" aria-hidden="true">
+            <svg viewBox="0 0 160 160">
+              <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
+            </svg>
+          </span>
+          <span class="wordmark" aria-hidden="true">
+            <svg viewBox="0 0 300 100">
+              <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+            </svg>
+          </span>
+        </a>
+        <div class="auth-aside__mid">
+          <p class="auth-aside__kicker">Train Anywhere</p>
+          <h2 class="auth-aside__headline">Stay <em>Ready.</em></h2>
+          <p class="auth-aside__body">Browser-based simulation for the Army Individual Critical Task list. Practice to standard, get scored, keep a record.</p>
+        </div>
+        <div class="auth-aside__foot">
+          <span>DHA Innovation Fellowship</span>
+          <span>v2.4</span>
+        </div>
+      </aside>
+      <main class="auth-main">
+        <div class="auth-card">
+          <p class="auth-card__kicker">Sign in</p>
+          <h1>Welcome back.</h1>
+          <p class="auth-subtitle">Access your training dashboard.</p>
+          <div id="authError" class="auth-error" hidden></div>
+          <div class="form-group">
+            <label for="authEmail">Email address</label>
+            <input id="authEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
+          </div>
+          <div class="form-group">
+            <label for="authPassword">Password</label>
+            <input id="authPassword" type="password" autocomplete="current-password" required/>
+          </div>
+          <button class="primary" id="authSubmit" type="button">Sign in</button>
+          <p class="auth-footer-link">Don't have an account? <button type="button" id="loginToRegister">Get access</button></p>
+        </div>
+      </main>
+    </section>
+
+    <!-- ── REGISTER ── -->
+    <section id="v-register" class="view auth-view" hidden>
+      <aside class="auth-aside">
+        <a class="auth-aside__brand" href="#landing" aria-label="VITAL home">
+          <span class="mark" aria-hidden="true">
+            <svg viewBox="0 0 160 160">
+              <path d="M14 78H36L52 42" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M110 34L123 78H131" stroke="currentColor" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M52 42L77 120L110 34" stroke="var(--logo-accent)" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="145" cy="78" r="8" fill="var(--logo-accent)"/>
+            </svg>
+          </span>
+          <span class="wordmark" aria-hidden="true">
+            <svg viewBox="0 0 300 100">
+              <path d="M6 12L32 74L58 12" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M84 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M104 12H158M131 12V88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M172 88L198 25L224 88" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+              <path d="M184 64H191L196 51L202 77L207 64H212" fill="none" stroke="var(--logo-accent)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M246 12V88H288" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4"/>
+            </svg>
+          </span>
+        </a>
+        <div class="auth-aside__mid">
+          <p class="auth-aside__kicker">Free for Army Personnel</p>
+          <h2 class="auth-aside__headline">Your record, <em>yours to keep.</em></h2>
+          <p class="auth-aside__body">No unit approval required. Training history and sustainment windows follow your account between units.</p>
+        </div>
+        <div class="auth-aside__foot">
+          <span>DHA Innovation Fellowship</span>
+          <span>v2.4</span>
+        </div>
+      </aside>
+      <main class="auth-main">
+        <div class="auth-card">
+          <p class="auth-card__kicker">Get access</p>
+          <h1>Create your account.</h1>
+          <p class="auth-subtitle">Takes about 30 seconds. Free for Army personnel.</p>
+          <div id="regError" class="auth-error" hidden></div>
+          <div class="form-group">
+            <label for="regName">Full name</label>
+            <input id="regName" type="text" placeholder="John Smith" required/>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="regRank">Rank</label>
+              <select id="regRank" required>
+                <option value="">Select rank</option>
+                <option>PVT</option><option>PV2</option><option>PFC</option><option>SPC</option><option>CPL</option>
+                <option>SGT</option><option>SSG</option><option>SFC</option><option>MSG</option><option>1SG</option><option>SGM</option><option>CSM</option>
+                <option>2LT</option><option>1LT</option><option>CPT</option><option>MAJ</option><option>LTC</option><option>COL</option>
+                <option>WO1</option><option>CW2</option><option>CW3</option><option>CW4</option><option>CW5</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="regMos">MOS</label>
+              <select id="regMos" required><option value="">Select MOS</option></select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="regUnit">Unit</label>
+            <input id="regUnit" type="text" placeholder="e.g. 2-7 CAV, 1st Cav Div" required/>
+          </div>
+          <hr class="auth-divider"/>
+          <div class="form-group">
+            <label for="regEmail">Email address</label>
+            <input id="regEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="regPassword">Password</label>
+              <input id="regPassword" type="password" autocomplete="new-password" placeholder="Min. 8 characters" required/>
+            </div>
+            <div class="form-group">
+              <label for="regConfirm">Confirm</label>
+              <input id="regConfirm" type="password" autocomplete="new-password" required/>
+            </div>
+          </div>
+          <button class="primary" id="regSubmit" type="button">Get access</button>
+          <p class="auth-footer-link">Already have an account? <button type="button" id="registerToLogin">Sign in</button></p>
+        </div>
+      </main>
+    </section>
+
     <section id="v-dashboard" class="view" aria-labelledby="dGreeting">
       <div class="pagehead"><div><p class="kicker" id="dDate"></p><h1 id="dGreeting" tabindex="-1">Welcome</h1><p class="sub" id="dSub"></p></div><div id="dProfileCta"></div></div>
       <div class="dash">
