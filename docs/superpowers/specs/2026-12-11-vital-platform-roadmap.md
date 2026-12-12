@@ -510,6 +510,12 @@ Real-time physiology responding to Soldier actions and timing, MARCH-PAWS flow, 
 | Reminder emails via Supabase Edge Function + Resend | No new server infrastructure; Supabase already in use |
 | `under_review` flag lives in ICT config file | Config is auditable source; registry checks it at load |
 | NPA, PIV, PB tool models are procedurally generated Three.js | Offline single-file constraint; no external assets |
+| Role checks use SECURITY DEFINER helpers in a non-exposed `private` schema (2.1) | The spec's `exists (select … from user_roles)` policy on `user_roles` recurses infinitely under RLS |
+| Soldiers self-select their section (`user_roles` role `soldier`, one per user); every other role is admin-granted (2.1) | The roster (2.2) needs section membership; a Soldier only exposes their own data by joining |
+| `admin` is never requestable; the first admin is granted once by SQL (2.1) | No path from the app to admin; the request check constraint allows only trainer/leadership |
+| Approve/deny runs through one `review_role_request` RPC (SECURITY INVOKER) (2.1/2.6) | Grant and request status change together or not at all; RLS still applies to every write |
+| Admin queue ships with 2.1 (requests + org structure; issue queue waits for 3.4) | Without it, no request can be approved, so 2.1 would not be usable |
+| `leadership` role shows no extra nav until leadership views exist | Avoids an empty page |
 
 ---
 

@@ -232,6 +232,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
     <nav class="nav" aria-label="Support">
       <a href="#help" data-nav="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Help &amp; tutorials</a>
       <a href="#instructor" data-nav="instructor"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6.5V12c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6.5z"/><path d="M9 12l2 2 4-4"/></svg>Instructor</a>
+      <a href="#admin" data-nav="admin" id="navAdmin" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6"/><path d="M17 11.5h5M19.5 9v5"/></svg>Admin</a>
     </nav>
     <div class="grow"></div>
     <nav class="nav" aria-label="Account">
@@ -520,6 +521,12 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="setrow"><div><b>Graphics</b><small>Battery saver lowers resolution and shadow detail.</small></div><div class="seg" id="sQuality"><button data-v="high">High</button><button data-v="low">Battery saver</button></div></div></div>
         <form class="card" id="setUnit"><h2 style="margin-bottom:6px">Unit credit link</h2><p class="small" style="margin:0 0 12px">Shown on every completion screen so Soldiers can record credit (e.g. your unit's training tracker or form). Instructor setting. Must start with https://.</p>
           <div class="formgrid" style="grid-template-columns:1fr auto;align-items:end"><label>Credit URL<input id="sCredit" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label><button type="submit">Save link</button></div><p class="small" id="sCreditMsg" role="status"></p></form>
+        <div class="card" id="setRoles"><div class="cardhead"><h2>Section &amp; access</h2><span class="small" id="rolesNow"></span></div>
+          <p class="small" style="margin:0 0 12px">Join your section so your trainer can see your training readiness. Trainer access is approved by a VITAL admin.</p>
+          <div class="formgrid" style="grid-template-columns:1fr auto;align-items:end"><label>Your section<select id="sSection"></select></label><button type="button" id="sSectionSave">Save section</button></div>
+          <p class="small" id="sSectionMsg" role="status"></p>
+          <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Trainer access</b><small id="reqText">Lets you see readiness for the Soldiers in your section and build training plans.</small></div><button type="button" id="reqTrainer">Request trainer access</button></div>
+          <p class="small" id="reqMsg" role="status"></p></div>
         <div class="card"><h2 style="margin-bottom:12px">Data</h2>
           <div class="setrow"><div><b>Welcome tour</b><small>Show the first-run tour again.</small></div><button data-act="onboard">Replay tour</button></div>
           <div class="setrow"><div><b>Back up records</b><small>Save every run, test and completion to a file — move to a new device or hand to an instructor.</small></div><button data-act="backup">Download backup</button></div>
@@ -527,6 +534,17 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <p class="small" id="restoreMsg" role="status"></p>
           <div class="setrow"><div><b>Erase records</b><small>Clears every run, test and completion on this device. Records already synced to your account download again on the next sync.</small></div><button data-act="reset">Erase…</button></div>
           <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Account</b><small>Sign out of VITAL on this device.</small></div><button data-act="signout">Sign out</button></div></div>
+      </div>
+    </section>
+
+<!-- ===== ADMIN ===== -->
+    <section id="v-admin" class="view" hidden aria-labelledby="admTitle">
+      <div class="pagehead"><div><p class="kicker">Admin</p><h1 id="admTitle" tabindex="-1">Admin queue</h1><p class="sub">Approve trainer access and keep the MTF › Unit › Section structure current. Every grant records who approved it.</p></div></div>
+      <div class="rgrid">
+        <div class="card"><div class="cardhead"><h2>Pending role requests</h2><button class="btn sm" id="admRefresh">Refresh</button></div><div id="admReqs"></div><p class="small" id="admReqMsg" role="status"></p></div>
+        <div class="card"><div class="cardhead"><h2>Org structure</h2></div><div id="admUnits"></div>
+          <form id="admUnitForm" style="margin-top:16px"><div class="formgrid"><label>Level<select id="auKind"><option value="mtf">MTF</option><option value="unit">Unit</option><option value="section">Section</option></select></label><label>Parent<select id="auParent"></select></label><label>Name<input id="auName" maxlength="80" autocomplete="off" placeholder="e.g. Section A"></label></div>
+          <div class="row" style="margin-top:12px"><button class="primary" type="submit">Add</button></div><p class="small" id="auMsg" role="status"></p></form></div>
       </div>
     </section>
 

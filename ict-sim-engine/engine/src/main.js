@@ -2,7 +2,8 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit } from './auth.js';
+import { rolesState, navVisibility, unitPath, sectionOptions, unitTree, validateNewUnit, requestStatus, PARENT_KIND, ROLE_LABEL, KIND_LABEL } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
 import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset } from './profile.js';
@@ -91,6 +92,7 @@ function pushProfile() {
 function retryProfile() { if (session && profileDirtyFor(prefs, session.user.id)) pushProfile(); }
 function hydrateProfile() {
   if (!session) return;
+  loadRoles();
   const uid = session.user.id, act = () => hydrateAction({ paused: syncPaused(), dirty: profileDirtyFor(prefs, uid) });
   const a = act();
   if (a === 'skip') return;
@@ -112,7 +114,7 @@ function setAuthMode(authView) {
 }
 
 // ---------- router ----------
-const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'instructor', 'help', 'settings', 'about'];
+const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'instructor', 'admin', 'help', 'settings', 'about'];
 let lastView = 'dashboard', lastArg = null, pendingMode = null;
 function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' + id; }
 function route() {
@@ -147,7 +149,7 @@ function route() {
   $$('.view').forEach((el) => (el.hidden = el.id !== `v-${v}`));
   const navKey = v === 'task' ? 'catalog' : v;
   $$('[data-nav]').forEach((a) => a.setAttribute('aria-current', a.dataset.nav === navKey ? 'page' : 'false'));
-  ({ dashboard: renderDashboard, catalog: () => renderCatalog(arg), task: () => renderTask(arg), records: renderRecords, instructor: renderInstructor, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
+  ({ dashboard: renderDashboard, catalog: () => renderCatalog(arg), task: () => renderTask(arg), records: renderRecords, instructor: renderInstructor, admin: renderAdmin, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
   $('#shellMain').scrollTop = 0;
   if (routedOnce) $(`#v-${v} h1`)?.focus({ preventScroll: true }); routedOnce = true;
 }
@@ -346,9 +348,93 @@ function renderInstructor() {
 }
 $('#insPkg').addEventListener('change', (e) => { insPkg = e.target.value; renderInstructor(); });
 
+// ---------- roles & org (Phase 2.1) ----------
+// The server (RLS) is the authority; this only decides which links and controls to show. null = not loaded / offline.
+let roles = rolesState(null), units = null, myReqs = null, rolesSeq = 0;
+function applyRoleNav() { const v = navVisibility(roles); $('#navAdmin').hidden = !v.admin; }
+function loadRoles() {
+  if (!session) return Promise.resolve();
+  const uid = session.user.id, seq = ++rolesSeq;
+  return Promise.all([getMyRoles(uid), listUnits(), getMyRequests(uid)]).then(([r, u, q]) => {
+    if (seq !== rolesSeq || !session || session.user.id !== uid) return;
+    roles = rolesState(r); units = u; myReqs = q; applyRoleNav();
+    if (lastView === 'settings' && !$('#v-settings').hidden) renderRoles();
+    if (lastView === 'admin' && !$('#v-admin').hidden) renderAdmin();
+  });
+}
+function clearRoles() { rolesSeq++; roles = rolesState(null); units = myReqs = null; applyRoleNav(); }
+function renderRoles() {
+  const sel = $('#sSection'), ok = roles.loaded && units;
+  $('#rolesNow').textContent = roles.loaded ? ['soldier', 'trainer', 'leadership', 'admin'].filter((k) => k === 'soldier' ? roles.soldierUnit : roles['is' + k[0].toUpperCase() + k.slice(1)]).map((k) => ROLE_LABEL[k]).join(' · ') : '';
+  sel.innerHTML = ok ? `<option value="">— No section —</option>${sectionOptions(units).map((o) => `<option value="${o.id}"${o.id === roles.soldierUnit ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}` : '<option value="">Unavailable offline — connect and reopen Settings</option>';
+  sel.disabled = $('#sSectionSave').disabled = !ok;
+  const rs = ok ? requestStatus(myReqs, roles) : { canRequest: false, text: '' };
+  $('#reqTrainer').disabled = !rs.canRequest; $('#reqMsg').textContent = rs.text; $('#reqMsg').className = 'small';
+}
+const roleMsg = (sel, err, okText) => { $(sel).className = 'small ' + (err ? 'bad' : 'ok'); $(sel).textContent = !err ? okText : err.local ? err.message : 'Could not save: ' + err.message; };
+$('#sSectionSave').addEventListener('click', async () => {
+  if (!session) return; const b = $('#sSectionSave'); b.disabled = true;
+  const r = await setMySection(session.user.id, $('#sSection').value || null);
+  roleMsg('#sSectionMsg', r.error, $('#sSection').value ? 'Section saved.' : 'Section cleared.'); await loadRoles(); b.disabled = !roles.loaded;
+});
+$('#reqTrainer').addEventListener('click', async () => {
+  if (!session) return; const unit = $('#sSection').value || roles.soldierUnit;
+  if (!unit) { roleMsg('#reqMsg', { local: true, message: 'Choose your section first.' }); return; }
+  $('#reqTrainer').disabled = true; const r = await requestRole(session.user.id, 'trainer', unit);
+  await loadRoles(); roleMsg('#reqMsg', r.error, 'Request sent — an admin will review it.');
+});
+
+// Admin queue (2.6 — requests and org structure; the issue queue arrives with Phase 3.4).
+let admReqs = null;
+function renderAdmin() {
+  crumbs(['Admin']);
+  if (!roles.isAdmin) { $('#admReqs').innerHTML = `<p class="small">${roles.loaded ? 'Admin role required.' : 'Checking access…'}</p>`; $('#admUnits').innerHTML = ''; $('#admUnitForm').hidden = true; return; }
+  $('#admUnitForm').hidden = false; renderAdmUnits();
+  $('#admReqs').innerHTML = '<p class="small">Loading…</p>';
+  listPendingRequests().then((q) => { admReqs = q; renderAdmReqs(); });
+}
+function renderAdmReqs() {
+  const host = $('#admReqs');
+  if (admReqs === null) { host.innerHTML = '<p class="small bad">Could not load requests (offline?). Use Refresh.</p>'; return; }
+  if (!admReqs.length) { host.innerHTML = '<p class="small">No pending requests.</p>'; return; }
+  const secs = sectionOptions(units || []);
+  host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Soldier</th><th>Role</th><th>Requested</th><th>Section</th><th></th></tr></thead><tbody>${admReqs.map((r) => { const p = r.profile || {};
+    return `<tr><td data-l="Soldier"><b>${esc([p.rank, p.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([p.mos, p.unit].filter(Boolean).join(' · ') || '—')}</small>${r.note ? `<br><small>“${esc(r.note)}”</small>` : ''}</td><td data-l="Role">${esc(ROLE_LABEL[r.role] || r.role)}</td><td data-l="Requested">${fmtDate(Date.parse(r.created_at))}</td>` +
+      `<td data-l="Section"><select data-req-unit="${r.id}" aria-label="Section to grant"><option value="">Choose…</option>${secs.map((o) => `<option value="${o.id}"${o.id === r.unit_id ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td>` +
+      `<td><div class="row"><button class="btn sm primary" data-req="${r.id}" data-do="approve">Approve</button><button class="btn sm" data-req="${r.id}" data-do="deny">Deny</button></div></td></tr>`; }).join('')}</tbody></table></div>`;
+}
+function renderAdmUnits() {
+  const t = unitTree(units || []);
+  $('#admUnits').innerHTML = units === null ? '<p class="small bad">Could not load units (offline?).</p>' : !t.length ? '<p class="small">No units yet. Add an MTF first, then its units and sections.</p>' :
+    `<div class="tablewrap"><table><thead><tr><th>Name</th><th>Level</th><th></th></tr></thead><tbody>${t.map((u) => `<tr><td data-l="Name" style="padding-left:${12 + u.depth * 20}px"><input data-unit-name="${u.id}" value="${esc(u.name)}" maxlength="80" aria-label="Name of ${esc(u.name)}"></td><td data-l="Level">${KIND_LABEL[u.kind]}</td><td><button class="btn sm" data-unit="${u.id}">Rename</button></td></tr>`).join('')}</tbody></table></div>`;
+  fillParents();
+}
+function fillParents() {
+  const want = PARENT_KIND[$('#auKind').value], ps = (units || []).filter((u) => u.kind === want);
+  $('#auParent').innerHTML = want ? ps.map((u) => `<option value="${u.id}">${esc(unitPath(units, u.id))}</option>`).join('') || `<option value="">Add a${want === 'mtf' ? 'n' : ''} ${KIND_LABEL[want]} first</option>` : '<option value="">— none (top level) —</option>';
+  $('#auParent').disabled = !want;
+}
+$('#auKind').addEventListener('change', fillParents);
+$('#admRefresh').addEventListener('click', () => loadRoles().then(() => { if (!$('#v-admin').hidden) renderAdmin(); }));
+$('#admUnitForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); const u = { name: $('#auName').value, kind: $('#auKind').value, parent_id: $('#auParent').disabled ? null : $('#auParent').value || null };
+  const bad = validateNewUnit(u, units); if (bad) { roleMsg('#auMsg', { local: true, message: bad }); return; }
+  const r = await createUnit(u); roleMsg('#auMsg', r.error, 'Added.'); if (!r.error) $('#auName').value = ''; await loadRoles();
+});
+$('#v-admin').addEventListener('click', async (e) => {
+  const ren = e.target.closest('[data-unit]');
+  if (ren) { const inp = $(`[data-unit-name="${ren.dataset.unit}"]`), n = inp.value.trim(); if (!n || n.length > 80) { roleMsg('#auMsg', { local: true, message: 'Name is required (80 characters max).' }); return; } const r = await renameUnit(ren.dataset.unit, n); roleMsg('#auMsg', r.error, 'Renamed.'); await loadRoles(); return; }
+  const b = e.target.closest('[data-req]'); if (!b) return;
+  const id = b.dataset.req, approve = b.dataset.do === 'approve', unit = $(`[data-req-unit="${id}"]`)?.value || null;
+  if (approve && !unit) { roleMsg('#admReqMsg', { local: true, message: 'Choose the section to grant first.' }); return; }
+  b.disabled = true; const r = await reviewRequest(id, approve, unit);
+  roleMsg('#admReqMsg', r.error, approve ? 'Approved — access appears the next time they open VITAL.' : 'Denied.');
+  if (r.error) { b.disabled = false; return; } admReqs = (admReqs || []).filter((x) => x.id !== id); renderAdmReqs();
+});
+
 // ---------- SETTINGS / ABOUT ----------
 function renderSettings() {
-  crumbs(['Settings']); renderSyncStatus();
+  crumbs(['Settings']); renderSyncStatus(); renderRoles();
   $('#sCredit').value = prefs.creditUrl || ''; $('#sCreditMsg').textContent = '';
   const L = store.learner; $('#sName').value = L.name || ''; $('#sUnit').value = L.unit || ''; $('#setLid').textContent = 'Learner ID ' + L.id;
   $('#sMos').innerHTML = `<option value="">—</option>${MOS.map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}`;
@@ -587,7 +673,7 @@ $('#resetSubmit').addEventListener('click', async () => {
   onAuthChange((event, s) => {
     session = s;
     if (event === 'PASSWORD_RECOVERY') { recoveryActive = true; if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }
-    if (!s) { sync.setUser(null); recoveryActive = false; }
+    if (!s) { sync.setUser(null); recoveryActive = false; clearRoles(); }
     if (!s && !AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#landing';
     if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
   });

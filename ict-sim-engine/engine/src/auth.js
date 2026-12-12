@@ -100,3 +100,35 @@ export async function setRecoverySession(access_token, refresh_token) {
   const { error } = await sb.auth.setSession({ access_token, refresh_token });
   return error ? { error: { message: error.message } } : {};
 }
+
+// ---------- Phase 2.1 roles & org (RLS on the server decides what each call may read or write) ----------
+// Readers resolve null on failure (offline, RLS, network) so the UI can say "unavailable" — they never throw.
+// Writers resolve { error } with a message, or {} on success.
+const rd = async (q) => { try { const { data, error } = await q; return error ? null : (data ?? []); } catch { return null; } };
+const wr = async (q) => { try { const { error } = await q; return error ? { error: { message: error.message, code: error.code } } : {}; } catch (e) { return { error: { message: e?.message || 'Network error' } }; } };
+
+export const getMyRoles = (userId) => rd(sb.from('user_roles').select('role,unit_id').eq('user_id', userId));
+export const listUnits = () => rd(sb.from('org_units').select('id,parent_id,name,kind').order('name'));
+export const getMyRequests = (userId) => rd(sb.from('role_requests').select('id,role,status,unit_id,created_at').eq('user_id', userId).order('created_at', { ascending: false }));
+
+// A Soldier belongs to one section: replace any existing membership.
+export async function setMySection(userId, unitId) {
+  const del = await wr(sb.from('user_roles').delete().eq('user_id', userId).eq('role', 'soldier'));
+  if (del.error || !unitId) return del;
+  return wr(sb.from('user_roles').insert({ user_id: userId, role: 'soldier', unit_id: unitId }));
+}
+export const requestRole = (userId, role, unitId, note) =>
+  wr(sb.from('role_requests').insert({ user_id: userId, role, unit_id: unitId || null, note: note ? String(note).slice(0, 500) : null }));
+
+// Admin only (RLS + review_role_request enforce it).
+export async function listPendingRequests() {
+  const reqs = await rd(sb.from('role_requests').select('id,user_id,role,unit_id,note,created_at').eq('status', 'pending').order('created_at'));
+  if (!reqs || !reqs.length) return reqs;
+  const profs = await rd(sb.from('profiles').select('id,full_name,rank,mos,unit').in('id', [...new Set(reqs.map((r) => r.user_id))]));
+  const by = new Map((profs || []).map((p) => [p.id, p]));
+  return reqs.map((r) => ({ ...r, profile: by.get(r.user_id) || null }));
+}
+export const reviewRequest = (id, approve, unitId, note) =>
+  wr(sb.rpc('review_role_request', { p_request: id, p_approve: approve, p_unit: unitId || null, p_note: note || null }));
+export const createUnit = ({ name, kind, parent_id }) => wr(sb.from('org_units').insert({ name: name.trim(), kind, parent_id: parent_id || null }));
+export const renameUnit = (id, name) => wr(sb.from('org_units').update({ name: name.trim() }).eq('id', id));
