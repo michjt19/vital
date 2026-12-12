@@ -516,6 +516,16 @@ Real-time physiology responding to Soldier actions and timing, MARCH-PAWS flow, 
 | Approve/deny runs through one `review_role_request` RPC (SECURITY INVOKER) (2.1/2.6) | Grant and request status change together or not at all; RLS still applies to every write |
 | Admin queue ships with 2.1 (requests + org structure; issue queue waits for 3.4) | Without it, no request can be approved, so 2.1 would not be usable |
 | `leadership` role shows no extra nav until leadership views exist | Avoids an empty page |
+| Trainer views share the Soldier's own progress rules (`engine/progress.js`) (2.2) | A trainer and a Soldier can never see different statuses for the same record |
+| Roster omits "skill level" (2.2) | `profiles` has no skill-level field; rank is shown in the name instead |
+| `run.completed` now records `errorLog: [{step, code}]` (additive field) (2.4) | Weak spots need per-step misses; older runs lack it and are counted separately, never as zero misses |
+| Weak spots use evaluation runs only; miss rate = runs with ≥1 error on the step ÷ evaluation runs of that task (2.4) | Evaluation is the graded mode; counting per run stops one bad run with repeated errors from inflating the rate |
+| Heat map adds an "in progress" state (gray, labelled …) (2.3) | Distinguishes started-but-not-GO from no data without adding a fifth colour |
+| Plans RLS is per section, not per role (2.5) | The spec's policies let any trainer edit any unit's plan tasks and rosters; attendees must be Soldiers of the plan's section |
+| Plans save through one `save_training_plan` RPC (SECURITY INVOKER) (2.5) | Plan, tasks and roster change together or not at all |
+| "Prep" on the Soldier's card opens the first plan task that isn't GO-current, in practice mode (2.5) | The app has no practice queue; this is the smallest honest version of "queue tasks for practice" |
+| Delete asks for a second click ("Confirm delete"), not a browser dialog (2.5) | Browser dialogs block the page; an inline confirm is auditable and testable |
+| New plans cannot be dated in the past; edits of past plans are allowed (2.5) | Prevents typos on create without locking old records |
 
 ---
 

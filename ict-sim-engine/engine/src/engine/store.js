@@ -2,13 +2,13 @@
 // Append-only events are the source of truth; progress, KPIs and activity are pure projections.
 // Persisted to this device only (localStorage, with in-memory fallback). Exportable as xAPI statements.
 import { isoDuration, newUuid } from './util.js';
+import { progressFrom, SUSTAIN_DAYS, DUE_SOON_DAYS } from './progress.js';
 
 const KEY = 'ictse.events.v1';
 const SCHEMA = 1;
-const DAY = 86400000;
 // Identity for events recorded before uuids existed; stable so every device derives the same key.
 export const legacyUuid = (ev) => `legacy:${ev.ts}:${ev.type}:${ev.ict ?? ''}`;
-export const SUSTAIN_DAYS = 365, DUE_SOON_DAYS = 30;
+export { SUSTAIN_DAYS, DUE_SOON_DAYS };
 
 export function createStore(bus) {
   let mem = { schema: SCHEMA, learner: null, events: [] }, persistent = true;
@@ -35,29 +35,8 @@ export function createStore(bus) {
   }
 
   // ---------- projections ----------
-  function progress(ictId) {
-    const evs = mem.events.filter((e) => e.ict === ictId && e.type !== 'ict.opened'); // viewing an intro is not training
-    const lastDone = [...evs].reverse().find((e) => e.type === 'ict.completed');
-    const since = evs.filter((e) => !lastDone || e.id > lastDone.id);
-    const evalRuns = evs.filter((e) => e.type === 'run.completed' && e.mode === 'evaluation');
-    const tests = evs.filter((e) => e.type === 'test.submitted');
-    const p = {
-      ict: ictId, touched: evs.length > 0, lastPlayed: evs.length ? evs[evs.length - 1].ts : null,
-      evalRuns: evalRuns.length, evalGo: evalRuns.filter((e) => e.go).length, lastEval: evalRuns[evalRuns.length - 1] || null,
-      bestTime: evalRuns.filter((e) => e.go).reduce((m, e) => Math.min(m, e.time), Infinity),
-      tests: tests.length, testsPassed: tests.filter((e) => e.pass).length,
-      instrRuns: evs.filter((e) => e.type === 'run.completed' && e.mode === 'instructional').length,
-      simGoPending: since.some((e) => e.type === 'run.completed' && e.mode === 'evaluation' && e.go),
-      testPassPending: since.some((e) => e.type === 'test.submitted' && e.pass),
-      completedAt: lastDone ? lastDone.ts : null, completions: evs.filter((e) => e.type === 'ict.completed').length,
-    };
-    p.dueAt = p.completedAt ? p.completedAt + SUSTAIN_DAYS * DAY : null;
-    const now = Date.now();
-    if (p.completedAt) p.status = now > p.dueAt ? 'overdue' : p.dueAt - now < DUE_SOON_DAYS * DAY ? 'due' : 'complete';
-    else p.status = p.touched ? 'in-progress' : 'not-started';
-    p.eligible = p.simGoPending && p.testPassPending;
-    return p;
-  }
+  const progress = (ictId) => progressFrom(mem.events, ictId);
+
   function kpis(ictIds) {
     const ps = ictIds.map(progress);
     const runs = mem.events.filter((e) => e.type === 'run.completed' && e.mode === 'evaluation');

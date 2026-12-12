@@ -132,3 +132,36 @@ export const reviewRequest = (id, approve, unitId, note) =>
   wr(sb.rpc('review_role_request', { p_request: id, p_approve: approve, p_unit: unitId || null, p_note: note || null }));
 export const createUnit = ({ name, kind, parent_id }) => wr(sb.from('org_units').insert({ name: name.trim(), kind, parent_id: parent_id || null }));
 export const renameUnit = (id, name) => wr(sb.from('org_units').update({ name: name.trim() }).eq('id', id));
+
+// ---------- Phase 2.2–2.4 trainer reads (RLS: only Soldiers in sections where the caller is a trainer) ----------
+// Resolves { members: [{ user_id, unit_id, profile }], rows: [{ user_id, payload }] }, or null when anything failed.
+export async function getSectionRecords(unitIds) {
+  if (!unitIds || !unitIds.length) return { members: [], rows: [] };
+  const mem = await rd(sb.from('user_roles').select('user_id,unit_id').eq('role', 'soldier').in('unit_id', unitIds));
+  if (!mem) return null;
+  if (!mem.length) return { members: [], rows: [] };
+  const ids = [...new Set(mem.map((m) => m.user_id))];
+  const profs = await rd(sb.from('profiles').select('id,full_name,rank,mos,unit').in('id', ids));
+  if (!profs) return null;
+  let rows;
+  try {
+    rows = await fetchAllPages((lo, hi) => sb.from('training_events').select('user_id,payload').in('user_id', ids)
+      .neq('event_type', 'ict.opened').order('created_at', { ascending: true }).order('id', { ascending: true }).range(lo, hi), PULL_PAGE);
+  } catch { return null; }
+  const by = new Map(profs.map((p) => [p.id, p]));
+  return { members: mem.map((m) => ({ ...m, profile: by.get(m.user_id) || null })), rows };
+}
+
+// ---------- Phase 2.5 training plans (RLS: trainers manage their sections' plans; Soldiers read plans they attend) ----------
+const PLAN_COLS = 'id,unit_id,title,event_date,event_time,location,duration_min,notes,status,created_by,plan_tasks(ict_id),plan_attendees(user_id)';
+const flat = (rows) => rows && rows.map(({ plan_tasks, plan_attendees, ...p }) => ({ ...p, event_time: p.event_time ? p.event_time.slice(0, 5) : null, tasks: (plan_tasks || []).map((t) => t.ict_id), attendees: (plan_attendees || []).map((a) => a.user_id) }));
+export const listUnitPlans = async (unitIds, fromIso) => (unitIds && unitIds.length ? flat(await rd(sb.from('training_plans').select(PLAN_COLS).in('unit_id', unitIds).gte('event_date', fromIso).order('event_date'))) : []);
+// Plans this user attends (Soldier dashboard). The inner join filters to own attendance even when the caller is also a trainer.
+export const listMyPlans = async (userId, fromIso) => flat(await rd(sb.from('training_plans').select('id,unit_id,title,event_date,event_time,location,duration_min,notes,status,plan_tasks(ict_id),plan_attendees!inner(user_id)').eq('plan_attendees.user_id', userId).gte('event_date', fromIso).order('event_date')));
+export async function savePlan(f) {
+  try {
+    const { data, error } = await sb.rpc('save_training_plan', { p_id: f.id || null, p_unit: f.unit_id, p_title: f.title, p_date: f.event_date, p_time: f.event_time || null, p_location: f.location || null, p_duration: f.duration_min === '' || f.duration_min == null ? null : +f.duration_min, p_notes: f.notes || null, p_tasks: f.tasks, p_attendees: f.attendees || [] });
+    return error ? { error: { message: error.message, code: error.code } } : { id: data };
+  } catch (e) { return { error: { message: e?.message || 'Network error' } }; }
+}
+export const deletePlan = (id) => wr(sb.from('training_plans').delete().eq('id', id));

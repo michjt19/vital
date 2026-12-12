@@ -93,9 +93,11 @@ export function createRunner({ R, store, bus }) {
     feedback('error', M().coaching ? `${e.title} — ${e.coach}` : `✕ ${e.title}`); updateHUD();
     if (e.critical && M().criticalFail) fail(code, st);
   }
+  // Step + error code of every error in the run (added for trainer weak-spots, Phase 2.4; older records lack it).
+  const errorLogRec = () => S.errorLog.map(({ step, code }) => ({ step, code }));
   function fail(code, st) {
     S.failed = { code, step: st.id }; S.running = false; S.finished = true; S.holding = null; stopAudio(); log('critical_fail', { code });
-    if (!S.practice) store.append('run.completed', { ict: pkg.id, mode: S.mode, go: false, time: S.simTime, errors: S.totalErrors, reason: code });
+    if (!S.practice) store.append('run.completed', { ict: pkg.id, mode: S.mode, go: false, time: S.simTime, errors: S.totalErrors, reason: code, errorLog: errorLogRec() });
     const b = $('#banner'); b.innerHTML = `<b>NO-GO</b><span>${esc(pkg.ERRORS[code].title)}</span>`; b.hidden = false;
     later(() => { b.hidden = true; renderDebrief(); show('s-debrief'); }, 1900);
   }
@@ -128,7 +130,7 @@ export function createRunner({ R, store, bus }) {
       later(() => { renderOrientDone(); show('s-done'); }, 900); return; }
     S.finished = true; S.running = false; S.stepIdx = pkg.STEPS.length - 1;
     const go = S.mode === 'evaluation' && !S.failed && S.overrides === 0;
-    store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides });
+    store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec() });
     log('sim_complete', { go }); updateHUD(); $('#inst').hidden = true; closePanel();
     later(() => { renderDebrief(); show('s-debrief'); }, 1300);
   }

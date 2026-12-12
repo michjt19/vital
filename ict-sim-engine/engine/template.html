@@ -109,6 +109,15 @@ input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus)}
 .st-complete{color:var(--go);background:var(--go-soft);border-color:transparent}
 .st-due{color:var(--warn);background:var(--warn-soft);border-color:transparent}
 .st-overdue{color:var(--nogo);background:var(--nogo-soft);border-color:transparent}
+.heat td.hc{text-align:center;font:600 12px/1.2 var(--font);white-space:nowrap;cursor:pointer;border-left:1px solid var(--border)}.heat td.hc:hover,.heat td.hc:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.hc-go{background:var(--go-soft);color:var(--go)}.hc-due{background:var(--warn-soft);color:var(--warn)}.hc-red{background:var(--nogo-soft);color:var(--nogo)}.hc-none,.hc-progress{background:var(--surface-2);color:var(--text-3)}
+.heat th.sn{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0}.sortbtn{all:unset;cursor:pointer}.sortbtn:focus-visible{outline:2px solid var(--primary)}
+.trtabs{margin:0 0 16px;max-width:100%;overflow-x:auto}.trtabs button{white-space:nowrap;padding:6px 12px}
+.calgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}.cal h3{margin:0 0 6px;font:600 14px var(--font)}.cal table{font-size:13px;table-layout:fixed}.cal th,.cal td{padding:4px 0;text-align:center;border:0;background:none}
+.cal button.d{all:unset;box-sizing:border-box;display:block;width:100%;min-height:32px;line-height:32px;border-radius:8px;cursor:pointer;color:var(--text)}.cal button.d:hover,.cal button.d:focus-visible{background:var(--surface-2);outline:2px solid var(--primary);outline-offset:-2px}
+.cal button.d.has{font-weight:700}.cal button.d.has::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--primary);margin:-6px auto 0}.cal button.d.sel{background:var(--accent-soft)}.cal button.d.today{box-shadow:inset 0 0 0 1px var(--border-2)}.cal .out{color:var(--text-3)}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 16px}.checks label{display:flex;gap:8px;align-items:flex-start;font-size:14px;min-height:32px}.checks input{margin-top:3px}
+.plancard{border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 18px;margin:10px 0;background:var(--surface-2)}.plancard h3{margin:0 0 4px;font-size:16px}.plancard p{margin:4px 0}.hlegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 0;font-size:13px;color:var(--text-2)}.hlegend span{display:inline-flex;align-items:center;gap:6px}.hlegend i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--border-2)}
 .st-in-progress{color:var(--info);background:var(--info-soft);border-color:transparent}
 .st-planned{color:var(--text-3)}
 
@@ -227,6 +236,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
       <a href="#dashboard" data-nav="dashboard"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
       <a href="#catalog" data-nav="catalog"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Task catalog<span class="count" id="navCount"></span></a>
       <a href="#records" data-nav="records"><svg class="ico" viewBox="0 0 24 24"><path d="M8 4h8M9 2.5h6a1 1 0 0 1 1 1V5H8V3.5a1 1 0 0 1 1-1z"/><path d="M8 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2"/><path d="m8.5 13 2.2 2.2L15.5 10"/></svg>My training</a>
+      <a href="#trainer" data-nav="trainer" id="navTrainer" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M2.5 19c.5-3.2 2.7-5.3 5.5-5.3s5 2.1 5.5 5.3"/><path d="M14 14.2c.8-.4 1.6-.6 2.5-.6 2.4 0 4.3 1.8 4.8 4.6"/></svg>Trainer</a>
     </nav>
     <p class="navgrp">Support</p>
     <nav class="nav" aria-label="Support">
@@ -278,7 +288,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .bmtip{position:absolute;z-index:2;pointer-events:none;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:8px 12px;font-size:13px;box-shadow:var(--shadow-lg);max-width:240px}
 .legend{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-2)}
 .legend li{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:50%}
-.d-mos{grid-column:span 7}.d-act{grid-column:span 7}.d-orient{grid-column:span 12}
+.d-mos{grid-column:span 7}.d-act{grid-column:span 7}.d-orient{grid-column:span 12}.d-plans{grid-column:span 12;order:-1}
 .mosbars{list-style:none;padding:0;margin:0;display:grid;gap:2px}
 .mosbars a{display:grid;grid-template-columns:54px minmax(0,1fr) 28% 64px;gap:14px;align-items:center;padding:9px 10px;border-radius:var(--r);color:var(--text);text-decoration:none}
 .mosbars a:hover{background:var(--hover)}
@@ -352,6 +362,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
         <div class="card d-mos" id="dMos"></div>
         <div class="card d-act" id="dAct"></div>
         <div class="card orient d-orient" id="dOrient" hidden></div>
+        <div class="card d-plans" id="dPlans" hidden></div>
       </div>
     </section>
 
@@ -535,6 +546,30 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="setrow"><div><b>Erase records</b><small>Clears every run, test and completion on this device. Records already synced to your account download again on the next sync.</small></div><button data-act="reset">Erase…</button></div>
           <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Account</b><small>Sign out of VITAL on this device.</small></div><button data-act="signout">Sign out</button></div></div>
       </div>
+    </section>
+
+<!-- ===== TRAINER ===== -->
+    <section id="v-trainer" class="view" hidden aria-labelledby="trTitle">
+      <div class="pagehead"><div><p class="kicker">Trainer</p><h1 id="trTitle" tabindex="-1">Section readiness</h1><p class="sub" id="trSub">Training-aid records for the Soldiers in your section(s). Supplements hands-on validation — it does not replace it.</p></div><div class="row"><button class="btn" id="trRefresh">Refresh</button></div></div>
+      <div class="seg trtabs" id="trTabs" role="tablist" aria-label="Trainer views"><button data-v="roster" role="tab">Roster</button><button data-v="heat" role="tab">Heat map</button><button data-v="weak" role="tab">Weak spots</button><button data-v="plans" role="tab">Plans</button></div>
+      <p class="small" id="trMsg" role="status"></p>
+      <div class="card" id="trRosterCard"><div class="cardhead"><h2>Roster readiness</h2><span class="small" id="trCount"></span></div><div id="trRoster"></div></div>
+      <div class="card" id="trDetailCard" hidden style="margin-top:16px"><div class="cardhead"><h2 id="trDetailName">Soldier</h2><button class="btn sm" id="trDetailClose">Close</button></div><p class="small">Read-only. Pulled from the Soldier's synced records.</p><div id="trDetail"></div></div>
+      <div class="card" id="trHeatCard" hidden><div class="cardhead"><h2>Unit heat map</h2></div><div id="trHeat"></div>
+        <div class="hlegend"><span><i class="hc-go"></i>GO · current</span><span><i class="hc-due"></i>Sustain ≤30 days</span><span><i class="hc-red"></i>Overdue or 2 NO-GOs in a row</span><span><i class="hc-none"></i>No data / in progress</span></div>
+        <div id="trCell" class="callout" hidden style="margin-top:14px"></div></div>
+      <div class="card" id="trWeakCard" hidden><div class="cardhead"><h2>Weak spots</h2><div class="row"><select id="trWeakIct" aria-label="Task"></select><div class="seg" id="trWeakDays"><button data-v="30">30 d</button><button data-v="60">60 d</button><button data-v="90">90 d</button></div></div></div><div id="trWeak"></div><p class="small" id="trWeakNote"></p></div>
+      <div class="card" id="trPlansCard" hidden><div class="cardhead"><h2>Training plans</h2><div class="row"><div class="seg" id="trHorizon"><button data-v="30">30 d</button><button data-v="60">60 d</button><button data-v="90">90 d</button></div><button class="primary" id="trNewPlan">New plan</button></div></div>
+        <div id="trCal" class="calgrid"></div><div id="trPlanList" style="margin-top:16px"></div><p class="small" id="trPlanMsg" role="status"></p></div>
+      <form class="card" id="trPlanForm" hidden novalidate><div class="cardhead"><h2 id="pfTitle">New training plan</h2><button type="button" class="btn sm" id="pfCancel">Cancel</button></div>
+        <div class="formgrid"><label>Title<input id="pfName" maxlength="120" autocomplete="off" placeholder="e.g. Sergeant's Time — TQ lane"></label><label id="pfUnitWrap">Section<select id="pfUnit"></select></label>
+        <label>Date<input id="pfDate" type="date"></label><label>Start time<input id="pfTime" type="time"></label>
+        <label>Location<input id="pfLoc" maxlength="120" autocomplete="off" placeholder="e.g. Bldg 2 classroom"></label><label>Duration (minutes)<input id="pfDur" type="number" min="5" max="1440" step="5" inputmode="numeric"></label></div>
+        <label class="small" style="display:grid;gap:6px;margin-top:14px;font-weight:600">Notes<textarea id="pfNotes" maxlength="1000" rows="2"></textarea></label>
+        <h3 class="small" style="margin:18px 0 8px;text-transform:uppercase;letter-spacing:.06em">Tasks</h3><div id="pfTasks" class="checks"></div>
+        <h3 class="small" style="margin:18px 0 4px;text-transform:uppercase;letter-spacing:.06em">Roster</h3><p class="small" style="margin:0 0 8px">Soldiers who are overdue or have not started a selected task are pre-checked. Adjust as needed.</p><div id="pfRoster" class="checks"></div>
+        <h3 class="small" style="margin:18px 0 8px;text-transform:uppercase;letter-spacing:.06em">Equipment</h3><ul id="pfEquip" class="small" style="margin:0;padding-left:18px"></ul>
+        <div class="row" style="margin-top:18px"><button class="primary" type="submit" id="pfSubmit">Publish</button></div><p class="small" id="pfMsg" role="status"></p></form>
     </section>
 
 <!-- ===== ADMIN ===== -->
