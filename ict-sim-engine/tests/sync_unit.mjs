@@ -176,6 +176,12 @@ test('sync rebind during in-flight push leaves fresh state clean', async () => {
   const st = JSON.parse(ls.get(SYNC_KEY)); assert.deepEqual(st.pushed, []); assert.equal(st.lastSync, null); assert.equal(st.userId, 'A');
 });
 
+const { fetchAllPages } = await import('../engine/src/paging.js');
+const pager = (n, failOn = -1) => { const calls = []; const f = async (from, to) => { calls.push([from, to]); if (calls.length - 1 === failOn) return { data: null, error: { message: 'boom' } }; return { data: Array.from({ length: Math.max(0, Math.min(to + 1, n) - from) }, (_, i) => from + i), error: null }; }; f.calls = calls; return f; };
+test('fetchAllPages 2500 rows -> 3 calls', async () => { const f = pager(2500); const r = await fetchAllPages(f, 1000); assert.equal(f.calls.length, 3); assert.equal(r.length, 2500); assert.deepEqual(f.calls[1], [1000, 1999]); });
+test('fetchAllPages exact multiple 2000 -> 3 calls', async () => { const f = pager(2000); const r = await fetchAllPages(f, 1000); assert.equal(f.calls.length, 3); assert.equal(r.length, 2000); });
+test('fetchAllPages error on page 2 throws', async () => { await assert.rejects(fetchAllPages(pager(2500, 1), 1000), /boom/); });
+
 let failures = 0;
 for (const [name, fn] of tests) {
   try { await fn(); console.log('PASS ' + name); } catch (e) { failures++; console.log('FAIL ' + name + '\n  ' + (e && e.message || e)); }

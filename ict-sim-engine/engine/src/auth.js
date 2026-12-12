@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { fetchAllPages } from './paging.js';
 
 const sb = createClient(__SUPABASE_URL__, __SUPABASE_ANON_KEY__);
 
@@ -71,12 +72,18 @@ export async function pushEvents(userId, rows) {
   if (error) throw new Error(error.message);
 }
 
+const PULL_PAGE = 1000;
+const PULL_OVERLAP_MS = 300000; // 5 min: covers late-committing transactions
+
 export async function pullEvents(userId, sinceIso) {
-  let q = sb.from('training_events').select('payload,created_at').eq('user_id', userId);
-  if (sinceIso) q = q.gt('created_at', sinceIso);
-  const { data, error } = await q.order('created_at', { ascending: true });
-  if (error) throw new Error(error.message);
-  return { rows: data || [] };
+  // Overlap re-fetches recent rows; the client dedupes them by uuid (store.mergeEvents).
+  const from = sinceIso ? new Date(Date.parse(sinceIso) - PULL_OVERLAP_MS).toISOString() : null;
+  const rows = await fetchAllPages((lo, hi) => {
+    let q = sb.from('training_events').select('payload,created_at').eq('user_id', userId);
+    if (from) q = q.gte('created_at', from);
+    return q.order('created_at', { ascending: true }).order('id', { ascending: true }).range(lo, hi);
+  }, PULL_PAGE);
+  return { rows };
 }
 
 export async function sendPasswordReset(email, redirectTo) {

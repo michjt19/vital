@@ -19,7 +19,7 @@ const mig = 'supabase/migrations/20261211000000_training_events.sql';
 if (!fs.existsSync(mig)) { console.error('MISSING migration: ' + mig); fail++; }
 else {
   const m = fs.readFileSync(mig, 'utf8');
-  for (const t of ['enable row level security', 'unique (user_id, client_uuid)']) {
+  for (const t of ['enable row level security', 'unique (user_id, client_uuid)', 'training_events_user_created']) {
     if (!m.includes(t)) { console.error(`migration missing: ${t}`); fail++; }
   }
 }
