@@ -7,7 +7,7 @@ import * as N from './anatomy.js';
 
 const TASK = {
   title: CONFIG.TASK.title, short: 'Needle chest decompression', number: CONFIG.TASK.number, mos: ['68W'], verified: false,
-  equipment: ['Gloves', 'Stethoscope', 'Alcohol pad', CONFIG.NEEDLES.n14.label, CONFIG.NEEDLES.n10.label, 'Tape', 'TCCC card (DD 1380)'],
+  equipment: ['Gloves', 'Stethoscope', 'Alcohol pad', 'Vented chest seal', CONFIG.NEEDLES.n14.label, CONFIG.NEEDLES.n10.label, 'Tape', 'Sharps container', 'TCCC card (DD 1380)'],
   cautions: [
     'BSI: gloves before contact with the wound or casualty.',
     'Sharps: the needle goes directly into a sharps container after withdrawal.',

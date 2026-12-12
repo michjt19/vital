@@ -26,6 +26,8 @@ try { real = { tq: (await import('../engine/src/ict/tq/index.js')).default, io: 
 if (real) for (const k of ['tq', 'io', 'nd']) test(`real package ${k} validates ok with equipment`, () => {
   const p = real[k], v = validatePackage(p);
   assert.deepEqual(v.issues, []); assert.ok(Array.isArray(p.TASK.equipment) && p.TASK.equipment.length > 0 && p.TASK.equipment.every((s) => typeof s === 'string' && s));
+  assert.equal(new Set(p.TASK.equipment).size, p.TASK.equipment.length, 'equipment entries must be unique');
+  if (k !== 'tq') assert.ok(p.TASK.equipment.includes('Sharps container'));
 });
 
 let fail = 0;
