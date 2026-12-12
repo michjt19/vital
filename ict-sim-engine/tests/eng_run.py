@@ -1,13 +1,13 @@
 import sys, math
-sys.path.insert(0,'/home/claude/tests')
+import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from eng_common import *
 from playwright.sync_api import sync_playwright
 VW,VH=(int(sys.argv[1]),int(sys.argv[2])) if len(sys.argv)>2 else (1280,800)
-OUT='/home/claude/tests/eng_'+(sys.argv[3] if len(sys.argv)>3 else 'desk')
+OUT=OUT_DIR+'eng_'+(sys.argv[3] if len(sys.argv)>3 else 'desk')
 errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':VW,'height':VH})
-    skip_onb(pg); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None); pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
+    skip_onb(pg); login_stub(pg); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None); pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
     pg.goto(URL); pg.wait_for_timeout(3000); pg.screenshot(path=OUT+'_0dash.png')
     pg.click('[data-nav=catalog]'); pg.wait_for_timeout(500); pg.screenshot(path=OUT+'_1catalog.png')
     pg.click('#catList a[href="#task-tq-tfc"]'); pg.wait_for_timeout(800); pg.screenshot(path=OUT+'_2task.png')

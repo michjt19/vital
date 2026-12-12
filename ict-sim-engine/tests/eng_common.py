@@ -1,5 +1,5 @@
 import math
-import os, pathlib
+import os, pathlib, re, json, time
 # Points at ../engine/dist/ict_sim_engine.html relative to this file (override with ICT_URL env var)
 URL=os.environ.get('ICT_URL', (pathlib.Path(__file__).resolve().parent.parent/'engine'/'dist'/'ict_sim_engine.html').as_uri())
 ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
@@ -25,3 +25,19 @@ def quiz_all_correct(pg):
         pg.click('.choice[data-c="%d"]'%qa); pg.click('[data-q=%s]'%('submit' if i==9 else 'next'))
 
 def skip_onb(pg, theme='dark'): pg.add_init_script("try{const k='ictse.prefs.v1';const p=JSON.parse(localStorage.getItem(k)||'{}');p.onboarded=true;p.theme='%s';localStorage.setItem(k,JSON.stringify(p))}catch(e){}" % theme)
+
+OUT_DIR=str(pathlib.Path(__file__).resolve().parent/'out')+os.sep
+os.makedirs(OUT_DIR, exist_ok=True)
+
+def login_stub(target):
+    """Boot past the auth gate offline: inject a fake Supabase session into localStorage
+    (same key derivation as auth_reset.py) and abort Supabase network. target = page or context."""
+    html=pathlib.Path(__file__).resolve().parent.parent.joinpath('engine','dist','ict_sim_engine.html').read_text(encoding='utf-8')
+    m=re.search(r'https://([a-z0-9]+)\.supabase\.co', html)
+    if not m: raise RuntimeError('no supabase ref found in built HTML (build with .env.local first)')
+    key='sb-'+m.group(1)+'-auth-token'
+    sess={'access_token':'x.y.z','refresh_token':'r','token_type':'bearer','expires_in':3600,'expires_at':int(time.time())+3600,
+          'user':{'id':'00000000-0000-4000-8000-000000000001','aud':'authenticated','role':'authenticated','email':'t@example.com','app_metadata':{},'user_metadata':{},'created_at':'2026-12-11T00:00:00Z'}}
+    target.add_init_script('localStorage.setItem(%s, %s)'%(json.dumps(key),json.dumps(json.dumps(sess))))
+    target.route('**/*supabase*/**', lambda r: r.abort())
+    target.route('**/auth/**', lambda r: r.abort())

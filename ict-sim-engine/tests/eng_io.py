@@ -1,13 +1,13 @@
 import sys, math
-sys.path.insert(0,'/home/claude/tests')
+import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from eng_common import *
 from playwright.sync_api import sync_playwright
 VW,VH=(int(sys.argv[1]),int(sys.argv[2])) if len(sys.argv)>2 else (960,600)
-OUT='/home/claude/tests/engio_'+(sys.argv[3] if len(sys.argv)>3 else 'desk')
+OUT=OUT_DIR+'engio_'+(sys.argv[3] if len(sys.argv)>3 else 'desk')
 errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':VW,'height':VH})
-    skip_onb(pg,'light'); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None); pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
+    skip_onb(pg,'light'); login_stub(pg); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None); pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
     pg.goto(URL+'#ict-io-0237'); pg.wait_for_timeout(3000); pg.screenshot(path=OUT+'_0intro.png')
     pg.click('#iStart'); pg.wait_for_timeout(800)
     tool(pg,'gloves',lambda: ctr(pg,'.zone[data-zone=hands]')); tool(pg,'eyepro',lambda: ctr(pg,'.zone[data-zone=eyes]')); print('S1',st(pg))

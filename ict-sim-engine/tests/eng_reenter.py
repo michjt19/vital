@@ -1,10 +1,10 @@
 import sys
-sys.path.insert(0,'/home/claude/tests')
+import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from eng_common import *
 from playwright.sync_api import sync_playwright
 errs=[]
 with sync_playwright() as p:
-    b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':1280,'height':800}); skip_onb(pg,'dark')
+    b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':1280,'height':800}); skip_onb(pg,'dark'); login_stub(pg)
     pg.on('pageerror', lambda e: errs.append('PE '+str(e)))
     pg.goto(URL+'#ict-tq-tfc'); pg.wait_for_timeout(2500)
     for i in range(3):

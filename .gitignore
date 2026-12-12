@@ -23,3 +23,5 @@ Thumbs.db
 
 # Web app env
 web/.env.local
+
+ict-sim-engine/tests/out/

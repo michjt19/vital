@@ -1,9 +1,9 @@
 import sys
-sys.path.insert(0,'/home/claude/tests')
+import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from eng_common import *
 from playwright.sync_api import sync_playwright
 VW,VH=(int(sys.argv[1]),int(sys.argv[2])) if len(sys.argv)>2 else (1280,800)
-OUT='/home/claude/tests/end_'+(sys.argv[3] if len(sys.argv)>3 else 'desk')
+OUT=OUT_DIR+'end_'+(sys.argv[3] if len(sys.argv)>3 else 'desk')
 errs=[]
 def add(a,b): return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 def scl(a,k): return [a[0]*k,a[1]*k,a[2]*k]
@@ -32,7 +32,7 @@ def run_to(pg, upto, site_key='lat', medial=False, side_choice='ndcR'):
     wt(pg); tool(pg,'dd1380',lambda: ctr(pg,'.zone[data-zone=record]')); pg.wait_for_timeout(300)
     pg.select_option('#fSide','R'); pg.select_option('#fSite',site_key); pg.select_option('#fNeedle','n14'); pg.click('#panel [data-p=submit]'); pg.wait_for_timeout(500); print('S13',st(pg))
 with sync_playwright() as p:
-    b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':VW,'height':VH}); skip_onb(pg,'dark')
+    b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':VW,'height':VH}); skip_onb(pg,'dark'); login_stub(pg)
     pg.on('pageerror', lambda e: errs.append('PE '+str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
     pg.goto(URL+'#task-nd-ncd'); pg.wait_for_timeout(2500); pg.screenshot(path=OUT+'_0task.png')
     pg.click('#taskBody [data-launch="nd-ncd"][data-mode=evaluation]'); pg.wait_for_timeout(2500); pg.screenshot(path=OUT+'_1intro.png')

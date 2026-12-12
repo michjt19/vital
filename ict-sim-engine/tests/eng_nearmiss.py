@@ -1,5 +1,5 @@
 import sys, math
-sys.path.insert(0,'/home/claude/tests')
+import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from eng_common import *
 from playwright.sync_api import sync_playwright
 errs=[]
@@ -7,7 +7,7 @@ def off(pt,dx,dy): return (pt[0]+dx, pt[1]+dy)
 def add(a,b): return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 def scl(a,k): return [a[0]*k,a[1]*k,a[2]*k]
 with sync_playwright() as p:
-    b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':1280,'height':800}); skip_onb(pg,'dark')
+    b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':1280,'height':800}); skip_onb(pg,'dark'); login_stub(pg)
     pg.on('pageerror', lambda e: errs.append('PE '+str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
     # ---- TQ (evaluation) ----
     pg.goto(URL+'#ict-tq-tfc'); pg.wait_for_timeout(2500); pg.click('#iStart'); pg.wait_for_timeout(500); wt(pg)
