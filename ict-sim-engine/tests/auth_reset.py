@@ -71,6 +71,11 @@ with sync_playwright() as p:
         pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(300)
         check('ordinary session: session really active (shell shown)', pg.is_visible('#shell') and pg.evaluate('location.hash') == '#settings')
         ctx.close()
+        # Token-less #type=recovery with an ordinary session must not enable the reset form.
+        ctx = b.new_context(); ctx.add_init_script('localStorage.setItem(%s, %s)' % (json.dumps(key), json.dumps(json.dumps(sess))))
+        pg = ctx.new_page(); pg.route('**/*supabase*/**', lambda r: r.abort()); pg.route('**/auth/**', lambda r: r.abort())
+        pg.goto(base + '#type=recovery'); pg.wait_for_timeout(1500)
+        check('tokenless #type=recovery: reset disabled', pg.is_disabled('#resetSubmit'))
     else:
         check('ordinary session: supabase URL found in build', False)
     b.close()

@@ -5,7 +5,7 @@ import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession } from './auth.js';
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
-import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor } from './profile.js';
+import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset } from './profile.js';
 import { createStore } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
 import { createRenderer, disposeTree } from './engine/render.js';
@@ -80,7 +80,7 @@ let session = null;
 // Nothing is read or written while the device record is bound to another account (sync paused).
 const syncPaused = () => sync.status.state === 'paused-other-account';
 let profileRev = 0;
-function markProfileEdited() { profileRev++; if (session) { prefs.profileDirty = session.user.id; savePrefs(); } pushProfile(); }
+function markProfileEdited() { profileRev++; if (session && shouldMarkDirty(syncPaused())) { prefs.profileDirty = session.user.id; savePrefs(); } pushProfile(); }
 function pushProfile() {
   if (!session || syncPaused()) return Promise.resolve(false);
   const uid = session.user.id, rev = profileRev, payload = profilePayload(store.learner, prefs.mos);
@@ -97,7 +97,7 @@ function hydrateProfile() {
   if (a === 'push') { pushProfile().then((ok) => { if (ok && session && session.user.id === uid && act() === 'merge') hydrateProfile(); }); return; }
   getProfile(uid).then((p) => { if (!session || session.user.id !== uid || act() !== 'merge') return; const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); if (!$('#onb').hidden) { const seed = (id, v) => { const el = $(id); if (el && !el.value && v) el.value = v; }; seed('#oName', m.learner.name); seed('#oUnit', m.learner.unit); seed('#oMos', m.mos); } } }).catch(() => {});
 }
-let recoveryFailed = false, recoveryActive = false; // recoveryActive: this page load holds a live password-recovery session
+let recoveryFailed = false, recoveryActive = false, recoveryTokensOk = false; // recoveryActive: this page load holds a live password-recovery session
 const LINK_ERROR_MSG = 'That link is invalid or has expired. Sign in or request a new link.';
 const AUTH_VIEWS = ['landing', 'login', 'register', 'reset-password'];
 
@@ -409,7 +409,7 @@ $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true))
 $('#resetNo').addEventListener('click', () => ($('#resetDlg').hidden = true));
 // Erase: local clear + rebind to the current user (synced records download again on the next pull). A pending profile edit
 // made under another account is dropped so it can never be pushed to this account; then this account's profile loads.
-$('#resetYes').addEventListener('click', () => { store.reset(); sync.rebind(); if (session && prefs.profileDirty && prefs.profileDirty !== session.user.id) { prefs.profileDirty = ''; savePrefs(); } $('#resetDlg').hidden = true; route(); hydrateProfile(); });
+$('#resetYes').addEventListener('click', () => { const er = eraseProfileReset(syncPaused()); store.reset(); if (er.clearLearner) store.setLearner({ name: '', unit: '', rank: '' }); if (er.clearDirty && prefs.profileDirty) { prefs.profileDirty = ''; savePrefs(); } sync.rebind(); $('#resetDlg').hidden = true; route(); hydrateProfile(); });
 $('#syncNow').addEventListener('click', syncSoon);
 bus.on('store:learner', () => { const L = store.learner, n = L.name; $('#whoInit').textContent = n ? n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '··'; $('#meName').textContent = n || 'Set up your profile'; $('#meSub').textContent = n ? (L.unit || 'Learner ' + L.id) : 'Name and unit'; });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg'].forEach((s) => ($(s).hidden = true)); } });
@@ -563,7 +563,7 @@ $('#resetSubmit').addEventListener('click', async () => {
   const rec = parseRecovery(location.href);
   if (rec.isRecovery && rec.access_token && rec.refresh_token && location.search.includes('access_token')) {
     const { error: rerr } = await setRecoverySession(rec.access_token, rec.refresh_token);
-    if (rerr) recoveryFailed = true;
+    if (rerr) recoveryFailed = true; else recoveryTokensOk = true;
     history.replaceState({}, '', location.pathname + '#reset-password');
   }
   // Recovery-link errors go to the reset view; any other auth-link error is stripped and shown generically.
@@ -571,7 +571,7 @@ $('#resetSubmit').addEventListener('click', async () => {
   if (rec.error) history.replaceState({}, '', location.pathname + (linkError ? '#login' : '#reset-password'));
   if (rec.recoveryError) recoveryFailed = true;
   session = await getSession();
-  if (rec.isRecovery && session && !recoveryFailed) recoveryActive = true;
+  if (session && !recoveryFailed && (recoveryTokensOk || (rec.isRecovery && rec.access_token))) recoveryActive = true;
   if (linkError && session) history.replaceState({}, '', location.pathname + '#dashboard');
   const recBoot = rec.isRecovery || !!rec.recoveryError || location.hash === '#reset-password';
   if (rec.isRecovery) history.replaceState({}, '', location.pathname + '#reset-password');
