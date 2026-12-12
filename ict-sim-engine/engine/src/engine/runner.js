@@ -186,7 +186,7 @@ export function createRunner({ R, store, bus }) {
     const st = step();
     const hints = M().hints ? `<div class="hints">${st.remediation.hints.map((h, i) => `<button class="hint" data-h="${i}">Hint ${i + 1}</button>`).join('')}</div>` : '';
     const extra = pkg.instructionExtra ? pkg.instructionExtra(api) : '';
-    $('#inst').innerHTML = `<p class="ititle">${esc(st.title)}</p><p class="itext">${esc(st.instruction)}</p>${extra}${hints}<p class="iref">Ref: ${esc(st.ref)}</p>`;
+    $('#inst').innerHTML = `<p class="ititle">${esc(st.title)}</p><p class="itext">${esc(st.instruction)}</p>${extra}${hints}<p class="iref">Ref: ${esc(st.ref)} · <button type="button" class="linkbtn" data-issue>Report an issue</button></p>`;
   }
   $('#inst').addEventListener('click', (e) => { const b = e.target.closest('.hint'); if (!b || !S) return; const st = step(); S.hintUsed[st.id] = true; log('hint', { i: +b.dataset.h }); b.outerHTML = `<span class="hintTxt">${esc(st.remediation.hints[+b.dataset.h])}</span>`; });
   const ZONE_ICONS = {
@@ -441,8 +441,12 @@ export function createRunner({ R, store, bus }) {
     $('#quizBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · KNOWLEDGE CHECK</p><div class="qprog"><span>Question ${quiz.cur + 1} of ${n}</span><span>${quiz.items.filter((i) => i.sel != null).length} answered</span></div><div class="bar"><i style="width:${((quiz.cur + 1) / n) * 100}%"></i></div>
     <h2 id="qh">${esc(it.q.q)}</h2><div class="choices" role="radiogroup" aria-labelledby="qh">${it.order.map((ci, k) => `<button role="radio" aria-checked="${it.sel === ci}" class="choice${it.sel === ci ? ' sel' : ''}" data-c="${ci}"><kbd class="ck">${'ABCD'[k]}</kbd><span>${esc(it.q.c[ci])}</span></button>`).join('')}</div>
     <div class="row"><button data-q="back"${quiz.cur === 0 ? ' disabled' : ''}>← Back</button>${last ? `<button class="primary" data-q="submit"${all ? '' : ' disabled'}>Submit test</button>` : `<button class="primary" data-q="next"${it.sel == null ? ' disabled' : ''}>Next →</button>`}</div>
+    <p class="small"><button type="button" class="linkbtn" data-issue>Report an issue with this question</button></p>
     <p class="note">${pkg.QUIZ.passPct}% required to pass. No feedback until you submit.<span class="keys"> Keys: A–D to answer, Enter for next, ← to go back.</span></p>`;
   }
+  // Phase 3.4: the step panel and each question can be reported; main.js owns the dialog and the outbox.
+  $('#inst').addEventListener('click', (e) => { if (e.target.closest('[data-issue]') && pkg && S) bus.emit('issue:open', { ict: pkg.id, step: step()?.id }); });
+  $('#s-quiz').addEventListener('click', (e) => { if (e.target.closest('[data-issue]') && pkg && quiz) bus.emit('issue:open', { ict: pkg.id, question: quiz.items[quiz.cur].q.id }); });
   $('#s-quiz').addEventListener('click', (e) => { if (!quiz) return; const c = e.target.closest('[data-c]'); if (c) { quiz.items[quiz.cur].sel = +c.dataset.c; renderQuiz(); return; } const a = e.target.closest('[data-q]')?.dataset.q; if (a === 'next') quiz.cur++; if (a === 'back') quiz.cur--; if (a) { if (a === 'submit') return submitQuiz(); renderQuiz(); } });
   window.addEventListener('keydown', (e) => {
     if (!quiz || $('#s-quiz').hidden || e.target.closest('input,select,textarea')) return;

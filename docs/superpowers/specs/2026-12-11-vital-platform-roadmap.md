@@ -538,6 +538,10 @@ Real-time physiology responding to Soldier actions and timing, MARCH-PAWS flow, 
 | Leaderboard computed by a SECURITY DEFINER function returning rank + "First L." + is-me only (3.3) | Soldiers cannot read peers' events; no counts, MOS or unit leave the database |
 | "This month" for the leaderboard = calendar month in UTC (3.3) | Server-side and unambiguous; differs from local month by at most hours |
 | Leaderboard names: first word + initial of last word of the profile name; one word → initial only; blank → "Soldier" (3.3) | Never exposes a full surname |
+| Under-review flag is a server table (`content_flags`), not `pkg.TASK.under_review` (3.4) | An admin can flag from the queue without a code release; cached on the device for offline |
+| Reports carry a device `client_id`; a duplicate (23505) counts as delivered (3.4) | Offline re-sends never double-file; Postgres row security does not allow skip-on-conflict inserts here |
+| Report outbox is per account on the device and sends on sign-in, on reconnect, and after each submit (3.4) | Same reliability as event sync; a report written by one account is never sent under another |
+| Report inserts cannot set their own status; admin queue query never selects `user_id` (3.4) | Pseudonymous by construction, not just by display |
 
 ---
 

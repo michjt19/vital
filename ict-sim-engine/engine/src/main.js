@@ -2,7 +2,8 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag } from './auth.js';
+import { ISSUE_NOTE_MAX, ISSUE_STATUS, newReport, reportRow, issueWhere, partitionQueue } from './issues.js';
 import { isoDate, addDays, suggestAttendees, equipmentFor, validatePlan, calendarMonths, plansInWindow, upcoming } from './plans.js';
 import { groupEvents, rosterRows, sortRows, heatCell, weakSpots, displayName } from './trainer.js';
 import { progressFrom, confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH } from './engine/progress.js';
@@ -308,7 +309,7 @@ function renderCatalog(arg) {
   $('#catList').innerHTML = items.length ? items.map((it) => {
     if (it.pk) { const pk = it.pk.pkg, v = it.pk.validation;
       return `<li class="tcard live"><div class="tim">${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(pk.TASK.number)}</p><p class="ttl">${esc(it.title)}</p>
-        <div class="tags">${chip(it.status)}${it.mos.map((c) => `<span class="tag">${c}</span>`).join('')}</div>
+        <div class="tags">${chip(it.status)}${reviewBadge(pk.id)}${it.mos.map((c) => `<span class="tag">${c}</span>`).join('')}</div>
         <div class="tf"><span class="small">3D · ${pk.STEPS.length} steps${v.ok ? '' : ' · <b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`; }
     return `<li class="tcard planned"><div class="tim">${ICON_PLANNED}</div><div class="tb"><p class="num">Task # pending source document</p><p class="ttl">${esc(it.title)}</p><div class="tags">${chip('planned')}${it.mos.map((c) => `<span class="tag">${c}</span>`).join('')}</div><div class="tf"><span class="small">Body region: ${esc(it.region)}</span></div></div></li>`;
   }).join('') : '<li class="empty">No tasks match.</li>';
@@ -328,7 +329,7 @@ function renderTask(id) {
   const facts = [['Status', chip(p.status)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—'], ['Confidence gain', (() => { const c = confidencePairs(store.events, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
   $('#taskBody').innerHTML = `
     <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
-      <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Pending SME verification</span>'}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
+      <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Pending SME verification</span>'}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
       <p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div><div class="tdimg">${heroImg(pk, 300)}</div></div>
     <div class="tdgrid"><div class="stack">
       <div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
@@ -341,7 +342,8 @@ function renderTask(id) {
       <div class="card"><h2>Start</h2><div class="launch">
         <button class="opt" data-launch="${pk.id}" data-mode="instructional"${v.ok ? '' : ' disabled'}><b>Practice · Instructional</b><small>Hints and coaching, wider tolerances, no time pressure, no failure.</small></button>
         <button class="opt primary" data-launch="${pk.id}" data-mode="evaluation"${v.ok ? '' : ' disabled'}><b>Evaluate · GO / NO-GO</b><small>No hints, standard tolerances, timer on. Safety-critical errors end the run.</small></button></div>
-        <p class="small" style="margin-top:12px">After a GO: 10-question knowledge check, 100% to pass.</p></div>
+        <p class="small" style="margin-top:12px">After a GO: 10-question knowledge check, 100% to pass.</p>
+        <p class="small"><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></p></div>
       <div class="card"><h2>Your record</h2>${facts.map(([a, b]) => `<div class="factrow"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
       <div class="card"><h2>Recent attempts</h2>${(() => { const ev = store.events.filter((e) => e.ict === pk.id && ['run.completed', 'test.submitted', 'run.abandoned', 'ict.completed', 'practice.completed'].includes(e.type)).slice(-6).reverse(); return ev.length ? `<ol class="timeline">${ev.map(actRow).join('')}</ol>` : '<p class="empty small">No attempts yet.</p>'; })()}</div>
       <div class="card"><h2>Scope</h2><h3>Included</h3><ul class="cautions small">${li(t.scopeIn)}</ul><h3 style="margin-top:10px">Not included</h3><ul class="cautions small">${li(t.scopeOut)}</ul></div>
@@ -390,7 +392,12 @@ $('#insPkg').addEventListener('change', (e) => { insPkg = e.target.value; render
 // The server (RLS) is the authority; this only decides which links and controls to show. null = not loaded / offline.
 let roles = rolesState(null), units = null, myReqs = null, myPlans = null, rolesSeq = 0;
 // Leaderboard: lbOpt = own opt-in (null = unknown/offline); lbRows = server ranking ([] = not shown); lbSec = { unitId: bool } for trainers.
-let lbOpt = null, lbRows = null, lbSec = null;
+let lbOpt = null, lbRows = null, lbSec = null, admIssues = null;
+// Phase 3.4 content flags (ict_id -> under review), cached on the device so the badge also shows offline.
+const FLAG_KEY = 'ictse.flags.v1';
+let flags = (() => { try { return JSON.parse(localStorage.getItem(FLAG_KEY) || '{}') || {}; } catch { return {}; } })();
+const underReview = (id) => flags[id] === true;
+const reviewBadge = (id) => (underReview(id) ? '<span class="badge warn" title="An admin is reviewing reported content in this task.">⚠ Under review</span>' : '');
 function applyRoleNav() { const v = navVisibility(roles); $('#navAdmin').hidden = !v.admin; $('#navTrainer').hidden = !v.trainer; }
 function loadRoles() {
   if (!session) return Promise.resolve();
@@ -398,6 +405,8 @@ function loadRoles() {
   // The Soldier's upcoming plans load on their own so a slow plans request never delays role-gated UI.
   getLeaderboardOptIn(uid).then((v) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; lbOpt = v; if (lastView === 'settings' && !$('#v-settings').hidden) renderRoles(); });
   getSectionLeaderboard().then((rows) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; lbRows = rows; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderGame(); });
+  listContentFlags().then((rows) => { if (seq !== rolesSeq || !rows) return; flags = Object.fromEntries(rows.map((r) => [r.ict_id, !!r.under_review])); try { localStorage.setItem(FLAG_KEY, JSON.stringify(flags)); } catch { /* storage blocked */ } });
+  flushIssues();
   listMyPlans(uid, isoDate(new Date())).then((mp) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myPlans = mp; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderMyPlans(); });
   return Promise.all([getMyRoles(uid), listUnits(), getMyRequests(uid)]).then(([r, u, q]) => {
     if (seq !== rolesSeq || !session || session.user.id !== uid) return;
@@ -410,8 +419,8 @@ function loadRoles() {
 }
 // Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
 function clearRoles() {
-  rolesSeq++; admSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = null; applyRoleNav(); resetTrainer(); renderMyPlans();
-  ['#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
+  rolesSeq++; admSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = admIssues = null; applyRoleNav(); resetTrainer(); renderMyPlans();
+  ['#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
 }
 function renderRoles() {
   const sel = $('#sSection'), ok = roles.loaded && units;
@@ -644,7 +653,61 @@ function renderAdmin() {
   $('#admUnitForm').hidden = false; renderAdmUnits();
   $('#admReqs').innerHTML = '<p class="small">Loading…</p>';
   const seq = ++admSeq; listPendingRequests().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admReqs = q; renderAdmReqs(); });
+  $('#admIssues').innerHTML = '<p class="small">Loading…</p>';
+  listIssues().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admIssues = q; renderAdmIssues(); });
+  listContentFlags().then((rows) => { if (seq !== admSeq || !roles.isAdmin || !rows) return; flags = Object.fromEntries(rows.map((r) => [r.ict_id, !!r.under_review])); renderAdmIssues(); });
 }
+// Pseudonymous: the query never selects user_id, so the admin cannot see who filed a report.
+function renderAdmIssues() {
+  const host = $('#admIssues'), title = (id) => registry.get(id)?.pkg.TASK.short;
+  const flagRows = playable().map((id) => `<div class="setrow"><div><b>${esc(title(id))}</b><small>${underReview(id) ? 'Shows “Under review” to Soldiers' : 'No flag'}</small></div><div class="seg" data-flag="${esc(id)}"><button data-v="on" aria-pressed="${underReview(id)}">Under review</button><button data-v="off" aria-pressed="${!underReview(id)}">Clear</button></div></div>`).join('');
+  $('#admFlags').innerHTML = flagRows;
+  if (admIssues === null) { host.innerHTML = '<p class="small bad">Could not load reports (offline?). Use Refresh.</p>'; return; }
+  if (!admIssues.length) { host.innerHTML = '<p class="small">No open reports.</p>'; return; }
+  host.innerHTML = `<ul class="issues">${admIssues.map((r) => `<li><p><b>${esc(issueWhere(r, title))}</b> <span class="badge${r.status === 'open' ? ' warn' : ''}">${esc(ISSUE_STATUS[r.status] || r.status)}</span></p>
+    <p class="small muted">Soldier (pseudonymous) · ${esc(fmtDate(r.created_at))}</p>${r.note ? `<p class="inote">${esc(r.note)}</p>` : '<p class="small muted">No note.</p>'}
+    <div class="row">${r.status === 'open' ? `<button class="btn sm" data-iss="${esc(r.id)}" data-st="under_review">Mark under review</button>` : ''}<button class="btn sm" data-iss="${esc(r.id)}" data-st="resolved">Resolve</button></div></li>`).join('')}</ul>`;
+}
+$('#v-admin').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-iss]');
+  if (b) { b.disabled = true; const r = await setIssueStatus(b.dataset.iss, b.dataset.st); roleMsg('#admIssueMsg', r.error, b.dataset.st === 'resolved' ? 'Report resolved.' : 'Marked under review.');
+    if (!r.error) { if (b.dataset.st === 'resolved') admIssues = admIssues.filter((x) => x.id !== b.dataset.iss); else admIssues = admIssues.map((x) => (x.id === b.dataset.iss ? { ...x, status: b.dataset.st } : x)); } renderAdmIssues(); return; }
+  const f = e.target.closest('[data-flag] button'); if (!f) return;
+  const id = f.closest('[data-flag]').dataset.flag, on = f.dataset.v === 'on'; if (underReview(id) === on) return;
+  const r = await setContentFlag(id, on); if (!r.error) { flags = { ...flags, [id]: on }; try { localStorage.setItem(FLAG_KEY, JSON.stringify(flags)); } catch { /* storage blocked */ } }
+  roleMsg('#admIssueMsg', r.error, on ? 'Task flagged as under review.' : 'Flag cleared.'); renderAdmIssues();
+});
+
+// ---------- Phase 3.4: report-an-issue dialog + device outbox ----------
+const ISSUE_KEY = 'ictse.issues.v1';
+const readQueue = () => { try { return JSON.parse(localStorage.getItem(ISSUE_KEY) || '[]'); } catch { return []; } };
+const writeQueue = (q) => { try { localStorage.setItem(ISSUE_KEY, JSON.stringify(q)); return true; } catch { return false; } };
+let issueCtx = null, issueBusy = null;
+function flushIssues() {
+  if (!session || issueBusy) return issueBusy || Promise.resolve(); const uid = session.user.id;
+  issueBusy = (async () => { const { mine } = partitionQueue(readQueue(), uid); const sent = new Set();
+    for (const r of mine) { const res = await sendIssue(reportRow(r)); if (res.error) break; sent.add(r.client_id); }
+    if (sent.size) writeQueue(readQueue().filter((r) => !sent.has(r?.client_id))); return sent.size; })().finally(() => { issueBusy = null; });
+  return issueBusy;
+}
+window.addEventListener('online', () => flushIssues());
+function openIssue(ctx) {
+  issueCtx = ctx; $('#issueWhere').textContent = issueWhere({ ict_id: ctx.ict, step_id: ctx.step, question_id: ctx.question }, (id) => registry.get(id)?.pkg.TASK.short);
+  $('#issueNote').value = ''; $('#issueCount').textContent = `0 / ${ISSUE_NOTE_MAX}`; $('#issueMsg').textContent = ''; $('#issueSend').disabled = false; $('#issueDlg').hidden = false; $('#issueNote').focus();
+}
+bus.on('issue:open', openIssue);
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-issue-ict]'); if (b) openIssue({ ict: b.dataset.issueIct }); });
+$('#issueNote').addEventListener('input', () => { $('#issueCount').textContent = `${$('#issueNote').value.length} / ${ISSUE_NOTE_MAX}`; });
+$('#issueCancel').addEventListener('click', () => { $('#issueDlg').hidden = true; issueCtx = null; });
+$('#issueDlg').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); $('#issueDlg').hidden = true; issueCtx = null; } });
+$('#issueSend').addEventListener('click', async () => {
+  if (!issueCtx || !session) return; $('#issueSend').disabled = true;
+  const r = newReport(issueCtx, $('#issueNote').value, session.user.id);
+  if (!writeQueue([...readQueue(), r])) { $('#issueMsg').className = 'small bad'; $('#issueMsg').textContent = 'Could not save on this device (storage blocked).'; $('#issueSend').disabled = false; return; }
+  await flushIssues(); const queued = readQueue().some((x) => x?.client_id === r.client_id);
+  $('#issueMsg').className = 'small ok'; $('#issueMsg').textContent = queued ? 'Saved on this device — it will send when you are back online.' : 'Received — the admin will review.';
+  setTimeout(() => { if (issueCtx && $('#issueSend').disabled) { $('#issueDlg').hidden = true; issueCtx = null; } }, 1600);
+});
 function renderAdmReqs() {
   const host = $('#admReqs');
   if (admReqs === null) { host.innerHTML = '<p class="small bad">Could not load requests (offline?). Use Refresh.</p>'; return; }

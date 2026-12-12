@@ -167,5 +167,11 @@ export const deletePlan = (id) => wr1(sb.from('training_plans').delete().eq('id'
 export const getLeaderboardOptIn = async (userId) => { const d = await rd(sb.from('profiles').select('leaderboard_opt_in').eq('id', userId)); return d ? !!d[0]?.leaderboard_opt_in : null; };
 export const setLeaderboardOptIn = (userId, on) => wr1(sb.from('profiles').update({ leaderboard_opt_in: !!on }).eq('id', userId), 'Profile');
 export const getSectionLeaderboard = () => rd(sb.rpc('section_leaderboard'));
+// Phase 3.4 issue reports. Insert-only for users; a duplicate client_id (23505) means it already arrived.
+export async function sendIssue(row) { const r = await wr(sb.from('issue_reports').insert(row)); return r.error && r.error.code !== '23505' ? r : {}; }
+export const listIssues = () => rd(sb.from('issue_reports').select('id,ict_id,step_id,question_id,note,status,created_at').in('status', ['open', 'under_review']).order('created_at', { ascending: false }).limit(200));
+export const setIssueStatus = (id, status) => wr1(sb.from('issue_reports').update({ status }).eq('id', id), 'Report');
+export const listContentFlags = () => rd(sb.from('content_flags').select('ict_id,under_review'));
+export const setContentFlag = (ictId, on) => wr(sb.from('content_flags').upsert({ ict_id: ictId, under_review: !!on, updated_at: new Date().toISOString() }));
 export const getSectionSettings = (unitIds) => rd(sb.from('section_settings').select('unit_id,leaderboard').in('unit_id', unitIds));
 export const setSectionLeaderboard = (unitId, on) => wr(sb.from('section_settings').upsert({ unit_id: unitId, leaderboard: !!on, updated_at: new Date().toISOString() }));
