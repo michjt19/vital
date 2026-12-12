@@ -10,6 +10,8 @@ const ids = [
   'regPassword', 'regConfirm', 'regError', 'regSubmit',
   'authToLogin', 'authToRegister', 'loginToRegister', 'registerToLogin',
   'syncStatus', 'syncNow',
+  'v-forgot', 'forgotLink', 'forgotEmail', 'forgotSubmit', 'forgotMsg', 'forgotBack',
+  'v-reset-password', 'resetPw', 'resetPwConfirm', 'resetSubmit', 'resetMsg',
 ];
 let fail = 0;
 for (const id of ids) {

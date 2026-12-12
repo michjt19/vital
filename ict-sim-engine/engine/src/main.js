@@ -2,7 +2,8 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession } from './auth.js';
+import { parseRecovery } from './recovery.js';
 import { createSync, syncText } from './sync.js';
 import { mergeProfile, profilePayload } from './profile.js';
 import { createStore } from './engine/store.js';
@@ -85,7 +86,7 @@ function hydrateProfile() {
   if (!session) return;
   getProfile(session.user.id).then((p) => { const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); if (!$('#onb').hidden) { const seed = (id, v) => { const el = $(id); if (el && !el.value && v) el.value = v; }; seed('#oName', m.learner.name); seed('#oUnit', m.learner.unit); seed('#oMos', m.mos); } } }).catch(() => {});
 }
-const AUTH_VIEWS = ['landing', 'login', 'register'];
+const AUTH_VIEWS = ['landing', 'login', 'register', 'reset-password'];
 
 function setAuthMode(authView) {
   // authView: 'landing'|'login'|'register'|false
@@ -106,7 +107,15 @@ function route() {
   closeDrawer();
 
   // Auth views — no session required
-  if (AUTH_VIEWS.includes(h)) { setAuthMode(h); return; }
+  if (AUTH_VIEWS.includes(h)) {
+    setAuthMode(h);
+    if (h === 'reset-password') {
+      const ok = !!session;
+      $('#resetSubmit').disabled = !ok;
+      showAuthError('#resetMsg', ok ? '' : 'This reset link has expired or was already used. Request a new one from Sign in.');
+    }
+    return;
+  }
 
   // All other views require a session
   if (!session) { location.hash = '#landing'; return; }
@@ -488,6 +497,46 @@ $('#regSubmit').addEventListener('click', async () => {
   location.hash = '#dashboard';
 });
 
+// Forgot / reset password
+const forgotNet = () => {
+  const off = !navigator.onLine;
+  $('#forgotSubmit').disabled = off;
+  const m = $('#forgotMsg');
+  if (off) { m.textContent = 'Password reset requires a network connection.'; m.hidden = false; }
+  else if (m.textContent === 'Password reset requires a network connection.') { m.textContent = ''; m.hidden = true; }
+};
+$('#forgotLink').addEventListener('click', () => {
+  $('#forgotLink').hidden = true; $('#v-forgot').hidden = false;
+  $('#forgotEmail').value = $('#authEmail').value.trim();
+  const m = $('#forgotMsg'); m.textContent = ''; m.hidden = true;
+  forgotNet();
+});
+$('#forgotBack').addEventListener('click', () => { $('#v-forgot').hidden = true; $('#forgotLink').hidden = false; });
+window.addEventListener('online', forgotNet);
+window.addEventListener('offline', forgotNet);
+$('#forgotSubmit').addEventListener('click', async () => {
+  const m = $('#forgotMsg'), email = $('#forgotEmail').value.trim();
+  if (!navigator.onLine) { forgotNet(); return; }
+  if (!email) { m.textContent = 'Email is required.'; m.hidden = false; return; }
+  $('#forgotSubmit').disabled = true;
+  const { error } = await sendPasswordReset(email, location.origin + location.pathname);
+  $('#forgotSubmit').disabled = !navigator.onLine;
+  m.textContent = error ? error.message : 'Check your email for a reset link.'; m.hidden = false;
+});
+$('#resetSubmit').addEventListener('click', async () => {
+  showAuthError('#resetMsg', '');
+  const pw = $('#resetPw').value, pc = $('#resetPwConfirm').value;
+  if (pw !== pc) { showAuthError('#resetMsg', 'Passwords do not match.'); return; }
+  if (pw.length < 8) { showAuthError('#resetMsg', 'Password must be at least 8 characters.'); return; }
+  $('#resetSubmit').disabled = true;
+  const { error } = await updatePassword(pw);
+  $('#resetSubmit').disabled = false;
+  if (error) { showAuthError('#resetMsg', error.message); return; }
+  $('#resetPw').value = ''; $('#resetPwConfirm').value = '';
+  if (session) { sync.setUser(session.user.id); syncSoon(); hydrateProfile(); }
+  location.hash = '#dashboard';
+});
+
 // Populate MOS select on registration form
 (function populateMosSelect() {
   const sel = $('#regMos');
@@ -497,7 +546,13 @@ $('#regSubmit').addEventListener('click', async () => {
 
 // ---------- boot ----------
 (async () => {
+  const rec = parseRecovery(location.href);
+  if (rec.isRecovery && rec.access_token && rec.refresh_token && location.search.includes('access_token')) {
+    await setRecoverySession(rec.access_token, rec.refresh_token);
+    history.replaceState({}, '', location.pathname + '#reset-password');
+  }
   session = await getSession();
+  if (rec.isRecovery) history.replaceState({}, '', location.pathname + '#reset-password');
   applyPrefs();
   bus.emit('store:learner');
   renderCatalog();
@@ -509,9 +564,10 @@ $('#regSubmit').addEventListener('click', async () => {
   if (session && !prefs.onboarded && !(location.hash || '').startsWith('#ict-')) openOnboarding(0);
   onAuthChange((event, s) => {
     session = s;
+    if (event === 'PASSWORD_RECOVERY') { if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }
     if (!s) sync.setUser(null);
     if (!s && !AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#landing';
-    if (s && AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#dashboard';
+    if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
   });
 })();
 window.__ICT = { bus, store, registry, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; } };

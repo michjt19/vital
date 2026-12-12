@@ -206,6 +206,11 @@ test('profilePayload omits empty rank', () => assert.deepEqual(profilePayload({ 
 test('profilePayload all empty -> {}', () => assert.deepEqual(profilePayload({ name: ' ', unit: '', rank: '' }, ''), {}));
 test('profilePayload full maps all four', () => assert.deepEqual(profilePayload({ name: 'SPC Doe', unit: 'BACH', rank: 'SPC' }, '68W'), { full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: 'BACH' }));
 
+const { parseRecovery } = await import('../engine/src/recovery.js');
+test('parseRecovery query', () => assert.deepEqual(parseRecovery('https://x/vital/?type=recovery&access_token=a&refresh_token=r'), { isRecovery: true, access_token: 'a', refresh_token: 'r' }));
+test('parseRecovery fragment', () => { const r = parseRecovery('https://x/vital/#access_token=a&refresh_token=r&type=recovery'); assert.equal(r.isRecovery, true); assert.equal(r.access_token, 'a'); });
+test('parseRecovery normal', () => assert.equal(parseRecovery('https://x/vital/#dashboard').isRecovery, false));
+
 let failures = 0;
 for (const [name, fn] of tests) {
   try { await fn(); console.log('PASS ' + name); } catch (e) { failures++; console.log('FAIL ' + name + '\n  ' + (e && e.message || e)); }
