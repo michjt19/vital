@@ -127,6 +127,55 @@ test('sync tolerates corrupt storage', async () => {
   assert.equal(await sync.push(), 'ok');
 });
 
+// ---------- sync engine: mid-flight guards ----------
+const gate = () => { let r; const p = new Promise((res) => { r = res; }); return { p, r }; };
+const bound = (s, api, uid = 'A') => { const x = mkSync(s, api); x.sync.setUser(uid); return x; };
+
+test('sync account switch during refresh (push) sends nothing to B', async () => {
+  const s = fresh(); two(s); const api = mkApi(); const { sync } = bound(s, api);
+  api.refresh = async () => { api.calls.push('refresh'); sync.setUser('B'); return true; };
+  assert.equal(await sync.push(), 'paused');
+  assert.ok(!api.calls.includes('push')); assert.deepEqual(JSON.parse(ls.get(SYNC_KEY)).pushed, []);
+});
+test('sync account switch during pushEvents does not record pushed', async () => {
+  const s = fresh(); two(s); const api = mkApi(); const { sync } = bound(s, api); const g = gate();
+  api.pushEvents = async (u, rows) => { api.calls.push('push:' + u); await g.p; };
+  const p = sync.push(); await Promise.resolve(); await Promise.resolve(); sync.setUser('B'); g.r();
+  assert.equal(await p, 'paused'); assert.deepEqual(api.calls.filter((c) => c === 'push:B'), []);
+  const st = JSON.parse(ls.get(SYNC_KEY)); assert.deepEqual(st.pushed, []); assert.equal(st.lastSync, null);
+});
+test('sync account switch during refresh (pull) merges nothing', async () => {
+  const s = fresh(); const api = mkApi({ rows: [{ payload: { ts: 1, type: 'x', uuid: newUuid() }, created_at: '2026-12-11T10:00:00Z' }] });
+  const { sync } = bound(s, api);
+  api.refresh = async () => { sync.setUser('B'); return true; };
+  assert.equal(await sync.pull(), 0); assert.equal(s.events.length, 0); assert.ok(!api.calls.includes('pull'));
+});
+test('sync account switch during pullEvents merges nothing', async () => {
+  const s = fresh(); const api = mkApi(); const { sync } = bound(s, api); const g = gate();
+  api.pullEvents = async () => { await g.p; return { rows: [{ payload: { ts: 1, type: 'x', uuid: newUuid() }, created_at: '2026-12-11T10:00:00Z' }] }; };
+  const p = sync.pull(); await Promise.resolve(); await Promise.resolve(); sync.setUser('B'); g.r();
+  assert.equal(await p, 0); assert.equal(s.events.length, 0);
+  const st = JSON.parse(ls.get(SYNC_KEY)); assert.deepEqual(st.pushed, []); assert.equal(st.cursor, null);
+});
+test('sync concurrent push and pull keep both pushed sets (both orders)', async () => {
+  for (const pushFirst of [true, false]) {
+    const s = fresh(); two(s); const api = mkApi(); const { sync } = bound(s, api); const gp = gate(), gl = gate();
+    api.pushEvents = async (u, rows) => { api.pushed.push(rows); await gp.p; };
+    const pulled = { ts: 5, type: 'x', uuid: newUuid() };
+    api.pullEvents = async () => { await gl.p; return { rows: [{ payload: pulled, created_at: '2026-12-11T10:00:00Z' }] }; };
+    const a = sync.push(), b = sync.pull(); await new Promise((r) => setTimeout(r, 0));
+    if (pushFirst) { gp.r(); await a; gl.r(); await b; } else { gl.r(); await b; gp.r(); await a; }
+    const st = JSON.parse(ls.get(SYNC_KEY)); assert.equal(st.pushed.length, 3); assert.ok(st.pushed.includes(pulled.uuid));
+    assert.equal(await sync.push(), 'nothing');
+  }
+});
+test('sync rebind during in-flight push leaves fresh state clean', async () => {
+  const s = fresh(); two(s); const api = mkApi(); const { sync } = bound(s, api); const g = gate();
+  api.pushEvents = async () => { await g.p; };
+  const p = sync.push(); await new Promise((r) => setTimeout(r, 0)); sync.rebind(); g.r(); await p;
+  const st = JSON.parse(ls.get(SYNC_KEY)); assert.deepEqual(st.pushed, []); assert.equal(st.lastSync, null); assert.equal(st.userId, 'A');
+});
+
 let failures = 0;
 for (const [name, fn] of tests) {
   try { await fn(); console.log('PASS ' + name); } catch (e) { failures++; console.log('FAIL ' + name + '\n  ' + (e && e.message || e)); }
