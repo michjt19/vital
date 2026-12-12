@@ -7,6 +7,7 @@ import { clamp, TAU, DEG, mmss, esc } from '../../engine/util.js';
 const TASK = {
   title: 'Apply a Limb Tourniquet — Two-Handed Windlass (Tactical Field Care)', short: 'Limb tourniquet (TFC)',
   number: 'TCCC-TQ-TFC', mos: ['ALL SOLDIERS', '68W'], verified: false,
+  equipment: ['Gloves', 'Tourniquet', 'Marker'],
   cautions: ['BSI: gloves before contact with blood or body fluids.', 'Never place a tourniquet over a joint or distal to the wound.', 'A correctly applied tourniquet is painful — do not loosen it for comfort.'],
   conditions: 'Tactical Field Care (no active threat). Casualty with life-threatening bleeding from the right thigh, wound exposed. You have gloves, a two-handed windlass tourniquet, a pressure dressing and a marker.',
   standards: 'Tourniquet on skin 2–3 in above the wound, not over a joint. Slack removed, bleeding stopped and distal pulse eliminated, windlass locked and strapped, time recorded — in sequence, with no critical errors.',

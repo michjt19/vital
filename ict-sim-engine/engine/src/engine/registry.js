@@ -9,6 +9,7 @@ export function validatePackage(p) {
   const need = (c, msg) => { if (!c) issues.push(msg); };
   need(p.id && p.TASK && p.TASK.title && p.TASK.number, 'TASK id/title/number missing');
   need(p.MODES?.evaluation && p.MODES?.instructional, 'Both evaluation and instructional modes required');
+  if (p.kind !== 'orientation') need(Array.isArray(p.TASK?.equipment) && p.TASK.equipment.length > 0, 'TASK.equipment missing');
   need(Array.isArray(p.STEPS) && p.STEPS.length > 0, 'No steps');
   need(typeof p.createScene === 'function', 'createScene() missing');
   need(typeof p.newState === 'function', 'newState() missing');

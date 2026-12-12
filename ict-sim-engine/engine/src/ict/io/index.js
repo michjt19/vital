@@ -6,6 +6,7 @@ import { clamp, TAU, DEG } from '../../engine/util.js';
 
 const TASK = {
   title: CONFIG.TASK.title, short: 'Place an IO device (humerus)', number: '081-68W-0237', mos: ['68W'], verified: false,
+  equipment: ['Gloves', 'Eye protection', 'Alcohol pad', 'Driver + 45 mm', 'Stabilizer dressing', 'Ext. set — PRIMED', '10 mL NS syringe', 'SF 600'],
   cautions: ['BSI: gloves and eye protection — drilling and flushing can spray blood and marrow.', 'Sharps: the stylet goes directly into a sharps container.', 'Contraindications: fracture of the target bone, prior orthopedic procedure or prosthesis, IO in that bone within 48 h, infection at the site, landmarks not identifiable.'],
   conditions: 'Adult casualty, unresponsive, needs vascular access and no peripheral IV can be obtained. Right proximal humerus exposed. Kit: gloves, eye protection, alcohol pads, powered IO driver with 15/25/45 mm needle sets, stabilizer dressing, extension sets, 10 mL saline syringe, sharps container, SF 600.',
   standards: 'Arm internally rotated, correct site cleaned, 45 mm needle inserted 45° posteromedially to loss of resistance, stylet to sharps, hub secured, primed line connected, 10 mL flush, site assessed and procedure documented — in sequence, with no critical errors.',
