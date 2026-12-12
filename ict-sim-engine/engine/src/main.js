@@ -3,7 +3,7 @@
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile } from './auth.js';
-import { mergeProfile } from './profile.js';
+import { mergeProfile, profilePayload } from './profile.js';
 import { createStore } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
 import { createRenderer, disposeTree } from './engine/render.js';
@@ -70,12 +70,13 @@ let session = null;
 // Profile sync: write local profile to Supabase (fire-and-forget; failures warn only) / hydrate from it without blocking.
 function pushProfile() {
   if (!session) return;
-  const L = store.learner;
-  updateProfile(session.user.id, { full_name: L.name, rank: L.rank || '', mos: prefs.mos || '', unit: L.unit }).catch((e) => console.warn('profile push failed', e));
+  const payload = profilePayload(store.learner, prefs.mos);
+  if (!Object.keys(payload).length) return;
+  updateProfile(session.user.id, payload).catch((e) => console.warn('profile push failed', e));
 }
 function hydrateProfile() {
   if (!session) return;
-  getProfile(session.user.id).then((p) => { const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); } }).catch(() => {});
+  getProfile(session.user.id).then((p) => { const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); if (!$('#onb').hidden) { const seed = (id, v) => { const el = $(id); if (el && !el.value && v) el.value = v; }; seed('#oName', m.learner.name); seed('#oUnit', m.learner.unit); seed('#oMos', m.mos); } } }).catch(() => {});
 }
 const AUTH_VIEWS = ['landing', 'login', 'register'];
 

@@ -7,3 +7,10 @@ export function mergeProfile(profile, learner, prefs) {
   const changed = out.name !== (L.name || '') || out.unit !== (L.unit || '') || out.rank !== (L.rank || '') || mos !== ((prefs && prefs.mos) || '');
   return { learner: out, mos, changed };
 }
+// Upsert payload with only non-empty trimmed values (empty never overwrites server data).
+export function profilePayload(learner, mos) {
+  const L = learner || {}, o = {};
+  const put = (k, v) => { const t = typeof v === 'string' ? v.trim() : ''; if (t) o[k] = t; };
+  put('full_name', L.name); put('rank', L.rank); put('mos', mos); put('unit', L.unit);
+  return o;
+}

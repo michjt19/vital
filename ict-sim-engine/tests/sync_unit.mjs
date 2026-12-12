@@ -187,6 +187,11 @@ test('mergeProfile null profile keeps local', () => { const m = mergeProfile(nul
 test('mergeProfile server wins when non-empty', () => { const m = mergeProfile({ full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: 'BACH' }, { name: '', unit: '', rank: '' }, { mos: '' }); assert.equal(m.changed, true); assert.deepEqual(m.learner, { name: 'SPC Doe', unit: 'BACH', rank: 'SPC' }); assert.equal(m.mos, '68W'); });
 test('mergeProfile empty server fields keep local', () => { const m = mergeProfile({ full_name: '', rank: '  ', mos: '', unit: '' }, { name: 'SSG X', unit: 'U', rank: 'SSG' }, { mos: '91B' }); assert.equal(m.learner.name, 'SSG X'); assert.equal(m.learner.rank, 'SSG'); assert.equal(m.mos, '91B'); assert.equal(m.changed, false); });
 
+const { profilePayload } = await import('../engine/src/profile.js');
+test('profilePayload omits empty rank', () => assert.deepEqual(profilePayload({ name: 'A', unit: 'U', rank: '' }, '68W'), { full_name: 'A', unit: 'U', mos: '68W' }));
+test('profilePayload all empty -> {}', () => assert.deepEqual(profilePayload({ name: ' ', unit: '', rank: '' }, ''), {}));
+test('profilePayload full maps all four', () => assert.deepEqual(profilePayload({ name: 'SPC Doe', unit: 'BACH', rank: 'SPC' }, '68W'), { full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: 'BACH' }));
+
 let failures = 0;
 for (const [name, fn] of tests) {
   try { await fn(); console.log('PASS ' + name); } catch (e) { failures++; console.log('FAIL ' + name + '\n  ' + (e && e.message || e)); }
