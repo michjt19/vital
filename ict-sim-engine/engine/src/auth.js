@@ -38,3 +38,58 @@ export function onAuthChange(cb) {
   const { data } = sb.auth.onAuthStateChange(cb);
   return data.subscription.unsubscribe.bind(data.subscription);
 }
+
+export async function getProfile(userId) {
+  try {
+    const { data, error } = await sb.from('profiles').select('full_name,rank,mos,unit').eq('id', userId).maybeSingle();
+    return error ? null : (data ?? null);
+  } catch { return null; }
+}
+
+export async function updateProfile(userId, { full_name, rank, mos, unit }) {
+  try {
+    const { error } = await sb.from('profiles').upsert({ id: userId, full_name, rank, mos, unit });
+    return !error;
+  } catch { return false; }
+}
+
+// Never rejects: false = no session or refresh failed (offline maps to sync 'offline').
+export async function refreshIfNeeded() {
+  try {
+    const { data } = await sb.auth.getSession();
+    const s = data && data.session;
+    if (!s) return false;
+    if (s.expires_at && s.expires_at * 1000 - Date.now() >= 60000) return true;
+    const { data: r, error } = await sb.auth.refreshSession();
+    return !error && !!(r && r.session);
+  } catch { return false; }
+}
+
+export async function pushEvents(userId, rows) {
+  const { error } = await sb.from('training_events')
+    .upsert(rows.map(r => ({ ...r, user_id: userId })), { onConflict: 'user_id,client_uuid', ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+}
+
+export async function pullEvents(userId, sinceIso) {
+  let q = sb.from('training_events').select('payload,created_at').eq('user_id', userId);
+  if (sinceIso) q = q.gt('created_at', sinceIso);
+  const { data, error } = await q.order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return { rows: data || [] };
+}
+
+export async function sendPasswordReset(email, redirectTo) {
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+  return error ? { error: { message: error.message } } : {};
+}
+
+export async function updatePassword(password) {
+  const { error } = await sb.auth.updateUser({ password });
+  return error ? { error: { message: error.message } } : {};
+}
+
+export async function setRecoverySession(access_token, refresh_token) {
+  const { error } = await sb.auth.setSession({ access_token, refresh_token });
+  return error ? { error: { message: error.message } } : {};
+}

@@ -6,10 +6,21 @@ let fail = 0;
 
 // 1. auth.js source must export the five required symbols
 const src = fs.readFileSync('ict-sim-engine/engine/src/auth.js', 'utf8');
-for (const name of ['signIn', 'signUp', 'signOut', 'getSession', 'onAuthChange']) {
+for (const name of ['signIn', 'signUp', 'signOut', 'getSession', 'onAuthChange',
+  'getProfile', 'updateProfile', 'refreshIfNeeded', 'pushEvents', 'pullEvents', 'sendPasswordReset', 'updatePassword', 'setRecoverySession']) {
   if (!src.includes(`export async function ${name}`) && !src.includes(`export function ${name}`)) {
     console.error(`MISSING export: ${name}`);
     fail++;
+  }
+}
+
+// 1b. migration must exist with RLS and the unique constraint
+const mig = 'supabase/migrations/20261211000000_training_events.sql';
+if (!fs.existsSync(mig)) { console.error('MISSING migration: ' + mig); fail++; }
+else {
+  const m = fs.readFileSync(mig, 'utf8');
+  for (const t of ['enable row level security', 'unique (user_id, client_uuid)']) {
+    if (!m.includes(t)) { console.error(`migration missing: ${t}`); fail++; }
   }
 }
 
