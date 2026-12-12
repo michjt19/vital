@@ -21,6 +21,7 @@ def mock(ctx, state):
     """state: roles (list), reqs (own requests), pending (admin queue), log (writes)."""
     def h(route):
         req = route.request; u = urllib.parse.urlparse(req.url); path = u.path.split('/rest/v1/')[-1]; m = req.method
+        if path == 'rpc/section_leaderboard': return route.fulfill(status=200, content_type='application/json', body='[]')  # a read, not a write
         if m in ('POST', 'PATCH', 'DELETE'):
             body = req.post_data or ''
             state['log'].append((m, path, u.query, body))
