@@ -1,7 +1,7 @@
 create table public.training_events (
   id          uuid primary key default gen_random_uuid(),
   client_uuid text not null,
-  user_id     uuid references auth.users not null,
+  user_id     uuid references auth.users on delete cascade not null,
   ict_id      text not null,
   event_type  text not null,
   payload     jsonb not null,

@@ -4,6 +4,7 @@ import { legacyUuid } from './engine/store.js';
 
 export const SYNC_KEY = 'ictse.sync.v1';
 export const RETRY_DELAYS_MS = [5000, 30000, 300000]; // spec §1.2: 5 s, 30 s, 5 min; max 3 retries per session
+export const PUSH_BATCH = 500; // rows per pushEvents call; each chunk is marked pushed only after it succeeds
 
 export function createSync({ store, api, storage = localStorage, setTimer = setTimeout, isOnline = () => navigator.onLine, emit = () => {} }) {
   const blank = () => ({ userId: null, pushed: [], cursor: null, lastSync: null });
@@ -41,9 +42,13 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
       const ok = await api.refresh();
       if (stale(uid, g)) { settle(my); return 'paused'; }
       if (!ok) { set('offline'); return 'offline'; }
-      await api.pushEvents(uid, todo.map((e) => ({ client_uuid: e.uuid, ict_id: e.ict ?? '', event_type: e.type, payload: e, ts: e.ts })));
-      if (stale(uid, g)) { settle(my); return 'paused'; }
-      st.pushed = [...new Set([...st.pushed, ...todo.map((e) => e.uuid)])]; st.lastSync = new Date().toISOString(); save(); set('idle'); return 'ok';
+      for (let i = 0; i < todo.length; i += PUSH_BATCH) {
+        const chunk = todo.slice(i, i + PUSH_BATCH);
+        await api.pushEvents(uid, chunk.map((e) => ({ client_uuid: e.uuid, ict_id: e.ict ?? '', event_type: e.type, payload: e, ts: e.ts })));
+        if (stale(uid, g)) { settle(my); return 'paused'; }
+        st.pushed = [...new Set([...st.pushed, ...chunk.map((e) => e.uuid)])]; save();
+      }
+      st.lastSync = new Date().toISOString(); save(); set('idle'); return 'ok';
     } catch {
       if (stale(uid, g)) { settle(my); return 'paused'; }
       set('error');

@@ -237,6 +237,29 @@ test('erase then rebind then pull brings synced records back (same account)', as
   s.reset(); sync.rebind(); assert.equal(s.events.length, 0);
   assert.equal(await sync.pull(), 2); assert.equal(s.events.length, 2); assert.equal(await sync.push(), 'nothing');
 });
+test('push chunks 1200 rows into 500/500/200', async () => {
+  assert.equal(syncMod.PUSH_BATCH, 500);
+  const s = fresh(); for (let i = 0; i < 1200; i++) s.append('run.completed', { ict: 'a' });
+  const api = mkApi(); const { sync } = bound(s, api);
+  assert.equal(await sync.push(), 'ok'); assert.deepEqual(api.pushed.map((r) => r.length), [500, 500, 200]);
+  assert.equal(sync.status.queued, 0);
+});
+test('push chunk 2 failure keeps first 500 pushed, rest queued', async () => {
+  const s = fresh(); for (let i = 0; i < 1200; i++) s.append('run.completed', { ict: 'a' });
+  const api = mkApi(); let n = 0; api.pushEvents = async (u, rows) => { if (++n === 2) throw new Error('boom'); api.pushed.push(rows); };
+  const { sync } = bound(s, api);
+  assert.equal(await sync.push(), 'failed');
+  const st = JSON.parse(ls.get(SYNC_KEY)); assert.equal(st.pushed.length, 500); assert.equal(sync.status.queued, 700);
+  assert.deepEqual(st.pushed, s.events.slice(0, 500).map((e) => e.uuid));
+});
+test('push stale between chunks stops sending', async () => {
+  const s = fresh(); for (let i = 0; i < 1200; i++) s.append('run.completed', { ict: 'a' });
+  const api = mkApi(); const { sync } = bound(s, api);
+  api.pushEvents = async (u, rows) => { api.pushed.push(rows); sync.setUser('B'); };
+  assert.equal(await sync.push(), 'paused'); assert.equal(api.pushed.length, 1);
+  assert.deepEqual(JSON.parse(ls.get(SYNC_KEY)).pushed, []);
+});
+
 const profMod = await import('../engine/src/profile.js');
 test('hydrateAction paused -> skip (even if dirty)', () => { assert.equal(profMod.hydrateAction({ paused: true, dirty: false }), 'skip'); assert.equal(profMod.hydrateAction({ paused: true, dirty: true }), 'skip'); });
 test('hydrateAction dirty -> push, clean -> merge', () => { assert.equal(profMod.hydrateAction({ paused: false, dirty: true }), 'push'); assert.equal(profMod.hydrateAction({ paused: false, dirty: false }), 'merge'); });
