@@ -25,3 +25,10 @@ Thumbs.db
 web/.env.local
 
 ict-sim-engine/tests/out/
+
+# Tool output / local artifacts (not source)
+.playwright-mcp/
+screenshots/
+__pycache__/
+*.pyc
+ict-sim-engine/tests/out/
