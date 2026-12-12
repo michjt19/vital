@@ -3,7 +3,7 @@
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession } from './auth.js';
-import { parseRecovery } from './recovery.js';
+import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
 import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor } from './profile.js';
 import { createStore } from './engine/store.js';
@@ -97,7 +97,8 @@ function hydrateProfile() {
   if (a === 'push') { pushProfile().then((ok) => { if (ok && session && session.user.id === uid && act() === 'merge') hydrateProfile(); }); return; }
   getProfile(uid).then((p) => { if (!session || session.user.id !== uid || act() !== 'merge') return; const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); if (!$('#onb').hidden) { const seed = (id, v) => { const el = $(id); if (el && !el.value && v) el.value = v; }; seed('#oName', m.learner.name); seed('#oUnit', m.learner.unit); seed('#oMos', m.mos); } } }).catch(() => {});
 }
-let recoveryFailed = false;
+let recoveryFailed = false, recoveryActive = false; // recoveryActive: this page load holds a live password-recovery session
+const LINK_ERROR_MSG = 'That link is invalid or has expired. Sign in or request a new link.';
 const AUTH_VIEWS = ['landing', 'login', 'register', 'reset-password'];
 
 function setAuthMode(authView) {
@@ -122,9 +123,9 @@ function route() {
   if (AUTH_VIEWS.includes(h)) {
     setAuthMode(h);
     if (h === 'reset-password') {
-      const ok = !!session && !recoveryFailed;
-      $('#resetSubmit').disabled = !ok;
-      showAuthError('#resetMsg', ok ? '' : 'This reset link has expired or was already used. Request a new one from Sign in.');
+      const f = resetFormState({ session: !!session, recoveryActive, recoveryFailed });
+      $('#resetSubmit').disabled = !f.enabled;
+      showAuthError('#resetMsg', f.msg);
     }
     return;
   }
@@ -545,7 +546,7 @@ $('#resetSubmit').addEventListener('click', async () => {
   const { error } = await updatePassword(pw);
   $('#resetSubmit').disabled = false;
   if (error) { showAuthError('#resetMsg', error.message); return; }
-  $('#resetPw').value = ''; $('#resetPwConfirm').value = '';
+  $('#resetPw').value = ''; $('#resetPwConfirm').value = ''; recoveryActive = false;
   if (session) { sync.setUser(session.user.id); syncSoon(); hydrateProfile(); }
   location.hash = '#dashboard';
 });
@@ -565,22 +566,28 @@ $('#resetSubmit').addEventListener('click', async () => {
     if (rerr) recoveryFailed = true;
     history.replaceState({}, '', location.pathname + '#reset-password');
   }
-  if (rec.error) { recoveryFailed = true; history.replaceState({}, '', location.pathname + '#reset-password'); }
+  // Recovery-link errors go to the reset view; any other auth-link error is stripped and shown generically.
+  const linkError = !!rec.error && !rec.recoveryError;
+  if (rec.error) history.replaceState({}, '', location.pathname + (linkError ? '#login' : '#reset-password'));
+  if (rec.recoveryError) recoveryFailed = true;
   session = await getSession();
-  const recBoot = rec.isRecovery || !!rec.error || location.hash === '#reset-password';
+  if (rec.isRecovery && session && !recoveryFailed) recoveryActive = true;
+  if (linkError && session) history.replaceState({}, '', location.pathname + '#dashboard');
+  const recBoot = rec.isRecovery || !!rec.recoveryError || location.hash === '#reset-password';
   if (rec.isRecovery) history.replaceState({}, '', location.pathname + '#reset-password');
   applyPrefs();
   bus.emit('store:learner');
   renderCatalog();
   route();
   if (session && !recBoot) { sync.setUser(session.user.id); hydrateProfile(); syncSoon(); }
+  if (linkError) { if (session) surfaceError(LINK_ERROR_MSG); else showAuthError('#authError', LINK_ERROR_MSG); }
   renderSyncStatus();
   $('#boot').remove();
   if (session && !recBoot && !prefs.onboarded && !(location.hash || '').startsWith('#ict-') && !AUTH_VIEWS.includes((location.hash || '').slice(1))) openOnboarding(0);
   onAuthChange((event, s) => {
     session = s;
-    if (event === 'PASSWORD_RECOVERY') { if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }
-    if (!s) sync.setUser(null);
+    if (event === 'PASSWORD_RECOVERY') { recoveryActive = true; if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }
+    if (!s) { sync.setUser(null); recoveryActive = false; }
     if (!s && !AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#landing';
     if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
   });

@@ -247,6 +247,27 @@ test('profileDirtyFor matches only the owning user', () => {
   assert.equal(profMod.profileDirtyFor({}, 'A'), false);
 });
 
+test('parseRecovery classifies recovery errors', () => {
+  assert.equal(parseRecovery('https://x/vital/#error=access_denied&error_code=otp_expired&error_description=x').recoveryError, true);
+  assert.equal(parseRecovery('https://x/vital/#error=access_denied&error_code=otp_expired&type=recovery').recoveryError, true);
+  assert.equal(parseRecovery('https://x/vital/?error=server_error&type=recovery').recoveryError, true);
+  const sig = parseRecovery('https://x/vital/#error=access_denied&error_code=otp_expired&type=signup');
+  assert.equal(sig.isRecovery, false); assert.equal(sig.error, 'otp_expired'); assert.equal(sig.recoveryError, false);
+  assert.equal(parseRecovery('https://x/vital/?error=access_denied&error_code=bad_oauth_state').recoveryError, false);
+  assert.equal(parseRecovery('https://x/vital/#error=server_error').recoveryError, false);
+});
+const { resetFormState } = await import('../engine/src/recovery.js');
+test('resetFormState enables only during an active recovery', () => {
+  assert.equal(resetFormState({ session: true, recoveryActive: true, recoveryFailed: false }).enabled, true);
+  assert.equal(resetFormState({ session: true, recoveryActive: true, recoveryFailed: false }).msg, '');
+  const ord = resetFormState({ session: true, recoveryActive: false, recoveryFailed: false });
+  assert.equal(ord.enabled, false); assert.match(ord.msg, /Forgot password\?/);
+  const none = resetFormState({ session: false, recoveryActive: false, recoveryFailed: false });
+  assert.equal(none.enabled, false); assert.match(none.msg, /Forgot password\?/);
+  const exp = resetFormState({ session: true, recoveryActive: true, recoveryFailed: true });
+  assert.equal(exp.enabled, false); assert.match(exp.msg, /expired/);
+  assert.equal(resetFormState({ session: false, recoveryActive: true, recoveryFailed: false }).enabled, false);
+});
 
 let failures = 0;
 for (const [name, fn] of tests) {
