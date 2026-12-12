@@ -1,11 +1,13 @@
 // store.js — event-sourced training record.
 // Append-only events are the source of truth; progress, KPIs and activity are pure projections.
 // Persisted to this device only (localStorage, with in-memory fallback). Exportable as xAPI statements.
-import { isoDuration } from './util.js';
+import { isoDuration, newUuid } from './util.js';
 
 const KEY = 'ictse.events.v1';
 const SCHEMA = 1;
 const DAY = 86400000;
+// Identity for events recorded before uuids existed; stable so every device derives the same key.
+export const legacyUuid = (ev) => `legacy:${ev.ts}:${ev.type}:${ev.ict ?? ''}`;
 export const SUSTAIN_DAYS = 365, DUE_SOON_DAYS = 30;
 
 export function createStore(bus) {
@@ -14,12 +16,22 @@ export function createStore(bus) {
   try { const raw = localStorage.getItem(KEY); if (raw) { let d = null; try { d = JSON.parse(raw); } catch { /* corrupt */ }
       if (d && d.schema === SCHEMA && Array.isArray(d.events)) mem = d;
       else { const bak = KEY + '.unreadable.' + Date.now(); localStorage.setItem(bak, raw); recovered = bak; } } } catch { persistent = false; }
-  if (!mem.learner) mem.learner = { id: 'L-' + Math.random().toString(36).slice(2, 8).toUpperCase(), name: '', unit: '' };
+  if (!mem.learner) mem.learner = { id: 'L-' + Math.random().toString(36).slice(2, 8).toUpperCase(), name: '', unit: '', rank: '' };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { persistent = false; } };
 
   function append(type, data = {}) {
-    const ev = { id: mem.events.length + 1, ts: Date.now(), type, ...data };
+    const ev = { id: mem.events.length + 1, ts: Date.now(), type, ...data, uuid: newUuid() };
     mem.events.push(ev); save(); bus.emit('store:append', ev); return ev;
+  }
+
+  const ident = (e) => e.uuid ?? legacyUuid(e);
+  function ensureUuids() { let n = 0; for (const e of mem.events) if (!e.uuid) { e.uuid = legacyUuid(e); n++; } if (n) save(); return n; }
+  // Add events not already present (by uuid, or legacy key for uuid-less); chronological order, ids renumbered.
+  function mergeEvents(incoming) {
+    const have = new Set(mem.events.map(ident));
+    const add = (incoming || []).filter((e) => e && typeof e.ts === 'number' && typeof e.type === 'string' && !have.has(ident(e)) && have.add(ident(e)));
+    mem.events = [...mem.events, ...add].sort((x, y) => x.ts - y.ts).map((e, i) => ({ ...e, id: i + 1 }));
+    save(); bus.emit('store:reset'); return add.length;
   }
 
   // ---------- projections ----------
@@ -78,20 +90,18 @@ export function createStore(bus) {
   }
 
   return {
-    append, progress, kpis, activity, toXapi,
+    append, ensureUuids, mergeEvents, progress, kpis, activity, toXapi,
     get learner() { return mem.learner; }, setLearner(l) { mem.learner = { ...mem.learner, ...l }; save(); bus.emit('store:learner', mem.learner); },
     get events() { return mem.events; }, get persistent() { return persistent; },
     reset() { mem.events = []; save(); bus.emit('store:reset'); },
     get recovered() { return recovered; },
     backup() { return { format: 'ictse-backup', schema: SCHEMA, exported: new Date().toISOString(), learner: mem.learner, events: mem.events }; },
-    // Merge a backup into this device: de-duplicates by (ts,type,ict), keeps chronological order, renumbers ids.
+    // Merge a backup into this device: de-duplicates by uuid (legacy key for old events), keeps chronological order, renumbers ids.
     restore(b) {
       if (!b || b.format !== 'ictse-backup' || b.schema !== SCHEMA || !Array.isArray(b.events)) throw new Error('Not a VITAL backup (or from an incompatible version).');
-      const key = (e) => `${e.ts}|${e.type}|${e.ict || ''}`, have = new Set(mem.events.map(key));
-      const add = b.events.filter((e) => e && typeof e.ts === 'number' && typeof e.type === 'string' && !have.has(key(e)));
-      mem.events = [...mem.events, ...add].sort((x, y) => x.ts - y.ts).map((e, i) => ({ ...e, id: i + 1 }));
+      const added = mergeEvents(b.events);
       if (!mem.learner.name && b.learner?.name) mem.learner = { ...mem.learner, name: b.learner.name, unit: b.learner.unit || '' };
-      save(); bus.emit('store:reset'); bus.emit('store:learner'); return add.length;
+      save(); bus.emit('store:learner'); return added;
     },
   };
 }
