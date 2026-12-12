@@ -313,7 +313,7 @@ function renderRecords() {
   const acts = store.activity(40);
   $('#recAct').innerHTML = acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No activity yet.</p>';
   const x = store.toXapi(titles());
-  $('#recXapi').innerHTML = `<p class="small" style="font-size:14px">${store.events.length} events → <b>${x.length}</b> xAPI statements (ADL verbs). Stored ${store.persistent ? 'on this device only' : '<b class="warn">in memory only — this browser blocks storage; export before closing</b>'}.</p>
+  $('#recXapi').innerHTML = `<p class="small" style="font-size:14px">${store.events.length} events → <b>${x.length}</b> xAPI statements (ADL verbs). Stored ${store.persistent ? 'on this device and synced to your VITAL account when online' : '<b class="warn">in memory only — this browser blocks storage; export before closing</b>'}.</p>
     <div class="row"><button class="primary" data-act="dlx">Download xAPI (.json)</button><button data-act="copyx">Copy to clipboard</button><button class="ghostbtn" data-act="reset">Erase records…</button></div>
     ${x.length ? `<details><summary>Preview latest statement</summary><pre>${esc(JSON.stringify(x[x.length - 1], null, 2))}</pre></details>` : ''}`;
 }
@@ -404,9 +404,9 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawe
 let onbStep = 0;
 const ONB = [
   { art: () => heroImg(tq, 260), body: () => `<p class="kicker">Welcome</p><h2 id="onbT">Train critical tasks on a 3D casualty</h2><p>VITAL lets you practice and self-evaluate Individual Critical Tasks with validated hands-on interaction — then proves knowledge with a check you must pass at 100%.</p>
-      <ul class="feat"><li><span class="fi">1</span><span><b>Real anatomy, real devices.</b> Every action is checked by position, angle and sequence — no click-through.</span></li><li><span class="fi">2</span><span><b>Practice, then evaluate.</b> Guided mode coaches you; evaluation mode is GO / NO-GO.</span></li><li><span class="fi">3</span><span><b>Private and offline.</b> Your record stays on this device. Export it any time.</span></li></ul>` },
+      <ul class="feat"><li><span class="fi">1</span><span><b>Real anatomy, real devices.</b> Every action is checked by position, angle and sequence — no click-through.</span></li><li><span class="fi">2</span><span><b>Practice, then evaluate.</b> Guided mode coaches you; evaluation mode is GO / NO-GO.</span></li><li><span class="fi">3</span><span><b>Works offline, syncs to your account.</b> Your record is saved on this device and syncs to your VITAL account when online. Export it any time.</span></li></ul>` },
   { art: () => '<svg viewBox="0 0 24 24" width="84" height="84" class="ico" style="width:84px;height:84px;stroke:var(--accent-text)"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
-    body: () => `<p class="kicker">Profile</p><h2 id="onbT">Who is training?</h2><p>Used on your record and export. Stored on this device only — never enter SSN or DoD ID.</p>
+    body: () => `<p class="kicker">Profile</p><h2 id="onbT">Who is training?</h2><p>Used on your record and export. Saved on this device and synced to your VITAL account — never enter SSN or DoD ID.</p>
       <div class="formgrid"><label>Name or rank &amp; name<input id="oName" maxlength="40" value="${esc(store.learner.name)}" placeholder="e.g. SSG Casner" autocomplete="off"></label><label>Unit<input id="oUnit" maxlength="40" value="${esc(store.learner.unit)}" placeholder="e.g. BACH HESD" autocomplete="off"></label>
       <label>Primary MOS<select id="oMos"><option value="">—</option>${MOS.filter((m) => m.code !== 'ALL').map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}</select></label></div>`,
     leave() { store.setLearner({ name: $('#oName').value.trim().slice(0, 40), unit: $('#oUnit').value.trim().slice(0, 40) }); prefs.mos = $('#oMos').value; savePrefs(); pushProfile(); } },

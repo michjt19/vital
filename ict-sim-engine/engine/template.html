@@ -245,7 +245,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
       <button id="menuBtn" class="ghostbtn" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="crumbs" id="crumbs"></div>
       <label class="topsearch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="topSearch" type="search" placeholder="Search tasks, MOS, task numbers" aria-label="Search tasks"></label>
-      <span class="pill" id="offPill" title="Everything runs on this device — no network needed"><i></i>Offline ready</span>
+      <span class="pill" id="offPill" title="Training runs on this device — no network needed. Records sync to your VITAL account when online."><i></i>Offline ready</span>
     </header>
     <div id="shellMain">
 
@@ -429,7 +429,7 @@ ol.stepl b{display:block;font-size:14px;font-weight:600;color:var(--text)}ol.ste
 @media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--border)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:left;margin-inline-start:-9em;width:8.5em;color:var(--text-3);font-size:13px}}
 </style>
     <section id="v-records" class="view" hidden aria-labelledby="recTitle">
-      <div class="pagehead"><div><p class="kicker">My training</p><h1 id="recTitle" tabindex="-1">Training record</h1><p class="sub">Every run, test and completion — stored on this device, exportable as xAPI.</p></div></div>
+      <div class="pagehead"><div><p class="kicker">My training</p><h1 id="recTitle" tabindex="-1">Training record</h1><p class="sub">Every run, test and completion — saved on this device, synced to your VITAL account, exportable as xAPI.</p></div></div>
       <div class="rgrid">
         <div class="card idcard" id="recLearner"></div>
         <div class="card"><div class="cardhead"><h2>Transcript</h2><button class="btn sm" data-act="printtx">Print transcript</button></div><div id="recTable"></div></div>
@@ -489,7 +489,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <p class="small" style="font-size:14px">After a GO you take a <b>10-question knowledge check</b> drawn from a 15–25 item bank. <b>100% is required.</b> Miss any and you get targeted practice on only the related steps, then a fresh test.</p></div>
         <div class="card faq"><h2 style="margin-bottom:8px">FAQ</h2>
           <details><summary>Does this replace hands-on training?</summary><p>No. It is a training aid that supplements hands-on instruction and sign-off by a qualified trainer. Real patient care follows current guidelines and your unit SOP.</p></details>
-          <details><summary>Where is my data stored?</summary><p>Only in this browser on this device. Nothing is sent anywhere. Export your record as xAPI from My training.</p></details>
+          <details><summary>Where is my data stored?</summary><p>On this device and in your VITAL account. When you are online, your training records and profile (name, rank, MOS, unit) sync to your account so they follow you to other devices. Training still works offline; records sync when you reconnect. Never enter SSN or DoD ID. Export your record as xAPI from My training.</p></details>
           <details><summary>Why do some tasks have no task number?</summary><p>Tasks in development show a number only after the source publication is in hand and verified by an SME.</p></details>
           <details><summary>The 3D view is slow.</summary><p>Set Graphics to "Battery saver" in Settings. Close other heavy tabs. A WebGL-capable browser is required.</p></details>
           <details><summary>Is the casualty a real person?</summary><p>No. The body is a CC0 parametric human model (MakeHuman). Devices are generic trainer models with no brand trade dress.</p></details></div>
@@ -505,12 +505,12 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 @media(max-width:600px){.formgrid{grid-template-columns:1fr}.setrow{grid-template-columns:1fr}}
 </style>
     <section id="v-settings" class="view" hidden aria-labelledby="setTitle">
-      <div class="pagehead"><div><p class="kicker">Settings</p><h1 id="setTitle" tabindex="-1">Settings</h1><p class="sub">Saved on this device.</p></div></div>
+      <div class="pagehead"><div><p class="kicker">Settings</p><h1 id="setTitle" tabindex="-1">Settings</h1><p class="sub">Preferences are saved on this device. Your profile and training records sync to your VITAL account.</p></div></div>
       <div class="setgrid">
         <form class="card" id="setProfile"><div class="cardhead"><h2>Profile</h2><span class="small" id="setLid"></span></div>
           <div class="formgrid"><label>Name or rank &amp; name<input id="sName" maxlength="40" autocomplete="off" placeholder="e.g. SSG Casner"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. BACH HESD"></label>
           <label>Primary MOS<select id="sMos"></select></label></div>
-          <p class="small">Stored on this device only. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div>
+          <p class="small">Saved on this device and synced to your VITAL account when online. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div>
           <div class="row" style="margin-top:12px"><button type="button" id="syncNow">Sync now</button></div><p class="small" id="syncStatus" aria-live="polite"></p></form>
         <div class="card"><h2 style="margin-bottom:12px">Appearance &amp; accessibility</h2>
           <div class="setrow"><div><b>Theme</b><small>Dark is easier in low light; Clinical suits bright rooms and projectors.</small></div><div class="seg" id="sTheme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Clinical (default)</button></div></div>
@@ -525,7 +525,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="setrow"><div><b>Back up records</b><small>Save every run, test and completion to a file — move to a new device or hand to an instructor.</small></div><button data-act="backup">Download backup</button></div>
           <div class="setrow"><div><b>Restore from backup</b><small>Merges a backup file into this device. Nothing is overwritten; duplicates are skipped.</small></div><label class="btn" style="cursor:pointer">Choose file…<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div>
           <p class="small" id="restoreMsg" role="status"></p>
-          <div class="setrow"><div><b>Erase records</b><small>Deletes every run, test and completion on this device.</small></div><button data-act="reset">Erase…</button></div>
+          <div class="setrow"><div><b>Erase records</b><small>Clears every run, test and completion on this device. Records already synced to your account download again on the next sync.</small></div><button data-act="reset">Erase…</button></div>
           <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Account</b><small>Sign out of VITAL on this device.</small></div><button data-act="signout">Sign out</button></div></div>
       </div>
     </section>
@@ -540,7 +540,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
       <div class="helpgrid">
         <div class="card"><h2 style="margin-bottom:10px">Purpose</h2><p class="small" style="font-size:14px">An offline, publication-traceable, deterministic simulator for Army Individual Critical Tasks — Virtual Individual Task Assessment &amp; Learning. Every step is validated by math (position, angle, sequence, state) — no click-through. Built for crawl–walk–run: instructional practice, evaluated GO / NO-GO, knowledge check, targeted remediation.</p></div>
         <div class="card"><h2 style="margin-bottom:10px">Safety statement</h2><p class="small" style="font-size:14px">Training aid only. It supplements, and never replaces, hands-on training and evaluation by qualified trainers. Real care follows current clinical guidelines and unit SOP. Content shows alignment to cited publications; it is not clinical instruction.</p></div>
-        <div class="card"><h2 style="margin-bottom:10px">Deployment</h2><p class="small" style="font-size:14px">Single HTML file. No server, no install, no network. Copy the folder and open it in a modern browser with WebGL.</p></div>
+        <div class="card"><h2 style="margin-bottom:10px">Deployment</h2><p class="small" style="font-size:14px">Single HTML file, no install. Training runs offline; sign-in and record sync use the network when available. Copy the folder and open it in a modern browser with WebGL.</p></div>
         <div class="card"><h2 style="margin-bottom:10px">Third-party assets</h2><ul class="reflist"><li>3D human: MakeHuman / MPFB2 base mesh, rig and targets — CC0 1.0.</li><li>three.js r170 — MIT License.</li><li>Inter &amp; Inter Tight fonts — SIL OFL 1.1.</li><li>All devices are original procedural models; no brand trade dress.</li></ul></div>
       </div>
     </section>
@@ -737,8 +737,8 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 <div id="onb" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="onbT"><div class="box"><div class="onbart" id="onbArt"></div><div class="onbbody" id="onbBody"></div><div class="onbfoot"><div class="dots" id="onbDots"></div><div class="row" style="margin:0"><button id="onbBack" class="ghostbtn">Back</button><button id="onbNext" class="primary">Next</button></div></div></div></div>
 <div id="profileDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="pfT"><form class="box" id="profileForm"><p class="kicker">Profile</p><h2 id="pfT">Who is training?</h2>
   <label>Name or rank &amp; name<input id="pfName" autocomplete="off" maxlength="40" placeholder="e.g. SSG Casner"></label><label>Unit<input id="pfUnit" autocomplete="off" maxlength="40" placeholder="e.g. BACH HESD"></label>
-  <p class="small">Stored on this device only. Avoid SSN or DoD ID — the record uses a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save</button><button type="button" id="pfCancel">Cancel</button></div></form></div>
-<div id="resetDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="box"><p class="kicker">Confirm</p><h2 id="rsT">Erase all training records on this device?</h2><p class="small">This clears every run, test and completion. It cannot be undone — export your record first.</p><div class="row"><button id="resetYes" class="primary">Erase records</button><button id="resetNo">Keep</button></div></div></div>
+  <p class="small">Saved on this device and synced to your VITAL account when online. Avoid SSN or DoD ID — the record uses a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save</button><button type="button" id="pfCancel">Cancel</button></div></form></div>
+<div id="resetDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="box"><p class="kicker">Confirm</p><h2 id="rsT">Erase all training records on this device?</h2><p class="small" id="rsBody">This clears every run, test and completion on this device. Records already synced to your VITAL account will download again on the next sync. Records not yet synced cannot be recovered — download a backup first.</p><div class="row"><button id="resetYes" class="primary">Erase records</button><button id="resetNo">Keep</button></div></div></div>
 <div id="exitDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="exT"><div class="box"><p class="kicker">Leave task</p><h2 id="exT">Exit this task?</h2><p class="small">An unfinished run is logged as abandoned. Completed runs and tests stay in your record.</p><div class="row"><button id="exitLeave" class="primary">Exit task</button><button id="exitStay">Stay</button></div></div></div>
 
 <!-- ================= RUNNER (in-task HUD) ================= -->
