@@ -1,7 +1,7 @@
 // trainer_unit.mjs — unit tests for engine/progress.js and src/trainer.js (Phase 2.2–2.4).
 // Run from repo root: node ict-sim-engine/tests/trainer_unit.mjs  (exit code = result)
 import assert from 'node:assert/strict';
-const { progressFrom, SUSTAIN_DAYS } = await import('../engine/src/engine/progress.js');
+const { progressFrom, SUSTAIN_DAYS, confidencePairs } = await import('../engine/src/engine/progress.js');
 const T = await import('../engine/src/trainer.js');
 
 const tests = [];
@@ -34,6 +34,19 @@ test('store.progress delegates to progressFrom (same result on the same events)'
   s.append('run.completed', { ict: 'tq', mode: 'evaluation', go: true, time: 50 }); s.append('test.submitted', { ict: 'tq', pass: true });
   const a = s.progress('tq'), b = progressFrom(s.events, 'tq');
   assert.deepEqual({ ...a, lastEval: null }, { ...b, lastEval: null }); assert.equal(a.eligible, true);
+});
+
+test('confidencePairs: pairs pre with post by run uuid; skips null/missing; per-ICT filter', () => {
+  const evs = [
+    { type: 'run.completed', mode: 'evaluation', ict: 'tq', uuid: 'r1', confidence_pre: 2 }, { type: 'run.confidence', ict: 'tq', run: 'r1', confidence_post: 4 },
+    { type: 'run.completed', mode: 'evaluation', ict: 'tq', uuid: 'r2', confidence_pre: null }, { type: 'run.confidence', ict: 'tq', run: 'r2', confidence_post: 5 },
+    { type: 'run.completed', mode: 'evaluation', ict: 'tq', uuid: 'r3', confidence_pre: 3 },
+    { type: 'run.completed', mode: 'instructional', ict: 'tq', uuid: 'r4', confidence_pre: 1 }, { type: 'run.confidence', ict: 'tq', run: 'r4', confidence_post: 5 },
+    { type: 'run.completed', mode: 'evaluation', ict: 'io', uuid: 'r5', confidence_pre: 4 }, { type: 'run.confidence', ict: 'io', run: 'r5', confidence_post: 3 },
+  ];
+  assert.deepEqual(confidencePairs(evs, 'tq'), { n: 1, avg: 2 });
+  assert.deepEqual(confidencePairs(evs), { n: 2, avg: 0.5 });
+  assert.deepEqual(confidencePairs([], 'tq'), { n: 0, avg: null });
 });
 
 // ---- grouping & roster ----

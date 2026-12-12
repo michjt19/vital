@@ -58,7 +58,7 @@ export function createStore(bus) {
   const VERB = { 'run.started': 'initialized', 'run.abandoned': 'terminated', 'practice.completed': 'completed', 'ict.completed': 'completed', 'orientation.completed': 'completed' };
   function toXapi(titles) {
     const actor = { objectType: 'Agent', name: mem.learner.name || mem.learner.id, account: { homePage: 'urn:vital', name: mem.learner.id } };
-    return mem.events.filter((e) => e.ict).map((e) => {
+    return mem.events.filter((e) => e.ict && e.type !== 'run.confidence').map((e) => { // confidence answers are survey data, not xAPI statements
       let verb = VERB[e.type] || 'experienced', result;
       if (e.type === 'run.completed') { verb = e.go ? 'passed' : e.mode === 'evaluation' ? 'failed' : 'completed'; result = { success: !!e.go, duration: isoDuration(e.time || 0), extensions: { 'urn:ictse:mode': e.mode, 'urn:ictse:errors': e.errors, 'urn:ictse:reason': e.reason || null } }; }
       if (e.type === 'test.submitted') { verb = e.pass ? 'passed' : 'failed'; result = { success: e.pass, score: { raw: e.correct, max: e.total, scaled: +(e.correct / e.total).toFixed(2) } }; }

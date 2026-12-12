@@ -5,7 +5,7 @@ import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan } from './auth.js';
 import { isoDate, addDays, suggestAttendees, equipmentFor, validatePlan, calendarMonths, plansInWindow, upcoming } from './plans.js';
 import { groupEvents, rosterRows, sortRows, heatCell, weakSpots, displayName } from './trainer.js';
-import { progressFrom } from './engine/progress.js';
+import { progressFrom, confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH } from './engine/progress.js';
 import { rolesState, navVisibility, unitPath, sectionOptions, unitTree, validateNewUnit, requestStatus, PARENT_KIND, ROLE_LABEL, KIND_LABEL } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
@@ -29,7 +29,7 @@ const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pu
 const syncSoon = () => { retryProfile(); sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
 const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); };
 bus.on('sync:status', renderSyncStatus);
-bus.on('store:append', (e) => { if (['run.completed', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed'].includes(e.type)) sync.push(); });
+bus.on('store:append', (e) => { if (['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed'].includes(e.type)) sync.push(); });
 window.addEventListener('online', () => { retryProfile(); sync.push(); });
 const registry = createRegistry();
 [tq, io, nd, orient].forEach((p) => registry.register(p));
@@ -65,6 +65,8 @@ const isTask = (p) => p.kind !== 'orientation';
 const playable = () => registry.ids().filter((id) => registry.get(id).validation.ok && isTask(registry.get(id).pkg));
 const titles = () => Object.fromEntries(registry.all().map(({ pkg }) => [pkg.id, `${pkg.TASK.number} ${pkg.TASK.title}`]));
 const STATUS = { 'not-started': 'Not started', 'in-progress': 'In progress', complete: 'GO · current', due: 'Sustain soon', overdue: 'Overdue', planned: 'In development' };
+// Signed 1-decimal confidence change, e.g. +1.3 (Phase 3.2).
+const fmtDelta = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1);
 const chip = (s) => `<span class="st st-${s}">${STATUS[s] || s}</span>`;
 const entryStatus = (it) => (it.pkg && registry.get(it.pkg) ? store.progress(it.pkg).status : 'planned');
 const orientDone = () => store.events.some((e) => e.type === 'orientation.completed');
@@ -181,7 +183,7 @@ function recommend() {
 }
 function renderDashboard() {
   crumbs(['Home']);
-  const L = store.learner, ids = playable(), k = store.kpis(ids);
+  const L = store.learner, ids = playable(), k = store.kpis(ids), cf = confidencePairs(store.events);
   const pct = k.available ? Math.round((k.complete / k.available) * 100) : 0, hr = new Date().getHours();
   $('#dDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   $('#dGreeting').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
@@ -192,7 +194,9 @@ function renderDashboard() {
   $('#dReadyTxt').innerHTML = `<b>${k.complete} of ${k.available}</b> available ICTs are GO and current.${k.due ? ` <span class="warn">${k.due} need sustainment within 30 days.</span>` : ''}`;
   const tile = (label, val, sub, cls = '') => `<div class="card kpi ${cls}"><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
   $('#dKpis').innerHTML = tile('ICTs GO', `${k.complete}<i>/ ${k.available}</i>`, 'available in engine') + tile('Eval GO rate', k.goRate == null ? '—' : `${k.goRate}<i>%</i>`, `${k.evalRuns} evaluation run${k.evalRuns === 1 ? '' : 's'}`)
-    + tile('Knowledge pass', k.testPassRate == null ? '—' : `${k.testPassRate}<i>%</i>`, '100% required per attempt') + tile('Sustainment', k.due, 'due ≤ 30 days', k.due ? 'alert' : '') + tile('Hands-on time', `${k.minutes}<i>min</i>`, 'in 3D simulation');
+    + tile('Knowledge pass', k.testPassRate == null ? '—' : `${k.testPassRate}<i>%</i>`, '100% required per attempt') + tile('Sustainment', k.due, 'due ≤ 30 days', k.due ? 'alert' : '') + tile('Hands-on time', `${k.minutes}<i>min</i>`, 'in 3D simulation')
+    + (cf.n >= CONF_MIN_DASH ? tile('Confidence gain', fmtDelta(cf.avg), `avg after − before · ${cf.n} evaluation runs`) : '');
+  $('#dKpis').classList.toggle('six', cf.n >= CONF_MIN_DASH);
   const r = recommend();
   if (r) {
     const p = r.p, pk = registry.get(r.id).pkg, fresh = p.status === 'not-started';
@@ -295,7 +299,7 @@ function renderTask(id) {
   if (!r || !isTask(r.pkg)) { location.hash = '#catalog'; return; }
   const pk = r.pkg, t = pk.TASK, p = store.progress(pk.id), v = r.validation, li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join('');
   crumbs(['<a href="#catalog" class="lnk">Task catalog</a>', t.short]);
-  const facts = [['Status', chip(p.status)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']];
+  const facts = [['Status', chip(p.status)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—'], ['Confidence gain', (() => { const c = confidencePairs(store.events, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
   $('#taskBody').innerHTML = `
     <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
       <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Pending SME verification</span>'}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>

@@ -68,12 +68,14 @@ export function createRunner({ R, store, bus }) {
     else { t.style.left = t.style.top = t.style.width = ''; } clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), kind === 'error' ? 3600 : 2600); }
 
   // ---------- engine ----------
-  function startSim(mode, targets) {
+  // opts.pre: Phase 3.2 pre-run confidence (1–5). undefined = question not shown (field omitted); null = shown, not answered.
+  function startSim(mode, targets, opts = {}) {
     runTok++; $('#banner').hidden = true;
     S = { mode, stepIdx: 0, stepId: null, running: true, simTime: 0, errors: {}, totalErrors: 0, errorLog: [], completed: {}, failed: null, finished: false, overrides: 0, hintUsed: {}, practice: null, seed: Date.now() >>> 0 };
     Object.assign(S, pkg.newState(S.seed));
     scene.reset?.(S);
     if (targets && targets.length) { S.practice = { targets, cur: 0 }; fastForward(targets[0]); }
+    S.confPre = mode === 'evaluation' && !S.practice ? opts.pre : undefined; S.runUuid = null; S.confPost = undefined;
     log('sim_start', { mode, practice: targets || null, seed: S.seed });
     store.append('run.started', { ict: pkg.id, mode, practice: !!S.practice });
     show(null); renderZones(); renderDebugTol(); enterStep();
@@ -95,9 +97,10 @@ export function createRunner({ R, store, bus }) {
   }
   // Step + error code of every error in the run (added for trainer weak-spots, Phase 2.4; older records lack it).
   const errorLogRec = () => S.errorLog.map(({ step, code }) => ({ step, code }));
+  const confRec = () => (S.confPre === undefined ? {} : { confidence_pre: S.confPre });
   function fail(code, st) {
     S.failed = { code, step: st.id }; S.running = false; S.finished = true; S.holding = null; stopAudio(); log('critical_fail', { code });
-    if (!S.practice) store.append('run.completed', { ict: pkg.id, mode: S.mode, go: false, time: S.simTime, errors: S.totalErrors, reason: code, errorLog: errorLogRec() });
+    if (!S.practice) S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go: false, time: S.simTime, errors: S.totalErrors, reason: code, errorLog: errorLogRec(), ...confRec() }).uuid;
     const b = $('#banner'); b.innerHTML = `<b>NO-GO</b><span>${esc(pkg.ERRORS[code].title)}</span>`; b.hidden = false;
     later(() => { b.hidden = true; renderDebrief(); show('s-debrief'); }, 1900);
   }
@@ -130,7 +133,7 @@ export function createRunner({ R, store, bus }) {
       later(() => { renderOrientDone(); show('s-done'); }, 900); return; }
     S.finished = true; S.running = false; S.stepIdx = pkg.STEPS.length - 1;
     const go = S.mode === 'evaluation' && !S.failed && S.overrides === 0;
-    store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec() });
+    S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec(), ...confRec() }).uuid;
     log('sim_complete', { go }); updateHUD(); $('#inst').hidden = true; closePanel();
     later(() => { renderDebrief(); show('s-debrief'); }, 1300);
   }
@@ -375,13 +378,15 @@ export function createRunner({ R, store, bus }) {
       <h3>References</h3><ul class="small">${li(t.refs)}</ul>
       <div class="ifoot"><fieldset class="modepick"><legend>Mode</legend>${['evaluation', 'instructional'].map((id) => { const m = pkg.MODES[id]; return `<label><input type="radio" name="mode" value="${id}"${id === (preferMode || 'evaluation') ? ' checked' : ''}><span><b>${esc(m.label)}</b><small>${id === 'evaluation' ? 'GO / NO-GO · default' : 'Coached · not scored'}</small></span></label>`; }).join('')}</fieldset>
       <p class="mblurb" id="mBlurb"></p>
+      ${confRow('confPre', 'Before you start: how confident are you performing this task right now?')}
       <div class="row"><button class="primary" id="iStart">Begin</button><button data-a="back">Back</button></div>
       <p class="note">Training aid only — supplements hands-on training. Real care follows current guidelines and unit SOP.</p></div>`;
-    const sync = () => { const id = $('input[name=mode]:checked').value; $('#mBlurb').textContent = pkg.MODES[id].blurb; $('#iStart').textContent = id === 'evaluation' ? 'Begin evaluation' : 'Begin practice'; };
+    const sync = () => { const id = $('input[name=mode]:checked').value; $('#mBlurb').textContent = pkg.MODES[id].blurb; $('#confPre').hidden = id !== 'evaluation'; $('#iStart').textContent = id === 'evaluation' ? 'Begin evaluation' : 'Begin practice'; };
     $$('input[name=mode]').forEach((r) => r.addEventListener('change', sync)); sync();
   }
   $('#s-intro').addEventListener('click', (e) => {
-    if (e.target.closest('#iStart')) { startAudio(); setAudio(0); startSim($('input[name=mode]:checked').value); }
+    const c = e.target.closest('#confPre [data-conf]'); if (c) { pickConf('#confPre', c); return; }
+    if (e.target.closest('#iStart')) { const mode = $('input[name=mode]:checked').value; startAudio(); setAudio(0); startSim(mode, null, mode === 'evaluation' ? { pre: confVal('#confPre') } : {}); }
     if (e.target.closest('[data-a=back]')) bus.emit('runner:exit');
   });
 
@@ -394,6 +399,10 @@ export function createRunner({ R, store, bus }) {
   }
 
   // ---------- debrief ----------
+  // Phase 3.2 confidence question: optional, never blocks; answering is one tap (1 = not at all, 5 = very confident).
+  const confRow = (id, q) => `<div class="confq" id="${id}" role="group" aria-label="${esc(q)}"><p>${esc(q)} <small>Optional · 1 = not at all, 5 = very</small></p><div class="seg">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-conf="${n}" aria-pressed="false">${n}</button>`).join('')}</div></div>`;
+  const pickConf = (sel, b) => document.querySelectorAll(sel + ' [data-conf]').forEach((x) => x.setAttribute('aria-pressed', String(x === b && x.getAttribute('aria-pressed') !== 'true')));
+  const confVal = (sel) => { const b = document.querySelector(sel + ' [data-conf][aria-pressed="true"]'); return b ? +b.dataset.conf : null; };
   function renderDebrief() {
     const ev = S.mode === 'evaluation', go = ev && S.finished && !S.failed && S.overrides === 0, p = prog();
     const head = ev ? `<div class="verdict ${go ? 'go' : 'nogo'}">${go ? 'GO' : 'NO-GO'}</div>` : '<div class="verdict inst">INSTRUCTIONAL RUN COMPLETE</div>';
@@ -407,7 +416,8 @@ export function createRunner({ R, store, bus }) {
     else if (ev) btns = '<button class="primary" data-a="eval">Retry evaluation</button><button data-a="inst">Practice (instructional)</button>';
     else btns = '<button class="primary" data-a="eval">Start evaluation</button><button data-a="quiz">Knowledge check</button>';
     const extra = (pkg.debriefStats?.(api) || []).map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
-    $('#debriefBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · AFTER-ACTION REVIEW</p><h1>${esc(pkg.TASK.short)}</h1>${head}${reason}${ovr}
+    const post = ev && S.runUuid ? (S.confPost !== undefined ? '<p class="small ok" id="confPost">Confidence recorded — thank you.</p>' : confRow('confPost', 'How confident do you feel now?')) : '';
+    $('#debriefBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · AFTER-ACTION REVIEW</p><h1>${esc(pkg.TASK.short)}</h1>${head}${reason}${ovr}${post}
     <div class="stats"><div><small>Time on task</small><b>${mmss(S.simTime)}</b></div><div><small>Errors</small><b>${S.totalErrors}</b></div>${extra}</div>
     <h3>Steps</h3><div class="scroll"><table><thead><tr><th>#</th><th>Step</th><th>Status</th><th class="num">Errors</th></tr></thead><tbody>${rows}</tbody></table></div>
     <h3>Error log</h3><ul class="elog">${errs}</ul><h3>Objectives</h3><ul class="checks">${objs}</ul>
@@ -416,6 +426,8 @@ export function createRunner({ R, store, bus }) {
     ${pkg.TASK.modelNote ? `<p class="note">${esc(pkg.TASK.modelNote)}</p>` : ''}
     <div class="row">${btns}<button data-a="aar">Copy AAR (JSON)</button><button data-a="back">Back to catalog</button></div>`;
   }
+  // Post-run confidence: one tap records it against this run (separate event: run.completed is already written).
+  $('#s-debrief').addEventListener('click', (e) => { const c = e.target.closest('#confPost [data-conf]'); if (c && S?.runUuid && S.confPost === undefined) { S.confPost = +c.dataset.conf; store.append('run.confidence', { ict: pkg.id, run: S.runUuid, confidence_post: S.confPost }); $('#confPost').outerHTML = '<p class="small ok" id="confPost">Confidence recorded — thank you.</p>'; } });
   $('#s-debrief').addEventListener('click', (e) => { const a = e.target.closest('button[data-a]')?.dataset.a; if (!a) return; if (a === 'quiz') startQuiz(); if (a === 'eval') startSim('evaluation'); if (a === 'inst') startSim('instructional'); if (a === 'done') renderDone(); if (a === 'back') bus.emit('runner:exit'); if (a === 'aar') copyAAR(e.target); });
 
   // ---------- knowledge check ----------
