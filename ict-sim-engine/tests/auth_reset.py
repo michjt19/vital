@@ -76,6 +76,11 @@ with sync_playwright() as p:
         pg = ctx.new_page(); pg.route('**/*supabase*/**', lambda r: r.abort()); pg.route('**/auth/**', lambda r: r.abort())
         pg.goto(base + '#type=recovery'); pg.wait_for_timeout(1500)
         check('tokenless #type=recovery: reset disabled', pg.is_disabled('#resetSubmit'))
+        ctx.close()
+        ctx = b.new_context(); ctx.add_init_script('localStorage.setItem(%s, %s)' % (json.dumps(key), json.dumps(json.dumps(sess))))
+        pg = ctx.new_page(); pg.route('**/*supabase*/**', lambda r: r.abort()); pg.route('**/auth/**', lambda r: r.abort())
+        pg.goto(base + '#type=recovery&access_token=junk&refresh_token=x'); pg.wait_for_timeout(1500)
+        check('crafted fragment tokens: reset disabled', pg.is_disabled('#resetSubmit'))
     else:
         check('ordinary session: supabase URL found in build', False)
     b.close()

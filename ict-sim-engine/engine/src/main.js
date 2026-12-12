@@ -409,7 +409,7 @@ $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true))
 $('#resetNo').addEventListener('click', () => ($('#resetDlg').hidden = true));
 // Erase: local clear + rebind to the current user (synced records download again on the next pull). A pending profile edit
 // made under another account is dropped so it can never be pushed to this account; then this account's profile loads.
-$('#resetYes').addEventListener('click', () => { const er = eraseProfileReset(syncPaused()); store.reset(); if (er.clearLearner) store.setLearner({ name: '', unit: '', rank: '' }); if (er.clearDirty && prefs.profileDirty) { prefs.profileDirty = ''; savePrefs(); } sync.rebind(); $('#resetDlg').hidden = true; route(); hydrateProfile(); });
+$('#resetYes').addEventListener('click', () => { const er = eraseProfileReset(syncPaused()); store.reset(); if (er.clearLearner) store.setLearner({ name: '', unit: '', rank: '' }); if (er.clearMos) prefs.mos = ''; if (er.clearDirty && prefs.profileDirty) { prefs.profileDirty = ''; } savePrefs(); sync.rebind(); $('#resetDlg').hidden = true; route(); hydrateProfile(); });
 $('#syncNow').addEventListener('click', syncSoon);
 bus.on('store:learner', () => { const L = store.learner, n = L.name; $('#whoInit').textContent = n ? n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '··'; $('#meName').textContent = n || 'Set up your profile'; $('#meSub').textContent = n ? (L.unit || 'Learner ' + L.id) : 'Name and unit'; });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg'].forEach((s) => ($(s).hidden = true)); } });
@@ -571,7 +571,7 @@ $('#resetSubmit').addEventListener('click', async () => {
   if (rec.error) history.replaceState({}, '', location.pathname + (linkError ? '#login' : '#reset-password'));
   if (rec.recoveryError) recoveryFailed = true;
   session = await getSession();
-  if (session && !recoveryFailed && (recoveryTokensOk || (rec.isRecovery && rec.access_token))) recoveryActive = true;
+  if (session && !recoveryFailed && (recoveryTokensOk || (rec.isRecovery && rec.access_token && rec.access_token === session.access_token))) recoveryActive = true;
   if (linkError && session) history.replaceState({}, '', location.pathname + '#dashboard');
   const recBoot = rec.isRecovery || !!rec.recoveryError || location.hash === '#reset-password';
   if (rec.isRecovery) history.replaceState({}, '', location.pathname + '#reset-password');

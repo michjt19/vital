@@ -294,8 +294,8 @@ test('resetFormState enables only during an active recovery', () => {
 
 const { shouldMarkDirty, eraseProfileReset } = await import('../engine/src/profile.js');
 test('shouldMarkDirty is false while paused', () => { assert.equal(shouldMarkDirty(true), false); assert.equal(shouldMarkDirty(false), true); });
-test('eraseProfileReset: paused clears learner + dirty', () => assert.deepEqual(eraseProfileReset(true), { clearLearner: true, clearDirty: true }));
-test('eraseProfileReset: not paused keeps learner, clears dirty', () => assert.deepEqual(eraseProfileReset(false), { clearLearner: false, clearDirty: true }));
+test('eraseProfileReset: paused clears learner + dirty', () => assert.deepEqual(eraseProfileReset(true), { clearLearner: true, clearDirty: true, clearMos: true }));
+test('eraseProfileReset: not paused keeps learner, clears dirty', () => assert.deepEqual(eraseProfileReset(false), { clearLearner: false, clearDirty: true, clearMos: false }));
 
 let failures = 0;
 for (const [name, fn] of tests) {

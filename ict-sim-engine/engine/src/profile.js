@@ -26,5 +26,5 @@ export function profileDirtyFor(prefs, userId) {
 }
 // Paused (device record belongs to another account): a local edit must not mark the profile dirty for the signed-in account.
 export const shouldMarkDirty = (paused) => !paused;
-// Erase while paused: the learner profile belongs to the other account, so clear it; dirty is always cleared.
-export const eraseProfileReset = (wasPaused) => ({ clearLearner: !!wasPaused, clearDirty: true });
+// Erase while paused: the learner profile belongs to the other account, so clear it (incl. MOS); dirty is always cleared.
+export const eraseProfileReset = (wasPaused) => ({ clearLearner: !!wasPaused, clearDirty: true, clearMos: !!wasPaused });
