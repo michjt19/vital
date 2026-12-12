@@ -526,6 +526,18 @@ Real-time physiology responding to Soldier actions and timing, MARCH-PAWS flow, 
 | "Prep" on the Soldier's card opens the first plan task that isn't GO-current, in practice mode (2.5) | The app has no practice queue; this is the smallest honest version of "queue tasks for practice" |
 | Delete asks for a second click ("Confirm delete"), not a browser dialog (2.5) | Browser dialogs block the page; an inline confirm is auditable and testable |
 | New plans cannot be dated in the past; edits of past plans are allowed (2.5) | Prevents typos on create without locking old records |
+| Confidence questions are inline (intro + top of the after-action review), not a modal (3.2) | Never blocks; works with keyboard and scripted test flows; one tap answers |
+| Pre answer lives on `run.completed` as `confidence_pre`; post is a new `run.confidence` event linked by run uuid (3.2) | `run.completed` is written before the debrief appears, and events are append-only |
+| `confidence_pre` is omitted when the question was not shown (debrief retry, targeted practice), `null` when shown but skipped (3.2) | Keeps "not asked" distinct from "declined" for the fellowship measure |
+| Confidence data excluded from xAPI export (3.2) | Survey answers, not learning statements |
+| Streak/weekly counts: `run.completed` (any mode) + `practice.completed`; week is Mon–Sun local time (3.3) | Matches spec "completed run"; local week matches the Soldier's calendar |
+| Weekly goal stored as a device preference (3.3) | No server change; resets to 3 on a new device |
+| "All 68W GO" = every 68W ICT available in this build is GO and current (3.3) | Badge stays meaningful as packages are added (it can be lost when a new 68W ICT ships) |
+| Badge toast only when this device records training, never on sync pull (3.3) | Avoids a burst of old toasts on a new device; `achievement.earned` syncs so it never repeats |
+| Leaderboard: both the Soldier opt-in and the trainer's section switch must be on; viewer must be opted in (3.3) | Reciprocal privacy: you see it only if you are on it |
+| Leaderboard computed by a SECURITY DEFINER function returning rank + "First L." + is-me only (3.3) | Soldiers cannot read peers' events; no counts, MOS or unit leave the database |
+| "This month" for the leaderboard = calendar month in UTC (3.3) | Server-side and unambiguous; differs from local month by at most hours |
+| Leaderboard names: first word + initial of last word of the profile name; one word → initial only; blank → "Soldier" (3.3) | Never exposes a full surname |
 
 ---
 

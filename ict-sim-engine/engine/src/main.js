@@ -2,10 +2,11 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard } from './auth.js';
 import { isoDate, addDays, suggestAttendees, equipmentFor, validatePlan, calendarMonths, plansInWindow, upcoming } from './plans.js';
 import { groupEvents, rosterRows, sortRows, heatCell, weakSpots, displayName } from './trainer.js';
 import { progressFrom, confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH } from './engine/progress.js';
+import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAULT } from './gamify.js';
 import { rolesState, navVisibility, unitPath, sectionOptions, unitTree, validateNewUnit, requestStatus, PARENT_KIND, ROLE_LABEL, KIND_LABEL } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
@@ -30,13 +31,22 @@ const syncSoon = () => { retryProfile(); sync.pull().then(() => sync.push()).cat
 const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); };
 bus.on('sync:status', renderSyncStatus);
 bus.on('store:append', (e) => { if (['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed'].includes(e.type)) sync.push(); });
+// Phase 3.3 badges: checked only when this device records training (never on a sync pull), so a badge announces once,
+// here, and the achievement.earned event it writes stops it repeating on any device that syncs the record.
+bus.on('store:append', (e) => { if (!['run.completed', 'practice.completed', 'ict.completed', 'orientation.completed'].includes(e.type)) return;
+  if (lastView === 'dashboard') queueMicrotask(renderGame);
+  const fresh = newlyEarned(badges(store.events, badgeCtx()), store.events); if (!fresh.length) return;
+  fresh.forEach((b) => store.append('achievement.earned', { badge: b.id }));
+  sync.push().then(() => sync.push()); // a push already in flight did not include these; send them right after it
+  announce(`Badge earned: ${fresh.map((b) => b.label).join(', ')}`);
+});
 window.addEventListener('online', () => { retryProfile(); sync.push(); });
 const registry = createRegistry();
 [tq, io, nd, orient].forEach((p) => registry.register(p));
 
 // ---------- preferences (device-local) ----------
 const PREF_KEY = 'ictse.prefs.v1';
-const DEFAULT_PREFS = { theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '', profileDirty: '' };
+const DEFAULT_PREFS = { theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '', profileDirty: '', goal: String(WEEKLY_GOAL_DEFAULT) };
 let prefs = { ...DEFAULT_PREFS };
 try { prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { /* storage blocked: defaults, in-memory */ }
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* in-memory only */ } };
@@ -57,7 +67,7 @@ function applyPrefs() {
   const d = document.documentElement, t = themeNow();
   d.dataset.theme = t; d.dataset.text = prefs.text; d.dataset.motion = prefs.motion;
   if (applied3D.t !== t) R?.setTheme(t); if (applied3D.q !== prefs.quality) R?.setQuality(prefs.quality); applied3D = { t, q: prefs.quality }; runner?.setPrefs({ sound: prefs.sound === 'on', creditUrl: prefs.creditUrl });
-  $$('#v-settings .seg').forEach((g) => { const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality' }[g.id]; $$('button', g).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === prefs[k])); });
+  $$('#v-settings .seg').forEach((g) => { const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality', sGoal: 'goal' }[g.id]; if (!k) return; $$('button', g).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === prefs[k])); });
 }
 mq.addEventListener?.('change', applyPrefs);
 
@@ -181,6 +191,22 @@ function recommend() {
   const ps = playable().map((id) => ({ id, p: store.progress(id) }));
   return ps.find((x) => x.p.status === 'overdue') || ps.find((x) => x.p.status === 'in-progress') || ps.find((x) => x.p.status === 'due') || ps.find((x) => x.p.status === 'not-started') || null;
 }
+// ---------- Phase 3.3: streak, weekly goal, badges ----------
+const ids68W = () => (MOS.find((m) => m.code === '68W')?.items || []).map((i) => i.pkg).filter((id) => id && registry.get(id)?.validation.ok);
+const badgeCtx = () => ({ ids68W: [...new Set(ids68W())], now: Date.now() });
+let announceTimer = 0;
+function announce(text) { const t = $('#toast'); t.className = 'toast ok'; t.style.left = t.style.top = t.style.width = ''; t.textContent = text; t.hidden = false; clearTimeout(announceTimer); announceTimer = setTimeout(() => (t.hidden = true), 4200); }
+function renderGame() {
+  const ev = store.events, s = streak(ev, today()), w = weekProgress(ev, today(), clampGoal(prefs.goal)), list = badges(ev, badgeCtx()), got = list.filter((b) => b.earned).length;
+  const C = 2 * Math.PI * 34, f = Math.min(1, w.done / w.goal);
+  $('#dGame').innerHTML = `<div class="cardhead"><h2>Training habits</h2><a href="#settings" class="lnk">Weekly goal</a></div>
+    <div class="gamerow"><div class="streak" aria-label="Streak: ${s} day${s === 1 ? '' : 's'} in a row"><span class="flame" aria-hidden="true">🔥</span><b>${s}</b><small>day streak</small></div>
+    <div class="week"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="trk"/>${w.done ? `<circle cx="40" cy="40" r="34" class="val" stroke-dasharray="${C * f} ${C}" transform="rotate(-90 40 40)"/>` : ''}</svg>
+      <div><b>${w.done} of ${w.goal}</b><small>sims this week (Mon–Sun)${w.done >= w.goal ? ' · goal met' : ''}</small></div></div></div>
+    <h3>Badges <small class="muted">${got} of ${list.length}</small></h3><ul class="badgeshelf">${list.map((b) => `<li class="${b.earned ? 'got' : ''}" title="${esc(b.desc)}"><span aria-hidden="true">${b.earned ? '★' : '☆'}</span><b>${esc(b.label)}</b><small>${b.earned ? (b.earnedAt ? 'Earned ' + fmtDate(b.earnedAt) : 'Earned') : esc(b.desc)}</small></li>`).join('')}</ul>
+    ${lbRows && lbRows.length ? `<h3>Section leaderboard <small class="muted">tasks completed this month · opt-in</small></h3><ol class="lb">${lbRows.map((r) => `<li class="${r.me ? 'me' : ''}"><span class="mono">${Number(r.pos) || '—'}</span>${esc(r.label)}${r.me ? ' <small>(you)</small>' : ''}</li>`).join('')}</ol>` : ''}
+    <p class="small muted">Streaks and badges track your practice habit only. They are not a measure of clinical competence.</p>`;
+}
 function renderDashboard() {
   crumbs(['Home']);
   const L = store.learner, ids = playable(), k = store.kpis(ids), cf = confidencePairs(store.events);
@@ -213,7 +239,7 @@ function renderDashboard() {
   const acts = store.activity(6);
   $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start with the orientation, then your first ICT.</p>'}`;
   const od = orientDone();
-  renderMyPlans();
+  renderMyPlans(); renderGame();
   $('#dOrient').hidden = od;
   if (!od) $('#dOrient').innerHTML = `<span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>New here? Take the 3-minute orientation</h2><p>Learn every control the simulator grades — orbit, kit drag-and-drop, handles and holds — on a real 3D casualty. Not scored.</p></div><a class="btn primary" href="#ict-orient-101">Start orientation</a>`;
   renderBodyMap();
@@ -363,11 +389,15 @@ $('#insPkg').addEventListener('change', (e) => { insPkg = e.target.value; render
 // ---------- roles & org (Phase 2.1) ----------
 // The server (RLS) is the authority; this only decides which links and controls to show. null = not loaded / offline.
 let roles = rolesState(null), units = null, myReqs = null, myPlans = null, rolesSeq = 0;
+// Leaderboard: lbOpt = own opt-in (null = unknown/offline); lbRows = server ranking ([] = not shown); lbSec = { unitId: bool } for trainers.
+let lbOpt = null, lbRows = null, lbSec = null;
 function applyRoleNav() { const v = navVisibility(roles); $('#navAdmin').hidden = !v.admin; $('#navTrainer').hidden = !v.trainer; }
 function loadRoles() {
   if (!session) return Promise.resolve();
   const uid = session.user.id, seq = ++rolesSeq;
   // The Soldier's upcoming plans load on their own so a slow plans request never delays role-gated UI.
+  getLeaderboardOptIn(uid).then((v) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; lbOpt = v; if (lastView === 'settings' && !$('#v-settings').hidden) renderRoles(); });
+  getSectionLeaderboard().then((rows) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; lbRows = rows; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderGame(); });
   listMyPlans(uid, isoDate(new Date())).then((mp) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myPlans = mp; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderMyPlans(); });
   return Promise.all([getMyRoles(uid), listUnits(), getMyRequests(uid)]).then(([r, u, q]) => {
     if (seq !== rolesSeq || !session || session.user.id !== uid) return;
@@ -380,8 +410,8 @@ function loadRoles() {
 }
 // Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
 function clearRoles() {
-  rolesSeq++; admSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = null; applyRoleNav(); resetTrainer(); renderMyPlans();
-  ['#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
+  rolesSeq++; admSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = null; applyRoleNav(); resetTrainer(); renderMyPlans();
+  ['#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
 }
 function renderRoles() {
   const sel = $('#sSection'), ok = roles.loaded && units;
@@ -390,7 +420,14 @@ function renderRoles() {
   sel.disabled = $('#sSectionSave').disabled = !ok;
   const rs = ok ? requestStatus(myReqs, roles) : { canRequest: false, text: '' };
   $('#reqTrainer').disabled = !rs.canRequest; $('#reqMsg').textContent = rs.text; $('#reqMsg').className = 'small';
+  $$('#sLb button').forEach((b) => { b.disabled = lbOpt === null; b.setAttribute('aria-pressed', String(lbOpt !== null && (b.dataset.v === 'on') === lbOpt)); });
 }
+$('#sLb').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b || !session || lbOpt === null) return; const on = b.dataset.v === 'on'; if (on === lbOpt) return;
+  const r = await setLeaderboardOptIn(session.user.id, on); if (!r.error) lbOpt = on;
+  roleMsg('#sLbMsg', r.error, on ? 'Opted in. You appear only if your trainer turns the leaderboard on and 4+ Soldiers opt in.' : 'Opted out. You no longer appear on or see the leaderboard.'); renderRoles();
+  getSectionLeaderboard().then((rows) => { lbRows = rows; });
+});
 const roleMsg = (sel, err, okText) => { $(sel).className = 'small ' + (err ? 'bad' : 'ok'); $(sel).textContent = !err ? okText : err.local ? err.message : 'Could not save: ' + err.message; };
 $('#sSectionSave').addEventListener('click', async () => {
   if (!session) return; const b = $('#sSectionSave'); b.disabled = true;
@@ -415,6 +452,7 @@ const flash = (text, cls = 'ok') => { plFlash = { text, cls }; renderPlans(); };
 function resetTrainer() { trSeq++; trState = 'idle'; trData = null; trOpen = null; plSeq++; plState = 'idle'; plans = null; plEdit = null; plSel = null; plDelArm = null; }
 function loadTrainer() {
   const seq = ++trSeq; trState = 'loading';
+  getSectionSettings(roles.trainerUnits).then((rows) => { if (seq !== trSeq) return; lbSec = rows ? Object.fromEntries(rows.map((r) => [r.unit_id, !!r.leaderboard])) : null; renderTrLb(); });
   getSectionRecords(roles.trainerUnits).then((d) => {
     if (seq !== trSeq) return;
     trState = d ? 'ok' : 'error'; trData = d ? { members: d.members, evs: groupEvents(d.rows), at: Date.now() } : null;
@@ -437,6 +475,15 @@ function renderTrainer() {
   ({ roster: renderRoster, heat: renderHeat, weak: renderWeak, plans: renderPlans })[trTab]();
 }
 const lastAct = (t) => (t ? fmtDate(t) : '—');
+function renderTrLb() {
+  const host = $('#trLb'); if (!host) return;
+  if (!lbSec) { host.innerHTML = trState === 'loading' ? '' : '<p class="small">Leaderboard setting unavailable offline.</p>'; return; }
+  host.innerHTML = `<h3>Section leaderboard</h3><p class="small">Off by default. When on, Soldiers who opt in see a ranked list (rank + first name + last initial only, by tasks completed this month). Hidden until 4 Soldiers opt in.</p>${roles.trainerUnits.map((u) => `<div class="setrow"><div><b>${esc(units ? unitPath(units, u) : 'Section')}</b></div><div class="seg" data-lb-unit="${esc(u)}"><button data-v="on" aria-pressed="${!!lbSec[u]}">On</button><button data-v="off" aria-pressed="${!lbSec[u]}">Off</button></div></div>`).join('')}<p class="small" id="trLbMsg" role="status"></p>`;
+}
+$('#trLb').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-lb-unit] button'); if (!b || !lbSec) return; const u = b.closest('[data-lb-unit]').dataset.lbUnit, on = b.dataset.v === 'on'; if (!!lbSec[u] === on) return;
+  const r = await setSectionLeaderboard(u, on); if (!r.error) lbSec[u] = on; renderTrLb(); roleMsg('#trLbMsg', r.error, on ? 'Leaderboard on for this section.' : 'Leaderboard off for this section.');
+});
 function renderRoster() {
   const ids = playable(), rows = sortRows(rosterRows(trData.members, trData.evs, ids), trSort.key, trSort.dir), multi = roles.trainerUnits.length > 1;
   $('#trCount').textContent = `${ids.length} ICT${ids.length === 1 ? '' : 's'} tracked`;
@@ -647,7 +694,7 @@ function renderSettings() {
 }
 $('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); markProfileEdited(); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
 $('#v-settings').addEventListener('click', (e) => {
-  const b = e.target.closest('.seg button'); if (!b) return; const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality' }[b.parentElement.id]; if (!k) return;
+  const b = e.target.closest('.seg button'); if (!b) return; const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality', sGoal: 'goal' }[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs();
 });
 $('#setUnit').addEventListener('submit', (e) => {

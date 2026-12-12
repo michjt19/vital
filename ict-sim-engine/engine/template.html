@@ -289,7 +289,11 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .bmtip{position:absolute;z-index:2;pointer-events:none;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:8px 12px;font-size:13px;box-shadow:var(--shadow-lg);max-width:240px}
 .legend{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-2)}
 .legend li{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:50%}
-.d-mos{grid-column:span 7}.d-act{grid-column:span 7}.d-orient{grid-column:span 12}.d-plans{grid-column:span 12;order:-1}
+.d-mos{grid-column:span 7}.d-act{grid-column:span 7}.d-orient{grid-column:span 12}.d-plans{grid-column:span 12;order:-1}.d-game{grid-column:span 12}.lb{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:4px;max-width:420px}.lb li{display:flex;gap:12px;align-items:center;padding:6px 10px;border-radius:var(--r)}.lb li.me{background:color-mix(in srgb,var(--go) 9%,transparent);font-weight:600}.lb .mono{width:2ch;text-align:right;color:var(--text-2)}.trlb{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
+.gamerow{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center;margin-bottom:8px}.streak{display:flex;align-items:baseline;gap:8px}.streak .flame{font-size:26px}.streak b{font-size:34px;font-weight:700;line-height:1}.streak small,.week small{color:var(--text-2);font-size:13px}
+.week{display:flex;gap:14px;align-items:center}.week svg{width:64px;height:64px}.week .trk{fill:none;stroke:var(--surface-2);stroke-width:8}.week .val{fill:none;stroke:var(--go);stroke-width:8;stroke-linecap:round}.week b{display:block;font-size:18px}
+.badgeshelf{list-style:none;padding:0;margin:8px 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.badgeshelf li{justify-self:stretch;width:auto;display:grid;grid-template-columns:22px 1fr;gap:0 8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);color:var(--text-3)}
+.badgeshelf li span{grid-row:span 2;font-size:18px}.badgeshelf li b{font-size:14px;color:var(--text-2)}.badgeshelf li small{font-size:12px}.badgeshelf li.got{border-color:color-mix(in srgb,var(--go) 45%,var(--border));background:color-mix(in srgb,var(--go) 7%,transparent);color:var(--text-2)}.badgeshelf li.got span{color:var(--go)}.badgeshelf li.got b{color:var(--text)}
 .mosbars{list-style:none;padding:0;margin:0;display:grid;gap:2px}
 .mosbars a{display:grid;grid-template-columns:54px minmax(0,1fr) 28% 64px;gap:14px;align-items:center;padding:9px 10px;border-radius:var(--r);color:var(--text);text-decoration:none}
 .mosbars a:hover{background:var(--hover)}
@@ -364,6 +368,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
         <div class="card d-act" id="dAct"></div>
         <div class="card orient d-orient" id="dOrient" hidden></div>
         <div class="card d-plans" id="dPlans" hidden></div>
+        <div class="card d-game" id="dGame"></div>
       </div>
     </section>
 
@@ -529,6 +534,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="setrow"><div><b>Theme</b><small>Dark is easier in low light; Clinical suits bright rooms and projectors.</small></div><div class="seg" id="sTheme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Clinical (default)</button></div></div>
           <div class="setrow"><div><b>Text size</b><small>Applies across the app and in-task text.</small></div><div class="seg" id="sText"><button data-v="md">Default</button><button data-v="lg">Large</button></div></div>
           <div class="setrow"><div><b>Reduce motion</b><small>Turns off camera fly-ins, placement easing and pulsing cues.</small></div><div class="seg" id="sMotion"><button data-v="full">Off</button><button data-v="reduce">On</button></div></div>
+          <div class="setrow"><div><b>Weekly goal</b><small>Sims per week (Mon–Sun) shown on Home. A habit target, not a requirement.</small></div><div class="seg" id="sGoal"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button></div></div>
           <div class="setrow"><div><b>Sound</b><small>Device audio (e.g. powered driver load).</small></div><div class="seg" id="sSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
           <div class="setrow"><div><b>Graphics</b><small>Battery saver lowers resolution and shadow detail.</small></div><div class="seg" id="sQuality"><button data-v="high">High</button><button data-v="low">Battery saver</button></div></div></div>
         <form class="card" id="setUnit"><h2 style="margin-bottom:6px">Unit credit link</h2><p class="small" style="margin:0 0 12px">Shown on every completion screen so Soldiers can record credit (e.g. your unit's training tracker or form). Instructor setting. Must start with https://.</p>
@@ -538,7 +544,9 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="formgrid" style="grid-template-columns:1fr auto;align-items:end"><label>Your section<select id="sSection"></select></label><button type="button" id="sSectionSave">Save section</button></div>
           <p class="small" id="sSectionMsg" role="status"></p>
           <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Trainer access</b><small id="reqText">Lets you see readiness for the Soldiers in your section and build training plans.</small></div><button type="button" id="reqTrainer">Request trainer access</button></div>
-          <p class="small" id="reqMsg" role="status"></p></div>
+          <p class="small" id="reqMsg" role="status"></p>
+          <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Section leaderboard</b><small>Opt in to appear on your section's monthly leaderboard (first name + last initial only). Off by default; your trainer must also turn it on.</small></div><div class="seg" id="sLb"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+          <p class="small" id="sLbMsg" role="status"></p></div>
         <div class="card"><h2 style="margin-bottom:12px">Data</h2>
           <div class="setrow"><div><b>Welcome tour</b><small>Show the first-run tour again.</small></div><button data-act="onboard">Replay tour</button></div>
           <div class="setrow"><div><b>Back up records</b><small>Save every run, test and completion to a file — move to a new device or hand to an instructor.</small></div><button data-act="backup">Download backup</button></div>
@@ -554,7 +562,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
       <div class="pagehead"><div><p class="kicker">Trainer</p><h1 id="trTitle" tabindex="-1">Section readiness</h1><p class="sub" id="trSub">Training-aid records for the Soldiers in your section(s). Supplements hands-on validation — it does not replace it.</p></div><div class="row"><button class="btn" id="trRefresh">Refresh</button></div></div>
       <div class="seg trtabs" id="trTabs" role="tablist" aria-label="Trainer views"><button data-v="roster" role="tab">Roster</button><button data-v="heat" role="tab">Heat map</button><button data-v="weak" role="tab">Weak spots</button><button data-v="plans" role="tab">Plans</button></div>
       <p class="small" id="trMsg" role="status"></p>
-      <div class="card" id="trRosterCard"><div class="cardhead"><h2>Roster readiness</h2><span class="small" id="trCount"></span></div><div id="trRoster"></div></div>
+      <div class="card" id="trRosterCard"><div class="cardhead"><h2>Roster readiness</h2><span class="small" id="trCount"></span></div><div id="trRoster"></div><div id="trLb" class="trlb"></div></div>
       <div class="card" id="trDetailCard" hidden style="margin-top:16px"><div class="cardhead"><h2 id="trDetailName">Soldier</h2><button class="btn sm" id="trDetailClose">Close</button></div><p class="small">Read-only. Pulled from the Soldier's synced records.</p><div id="trDetail"></div></div>
       <div class="card" id="trHeatCard" hidden><div class="cardhead"><h2>Unit heat map</h2></div><div id="trHeat"></div>
         <div class="hlegend"><span><i class="hc-go"></i>GO · current</span><span><i class="hc-due"></i>Sustain ≤30 days</span><span><i class="hc-red"></i>Overdue or 2 NO-GOs in a row</span><span><i class="hc-none"></i>No data / in progress</span></div>

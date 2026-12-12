@@ -163,3 +163,9 @@ export async function savePlan(f) {
 // A delete/update that RLS filters out returns no error and no rows; report that instead of claiming success.
 const wr1 = async (q, what) => { try { const { data, error } = await q.select('id'); if (error) return { error: { message: error.message, code: error.code } }; return data && data.length ? {} : { error: { message: `${what} not found or you no longer have access` } }; } catch (e) { return { error: { message: e?.message || 'Network error' } }; } };
 export const deletePlan = (id) => wr1(sb.from('training_plans').delete().eq('id', id), 'Plan');
+// Phase 3.3 leaderboard. Ranking runs server-side (section_leaderboard) and returns only rank + "First L." + me.
+export const getLeaderboardOptIn = async (userId) => { const d = await rd(sb.from('profiles').select('leaderboard_opt_in').eq('id', userId)); return d ? !!d[0]?.leaderboard_opt_in : null; };
+export const setLeaderboardOptIn = (userId, on) => wr1(sb.from('profiles').update({ leaderboard_opt_in: !!on }).eq('id', userId), 'Profile');
+export const getSectionLeaderboard = () => rd(sb.rpc('section_leaderboard'));
+export const getSectionSettings = (unitIds) => rd(sb.from('section_settings').select('unit_id,leaderboard').in('unit_id', unitIds));
+export const setSectionLeaderboard = (unitId, on) => wr(sb.from('section_settings').upsert({ unit_id: unitId, leaderboard: !!on, updated_at: new Date().toISOString() }));
