@@ -1,5 +1,6 @@
 // validation-reminders — Phase 3.5 daily email reminders for Soldier-reported ICT expirations (30 and 7 days out).
-// NOT DEPLOYED YET. Needs, set as Edge Function secrets:
+// Deployed with --no-verify-jwt (guarded by CRON_SECRET instead); scheduled daily by migration 20261212000010.
+// Sends nothing until these Edge Function secrets exist:
 //   RESEND_API_KEY   — Resend API key
 //   REMINDER_FROM    — verified sender, e.g. "VITAL <reminders@your-domain>"
 //   CRON_SECRET      — shared secret; the scheduler must send header  x-cron-secret: <value>
@@ -20,7 +21,8 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get('CRON_SECRET');
   if (!secret || req.headers.get('x-cron-secret') !== secret) return new Response('Forbidden', { status: 403 });
   const key = Deno.env.get('RESEND_API_KEY'), from = Deno.env.get('REMINDER_FROM');
-  if (!key || !from) return new Response('Email not configured', { status: 500 });
+  // Not configured yet: report it plainly and send nothing (no silent partial behavior).
+  if (!key || !from) return Response.json({ skipped: 'email not configured: set RESEND_API_KEY and REMINDER_FROM' });
 
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const today = new Date(), targets = DAYS.map((n) => iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + n))));
