@@ -58,6 +58,75 @@ test('learner rank', () => {
   assert.equal(s.learner.rank, 'SPC');
 });
 
+// ---------- sync engine ----------
+const { createSync, SYNC_KEY, RETRY_DELAYS_MS } = await import('../engine/src/sync.js');
+const mkApi = (o = {}) => { const a = { calls: [], pushed: [], pulls: [],
+  refresh: async () => { a.calls.push('refresh'); return o.refresh ?? true; },
+  pushEvents: async (u, rows) => { a.calls.push('push'); if (o.throws) throw new Error('boom'); a.pushed.push(rows); },
+  pullEvents: async (u, since) => { a.calls.push('pull'); a.pulls.push(since); return { rows: o.rows || [] }; } }; return a; };
+const mkSync = (store, api, extra = {}) => { const timers = [], events = [];
+  const sync = createSync({ store, api, storage: localStorage, setTimer: (fn, ms) => timers.push({ fn, ms }), isOnline: () => true, emit: (n, s) => events.push([n, s]), ...extra });
+  return { sync, timers, events }; };
+const two = (s) => { s.append('run.completed', { ict: 'a' }); s.append('run.completed', { ict: 'b' }); };
+
+test('sync push sends queued rows once', async () => {
+  const s = fresh(); two(s); const api = mkApi(); const { sync } = mkSync(s, api); sync.setUser('A');
+  assert.equal(await sync.push(), 'ok');
+  assert.equal(api.pushed[0].length, 2);
+  const r = api.pushed[0][0];
+  assert.ok(r.client_uuid && r.event_type && typeof r.payload.ts === 'number' && r.ict_id === 'a' && r.ts === r.payload.ts);
+  assert.equal(await sync.push(), 'nothing');
+  assert.equal(api.pushed.length, 1);
+  assert.equal(sync.status.state, 'idle'); assert.equal(sync.status.queued, 0); assert.ok(sync.status.lastSync);
+});
+test('sync offline skips without api', async () => {
+  const s = fresh(); two(s); const api = mkApi(); const { sync } = mkSync(s, api, { isOnline: () => false }); sync.setUser('A');
+  assert.equal(await sync.push(), 'offline');
+  assert.equal(api.calls.length, 0); assert.equal(sync.status.queued, 2); assert.equal(sync.status.state, 'offline');
+});
+test('sync refresh failure skips', async () => {
+  const s = fresh(); two(s); const api = mkApi({ refresh: false }); const { sync } = mkSync(s, api); sync.setUser('A');
+  assert.equal(await sync.push(), 'offline');
+  assert.ok(!api.calls.includes('push'));
+});
+test('sync retry schedule and cap', async () => {
+  const s = fresh(); two(s); const api = mkApi({ throws: true }); const { sync, timers } = mkSync(s, api); sync.setUser('A');
+  assert.equal(await sync.push(), 'failed'); assert.equal(sync.status.state, 'error');
+  assert.equal(timers[0].ms, 5000);
+  for (let i = 0; i < 3; i++) { await timers[i].fn(); }
+  assert.deepEqual(timers.map((t) => t.ms), RETRY_DELAYS_MS);
+  assert.equal(await sync.push(), 'failed');
+  assert.equal(timers.length, 3); assert.equal(sync.status.retriesLeft, 0); assert.equal(sync.status.queued, 2);
+});
+test('sync binds to first user', async () => {
+  const s = fresh(); two(s); const a1 = mkApi(); const x = mkSync(s, a1); x.sync.setUser('A');
+  assert.equal(await x.sync.push(), 'ok');
+  const a2 = mkApi(); const y = mkSync(s, a2); y.sync.setUser('B');
+  assert.equal(y.sync.status.state, 'paused-other-account');
+  assert.equal(await y.sync.push(), 'paused'); assert.equal(await y.sync.pull(), 0); assert.equal(a2.calls.length, 0);
+  y.sync.rebind();
+  assert.notEqual(y.sync.status.state, 'paused-other-account');
+  const st = JSON.parse(ls.get(SYNC_KEY)); assert.equal(st.userId, 'B'); assert.deepEqual(st.pushed, []);
+});
+test('sync pull merges and advances cursor', async () => {
+  const s = fresh(); const mk = (ts, c) => ({ payload: { id: 1, ts, type: 'run.completed', ict: 'a', uuid: newUuid() }, created_at: c });
+  const api = mkApi({ rows: [mk(1000, '2026-12-11T10:00:00Z'), mk(2000, '2026-12-11T11:00:00Z')] });
+  const { sync } = mkSync(s, api); sync.setUser('A');
+  assert.equal(await sync.pull(), 2); assert.equal(s.events.length, 2);
+  await sync.pull(); assert.equal(api.pulls[1], '2026-12-11T11:00:00Z');
+  assert.equal(await sync.push(), 'nothing');
+});
+test('sync no user does nothing; concurrent push coalesces', async () => {
+  const s = fresh(); two(s); const api = mkApi(); const { sync } = mkSync(s, api);
+  assert.equal(await sync.push(), 'nothing'); assert.equal(await sync.pull(), 0); assert.equal(api.calls.length, 0);
+  sync.setUser('A'); const p1 = sync.push(), p2 = sync.push();
+  assert.equal(p1, p2); await p1; assert.equal(api.pushed.length, 1);
+});
+test('sync tolerates corrupt storage', async () => {
+  const s = fresh(); two(s); ls.set(SYNC_KEY, '{nope'); const api = mkApi(); const { sync } = mkSync(s, api); sync.setUser('A');
+  assert.equal(await sync.push(), 'ok');
+});
+
 let failures = 0;
 for (const [name, fn] of tests) {
   try { await fn(); console.log('PASS ' + name); } catch (e) { failures++; console.log('FAIL ' + name + '\n  ' + (e && e.message || e)); }

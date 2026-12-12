@@ -1,0 +1,72 @@
+// sync.js — offline-first mirror of the local event log to the account backend (injected api; no DOM, no SDK).
+// Local log stays the source of truth: push sends events not yet acknowledged, pull merges server rows in.
+import { legacyUuid } from './engine/store.js';
+
+export const SYNC_KEY = 'ictse.sync.v1';
+export const RETRY_DELAYS_MS = [5000, 30000, 300000]; // spec §1.2: 5 s, 30 s, 5 min; max 3 retries per session
+
+export function createSync({ store, api, storage = localStorage, setTimer = setTimeout, isOnline = () => navigator.onLine, emit = () => {} }) {
+  const blank = () => ({ userId: null, pushed: [], cursor: null, lastSync: null });
+  // Unreadable stored state starts fresh in memory (no binding); it is never an error to the learner.
+  let st = blank();
+  try { const d = JSON.parse(storage.getItem(SYNC_KEY)); if (d && typeof d === 'object' && Array.isArray(d.pushed)) st = { ...blank(), ...d }; } catch { /* corrupt or unavailable */ }
+  let user = null, state = 'idle', retriesLeft = RETRY_DELAYS_MS.length, inPush = null, inPull = null;
+
+  const save = () => { try { storage.setItem(SYNC_KEY, JSON.stringify(st)); } catch { /* storage full or blocked: in-memory state still correct */ } };
+  const paused = () => !!(user && st.userId && st.userId !== user);
+  const queued = () => { const done = new Set(st.pushed); return store.events.filter((e) => !e.uuid || !done.has(e.uuid)).length; };
+  const status = () => ({ state: paused() ? 'paused-other-account' : state, queued: queued(), lastSync: st.lastSync, retriesLeft });
+  const set = (s) => { state = s; emit('sync:status', status()); };
+
+  function setUser(id) {
+    user = id || null;
+    if (user && !st.userId) { st.userId = user; save(); }
+    emit('sync:status', status());
+  }
+  function rebind() { st = { ...blank(), userId: user }; save(); state = 'idle'; emit('sync:status', status()); }
+
+  async function doPush() {
+    store.ensureUuids();
+    const done = new Set(st.pushed), todo = store.events.filter((e) => !done.has(e.uuid));
+    if (!todo.length) return 'nothing';
+    if (!isOnline()) { set('offline'); return 'offline'; }
+    set('syncing');
+    try {
+      if (!(await api.refresh())) { set('offline'); return 'offline'; }
+      await api.pushEvents(user, todo.map((e) => ({ client_uuid: e.uuid, ict_id: e.ict ?? '', event_type: e.type, payload: e, ts: e.ts })));
+      for (const e of todo) done.add(e.uuid);
+      st.pushed = [...done]; st.lastSync = new Date().toISOString(); save(); set('idle'); return 'ok';
+    } catch {
+      set('error');
+      if (retriesLeft > 0) { const ms = RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - retriesLeft]; retriesLeft--; setTimer(() => push(), ms); }
+      return 'failed';
+    }
+  }
+  function push() {
+    if (!user) return Promise.resolve('nothing');
+    if (paused()) return Promise.resolve('paused');
+    return inPush || (inPush = doPush().finally(() => { inPush = null; }));
+  }
+
+  async function doPull() {
+    if (!isOnline()) { set('offline'); return 0; }
+    set('syncing');
+    try {
+      if (!(await api.refresh())) { set('offline'); return 0; }
+      const { rows } = await api.pullEvents(user, st.cursor);
+      const payloads = rows.map((r) => r.payload).filter(Boolean);
+      const added = store.mergeEvents(payloads);
+      const done = new Set(st.pushed);
+      for (const p of payloads) done.add(p.uuid ?? legacyUuid(p)); // already on the server; never re-push
+      st.pushed = [...done];
+      for (const r of rows) if (r.created_at && (!st.cursor || Date.parse(r.created_at) > Date.parse(st.cursor))) st.cursor = r.created_at;
+      st.lastSync = new Date().toISOString(); save(); set('idle'); return added;
+    } catch { set('error'); return 0; }
+  }
+  function pull() {
+    if (!user || paused()) return Promise.resolve(0);
+    return inPull || (inPull = doPull().finally(() => { inPull = null; }));
+  }
+
+  return { setUser, push, pull, rebind, get status() { return status(); } };
+}
