@@ -44,6 +44,10 @@ with sync_playwright() as p:
     ctx, pg = open_page(b, '#dashboard')
     check('landing gate intact', pg.is_visible('#v-landing:not([hidden])'))
     ctx.close()
+    ctx, pg = open_page(b, '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid')
+    check('expired link', pg.evaluate('location.hash') == '#reset-password' and 'error_code' not in pg.evaluate('location.href')
+          and 'expired' in pg.inner_text('#resetMsg') and pg.is_disabled('#resetSubmit'))
+    ctx.close()
     b.close()
 
 ok = all(results)

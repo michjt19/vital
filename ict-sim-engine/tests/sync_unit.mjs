@@ -210,6 +210,8 @@ const { parseRecovery } = await import('../engine/src/recovery.js');
 test('parseRecovery query', () => assert.deepEqual(parseRecovery('https://x/vital/?type=recovery&access_token=a&refresh_token=r'), { isRecovery: true, access_token: 'a', refresh_token: 'r' }));
 test('parseRecovery fragment', () => { const r = parseRecovery('https://x/vital/#access_token=a&refresh_token=r&type=recovery'); assert.equal(r.isRecovery, true); assert.equal(r.access_token, 'a'); });
 test('parseRecovery normal', () => assert.equal(parseRecovery('https://x/vital/#dashboard').isRecovery, false));
+test('parseRecovery fragment error', () => { const r = parseRecovery('https://x/vital/#error=access_denied&error_code=otp_expired&error_description=x'); assert.equal(r.isRecovery, false); assert.equal(r.error, 'otp_expired'); });
+test('parseRecovery query error', () => assert.equal(parseRecovery('https://x/vital/?error=access_denied&error_code=otp_expired').error, 'otp_expired'));
 
 let failures = 0;
 for (const [name, fn] of tests) {

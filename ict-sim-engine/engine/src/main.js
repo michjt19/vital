@@ -86,6 +86,7 @@ function hydrateProfile() {
   if (!session) return;
   getProfile(session.user.id).then((p) => { const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); if (!$('#onb').hidden) { const seed = (id, v) => { const el = $(id); if (el && !el.value && v) el.value = v; }; seed('#oName', m.learner.name); seed('#oUnit', m.learner.unit); seed('#oMos', m.mos); } } }).catch(() => {});
 }
+let recoveryFailed = false;
 const AUTH_VIEWS = ['landing', 'login', 'register', 'reset-password'];
 
 function setAuthMode(authView) {
@@ -110,7 +111,7 @@ function route() {
   if (AUTH_VIEWS.includes(h)) {
     setAuthMode(h);
     if (h === 'reset-password') {
-      const ok = !!session;
+      const ok = !!session && !recoveryFailed;
       $('#resetSubmit').disabled = !ok;
       showAuthError('#resetMsg', ok ? '' : 'This reset link has expired or was already used. Request a new one from Sign in.');
     }
@@ -548,20 +549,23 @@ $('#resetSubmit').addEventListener('click', async () => {
 (async () => {
   const rec = parseRecovery(location.href);
   if (rec.isRecovery && rec.access_token && rec.refresh_token && location.search.includes('access_token')) {
-    await setRecoverySession(rec.access_token, rec.refresh_token);
+    const { error: rerr } = await setRecoverySession(rec.access_token, rec.refresh_token);
+    if (rerr) recoveryFailed = true;
     history.replaceState({}, '', location.pathname + '#reset-password');
   }
+  if (rec.error) { recoveryFailed = true; history.replaceState({}, '', location.pathname + '#reset-password'); }
   session = await getSession();
+  const recBoot = rec.isRecovery || !!rec.error || location.hash === '#reset-password';
   if (rec.isRecovery) history.replaceState({}, '', location.pathname + '#reset-password');
   applyPrefs();
   bus.emit('store:learner');
   renderCatalog();
   route();
-  hydrateProfile();
-  if (session) { sync.setUser(session.user.id); syncSoon(); }
+  if (!recBoot) hydrateProfile();
+  if (session && !recBoot) { sync.setUser(session.user.id); syncSoon(); }
   renderSyncStatus();
   $('#boot').remove();
-  if (session && !prefs.onboarded && !(location.hash || '').startsWith('#ict-')) openOnboarding(0);
+  if (session && !recBoot && !prefs.onboarded && !(location.hash || '').startsWith('#ict-') && !AUTH_VIEWS.includes((location.hash || '').slice(1))) openOnboarding(0);
   onAuthChange((event, s) => {
     session = s;
     if (event === 'PASSWORD_RECOVERY') { if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }
