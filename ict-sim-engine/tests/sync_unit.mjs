@@ -213,6 +213,41 @@ test('parseRecovery normal', () => assert.equal(parseRecovery('https://x/vital/#
 test('parseRecovery fragment error', () => { const r = parseRecovery('https://x/vital/#error=access_denied&error_code=otp_expired&error_description=x'); assert.equal(r.isRecovery, false); assert.equal(r.error, 'otp_expired'); });
 test('parseRecovery query error', () => assert.equal(parseRecovery('https://x/vital/?error=access_denied&error_code=otp_expired').error, 'otp_expired'));
 
+// ---------- final-review fixes ----------
+const syncMod = await import('../engine/src/sync.js');
+test('syncText paused names the Erase control and backup', () => {
+  const t = syncText({ state: 'paused-other-account', queued: 2, lastSync: null, retriesLeft: 3 }, fmtAgo);
+  assert.equal(t, 'Cloud sync paused: this device\'s training record belongs to a different account. Download a backup, then use "Erase…" under Data to start fresh for this account.');
+});
+test('resetText same account: synced records come back', () => {
+  const t = syncMod.resetText({ state: 'idle', queued: 3 });
+  assert.match(t, /download again on the next sync/); assert.match(t, /3 record\(s\) not yet synced/); assert.match(t, /backup/);
+});
+test('resetText same account nothing queued', () => { const t = syncMod.resetText({ state: 'idle', queued: 0 }); assert.match(t, /download again/); assert.doesNotMatch(t, /not yet synced/); });
+test('resetText paused: queued records belong to another account', () => {
+  const t = syncMod.resetText({ state: 'paused-other-account', queued: 4 });
+  assert.match(t, /4 record\(s\)/); assert.match(t, /another account/); assert.match(t, /never synced/); assert.match(t, /backup first/i);
+});
+test('erase then rebind then pull brings synced records back (same account)', async () => {
+  const s = fresh(); two(s); const server = [];
+  const api = mkApi(); api.pushEvents = async (u, rows) => { rows.forEach((r, i) => server.push({ payload: r.payload, created_at: new Date(Date.UTC(2026, 11, 11, 10, server.length + i)).toISOString() })); };
+  api.pullEvents = async () => ({ rows: server.map((r) => ({ ...r, payload: { ...r.payload } })) });
+  const { sync } = bound(s, api);
+  assert.equal(await sync.push(), 'ok'); assert.equal(server.length, 2);
+  s.reset(); sync.rebind(); assert.equal(s.events.length, 0);
+  assert.equal(await sync.pull(), 2); assert.equal(s.events.length, 2); assert.equal(await sync.push(), 'nothing');
+});
+const profMod = await import('../engine/src/profile.js');
+test('hydrateAction paused -> skip (even if dirty)', () => { assert.equal(profMod.hydrateAction({ paused: true, dirty: false }), 'skip'); assert.equal(profMod.hydrateAction({ paused: true, dirty: true }), 'skip'); });
+test('hydrateAction dirty -> push, clean -> merge', () => { assert.equal(profMod.hydrateAction({ paused: false, dirty: true }), 'push'); assert.equal(profMod.hydrateAction({ paused: false, dirty: false }), 'merge'); });
+test('profileDirtyFor matches only the owning user', () => {
+  assert.equal(profMod.profileDirtyFor({ profileDirty: 'A' }, 'A'), true);
+  assert.equal(profMod.profileDirtyFor({ profileDirty: 'A' }, 'B'), false);
+  assert.equal(profMod.profileDirtyFor({ profileDirty: '' }, 'A'), false);
+  assert.equal(profMod.profileDirtyFor({}, 'A'), false);
+});
+
+
 let failures = 0;
 for (const [name, fn] of tests) {
   try { await fn(); console.log('PASS ' + name); } catch (e) { failures++; console.log('FAIL ' + name + '\n  ' + (e && e.message || e)); }

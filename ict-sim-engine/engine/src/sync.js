@@ -86,7 +86,15 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
 export function syncText(s, fmtAgo) {
   if (s.state === 'syncing') return 'Syncing…';
   if (s.state === 'offline') return `Offline — ${s.queued} record(s) will sync when you reconnect`;
-  if (s.state === 'paused-other-account') return 'Cloud sync paused: this device\'s training record belongs to a different account. Use "Reset training record" below to start fresh for this account.';
+  if (s.state === 'paused-other-account') return 'Cloud sync paused: this device\'s training record belongs to a different account. Download a backup, then use "Erase…" under Data to start fresh for this account.';
   if (s.state === 'error') return s.retriesLeft > 0 ? `Sync failed — will retry (${s.retriesLeft} left this session)` : 'Sync failed — will retry next session';
   return (s.lastSync ? `Synced ${fmtAgo(Date.parse(s.lastSync))}` : 'Not yet synced') + (s.queued > 0 ? ` · ${s.queued} waiting` : '');
+}
+
+// Body copy for the Erase confirmation dialog (pure). Same account: Erase is a local clear, synced records come back on
+// the next pull. Paused (record bound to another account): queued records were never synced anywhere and are lost.
+export function resetText(s) {
+  const n = (s && s.queued) || 0;
+  if (s && s.state === 'paused-other-account') return `This device's training record belongs to another account. ${n} record(s) were never synced to that account and will be permanently deleted. Download a backup first if you need them. After erasing, this device syncs with your account.`;
+  return 'This clears every run, test and completion on this device. Records already synced to your VITAL account will download again on the next sync.' + (n > 0 ? ` ${n} record(s) not yet synced will be lost — download a backup first.` : '');
 }

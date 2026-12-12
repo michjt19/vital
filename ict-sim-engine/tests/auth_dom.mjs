@@ -11,7 +11,7 @@ const ids = [
   'authToLogin', 'authToRegister', 'loginToRegister', 'registerToLogin',
   'syncStatus', 'syncNow',
   'v-forgot', 'forgotLink', 'forgotEmail', 'forgotSubmit', 'forgotMsg', 'forgotBack',
-  'v-reset-password', 'resetPw', 'resetPwConfirm', 'resetSubmit', 'resetMsg',
+  'v-reset-password', 'resetPw', 'resetPwConfirm', 'resetSubmit', 'resetMsg', 'rsBody',
 ];
 let fail = 0;
 for (const id of ids) {

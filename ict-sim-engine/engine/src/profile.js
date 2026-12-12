@@ -14,3 +14,13 @@ export function profilePayload(learner, mos) {
   put('full_name', L.name); put('rank', L.rank); put('mos', mos); put('unit', L.unit);
   return o;
 }
+// Profile hydrate decision (pure). Paused: the device record belongs to another account, so neither read nor write.
+// Dirty: a local edit has not reached the server yet, so push it first and do not let the server copy overwrite it.
+export function hydrateAction({ paused, dirty }) {
+  if (paused) return 'skip';
+  return dirty ? 'push' : 'merge';
+}
+// prefs.profileDirty holds the user id whose local profile edit is not yet confirmed on the server ('' = clean).
+export function profileDirtyFor(prefs, userId) {
+  return !!(prefs && userId && prefs.profileDirty && prefs.profileDirty === userId);
+}

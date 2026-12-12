@@ -4,8 +4,8 @@ import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession } from './auth.js';
 import { parseRecovery } from './recovery.js';
-import { createSync, syncText } from './sync.js';
-import { mergeProfile, profilePayload } from './profile.js';
+import { createSync, syncText, resetText } from './sync.js';
+import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor } from './profile.js';
 import { createStore } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
 import { createRenderer, disposeTree } from './engine/render.js';
@@ -22,17 +22,17 @@ const ENGINE_VERSION = '2.0.0-proto';
 const bus = createBus();
 const store = createStore(bus);
 const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pullEvents }, emit: bus.emit });
-const syncSoon = () => { sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
+const syncSoon = () => { retryProfile(); sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
 const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); };
 bus.on('sync:status', renderSyncStatus);
 bus.on('store:append', (e) => { if (['run.completed', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed'].includes(e.type)) sync.push(); });
-window.addEventListener('online', () => sync.push());
+window.addEventListener('online', () => { retryProfile(); sync.push(); });
 const registry = createRegistry();
 [tq, io, nd, orient].forEach((p) => registry.register(p));
 
 // ---------- preferences (device-local) ----------
 const PREF_KEY = 'ictse.prefs.v1';
-const DEFAULT_PREFS = { theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '' };
+const DEFAULT_PREFS = { theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '', profileDirty: '' };
 let prefs = { ...DEFAULT_PREFS };
 try { prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { /* storage blocked: defaults, in-memory */ }
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* in-memory only */ } };
@@ -75,16 +75,27 @@ const ICON_PLANNED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3
 
 // ---------- auth state ----------
 let session = null;
-// Profile sync: write local profile to Supabase (fire-and-forget; failures warn only) / hydrate from it without blocking.
+// Profile sync. prefs.profileDirty = user id whose local edit is not yet confirmed on the server; it is cleared only when
+// updateProfile resolves true, and while set the server copy never overwrites local (hydrate pushes instead of merging).
+// Nothing is read or written while the device record is bound to another account (sync paused).
+const syncPaused = () => sync.status.state === 'paused-other-account';
+let profileRev = 0;
+function markProfileEdited() { profileRev++; if (session) { prefs.profileDirty = session.user.id; savePrefs(); } pushProfile(); }
 function pushProfile() {
-  if (!session) return;
-  const payload = profilePayload(store.learner, prefs.mos);
-  if (!Object.keys(payload).length) return;
-  updateProfile(session.user.id, payload).catch((e) => console.warn('profile push failed', e));
+  if (!session || syncPaused()) return Promise.resolve(false);
+  const uid = session.user.id, rev = profileRev, payload = profilePayload(store.learner, prefs.mos);
+  const done = (ok) => { if (ok && rev === profileRev && prefs.profileDirty === uid) { prefs.profileDirty = ''; savePrefs(); } return ok; };
+  if (!Object.keys(payload).length) return Promise.resolve(done(true));
+  return updateProfile(uid, payload).then((ok) => { if (!ok) console.warn('profile push failed; will retry on next sync'); return done(ok); });
 }
+function retryProfile() { if (session && profileDirtyFor(prefs, session.user.id)) pushProfile(); }
 function hydrateProfile() {
   if (!session) return;
-  getProfile(session.user.id).then((p) => { const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); if (!$('#onb').hidden) { const seed = (id, v) => { const el = $(id); if (el && !el.value && v) el.value = v; }; seed('#oName', m.learner.name); seed('#oUnit', m.learner.unit); seed('#oMos', m.mos); } } }).catch(() => {});
+  const uid = session.user.id, act = () => hydrateAction({ paused: syncPaused(), dirty: profileDirtyFor(prefs, uid) });
+  const a = act();
+  if (a === 'skip') return;
+  if (a === 'push') { pushProfile().then((ok) => { if (ok && session && session.user.id === uid && act() === 'merge') hydrateProfile(); }); return; }
+  getProfile(uid).then((p) => { if (!session || session.user.id !== uid || act() !== 'merge') return; const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); if (!$('#onb').hidden) { const seed = (id, v) => { const el = $(id); if (el && !el.value && v) el.value = v; }; seed('#oName', m.learner.name); seed('#oUnit', m.learner.unit); seed('#oMos', m.mos); } } }).catch(() => {});
 }
 let recoveryFailed = false;
 const AUTH_VIEWS = ['landing', 'login', 'register', 'reset-password'];
@@ -342,7 +353,7 @@ function renderSettings() {
   $('#sMos').innerHTML = `<option value="">—</option>${MOS.map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}`;
   applyPrefs();
 }
-$('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); pushProfile(); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
+$('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); markProfileEdited(); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
 $('#v-settings').addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality' }[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs();
@@ -385,17 +396,19 @@ document.addEventListener('click', async (e) => {
   if (a === 'copyx') { try { await navigator.clipboard.writeText(JSON.stringify(store.toXapi(titles()), null, 1)); e.target.textContent = 'Copied ✓'; } catch { showExportText(); } }
   if (a === 'dlx' && FRAMED) { showExportText(); return; }
   if (a === 'dlx') { const blob = new Blob([JSON.stringify(store.toXapi(titles()), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = `ict-record-${store.learner.id}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
-  if (a === 'reset') { $('#resetDlg').hidden = false; $('#resetNo').focus(); }
+  if (a === 'reset') { $('#rsBody').textContent = resetText(sync.status); $('#resetDlg').hidden = false; $('#resetNo').focus(); }
   if (a === 'onboard') openOnboarding(0);
   if (a === 'backup') { const json = JSON.stringify(store.backup(), null, 1); if (FRAMED) { showText('#restoreMsg', json, 'Downloads are blocked here — select all and copy, then save as a .json file.'); return; }
     const u = URL.createObjectURL(new Blob([json], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `ict-backup-${store.learner.id}-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   if (a === 'printtx') printTranscript();
   if (a === 'signout') { await signOut(); session = null; location.hash = '#landing'; }
 });
-$('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; pushProfile(); route(); });
+$('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; markProfileEdited(); route(); });
 $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));
 $('#resetNo').addEventListener('click', () => ($('#resetDlg').hidden = true));
-$('#resetYes').addEventListener('click', () => { store.reset(); sync.rebind(); $('#resetDlg').hidden = true; route(); });
+// Erase: local clear + rebind to the current user (synced records download again on the next pull). A pending profile edit
+// made under another account is dropped so it can never be pushed to this account; then this account's profile loads.
+$('#resetYes').addEventListener('click', () => { store.reset(); sync.rebind(); if (session && prefs.profileDirty && prefs.profileDirty !== session.user.id) { prefs.profileDirty = ''; savePrefs(); } $('#resetDlg').hidden = true; route(); hydrateProfile(); });
 $('#syncNow').addEventListener('click', syncSoon);
 bus.on('store:learner', () => { const L = store.learner, n = L.name; $('#whoInit').textContent = n ? n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '··'; $('#meName').textContent = n || 'Set up your profile'; $('#meSub').textContent = n ? (L.unit || 'Learner ' + L.id) : 'Name and unit'; });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg'].forEach((s) => ($(s).hidden = true)); } });
@@ -409,7 +422,7 @@ const ONB = [
     body: () => `<p class="kicker">Profile</p><h2 id="onbT">Who is training?</h2><p>Used on your record and export. Saved on this device and synced to your VITAL account — never enter SSN or DoD ID.</p>
       <div class="formgrid"><label>Name or rank &amp; name<input id="oName" maxlength="40" value="${esc(store.learner.name)}" placeholder="e.g. SSG Casner" autocomplete="off"></label><label>Unit<input id="oUnit" maxlength="40" value="${esc(store.learner.unit)}" placeholder="e.g. BACH HESD" autocomplete="off"></label>
       <label>Primary MOS<select id="oMos"><option value="">—</option>${MOS.filter((m) => m.code !== 'ALL').map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}</select></label></div>`,
-    leave() { store.setLearner({ name: $('#oName').value.trim().slice(0, 40), unit: $('#oUnit').value.trim().slice(0, 40) }); prefs.mos = $('#oMos').value; savePrefs(); pushProfile(); } },
+    leave() { store.setLearner({ name: $('#oName').value.trim().slice(0, 40), unit: $('#oUnit').value.trim().slice(0, 40) }); prefs.mos = $('#oMos').value; savePrefs(); markProfileEdited(); } },
   { art: () => '<svg viewBox="0 0 24 24" class="ico" style="width:84px;height:84px;stroke:var(--accent-text)"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     body: () => `<p class="kicker">Display</p><h2 id="onbT">Set up your view</h2><p>Change these any time in Settings.</p>
       <p class="small" style="margin:14px 0 0"><b>Theme</b></p><div class="chooser" data-k="theme">${[['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${prefs.theme === v}">${l}</button>`).join('')}</div>
@@ -472,8 +485,7 @@ $('#authSubmit').addEventListener('click', async () => {
   $('#authSubmit').disabled = false;
   if (error) { showAuthError('#authError', error.message); return; }
   session = s;
-  hydrateProfile();
-  if (s) { sync.setUser(s.user.id); syncSoon(); }
+  if (s) { sync.setUser(s.user.id); hydrateProfile(); syncSoon(); }
   location.hash = '#dashboard';
 });
 
@@ -494,7 +506,7 @@ $('#regSubmit').addEventListener('click', async () => {
   $('#regSubmit').disabled = false;
   if (error) { showAuthError('#regError', error.message); return; }
   session = s;
-  if (s) { sync.setUser(s.user.id); syncSoon(); }
+  if (s) { sync.setUser(s.user.id); hydrateProfile(); syncSoon(); }
   location.hash = '#dashboard';
 });
 
@@ -561,8 +573,7 @@ $('#resetSubmit').addEventListener('click', async () => {
   bus.emit('store:learner');
   renderCatalog();
   route();
-  if (!recBoot) hydrateProfile();
-  if (session && !recBoot) { sync.setUser(session.user.id); syncSoon(); }
+  if (session && !recBoot) { sync.setUser(session.user.id); hydrateProfile(); syncSoon(); }
   renderSyncStatus();
   $('#boot').remove();
   if (session && !recBoot && !prefs.onboarded && !(location.hash || '').startsWith('#ict-') && !AUTH_VIEWS.includes((location.hash || '').slice(1))) openOnboarding(0);
