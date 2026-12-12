@@ -1,0 +1,146 @@
+- generic [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#shellMain"
+  - generic [ref=e3]:
+    - complementary "Primary" [ref=e4]:
+      - link "VITAL home" [ref=e5] [cursor=pointer]:
+        - /url: "#dashboard"
+        - generic [ref=e12]: Simulation Platform
+      - paragraph [ref=e21]: Train
+      - navigation "Train" [ref=e22]:
+        - link "Home" [ref=e23] [cursor=pointer]:
+          - /url: "#dashboard"
+        - link "Task catalog 3" [ref=e26] [cursor=pointer]:
+          - /url: "#catalog"
+          - text: Task catalog
+          - generic [ref=e32]: "3"
+        - link "My training" [ref=e33] [cursor=pointer]:
+          - /url: "#records"
+      - paragraph [ref=e38]: Support
+      - navigation "Support" [ref=e39]:
+        - link "Help & tutorials" [ref=e40] [cursor=pointer]:
+          - /url: "#help"
+        - link "Instructor" [ref=e45] [cursor=pointer]:
+          - /url: "#instructor"
+      - navigation "Account" [ref=e50]:
+        - link "Settings" [ref=e51] [cursor=pointer]:
+          - /url: "#settings"
+        - link "About" [ref=e55] [cursor=pointer]:
+          - /url: "#about"
+      - link "·· Set up your profile Name and unit" [ref=e59] [cursor=pointer]:
+        - /url: "#settings"
+        - generic [ref=e60]: ··
+        - generic [ref=e61]:
+          - generic [ref=e62]: Set up your profile
+          - generic [ref=e63]: Name and unit
+    - generic [ref=e64]:
+      - banner [ref=e65]:
+        - generic [ref=e66]: Settings
+        - searchbox "Search tasks" [ref=e72]
+        - generic "Everything runs on this device — no network needed" [ref=e73]: Offline ready
+      - region "Settings" [ref=e1110]:
+        - generic [ref=e1112]:
+          - paragraph [ref=e1113]: Settings
+          - heading "Settings" [active] [level=1] [ref=e1114]
+          - paragraph [ref=e1115]: Saved on this device.
+        - generic [ref=e1116]:
+          - generic [ref=e1117]:
+            - generic [ref=e1118]:
+              - heading "Profile" [level=2] [ref=e1119]
+              - generic [ref=e1120]: Learner ID L-T6JHMK
+            - generic [ref=e1121]:
+              - generic [ref=e1122]:
+                - text: Name or rank & name
+                - textbox "Name or rank & name" [ref=e1123]:
+                  - /placeholder: e.g. SSG Casner
+              - generic [ref=e1124]:
+                - text: Unit
+                - textbox "Unit" [ref=e1125]:
+                  - /placeholder: e.g. BACH HESD
+              - generic [ref=e1126]:
+                - text: Primary MOS
+                - combobox "Primary MOS" [ref=e1127]:
+                  - option "—" [selected]
+                  - option "ALL · All Soldiers"
+                  - option "68W · Combat Medic Specialist"
+                  - option "68C · Practical Nursing Specialist"
+                  - option "68D · Operating Room Specialist"
+                  - option "68K · Medical Laboratory Specialist"
+                  - option "68Q · Pharmacy Specialist"
+                  - option "68V · Respiratory Specialist"
+                  - option "68P · Radiology Specialist"
+                  - option "68E · Dental Specialist"
+                  - option "68S · Preventive Medicine Specialist"
+            - paragraph [ref=e1128]: Stored on this device only. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.
+            - button "Save profile" [ref=e1130] [cursor=pointer]
+          - generic [ref=e1131]:
+            - heading "Appearance & accessibility" [level=2] [ref=e1132]
+            - generic [ref=e1133]:
+              - generic [ref=e1134]:
+                - generic [ref=e1135]: Theme
+                - generic [ref=e1136]: Dark is easier in low light; Clinical suits bright rooms and projectors.
+              - generic [ref=e1137]:
+                - button "System" [ref=e1138] [cursor=pointer]
+                - button "Dark" [ref=e1139] [cursor=pointer]
+                - button "Clinical (default)" [pressed] [ref=e1140] [cursor=pointer]
+            - generic [ref=e1141]:
+              - generic [ref=e1142]:
+                - generic [ref=e1143]: Text size
+                - generic [ref=e1144]: Applies across the app and in-task text.
+              - generic [ref=e1145]:
+                - button "Default" [pressed] [ref=e1146] [cursor=pointer]
+                - button "Large" [ref=e1147] [cursor=pointer]
+            - generic [ref=e1148]:
+              - generic [ref=e1149]:
+                - generic [ref=e1150]: Reduce motion
+                - generic [ref=e1151]: Turns off camera fly-ins, placement easing and pulsing cues.
+              - generic [ref=e1152]:
+                - button "Off" [pressed] [ref=e1153] [cursor=pointer]
+                - button "On" [ref=e1154] [cursor=pointer]
+            - generic [ref=e1155]:
+              - generic [ref=e1156]:
+                - generic [ref=e1157]: Sound
+                - generic [ref=e1158]: Device audio (e.g. powered driver load).
+              - generic [ref=e1159]:
+                - button "On" [pressed] [ref=e1160] [cursor=pointer]
+                - button "Off" [ref=e1161] [cursor=pointer]
+            - generic [ref=e1162]:
+              - generic [ref=e1163]:
+                - generic [ref=e1164]: Graphics
+                - generic [ref=e1165]: Battery saver lowers resolution and shadow detail.
+              - generic [ref=e1166]:
+                - button "High" [pressed] [ref=e1167] [cursor=pointer]
+                - button "Battery saver" [ref=e1168] [cursor=pointer]
+          - generic [ref=e1169]:
+            - heading "Unit credit link" [level=2] [ref=e1170]
+            - paragraph [ref=e1171]: Shown on every completion screen so Soldiers can record credit (e.g. your unit's training tracker or form). Instructor setting. Must start with https://.
+            - generic [ref=e1172]:
+              - generic [ref=e1173]:
+                - text: Credit URL
+                - textbox "Credit URL" [ref=e1174]:
+                  - /placeholder: https://…
+              - button "Save link" [ref=e1175] [cursor=pointer]
+            - status
+          - generic [ref=e1176]:
+            - heading "Data" [level=2] [ref=e1177]
+            - generic [ref=e1178]:
+              - generic [ref=e1179]:
+                - generic [ref=e1180]: Welcome tour
+                - generic [ref=e1181]: Show the first-run tour again.
+              - button "Replay tour" [ref=e1182] [cursor=pointer]
+            - generic [ref=e1183]:
+              - generic [ref=e1184]:
+                - generic [ref=e1185]: Back up records
+                - generic [ref=e1186]: Save every run, test and completion to a file — move to a new device or hand to an instructor.
+              - button "Download backup" [ref=e1187] [cursor=pointer]
+            - generic [ref=e1188]:
+              - generic [ref=e1189]:
+                - generic [ref=e1190]: Restore from backup
+                - generic [ref=e1191]: Merges a backup file into this device. Nothing is overwritten; duplicates are skipped.
+              - generic [ref=e1192] [cursor=pointer]: Choose file…
+            - status
+            - generic [ref=e1193]:
+              - generic [ref=e1194]:
+                - generic [ref=e1195]: Erase records
+                - generic [ref=e1196]: Deletes every run, test and completion on this device.
+              - button "Erase…" [ref=e1197] [cursor=pointer]

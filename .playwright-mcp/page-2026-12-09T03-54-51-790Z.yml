@@ -1,0 +1,36 @@
+- generic [active] [ref=e1]:
+  - generic "3D task scene" [ref=e1814]
+  - banner [ref=e1892]:
+    - button "Exit task" [ref=e1893] [cursor=pointer]:
+      - generic [ref=e1896]: Exit
+    - generic [ref=e1898]:
+      - generic [ref=e1899]: Step 1 of 8
+      - generic [ref=e1900]: Take BSI precautions
+      - generic [ref=e1901]: TCCC-TQ-TFC
+    - generic [ref=e1911]: INSTRUCTIONAL
+    - generic [ref=e1912]:
+      - generic [ref=e1913]: Errors
+      - generic [ref=e1914]: "0"
+    - generic [ref=e1915]:
+      - button "Sound" [pressed] [ref=e1916] [cursor=pointer]
+      - button "Recenter view" [ref=e1921] [cursor=pointer]:
+        - generic [ref=e1926]: View
+      - button "Instructor mode" [ref=e1927] [cursor=pointer]:
+        - generic [ref=e1931]: Instructor
+  - 'generic "Drop zone: Your hands" [ref=e1933]': Your hands
+  - generic:
+    - paragraph: Take BSI precautions
+    - paragraph: Drag the gloves onto YOUR HANDS.
+    - generic:
+      - button "Hint 1" [ref=e1937] [cursor=pointer]
+      - button "Hint 2" [ref=e1938] [cursor=pointer]
+    - paragraph: "Ref: CLS card — BSI before casualty contact"
+  - navigation "Kit" [ref=e1939]:
+    - button "Drag Gloves" [ref=e1940] [cursor=pointer]:
+      - generic: Gloves
+    - button "Drag Tourniquet" [ref=e1941] [cursor=pointer]:
+      - generic: Tourniquet
+    - button "Drag Palpate pulse" [ref=e1942] [cursor=pointer]:
+      - generic: Palpate pulse
+    - button "Drag Marker" [ref=e1943] [cursor=pointer]:
+      - generic: Marker

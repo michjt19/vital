@@ -1,0 +1,287 @@
+- generic [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#shellMain"
+  - generic [ref=e3]:
+    - complementary "Primary" [ref=e4]:
+      - link "VITAL home" [ref=e5] [cursor=pointer]:
+        - /url: "#dashboard"
+        - generic [ref=e12]: Simulation Platform
+      - paragraph [ref=e21]: Train
+      - navigation "Train" [ref=e22]:
+        - link "Home" [ref=e23] [cursor=pointer]:
+          - /url: "#dashboard"
+        - link "Task catalog 3" [ref=e26] [cursor=pointer]:
+          - /url: "#catalog"
+          - text: Task catalog
+          - generic [ref=e32]: "3"
+        - link "My training" [ref=e33] [cursor=pointer]:
+          - /url: "#records"
+      - paragraph [ref=e38]: Support
+      - navigation "Support" [ref=e39]:
+        - link "Help & tutorials" [ref=e40] [cursor=pointer]:
+          - /url: "#help"
+        - link "Instructor" [ref=e45] [cursor=pointer]:
+          - /url: "#instructor"
+      - navigation "Account" [ref=e50]:
+        - link "Settings" [ref=e51] [cursor=pointer]:
+          - /url: "#settings"
+        - link "About" [ref=e55] [cursor=pointer]:
+          - /url: "#about"
+      - link "·· Set up your profile Name and unit" [ref=e59] [cursor=pointer]:
+        - /url: "#settings"
+        - generic [ref=e60]: ··
+        - generic [ref=e61]:
+          - generic [ref=e62]: Set up your profile
+          - generic [ref=e63]: Name and unit
+    - generic [ref=e64]:
+      - banner [ref=e65]:
+        - generic [ref=e66]: Task catalog
+        - searchbox "Search tasks" [ref=e72]
+        - generic "Everything runs on this device — no network needed" [ref=e73]: Offline ready
+      - region "Tasks by MOS" [ref=e396]:
+        - generic [ref=e397]:
+          - generic [ref=e398]:
+            - paragraph [ref=e399]: Catalog
+            - heading "Tasks by MOS" [active] [level=1] [ref=e400]
+            - paragraph [ref=e401]: 10 MOS groups · 3 available ICT packages · 20 in development
+          - group "Show" [ref=e402]:
+            - button "All" [pressed] [ref=e403] [cursor=pointer]
+            - button "Available" [ref=e404] [cursor=pointer]
+            - button "In development" [ref=e405] [cursor=pointer]
+        - generic [ref=e406]:
+          - navigation "MOS" [ref=e407]:
+            - button "All MOS 23" [pressed] [ref=e408] [cursor=pointer]:
+              - generic [ref=e409]: All MOS
+              - generic [ref=e410]: "23"
+            - button "ALL · All Soldiers 3" [ref=e411] [cursor=pointer]:
+              - generic [ref=e412]: ALL · All Soldiers
+              - generic [ref=e413]: "3"
+            - button "68W · Combat Medic Specialist 6" [ref=e414] [cursor=pointer]:
+              - generic [ref=e415]: 68W · Combat Medic Specialist
+              - generic [ref=e416]: "6"
+            - button "68C · Practical Nursing Specialist 3" [ref=e417] [cursor=pointer]:
+              - generic [ref=e418]: 68C · Practical Nursing Specialist
+              - generic [ref=e419]: "3"
+            - button "68D · Operating Room Specialist 3" [ref=e420] [cursor=pointer]:
+              - generic [ref=e421]: 68D · Operating Room Specialist
+              - generic [ref=e422]: "3"
+            - button "68K · Medical Laboratory Specialist 2" [ref=e423] [cursor=pointer]:
+              - generic [ref=e424]: 68K · Medical Laboratory Specialist
+              - generic [ref=e425]: "2"
+            - button "68Q · Pharmacy Specialist 2" [ref=e426] [cursor=pointer]:
+              - generic [ref=e427]: 68Q · Pharmacy Specialist
+              - generic [ref=e428]: "2"
+            - button "68V · Respiratory Specialist 2" [ref=e429] [cursor=pointer]:
+              - generic [ref=e430]: 68V · Respiratory Specialist
+              - generic [ref=e431]: "2"
+            - button "68P · Radiology Specialist 1" [ref=e432] [cursor=pointer]:
+              - generic [ref=e433]: 68P · Radiology Specialist
+              - generic [ref=e434]: "1"
+            - button "68E · Dental Specialist 1" [ref=e435] [cursor=pointer]:
+              - generic [ref=e436]: 68E · Dental Specialist
+              - generic [ref=e437]: "1"
+            - button "68S · Preventive Medicine Specialist 1" [ref=e438] [cursor=pointer]:
+              - generic [ref=e439]: 68S · Preventive Medicine Specialist
+              - generic [ref=e440]: "1"
+          - generic [ref=e441]:
+            - heading "All tasks" [level=2] [ref=e442]
+            - paragraph [ref=e443]: 3 available · 20 in development
+            - list [ref=e444]:
+              - listitem [ref=e445]:
+                - generic [ref=e447]:
+                  - paragraph [ref=e448]: TCCC-TQ-TFC
+                  - paragraph [ref=e449]: Apply a limb tourniquet (two-handed windlass, TFC)
+                  - generic [ref=e450]:
+                    - generic [ref=e451]: Not started
+                    - generic [ref=e452]: ALL
+                    - generic [ref=e453]: 68W
+                  - generic [ref=e454]:
+                    - generic [ref=e455]: 3D · 8 steps
+                    - link "Open Apply a limb tourniquet (two-handed windlass, TFC)" [ref=e456] [cursor=pointer]:
+                      - /url: "#task-tq-tfc"
+                      - text: Open
+              - listitem [ref=e457]:
+                - generic [ref=e459]:
+                  - paragraph [ref=e460]: 081-68W-0237
+                  - paragraph [ref=e461]: Place an intraosseous device
+                  - generic [ref=e462]:
+                    - generic [ref=e463]: Not started
+                    - generic [ref=e464]: 68W
+                  - generic [ref=e465]:
+                    - generic [ref=e466]: 3D · 14 steps
+                    - link "Open Place an intraosseous device" [ref=e467] [cursor=pointer]:
+                      - /url: "#task-io-0237"
+                      - text: Open
+              - listitem [ref=e468]:
+                - generic [ref=e470]:
+                  - paragraph [ref=e471]: "Task # pending — verify in STP"
+                  - paragraph [ref=e472]: Perform needle chest decompression
+                  - generic [ref=e473]:
+                    - generic [ref=e474]: Not started
+                    - generic [ref=e475]: 68W
+                  - generic [ref=e476]:
+                    - generic [ref=e477]: 3D · 13 steps
+                    - link "Open Perform needle chest decompression" [ref=e478] [cursor=pointer]:
+                      - /url: "#task-nd-ncd"
+                      - text: Open
+              - listitem [ref=e479]:
+                - generic [ref=e483]:
+                  - paragraph [ref=e484]: "Task # pending source document"
+                  - paragraph [ref=e485]: Apply a pressure dressing to an extremity
+                  - generic [ref=e486]:
+                    - generic [ref=e487]: In development
+                    - generic [ref=e488]: ALL
+                  - generic [ref=e489]: "Body region: arm"
+              - listitem [ref=e491]:
+                - generic [ref=e495]:
+                  - paragraph [ref=e496]: "Task # pending source document"
+                  - paragraph [ref=e497]: Place a casualty in the recovery position
+                  - generic [ref=e498]:
+                    - generic [ref=e499]: In development
+                    - generic [ref=e500]: ALL
+                  - generic [ref=e501]: "Body region: torso"
+              - listitem [ref=e503]:
+                - generic [ref=e507]:
+                  - paragraph [ref=e508]: "Task # pending source document"
+                  - paragraph [ref=e509]: Insert a nasopharyngeal airway
+                  - generic [ref=e510]:
+                    - generic [ref=e511]: In development
+                    - generic [ref=e512]: 68W
+                  - generic [ref=e513]: "Body region: head"
+              - listitem [ref=e515]:
+                - generic [ref=e519]:
+                  - paragraph [ref=e520]: "Task # pending source document"
+                  - paragraph [ref=e521]: Initiate a peripheral intravenous infusion
+                  - generic [ref=e522]:
+                    - generic [ref=e523]: In development
+                    - generic [ref=e524]: 68W
+                  - generic [ref=e525]: "Body region: forearm"
+              - listitem [ref=e527]:
+                - generic [ref=e531]:
+                  - paragraph [ref=e532]: "Task # pending source document"
+                  - paragraph [ref=e533]: Apply a pelvic binder
+                  - generic [ref=e534]:
+                    - generic [ref=e535]: In development
+                    - generic [ref=e536]: 68W
+                  - generic [ref=e537]: "Body region: pelvis"
+              - listitem [ref=e539]:
+                - generic [ref=e543]:
+                  - paragraph [ref=e544]: "Task # pending source document"
+                  - paragraph [ref=e545]: Administer an intramuscular injection
+                  - generic [ref=e546]:
+                    - generic [ref=e547]: In development
+                    - generic [ref=e548]: 68C
+                  - generic [ref=e549]: "Body region: shoulder"
+              - listitem [ref=e551]:
+                - generic [ref=e555]:
+                  - paragraph [ref=e556]: "Task # pending source document"
+                  - paragraph [ref=e557]: Perform a sterile dressing change
+                  - generic [ref=e558]:
+                    - generic [ref=e559]: In development
+                    - generic [ref=e560]: 68C
+                  - generic [ref=e561]: "Body region: arm"
+              - listitem [ref=e563]:
+                - generic [ref=e567]:
+                  - paragraph [ref=e568]: "Task # pending source document"
+                  - paragraph [ref=e569]: Insert a urinary catheter
+                  - generic [ref=e570]:
+                    - generic [ref=e571]: In development
+                    - generic [ref=e572]: 68C
+                  - generic [ref=e573]: "Body region: pelvis"
+              - listitem [ref=e575]:
+                - generic [ref=e579]:
+                  - paragraph [ref=e580]: "Task # pending source document"
+                  - paragraph [ref=e581]: Perform a surgical hand scrub
+                  - generic [ref=e582]:
+                    - generic [ref=e583]: In development
+                    - generic [ref=e584]: 68D
+                  - generic [ref=e585]: "Body region: hand"
+              - listitem [ref=e587]:
+                - generic [ref=e591]:
+                  - paragraph [ref=e592]: "Task # pending source document"
+                  - paragraph [ref=e593]: Don sterile gown and gloves (closed)
+                  - generic [ref=e594]:
+                    - generic [ref=e595]: In development
+                    - generic [ref=e596]: 68D
+                  - generic [ref=e597]: "Body region: torso"
+              - listitem [ref=e599]:
+                - generic [ref=e603]:
+                  - paragraph [ref=e604]: "Task # pending source document"
+                  - paragraph [ref=e605]: Conduct a sponge, sharps and instrument count
+                  - generic [ref=e606]:
+                    - generic [ref=e607]: In development
+                    - generic [ref=e608]: 68D
+                  - generic [ref=e609]: "Body region: torso"
+              - listitem [ref=e611]:
+                - generic [ref=e615]:
+                  - paragraph [ref=e616]: "Task # pending source document"
+                  - paragraph [ref=e617]: Perform venipuncture
+                  - generic [ref=e618]:
+                    - generic [ref=e619]: In development
+                    - generic [ref=e620]: 68K
+                  - generic [ref=e621]: "Body region: forearm"
+              - listitem [ref=e623]:
+                - generic [ref=e627]:
+                  - paragraph [ref=e628]: "Task # pending source document"
+                  - paragraph [ref=e629]: Prepare and stain a peripheral blood smear
+                  - generic [ref=e630]:
+                    - generic [ref=e631]: In development
+                    - generic [ref=e632]: 68K
+                  - generic [ref=e633]: "Body region: hand"
+              - listitem [ref=e635]:
+                - generic [ref=e639]:
+                  - paragraph [ref=e640]: "Task # pending source document"
+                  - paragraph [ref=e641]: Prepare a sterile intravenous admixture
+                  - generic [ref=e642]:
+                    - generic [ref=e643]: In development
+                    - generic [ref=e644]: 68Q
+                  - generic [ref=e645]: "Body region: hand"
+              - listitem [ref=e647]:
+                - generic [ref=e651]:
+                  - paragraph [ref=e652]: "Task # pending source document"
+                  - paragraph [ref=e653]: Reconstitute a powdered medication
+                  - generic [ref=e654]:
+                    - generic [ref=e655]: In development
+                    - generic [ref=e656]: 68Q
+                  - generic [ref=e657]: "Body region: hand"
+              - listitem [ref=e659]:
+                - generic [ref=e663]:
+                  - paragraph [ref=e664]: "Task # pending source document"
+                  - paragraph [ref=e665]: Administer a nebulized medication
+                  - generic [ref=e666]:
+                    - generic [ref=e667]: In development
+                    - generic [ref=e668]: 68V
+                  - generic [ref=e669]: "Body region: head"
+              - listitem [ref=e671]:
+                - generic [ref=e675]:
+                  - paragraph [ref=e676]: "Task # pending source document"
+                  - paragraph [ref=e677]: Perform bag-valve-mask ventilation
+                  - generic [ref=e678]:
+                    - generic [ref=e679]: In development
+                    - generic [ref=e680]: 68V
+                  - generic [ref=e681]: "Body region: head"
+              - listitem [ref=e683]:
+                - generic [ref=e687]:
+                  - paragraph [ref=e688]: "Task # pending source document"
+                  - paragraph [ref=e689]: Position a patient for a PA chest radiograph
+                  - generic [ref=e690]:
+                    - generic [ref=e691]: In development
+                    - generic [ref=e692]: 68P
+                  - generic [ref=e693]: "Body region: chest"
+              - listitem [ref=e695]:
+                - generic [ref=e699]:
+                  - paragraph [ref=e700]: "Task # pending source document"
+                  - paragraph [ref=e701]: Prepare a dental operatory for treatment
+                  - generic [ref=e702]:
+                    - generic [ref=e703]: In development
+                    - generic [ref=e704]: 68E
+                  - generic [ref=e705]: "Body region: head"
+              - listitem [ref=e707]:
+                - generic [ref=e711]:
+                  - paragraph [ref=e712]: "Task # pending source document"
+                  - paragraph [ref=e713]: Collect a water sample for field testing
+                  - generic [ref=e714]:
+                    - generic [ref=e715]: In development
+                    - generic [ref=e716]: 68S
+                  - generic [ref=e717]: "Body region: hand"
+            - paragraph [ref=e719]: Tasks in development show no task number until the source STP / CAR publication is in hand and verified. Available packages pass the engine contract check at load.

@@ -1,0 +1,209 @@
+- generic [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#shellMain"
+  - generic [ref=e3]:
+    - complementary "Primary" [ref=e4]:
+      - link "VITAL home" [ref=e5] [cursor=pointer]:
+        - /url: "#dashboard"
+        - generic [ref=e12]: Simulation Platform
+      - paragraph [ref=e21]: Train
+      - navigation "Train" [ref=e22]:
+        - link "Home" [ref=e23] [cursor=pointer]:
+          - /url: "#dashboard"
+        - link "Task catalog 3" [ref=e26] [cursor=pointer]:
+          - /url: "#catalog"
+          - text: Task catalog
+          - generic [ref=e32]: "3"
+        - link "My training" [ref=e33] [cursor=pointer]:
+          - /url: "#records"
+      - paragraph [ref=e38]: Support
+      - navigation "Support" [ref=e39]:
+        - link "Help & tutorials" [ref=e40] [cursor=pointer]:
+          - /url: "#help"
+        - link "Instructor" [ref=e45] [cursor=pointer]:
+          - /url: "#instructor"
+      - navigation "Account" [ref=e50]:
+        - link "Settings" [ref=e51] [cursor=pointer]:
+          - /url: "#settings"
+        - link "About" [ref=e55] [cursor=pointer]:
+          - /url: "#about"
+      - link "·· Set up your profile Name and unit" [ref=e59] [cursor=pointer]:
+        - /url: "#settings"
+        - generic [ref=e60]: ··
+        - generic [ref=e61]:
+          - generic [ref=e62]: Set up your profile
+          - generic [ref=e63]: Name and unit
+    - generic [ref=e64]:
+      - banner [ref=e65]:
+        - generic [ref=e66]: Home
+        - searchbox "Search tasks" [ref=e72]
+        - generic "Everything runs on this device — no network needed" [ref=e73]: Offline ready
+      - region "Good evening" [ref=e76]:
+        - generic [ref=e77]:
+          - generic [ref=e78]:
+            - paragraph [ref=e79]: Tuesday, December 8
+            - heading "Good evening" [active] [level=1] [ref=e80]
+            - paragraph [ref=e81]: Your training readiness at a glance.
+          - link "Set up profile" [ref=e266] [cursor=pointer]:
+            - /url: "#settings"
+        - generic [ref=e84]:
+          - generic [ref=e267]:
+            - paragraph [ref=e268]: Recommended next
+            - heading "Apply a Limb Tourniquet — Two-Handed Windlass (Tactical Field Care)" [level=2] [ref=e269]
+            - paragraph [ref=e270]: TCCC-TQ-TFC · ALL SOLDIERS / 68W · 8 steps
+            - generic [ref=e271]:
+              - generic [ref=e272]: Not started
+              - generic [ref=e273]: Eval GO 0/0
+              - generic [ref=e274]: Tests passed 0/0
+            - generic [ref=e275]:
+              - button "Practice (guided)" [ref=e276] [cursor=pointer]
+              - button "Evaluate" [ref=e277] [cursor=pointer]
+              - link "Details" [ref=e278] [cursor=pointer]:
+                - /url: "#task-tq-tfc"
+          - generic [ref=e98]:
+            - generic [ref=e281]:
+              - generic [ref=e282]: 0%
+              - generic [ref=e283]: ready
+            - generic [ref=e105]:
+              - heading "ICT readiness" [level=2] [ref=e106]
+              - paragraph [ref=e107]: 0 of 3 available ICTs are GO and current.
+          - generic [ref=e108]:
+            - generic [ref=e284]:
+              - generic [ref=e285]: ICTs GO
+              - generic [ref=e286]: 0/ 3
+              - text: available in engine
+            - generic [ref=e287]:
+              - generic [ref=e288]: Eval GO rate
+              - generic [ref=e289]: —
+              - text: 0 evaluation runs
+            - generic [ref=e290]:
+              - generic [ref=e291]: Knowledge pass
+              - generic [ref=e292]: —
+              - text: 100% required per attempt
+            - generic [ref=e293]:
+              - generic [ref=e294]: Sustainment
+              - generic [ref=e295]: "0"
+              - text: due ≤ 30 days
+            - generic [ref=e296]:
+              - generic [ref=e297]: Hands-on time
+              - generic [ref=e298]: 0min
+              - text: in 3D simulation
+          - generic [ref=e124]:
+            - generic [ref=e125]:
+              - heading "Task map" [level=2] [ref=e126]
+              - generic [ref=e127]: Tap a marker
+            - generic [ref=e299]:
+              - img "3D casualty figure with task locations" [ref=e300]
+              - 'button "thigh: Apply a limb tourniquet (two-handed windlass, TFC) — Not started" [ref=e301] [cursor=pointer]': "1"
+              - 'button "arm: Apply a pressure dressing to an extremity — In development Perform a sterile dressing change — In development" [ref=e302] [cursor=pointer]': "2"
+              - 'button "torso: Place a casualty in the recovery position — In development Don sterile gown and gloves (closed) — In development Conduct a sponge, sharps and instrument count — In development" [ref=e303] [cursor=pointer]': "3"
+              - 'button "shoulder: Place an intraosseous device — Not started Administer an intramuscular injection — In development" [ref=e304] [cursor=pointer]': "2"
+              - 'button "chest: Perform needle chest decompression — Not started Position a patient for a PA chest radiograph — In development" [ref=e305] [cursor=pointer]': "2"
+              - 'button "head: Insert a nasopharyngeal airway — In development Administer a nebulized medication — In development Perform bag-valve-mask ventilation — In development Prepare a dental operatory for treatment — In development" [ref=e306] [cursor=pointer]': "4"
+              - 'button "forearm: Initiate a peripheral intravenous infusion — In development Perform venipuncture — In development" [ref=e307] [cursor=pointer]': "2"
+              - 'button "pelvis: Apply a pelvic binder — In development Insert a urinary catheter — In development" [ref=e308] [cursor=pointer]': "2"
+              - 'button "hand: Perform a surgical hand scrub — In development Prepare and stain a peripheral blood smear — In development Prepare a sterile intravenous admixture — In development Reconstitute a powdered medication — In development Collect a water sample for field testing — In development" [ref=e309] [cursor=pointer]': "5"
+            - list [ref=e140]:
+              - listitem [ref=e141]: GO · current
+              - listitem [ref=e143]: In progress
+              - listitem [ref=e145]: Sustain soon
+              - listitem [ref=e147]: Not started
+              - listitem [ref=e149]: In development
+          - generic [ref=e151]:
+            - generic [ref=e310]:
+              - heading "Progress by MOS" [level=2] [ref=e311]
+              - link "Open catalog" [ref=e312] [cursor=pointer]:
+                - /url: "#catalog"
+            - list [ref=e313]:
+              - listitem [ref=e314]:
+                - link "ALL All Soldiers 0/1 2 in dev." [ref=e315] [cursor=pointer]:
+                  - /url: "#catalog-all"
+                  - generic [ref=e316]: ALL
+                  - generic [ref=e317]: All Soldiers
+                  - generic [ref=e319]:
+                    - text: 0/1
+                    - generic [ref=e320]: 2 in dev.
+              - listitem [ref=e321]:
+                - link "68W Combat Medic Specialist 0/3 3 in dev." [ref=e322] [cursor=pointer]:
+                  - /url: "#catalog-68w"
+                  - generic [ref=e323]: 68W
+                  - generic [ref=e324]: Combat Medic Specialist
+                  - generic [ref=e326]:
+                    - text: 0/3
+                    - generic [ref=e327]: 3 in dev.
+              - listitem [ref=e328]:
+                - link "68C Practical Nursing Specialist — 3 in dev." [ref=e329] [cursor=pointer]:
+                  - /url: "#catalog-68c"
+                  - generic [ref=e330]: 68C
+                  - generic [ref=e331]: Practical Nursing Specialist
+                  - generic [ref=e333]:
+                    - text: —
+                    - generic [ref=e334]: 3 in dev.
+              - listitem [ref=e335]:
+                - link "68D Operating Room Specialist — 3 in dev." [ref=e336] [cursor=pointer]:
+                  - /url: "#catalog-68d"
+                  - generic [ref=e337]: 68D
+                  - generic [ref=e338]: Operating Room Specialist
+                  - generic [ref=e340]:
+                    - text: —
+                    - generic [ref=e341]: 3 in dev.
+              - listitem [ref=e342]:
+                - link "68K Medical Laboratory Specialist — 2 in dev." [ref=e343] [cursor=pointer]:
+                  - /url: "#catalog-68k"
+                  - generic [ref=e344]: 68K
+                  - generic [ref=e345]: Medical Laboratory Specialist
+                  - generic [ref=e347]:
+                    - text: —
+                    - generic [ref=e348]: 2 in dev.
+              - listitem [ref=e349]:
+                - link "68Q Pharmacy Specialist — 2 in dev." [ref=e350] [cursor=pointer]:
+                  - /url: "#catalog-68q"
+                  - generic [ref=e351]: 68Q
+                  - generic [ref=e352]: Pharmacy Specialist
+                  - generic [ref=e354]:
+                    - text: —
+                    - generic [ref=e355]: 2 in dev.
+              - listitem [ref=e356]:
+                - link "68V Respiratory Specialist — 2 in dev." [ref=e357] [cursor=pointer]:
+                  - /url: "#catalog-68v"
+                  - generic [ref=e358]: 68V
+                  - generic [ref=e359]: Respiratory Specialist
+                  - generic [ref=e361]:
+                    - text: —
+                    - generic [ref=e362]: 2 in dev.
+              - listitem [ref=e363]:
+                - link "68P Radiology Specialist — 1 in dev." [ref=e364] [cursor=pointer]:
+                  - /url: "#catalog-68p"
+                  - generic [ref=e365]: 68P
+                  - generic [ref=e366]: Radiology Specialist
+                  - generic [ref=e368]:
+                    - text: —
+                    - generic [ref=e369]: 1 in dev.
+              - listitem [ref=e370]:
+                - link "68E Dental Specialist — 1 in dev." [ref=e371] [cursor=pointer]:
+                  - /url: "#catalog-68e"
+                  - generic [ref=e372]: 68E
+                  - generic [ref=e373]: Dental Specialist
+                  - generic [ref=e375]:
+                    - text: —
+                    - generic [ref=e376]: 1 in dev.
+              - listitem [ref=e377]:
+                - link "68S Preventive Medicine Specialist — 1 in dev." [ref=e378] [cursor=pointer]:
+                  - /url: "#catalog-68s"
+                  - generic [ref=e379]: 68S
+                  - generic [ref=e380]: Preventive Medicine Specialist
+                  - generic [ref=e382]:
+                    - text: —
+                    - generic [ref=e383]: 1 in dev.
+          - generic [ref=e226]:
+            - generic [ref=e384]:
+              - heading "Recent activity" [level=2] [ref=e385]
+              - link "All records" [ref=e386] [cursor=pointer]:
+                - /url: "#records"
+            - paragraph [ref=e387]: No training yet. Start with the orientation, then your first ICT.
+          - generic [ref=e231]:
+            - generic [ref=e391]:
+              - heading "New here? Take the 3-minute orientation" [level=2] [ref=e392]
+              - paragraph [ref=e393]: Learn every control the simulator grades — orbit, kit drag-and-drop, handles and holds — on a real 3D casualty. Not scored.
+            - link "Start orientation" [ref=e394] [cursor=pointer]:
+              - /url: "#ict-orient-101"

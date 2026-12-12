@@ -1,0 +1,98 @@
+- generic [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#shellMain"
+  - generic [ref=e3]:
+    - complementary "Primary" [ref=e4]:
+      - link "VITAL home" [ref=e5] [cursor=pointer]:
+        - /url: "#dashboard"
+        - generic [ref=e12]: Simulation Platform
+      - paragraph [ref=e21]: Train
+      - navigation "Train" [ref=e22]:
+        - link "Home" [ref=e23] [cursor=pointer]:
+          - /url: "#dashboard"
+        - link "Task catalog 3" [ref=e26] [cursor=pointer]:
+          - /url: "#catalog"
+          - text: Task catalog
+          - generic [ref=e32]: "3"
+        - link "My training" [ref=e33] [cursor=pointer]:
+          - /url: "#records"
+      - paragraph [ref=e38]: Support
+      - navigation "Support" [ref=e39]:
+        - link "Help & tutorials" [ref=e40] [cursor=pointer]:
+          - /url: "#help"
+        - link "Instructor" [ref=e45] [cursor=pointer]:
+          - /url: "#instructor"
+      - navigation "Account" [ref=e50]:
+        - link "Settings" [ref=e51] [cursor=pointer]:
+          - /url: "#settings"
+        - link "About" [ref=e55] [cursor=pointer]:
+          - /url: "#about"
+      - link "·· Set up your profile Name and unit" [ref=e59] [cursor=pointer]:
+        - /url: "#settings"
+        - generic [ref=e60]: ··
+        - generic [ref=e61]:
+          - generic [ref=e62]: Set up your profile
+          - generic [ref=e63]: Name and unit
+    - generic [ref=e64]:
+      - banner [ref=e65]:
+        - generic [ref=e66]: Help & tutorials
+        - searchbox "Search tasks" [ref=e72]
+        - generic "Everything runs on this device — no network needed" [ref=e73]: Offline ready
+      - region "Help & tutorials" [ref=e1048]:
+        - generic [ref=e1050]:
+          - paragraph [ref=e1051]: Help
+          - heading "Help & tutorials" [active] [level=1] [ref=e1052]
+          - paragraph [ref=e1053]: How the simulator works, how you are graded, and every control.
+        - generic [ref=e1054]:
+          - generic [ref=e1058]:
+            - heading "Simulator orientation" [level=2] [ref=e1059]
+            - paragraph [ref=e1060]: A 3-minute guided run on a 3D casualty that teaches every graded control. Not scored.
+          - link "Start orientation" [ref=e1061] [cursor=pointer]:
+            - /url: "#ict-orient-101"
+          - button "Replay welcome tour" [ref=e1062] [cursor=pointer]
+        - generic [ref=e1063]:
+          - 'heading "Instructor quick-start: running a session" [level=2] [ref=e1064]'
+          - list [ref=e1065]:
+            - listitem [ref=e1066]: Orientation (3 min, not scored) — every Soldier, first time only.
+            - listitem [ref=e1067]: Instructional run — hints and coaching; repeat until the sequence is clean.
+            - listitem [ref=e1068]: Evaluation run — GO / NO-GO under standard tolerances. Safety-critical errors end the run.
+            - listitem [ref=e1069]: Knowledge check — 10 random items, 100% to pass; misses route to targeted practice and a fresh test.
+            - listitem [ref=e1070]: Print the completion record and validate hands-on on a trainer/manikin. Sign GO / NO-GO.
+            - listitem [ref=e1071]: Record credit via the unit credit link (Settings) and collect backups if needed.
+        - generic [ref=e1072]:
+          - generic [ref=e1073]:
+            - heading "Controls" [level=2] [ref=e1074]
+            - generic [ref=e1075]:
+              - term [ref=e1076]: Orbit
+              - definition [ref=e1077]: Drag on empty space (one finger on touch).
+              - term [ref=e1078]: Zoom
+              - definition [ref=e1079]: Scroll wheel, trackpad, or pinch.
+              - term [ref=e1080]: Recenter
+              - definition [ref=e1081]: R or the View button.
+              - term [ref=e1082]: Use kit
+              - definition [ref=e1083]: Drag an item from the kit tray onto the casualty or a drop zone. Wrong item = logged error.
+              - term [ref=e1084]: Tap
+              - definition [ref=e1085]: Tap the casualty to identify a finding.
+              - term [ref=e1086]: Handles
+              - definition [ref=e1087]: Drag the highlighted part of a device — pull, slide or circle it.
+              - term [ref=e1088]: Hold
+              - definition [ref=e1089]: Press and hold the round button or Space; release at the right moment.
+              - term [ref=e1090]: Instructor
+              - definition [ref=e1091]: D — instructor/debug panel (voids GO).
+          - generic [ref=e1092]:
+            - heading "How you're graded" [level=2] [ref=e1093]
+            - paragraph [ref=e1094]: "Evaluation mode (default) mirrors GO / NO-GO: no hints, standard tolerances, timer on. Sequence is enforced and safety-critical errors end the run immediately as NO-GO."
+            - paragraph [ref=e1095]: "Instructional mode coaches you: hints, wider tolerances, no failure. Use it to learn; it is never scored GO."
+            - paragraph [ref=e1096]: After a GO you take a 10-question knowledge check drawn from a 15–25 item bank. 100% is required. Miss any and you get targeted practice on only the related steps, then a fresh test.
+          - generic [ref=e1097]:
+            - heading "FAQ" [level=2] [ref=e1098]
+            - group [ref=e1099]:
+              - generic "Does this replace hands-on training?" [ref=e1100] [cursor=pointer]
+            - group [ref=e1101]:
+              - generic "Where is my data stored?" [ref=e1102] [cursor=pointer]
+            - group [ref=e1103]:
+              - generic "Why do some tasks have no task number?" [ref=e1104] [cursor=pointer]
+            - group [ref=e1105]:
+              - generic "The 3D view is slow." [ref=e1106] [cursor=pointer]
+            - group [ref=e1107]:
+              - generic "Is the casualty a real person?" [ref=e1108] [cursor=pointer]

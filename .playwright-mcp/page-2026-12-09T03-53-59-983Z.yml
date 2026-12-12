@@ -1,0 +1,82 @@
+- generic [ref=e1]:
+  - generic "3D task scene" [ref=e1814]
+  - generic [ref=e1815]:
+    - paragraph [ref=e1816]: ALL SOLDIERS · 68W · TCCC-TQ-TFC
+    - heading "Apply a Limb Tourniquet — Two-Handed Windlass (Tactical Field Care)" [active] [level=1] [ref=e1817]
+    - paragraph [ref=e1818]:
+      - generic [ref=e1819]: Concept · pending SME verification
+    - generic [ref=e1820]:
+      - generic [ref=e1821]:
+        - generic [ref=e1822]: Steps
+        - text: "8"
+      - generic [ref=e1823]:
+        - generic [ref=e1824]: Kit
+        - text: 5 items
+      - generic [ref=e1825]:
+        - generic [ref=e1826]: Knowledge check
+        - text: 10 Q · 100%
+      - generic [ref=e1827]:
+        - generic [ref=e1828]: Bank
+        - text: 20 items
+    - generic [ref=e1829]:
+      - heading "Cautions" [level=3] [ref=e1830]
+      - list [ref=e1831]:
+        - listitem [ref=e1832]: "BSI: gloves before contact with blood or body fluids."
+        - listitem [ref=e1833]: Never place a tourniquet over a joint or distal to the wound.
+        - listitem [ref=e1834]: A correctly applied tourniquet is painful — do not loosen it for comfort.
+    - generic [ref=e1835]:
+      - generic [ref=e1836]:
+        - heading "Conditions" [level=3] [ref=e1837]
+        - paragraph [ref=e1838]: Tactical Field Care (no active threat). Casualty with life-threatening bleeding from the right thigh, wound exposed. You have gloves, a two-handed windlass tourniquet, a pressure dressing and a marker.
+      - generic [ref=e1839]:
+        - heading "Standards" [level=3] [ref=e1840]
+        - paragraph [ref=e1841]: Tourniquet on skin 2–3 in above the wound, not over a joint. Slack removed, bleeding stopped and distal pulse eliminated, windlass locked and strapped, time recorded — in sequence, with no critical errors.
+    - heading "Learning objectives" [level=3] [ref=e1842]
+    - list [ref=e1843]:
+      - listitem [ref=e1844]: Identify life-threatening extremity hemorrhage
+      - listitem [ref=e1845]: Place the TQ on skin 2–3 in proximal to the wound, not over a joint
+      - listitem [ref=e1846]: Remove band slack and secure the band before using the windlass
+      - listitem [ref=e1847]: Tighten until bleeding stops and the distal pulse is eliminated
+      - listitem [ref=e1848]: Seat the rod in the clip and secure the windlass strap
+      - listitem [ref=e1849]: Document the time of application
+    - heading "Controls" [level=3] [ref=e1850]
+    - list [ref=e1851]:
+      - listitem [ref=e1852]: Drag kit items onto the casualty or onto “Your hands.”
+      - listitem [ref=e1853]: Tap the limb to identify a finding; drag empty space to orbit.
+      - listitem [ref=e1854]: "Band: pull the red-tipped free end outward. Windlass: grab the rod and circle it; let go once bleeding stops and it seats in the clip. Strap: swing it over the rod."
+      - listitem [ref=e1855]: "Keyboard: ← → rotate windlass · ↓ pull band · ↑ swing strap · Enter release · R recenter · D instructor panel."
+    - generic [ref=e1856]:
+      - generic [ref=e1857]:
+        - heading "In scope" [level=3] [ref=e1858]
+        - list [ref=e1859]:
+          - listitem [ref=e1860]: Two-handed windlass TQ, thigh, TFC
+          - listitem [ref=e1861]: Distal pulse reassessment
+          - listitem [ref=e1862]: Time documentation
+      - generic [ref=e1863]:
+        - heading "Out of scope" [level=3] [ref=e1864]
+        - list [ref=e1865]:
+          - listitem [ref=e1866]: Care Under Fire application
+          - listitem [ref=e1867]: Second-TQ application, conversion, removal
+          - listitem [ref=e1868]: Wound packing, DD 1380, analgesia
+    - heading "References" [level=3] [ref=e1869]
+    - list [ref=e1870]:
+      - listitem [ref=e1871]: "CoTCCC, TCCC Guidelines — Massive Hemorrhage: limb TQ directly on skin 2–3 in above the bleeding site; if not controlled, tighten further and/or apply a 2nd TQ side-by-side, proximal to the first, to eliminate bleeding and the distal pulse."
+      - listitem [ref=e1872]: TCCC-CLS Skill Card — Two-Handed (Windlass) Tourniquet Application, Tactical Field Care (25 Jan 2020).
+      - listitem [ref=e1873]: EFMB TCCC task — Control Bleeding Using a Tourniquet (performance steps / GO–NO-GO measures).
+    - generic [ref=e1874]:
+      - group "Mode" [ref=e1875]:
+        - generic [ref=e1877] [cursor=pointer]:
+          - radio "Evaluation GO / NO-GO · default" [ref=e1878]
+          - generic [ref=e1879]:
+            - generic [ref=e1880]: Evaluation
+            - generic [ref=e1881]: GO / NO-GO · default
+        - generic [ref=e1882] [cursor=pointer]:
+          - radio "Instructional Coached · not scored" [checked] [ref=e1883]
+          - generic [ref=e1884]:
+            - generic [ref=e1885]: Instructional
+            - generic [ref=e1886]: Coached · not scored
+      - paragraph [ref=e1887]: Guided. Hints, coaching feedback, wider tolerances, no time pressure, no failure.
+      - generic [ref=e1888]:
+        - button "Begin practice" [ref=e1889] [cursor=pointer]
+        - button "Back" [ref=e1890] [cursor=pointer]
+      - paragraph [ref=e1891]: Training aid only — supplements hands-on training. Real care follows current guidelines and unit SOP.

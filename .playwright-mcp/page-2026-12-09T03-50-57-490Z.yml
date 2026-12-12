@@ -1,0 +1,120 @@
+- generic [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#shellMain"
+  - generic [ref=e3]:
+    - complementary "Primary" [ref=e4]:
+      - link "VITAL home" [ref=e5] [cursor=pointer]:
+        - /url: "#dashboard"
+        - generic [ref=e12]: Simulation Platform
+      - paragraph [ref=e21]: Train
+      - navigation "Train" [ref=e22]:
+        - link "Home" [ref=e23] [cursor=pointer]:
+          - /url: "#dashboard"
+        - link "Task catalog 3" [ref=e26] [cursor=pointer]:
+          - /url: "#catalog"
+          - text: Task catalog
+          - generic [ref=e32]: "3"
+        - link "My training" [ref=e33] [cursor=pointer]:
+          - /url: "#records"
+      - paragraph [ref=e38]: Support
+      - navigation "Support" [ref=e39]:
+        - link "Help & tutorials" [ref=e40] [cursor=pointer]:
+          - /url: "#help"
+        - link "Instructor" [ref=e45] [cursor=pointer]:
+          - /url: "#instructor"
+      - navigation "Account" [ref=e50]:
+        - link "Settings" [ref=e51] [cursor=pointer]:
+          - /url: "#settings"
+        - link "About" [ref=e55] [cursor=pointer]:
+          - /url: "#about"
+      - link "·· Set up your profile Name and unit" [ref=e59] [cursor=pointer]:
+        - /url: "#settings"
+        - generic [ref=e60]: ··
+        - generic [ref=e61]:
+          - generic [ref=e62]: Set up your profile
+          - generic [ref=e63]: Name and unit
+    - generic [ref=e64]:
+      - banner [ref=e65]:
+        - generic [ref=e66]: My training
+        - searchbox "Search tasks" [ref=e72]
+        - generic "Everything runs on this device — no network needed" [ref=e73]: Offline ready
+      - region "Training record" [ref=e721]:
+        - generic [ref=e723]:
+          - paragraph [ref=e724]: My training
+          - heading "Training record" [active] [level=1] [ref=e725]
+          - paragraph [ref=e726]: Every run, test and completion — stored on this device, exportable as xAPI.
+        - generic [ref=e727]:
+          - generic [ref=e728]:
+            - generic [ref=e729]:
+              - generic [ref=e730]: Learner ID (pseudonymous)
+              - text: L-T6JHMK
+            - generic [ref=e731]:
+              - generic [ref=e732]: Name
+              - text: —
+            - generic [ref=e733]:
+              - generic [ref=e734]: Unit
+              - text: —
+            - generic [ref=e735]:
+              - generic [ref=e736]: Orientation
+              - text: Not yet
+            - link "Edit profile" [ref=e737] [cursor=pointer]:
+              - /url: "#settings"
+          - generic [ref=e738]:
+            - generic [ref=e739]:
+              - heading "Transcript" [level=2] [ref=e740]
+              - button "Print transcript" [ref=e741] [cursor=pointer]
+            - table [ref=e744]:
+              - rowgroup [ref=e745]:
+                - row [ref=e746]:
+                  - columnheader "ICT" [ref=e747]
+                  - columnheader "Status" [ref=e748]
+                  - columnheader "Eval GO" [ref=e749]
+                  - columnheader "Best time" [ref=e750]
+                  - columnheader "Tests passed" [ref=e751]
+                  - columnheader "Completed" [ref=e752]
+                  - columnheader "Sustain by" [ref=e753]
+              - rowgroup [ref=e754]:
+                - row [ref=e755]:
+                  - cell [ref=e756]:
+                    - link "Limb tourniquet (TFC)" [ref=e757] [cursor=pointer]:
+                      - /url: "#task-tq-tfc"
+                    - text: TCCC-TQ-TFC
+                  - cell "Not started" [ref=e758]
+                  - cell "0/0" [ref=e760]
+                  - cell "—" [ref=e761]
+                  - cell "0/0" [ref=e762]
+                  - cell "—" [ref=e763]
+                  - cell "—" [ref=e764]
+                - row [ref=e765]:
+                  - cell [ref=e766]:
+                    - link "Place an IO device (humerus)" [ref=e767] [cursor=pointer]:
+                      - /url: "#task-io-0237"
+                    - text: 081-68W-0237
+                  - cell "Not started" [ref=e768]
+                  - cell "0/0" [ref=e770]
+                  - cell "—" [ref=e771]
+                  - cell "0/0" [ref=e772]
+                  - cell "—" [ref=e773]
+                  - cell "—" [ref=e774]
+                - row [ref=e775]:
+                  - cell [ref=e776]:
+                    - link "Needle chest decompression" [ref=e777] [cursor=pointer]:
+                      - /url: "#task-nd-ncd"
+                    - text: "Task # pending — verify in STP"
+                  - cell "Not started" [ref=e778]
+                  - cell "0/0" [ref=e780]
+                  - cell "—" [ref=e781]
+                  - cell "0/0" [ref=e782]
+                  - cell "—" [ref=e783]
+                  - cell "—" [ref=e784]
+          - generic [ref=e785]:
+            - heading "Activity" [level=2] [ref=e787]
+            - paragraph [ref=e789]: No activity yet.
+          - generic [ref=e790]:
+            - heading "Export" [level=2] [ref=e792]
+            - generic [ref=e793]:
+              - paragraph [ref=e794]: 0 events → 0 xAPI statements (ADL verbs). Stored on this device only.
+              - generic [ref=e795]:
+                - button "Download xAPI (.json)" [ref=e796] [cursor=pointer]
+                - button "Copy to clipboard" [ref=e797] [cursor=pointer]
+                - button "Erase records…" [ref=e798] [cursor=pointer]
