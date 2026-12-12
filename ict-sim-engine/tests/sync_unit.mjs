@@ -183,6 +183,13 @@ test('setUser(null) during in-flight push settles state (no stuck syncing)', asy
   sync.setUser(null); g.r(); await p; assert.notEqual(sync.status.state, 'syncing');
 });
 
+const { syncText } = await import('../engine/src/sync.js');
+const { fmtAgo } = await import('../engine/src/engine/util.js');
+test('syncText idle just synced', () => assert.equal(syncText({ state: 'idle', queued: 0, lastSync: new Date().toISOString(), retriesLeft: 3 }, fmtAgo), 'Synced just now'));
+test('syncText idle never synced waiting', () => assert.equal(syncText({ state: 'idle', queued: 2, lastSync: null, retriesLeft: 3 }, fmtAgo), 'Not yet synced · 2 waiting'));
+test('syncText offline', () => assert.equal(syncText({ state: 'offline', queued: 3, lastSync: null, retriesLeft: 3 }, fmtAgo), 'Offline — 3 record(s) will sync when you reconnect'));
+test('syncText error no retries', () => assert.equal(syncText({ state: 'error', queued: 1, lastSync: null, retriesLeft: 0 }, fmtAgo), 'Sync failed — will retry next session'));
+
 const { fetchAllPages } = await import('../engine/src/paging.js');
 const pager = (n, failOn = -1) => { const calls = []; const f = async (from, to) => { calls.push([from, to]); if (calls.length - 1 === failOn) return { data: null, error: { message: 'boom' } }; return { data: Array.from({ length: Math.max(0, Math.min(to + 1, n) - from) }, (_, i) => from + i), error: null }; }; f.calls = calls; return f; };
 test('fetchAllPages 2500 rows -> 3 calls', async () => { const f = pager(2500); const r = await fetchAllPages(f, 1000); assert.equal(f.calls.length, 3); assert.equal(r.length, 2500); assert.deepEqual(f.calls[1], [1000, 1999]); });

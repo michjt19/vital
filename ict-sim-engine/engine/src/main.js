@@ -3,7 +3,7 @@
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents } from './auth.js';
-import { createSync } from './sync.js';
+import { createSync, syncText } from './sync.js';
 import { mergeProfile, profilePayload } from './profile.js';
 import { createStore } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
@@ -22,14 +22,7 @@ const bus = createBus();
 const store = createStore(bus);
 const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pullEvents }, emit: bus.emit });
 const syncSoon = () => { sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
-function syncText(s) {
-  if (s.state === 'syncing') return 'Syncing…';
-  if (s.state === 'offline') return `Offline — ${s.queued} record(s) will sync when you reconnect`;
-  if (s.state === 'paused-other-account') return 'Cloud sync paused: this device\'s training record belongs to a different account. Use "Reset training record" below to start fresh for this account.';
-  if (s.state === 'error') return s.retriesLeft > 0 ? `Sync failed — will retry (${s.retriesLeft} left this session)` : 'Sync failed — will retry next session';
-  return (s.lastSync ? `Synced ${fmtAgo(s.lastSync)}` : 'Not yet synced') + (s.queued > 0 ? ` · ${s.queued} waiting` : '');
-}
-const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status); };
+const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); };
 bus.on('sync:status', renderSyncStatus);
 bus.on('store:append', (e) => { if (['run.completed', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed'].includes(e.type)) sync.push(); });
 window.addEventListener('online', () => sync.push());
@@ -491,6 +484,7 @@ $('#regSubmit').addEventListener('click', async () => {
   $('#regSubmit').disabled = false;
   if (error) { showAuthError('#regError', error.message); return; }
   session = s;
+  if (s) { sync.setUser(s.user.id); syncSoon(); }
   location.hash = '#dashboard';
 });
 
