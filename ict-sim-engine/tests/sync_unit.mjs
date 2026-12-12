@@ -182,6 +182,11 @@ test('fetchAllPages 2500 rows -> 3 calls', async () => { const f = pager(2500); 
 test('fetchAllPages exact multiple 2000 -> 3 calls', async () => { const f = pager(2000); const r = await fetchAllPages(f, 1000); assert.equal(f.calls.length, 3); assert.equal(r.length, 2000); });
 test('fetchAllPages error on page 2 throws', async () => { await assert.rejects(fetchAllPages(pager(2500, 1), 1000), /boom/); });
 
+const { mergeProfile } = await import('../engine/src/profile.js');
+test('mergeProfile null profile keeps local', () => { const m = mergeProfile(null, { name: 'A', unit: 'U', rank: '' }, { mos: '68W' }); assert.equal(m.changed, false); assert.equal(m.learner.name, 'A'); assert.equal(m.mos, '68W'); });
+test('mergeProfile server wins when non-empty', () => { const m = mergeProfile({ full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: 'BACH' }, { name: '', unit: '', rank: '' }, { mos: '' }); assert.equal(m.changed, true); assert.deepEqual(m.learner, { name: 'SPC Doe', unit: 'BACH', rank: 'SPC' }); assert.equal(m.mos, '68W'); });
+test('mergeProfile empty server fields keep local', () => { const m = mergeProfile({ full_name: '', rank: '  ', mos: '', unit: '' }, { name: 'SSG X', unit: 'U', rank: 'SSG' }, { mos: '91B' }); assert.equal(m.learner.name, 'SSG X'); assert.equal(m.learner.rank, 'SSG'); assert.equal(m.mos, '91B'); assert.equal(m.changed, false); });
+
 let failures = 0;
 for (const [name, fn] of tests) {
   try { await fn(); console.log('PASS ' + name); } catch (e) { failures++; console.log('FAIL ' + name + '\n  ' + (e && e.message || e)); }

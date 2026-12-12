@@ -2,7 +2,8 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile } from './auth.js';
+import { mergeProfile } from './profile.js';
 import { createStore } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
 import { createRenderer, disposeTree } from './engine/render.js';
@@ -66,6 +67,16 @@ const ICON_PLANNED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3
 
 // ---------- auth state ----------
 let session = null;
+// Profile sync: write local profile to Supabase (fire-and-forget; failures warn only) / hydrate from it without blocking.
+function pushProfile() {
+  if (!session) return;
+  const L = store.learner;
+  updateProfile(session.user.id, { full_name: L.name, rank: L.rank || '', mos: prefs.mos || '', unit: L.unit }).catch((e) => console.warn('profile push failed', e));
+}
+function hydrateProfile() {
+  if (!session) return;
+  getProfile(session.user.id).then((p) => { const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); } }).catch(() => {});
+}
 const AUTH_VIEWS = ['landing', 'login', 'register'];
 
 function setAuthMode(authView) {
@@ -138,7 +149,7 @@ function renderDashboard() {
   const L = store.learner, ids = playable(), k = store.kpis(ids);
   const pct = k.available ? Math.round((k.complete / k.available) * 100) : 0, hr = new Date().getHours();
   $('#dDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#dGreeting').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + L.name : ''}`;
+  $('#dGreeting').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
   $('#dSub').textContent = L.unit ? `${L.unit}${prefs.mos ? ' · ' + prefs.mos : ''}` : 'Your training readiness at a glance.';
   $('#dProfileCta').innerHTML = L.name ? '' : '<a class="btn" href="#settings">Set up profile</a>';
   const C = 2 * Math.PI * 52;
@@ -313,7 +324,7 @@ function renderSettings() {
   $('#sMos').innerHTML = `<option value="">—</option>${MOS.map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}`;
   applyPrefs();
 }
-$('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
+$('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); pushProfile(); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
 $('#v-settings').addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality' }[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs();
@@ -363,7 +374,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'printtx') printTranscript();
   if (a === 'signout') { await signOut(); session = null; location.hash = '#landing'; }
 });
-$('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; route(); });
+$('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; pushProfile(); route(); });
 $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));
 $('#resetNo').addEventListener('click', () => ($('#resetDlg').hidden = true));
 $('#resetYes').addEventListener('click', () => { store.reset(); $('#resetDlg').hidden = true; route(); });
@@ -379,7 +390,7 @@ const ONB = [
     body: () => `<p class="kicker">Profile</p><h2 id="onbT">Who is training?</h2><p>Used on your record and export. Stored on this device only — never enter SSN or DoD ID.</p>
       <div class="formgrid"><label>Name or rank &amp; name<input id="oName" maxlength="40" value="${esc(store.learner.name)}" placeholder="e.g. SSG Casner" autocomplete="off"></label><label>Unit<input id="oUnit" maxlength="40" value="${esc(store.learner.unit)}" placeholder="e.g. BACH HESD" autocomplete="off"></label>
       <label>Primary MOS<select id="oMos"><option value="">—</option>${MOS.filter((m) => m.code !== 'ALL').map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}</select></label></div>`,
-    leave() { store.setLearner({ name: $('#oName').value.trim().slice(0, 40), unit: $('#oUnit').value.trim().slice(0, 40) }); prefs.mos = $('#oMos').value; savePrefs(); } },
+    leave() { store.setLearner({ name: $('#oName').value.trim().slice(0, 40), unit: $('#oUnit').value.trim().slice(0, 40) }); prefs.mos = $('#oMos').value; savePrefs(); pushProfile(); } },
   { art: () => '<svg viewBox="0 0 24 24" class="ico" style="width:84px;height:84px;stroke:var(--accent-text)"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     body: () => `<p class="kicker">Display</p><h2 id="onbT">Set up your view</h2><p>Change these any time in Settings.</p>
       <p class="small" style="margin:14px 0 0"><b>Theme</b></p><div class="chooser" data-k="theme">${[['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${prefs.theme === v}">${l}</button>`).join('')}</div>
@@ -442,6 +453,7 @@ $('#authSubmit').addEventListener('click', async () => {
   $('#authSubmit').disabled = false;
   if (error) { showAuthError('#authError', error.message); return; }
   session = s;
+  hydrateProfile();
   location.hash = '#dashboard';
 });
 
@@ -479,6 +491,7 @@ $('#regSubmit').addEventListener('click', async () => {
   bus.emit('store:learner');
   renderCatalog();
   route();
+  hydrateProfile();
   $('#boot').remove();
   if (session && !prefs.onboarded && !(location.hash || '').startsWith('#ict-')) openOnboarding(0);
   onAuthChange((event, s) => {
