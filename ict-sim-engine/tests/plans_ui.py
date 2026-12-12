@@ -27,6 +27,7 @@ def mock(ctx, st):
                 return route.fulfill(status=200, content_type='application/json', body=json.dumps(pid))
             if path == 'training_plans' and r.method == 'DELETE':
                 st['plans'] = [p for p in st['plans'] if f"id=eq.{p['id']}" not in q]
+                return route.fulfill(status=200, content_type='application/json', body='[{"id":"p1"}]')
             return route.fulfill(status=204, body='')
         if path == 'user_roles': data = st['members'] if 'role=eq.soldier' in q else st['roles']
         elif path == 'org_units': data = UNITS
@@ -85,9 +86,17 @@ with sync_playwright() as p:
     pg.uncheck('[data-pf-sol="a"]'); pg.fill('#pfLoc', 'Range 4'); pg.click('#pfSubmit'); pg.wait_for_function("document.querySelector('#trPlanMsg').textContent.includes('Changes saved')", timeout=5000)
     rpc = [json.loads(l[3]) for l in st['log'] if l[1] == 'rpc/save_training_plan']
     check('edit: same id, roster updated', rpc[-1]['p_id'] == 'p1' and rpc[-1]['p_attendees'] == ['b'] and rpc[-1]['p_location'] == 'Range 4', rpc[-1])
+    # I1 regression: opening plan B's editor after A's must show B's saved roster, not A's leftover checkboxes
+    st['plans'].append({'id': 'pB', 'unit_id': 's1', 'title': 'Plan B', 'event_date': D(5), 'event_time': None, 'location': None, 'duration_min': None, 'notes': None, 'status': 'published', 'created_by': 'me', 'plan_tasks': [{'ict_id': 'nd-ncd'}], 'plan_attendees': [{'user_id': 'a'}]})
+    pg.click('#trRefresh'); pg.click('#trTabs [data-v="plans"]'); pg.wait_for_selector('[data-plan-edit="pB"]')
+    pg.click('[data-plan-edit="p1"]'); pg.wait_for_selector('#trPlanForm:not([hidden])'); pg.click('#pfCancel')
+    pg.click('[data-plan-edit="pB"]'); pg.wait_for_selector('#trPlanForm:not([hidden])')
+    sel = pg.eval_on_selector_all('#pfRoster [data-pf-sol]', 'es=>es.filter(e=>e.checked).map(e=>e.dataset.pfSol)')
+    check('edit: second plan shows its own roster (no leftover from the first)', sel == ['a'], sel)
+    pg.click('#pfCancel'); st['plans'] = [p for p in st['plans'] if p['id'] != 'pB']; pg.click('#trRefresh'); pg.click('#trTabs [data-v="plans"]'); pg.wait_for_selector('[data-plan-del="p1"]')
     pg.click('[data-plan-del]'); check('delete: first click arms confirm, nothing sent', 'Confirm delete' in pg.inner_text('#trPlanList') and not any(l[0] == 'DELETE' for l in st['log']))
     pg.click('[data-plan-del]'); pg.wait_for_function("document.querySelector('#trPlanMsg').textContent.includes('deleted')", timeout=5000)
-    check('delete: request sent, list empty', any(l[0] == 'DELETE' and l[1] == 'training_plans' for l in st['log']) and 'No training on this date' in pg.inner_text('#trPlanList'))
+    check('delete: request sent, list empty', any(l[0] == 'DELETE' and l[1] == 'training_plans' for l in st['log']) and pg.locator('#trPlanList .plancard').count() == 0, pg.inner_text('#trPlanList'))
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.click('#trNewPlan'); pg.wait_for_timeout(200)
     ow = pg.evaluate('document.documentElement.scrollWidth - innerWidth'); check('mobile: form fits 390px', ow <= 1, ow)
     pg.screenshot(path=OUT_DIR + 'plans_form_mobile.png', full_page=True)

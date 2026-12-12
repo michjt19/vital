@@ -17,7 +17,9 @@ PROFILES = [{'id': 'a', 'full_name': 'Able', 'rank': 'SPC', 'mos': '68W', 'unit'
             {'id': 'b', 'full_name': 'Baker-Longname-Smith', 'rank': 'SGT', 'mos': '68W', 'unit': 'HESD'}]
 EVENTS = {
     'a': [ev('ict.completed', 'tq-tfc', 20), run('tq-tfc', 3, False, [{'step': 'S3', 'code': 'X'}]), run('tq-tfc', 1, False, [{'step': 'S3', 'code': 'X'}]),
-          ev('test.submitted', 'tq-tfc', 1, correct=8, total=10, pass_=False)],
+          ev('test.submitted', 'tq-tfc', 1, correct=8, total=10, pass_=False),
+          ev('test.submitted', 'tq-tfc', 0.5, correct='<img src=x onerror="window.__xss=1">', total='<b>9</b>', pass_=False),
+          run('tq-tfc', 0.4, False, [None, {'step': 7}, {'step': 'S3', 'code': 'X'}], errors='<i>x</i>')],
     'b': [ev('ict.completed', 'tq-tfc', 400), ev('ict.completed', 'io-0237', 350), run('io-0237', 2, True, []), run('tq-tfc', 5, False)],  # tq overdue; legacy run
 }
 fails = []
@@ -76,10 +78,11 @@ with sync_playwright() as p:
     check('heat: Baker tq red (overdue), io due', 'hc-red' in cell('b', 'tq-tfc').get_attribute('class') and 'hc-due' in cell('b', 'io-0237').get_attribute('class'))
     check('heat: no-data cell gray', 'hc-none' in cell('a', 'io-0237').get_attribute('class'))
     tip = cell('a', 'tq-tfc').get_attribute('title')
-    check('heat: tooltip has last eval, counts, most-missed step', 'Last eval:' in tip and 'GO 0 / NO-GO 2' in tip and 'Most-missed step:' in tip, tip)
+    check('heat: tooltip has last eval, counts, most-missed step', 'Last eval:' in tip and 'GO 0 / NO-GO 3' in tip and 'Most-missed step:' in tip, tip)
     hdr = pg.locator('#trHeat th.sn').all_inner_texts()
     check('heat: names truncated to 12 chars', any(h.endswith('…') and len(h) == 13 for h in hdr), hdr)
     cell('a', 'tq-tfc').click(); pg.wait_for_selector('#trCell:not([hidden])')
+    check('security: untrusted payload fields never render as HTML', pg.evaluate('window.__xss') is None and pg.locator('#trCell img, #trCell b b, #trCell i').count() == 0 and '(0/0)' in pg.inner_text('#trCell'), pg.inner_html('#trCell')[:300])
     t = pg.inner_text('#trCell'); check('heat: cell drawer lists attempts', 'NO-GO' in t and 'Knowledge check' in t, t)
     # weak spots
     pg.click('#trTabs [data-v="weak"]'); pg.wait_for_selector('#trWeakCard:not([hidden])')

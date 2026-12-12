@@ -3,7 +3,7 @@
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan } from './auth.js';
-import { isoDate, suggestAttendees, equipmentFor, validatePlan, calendarMonths, plansInWindow, upcoming } from './plans.js';
+import { isoDate, addDays, suggestAttendees, equipmentFor, validatePlan, calendarMonths, plansInWindow, upcoming } from './plans.js';
 import { groupEvents, rosterRows, sortRows, heatCell, weakSpots, displayName } from './trainer.js';
 import { progressFrom } from './engine/progress.js';
 import { rolesState, navVisibility, unitPath, sectionOptions, unitTree, validateNewUnit, requestStatus, PARENT_KIND, ROLE_LABEL, KIND_LABEL } from './roles.js';
@@ -374,7 +374,11 @@ function loadRoles() {
     if (lastView === 'trainer' && !$('#v-trainer').hidden) renderTrainer();
   });
 }
-function clearRoles() { rolesSeq++; roles = rolesState(null); units = myReqs = myPlans = null; applyRoleNav(); resetTrainer(); renderMyPlans(); }
+// Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
+function clearRoles() {
+  rolesSeq++; admSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = null; applyRoleNav(); resetTrainer(); renderMyPlans();
+  ['#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
+}
 function renderRoles() {
   const sel = $('#sSection'), ok = roles.loaded && units;
   $('#rolesNow').textContent = roles.loaded ? ['soldier', 'trainer', 'leadership', 'admin'].filter((k) => k === 'soldier' ? roles.soldierUnit : roles['is' + k[0].toUpperCase() + k.slice(1)]).map((k) => ROLE_LABEL[k]).join(' · ') : '';
@@ -457,8 +461,10 @@ function renderHeat() {
 function showCell(uid, ictId) {
   const m = trData.members.find((x) => x.user_id === uid), pk = registry.get(ictId)?.pkg; if (!m || !pk) return;
   const evs = (trData.evs.get(uid) || []).filter((e) => e.ict === ictId && ['run.completed', 'test.submitted', 'ict.completed'].includes(e.type)).slice(-12).reverse();
-  const line = (e) => e.type === 'run.completed' ? `${e.mode === 'evaluation' ? 'Evaluation' : 'Practice'} run — <b class="${e.go ? 'ok' : 'bad'}">${e.go ? 'GO' : 'NO-GO'}</b>${e.errors ? ` · ${e.errors} error${e.errors > 1 ? 's' : ''}` : ''}${e.reason && pk.ERRORS[e.reason] ? ` · ${esc(pk.ERRORS[e.reason].title)}` : ''}`
-    : e.type === 'test.submitted' ? `Knowledge check — <b class="${e.pass ? 'ok' : 'bad'}">${e.pass ? 'pass' : 'not passed'}</b> (${e.correct}/${e.total})` : '<b class="ok">ICT completed</b>';
+  // Payload fields come from another user's synced record: treat as untrusted — numbers are coerced, strings only via esc()/lookups.
+  const n = (v) => (Number.isFinite(+v) ? Math.trunc(+v) : 0);
+  const line = (e) => e.type === 'run.completed' ? `${e.mode === 'evaluation' ? 'Evaluation' : 'Practice'} run — <b class="${e.go ? 'ok' : 'bad'}">${e.go ? 'GO' : 'NO-GO'}</b>${n(e.errors) ? ` · ${n(e.errors)} error${n(e.errors) > 1 ? 's' : ''}` : ''}${e.reason && pk.ERRORS[e.reason] ? ` · ${esc(pk.ERRORS[e.reason].title)}` : ''}`
+    : e.type === 'test.submitted' ? `Knowledge check — <b class="${e.pass ? 'ok' : 'bad'}">${e.pass ? 'pass' : 'not passed'}</b> (${n(e.correct)}/${n(e.total)})` : '<b class="ok">ICT completed</b>';
   $('#trCell').innerHTML = `<b>${esc(displayName(m.profile))} · ${esc(pk.TASK.short)}</b>${evs.length ? `<ul style="margin:8px 0 0;padding-left:18px">${evs.map((e) => `<li>${fmtDate(e.ts)} — ${line(e)}</li>`).join('')}</ul>` : '<p class="small" style="margin:6px 0 0">No attempts recorded.</p>'}`;
   $('#trCell').hidden = false;
 }
@@ -488,7 +494,7 @@ function renderPlans() {
   if (plState === 'idle') loadPlans();
   const msg = (t, c = '') => { $('#trPlanMsg').textContent = t; $('#trPlanMsg').className = 'small ' + c; };
   if (plState !== 'ok') { $('#trCal').innerHTML = $('#trPlanList').innerHTML = ''; msg(plState === 'error' ? 'Could not load plans (offline?). Use Refresh.' : 'Loading plans…', plState === 'error' ? 'bad' : ''); return; }
-  const t = today(), inWin = plansInWindow(plans, t, plHorizon), days = new Set(inWin.map((p) => p.event_date)), end = isoDate(new Date(Date.now() + plHorizon * 86400000));
+  const t = today(), inWin = plansInWindow(plans, t, plHorizon), days = new Set(inWin.map((p) => p.event_date)), end = addDays(t, plHorizon);
   $('#trCal').innerHTML = calendarMonths(t, plHorizon).map((m) => `<div class="cal"><h3>${esc(m.label)}</h3><table><thead><tr>${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<th>${d}</th>`).join('')}</tr></thead><tbody>${m.weeks.map((w) => `<tr>${w.map((d) => !d ? '<td></td>' : d < t || d > end ? `<td class="out">${+d.slice(8)}</td>` :
     `<td><button type="button" class="d${days.has(d) ? ' has' : ''}${d === plSel ? ' sel' : ''}${d === t ? ' today' : ''}" data-date="${d}" aria-label="${esc(new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}${days.has(d) ? ', has training' : ''}"${d === plSel ? ' aria-pressed="true"' : ''}>${+d.slice(8)}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
   const list = plSel ? inWin.filter((p) => p.event_date === plSel) : inWin;
@@ -510,7 +516,7 @@ function openPlanForm(p) {
   $('#pfLoc').value = plEdit.location || ''; $('#pfDur').value = plEdit.duration_min ?? ''; $('#pfNotes').value = plEdit.notes || '';
   $('#pfUnit').innerHTML = roles.trainerUnits.map((id) => `<option value="${id}"${id === plEdit.unit_id ? ' selected' : ''}>${esc(unitPath(units || [], id) || 'Section')}</option>`).join(''); $('#pfUnitWrap').hidden = roles.trainerUnits.length < 2;
   $('#pfTasks').innerHTML = playable().map((id) => `<label><input type="checkbox" data-pf-task="${id}"${plEdit.tasks.includes(id) ? ' checked' : ''}><span>${esc(ictName(id))} <small class="muted mono">${esc(registry.get(id).pkg.TASK.number)}</small></span></label>`).join('');
-  renderTrainer(); pfRoster(!p); $('#pfName').focus();
+  $('#pfRoster').innerHTML = ''; renderTrainer(); pfRoster(!p); $('#pfName').focus();
 }
 const pfTasks = () => $$('#pfTasks [data-pf-task]').filter((c) => c.checked).map((c) => c.dataset.pfTask);
 // Roster for the chosen section. suggestNew: pre-check suggested Soldiers on a new plan (edits keep the saved roster).
@@ -537,7 +543,7 @@ $('#pfCancel').addEventListener('click', () => { plEdit = null; renderTrainer();
 $('#pfUnit').addEventListener('change', () => { plTouched = new Set(); pfRoster(true); });
 $('#pfTasks').addEventListener('change', () => pfRoster(false));
 $('#pfRoster').addEventListener('change', (e) => { const c = e.target.closest('[data-pf-sol]'); if (c) plTouched.add(c.dataset.pfSol); });
-$('#trHorizon').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; plFlash = null; plHorizon = +b.dataset.v; if (plSel && plSel > isoDate(new Date(Date.now() + plHorizon * 86400000))) plSel = null; renderPlans(); });
+$('#trHorizon').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; plFlash = null; plHorizon = +b.dataset.v; if (plSel && plSel > addDays(today(), plHorizon)) plSel = null; renderPlans(); });
 $('#trPlansCard').addEventListener('click', async (e) => {
   if (e.target.closest('button')) plFlash = null;
   const d = e.target.closest('[data-date]'); if (d) { plSel = plSel === d.dataset.date ? null : d.dataset.date; renderPlans(); return; }
@@ -548,7 +554,7 @@ $('#trPlansCard').addEventListener('click', async (e) => {
   const id = del.dataset.planDel; if (plDelArm !== id) { plDelArm = id; renderPlans(); return; }
   del.disabled = true; const r = await deletePlan(id); plDelArm = null;
   if (r.error) { flash('Could not delete: ' + r.error.message, 'bad'); return; }
-  plans = plans.filter((p) => p.id !== id); flash('Plan deleted.');
+  if (plans) plans = plans.filter((p) => p.id !== id); flash('Plan deleted.');
 });
 $('#trPlanForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -580,13 +586,13 @@ $('#v-trainer').addEventListener('click', (e) => {
 $('#v-trainer').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-uid], td.hc')) { e.preventDefault(); e.target.click(); } });
 
 // Admin queue (2.6 — requests and org structure; the issue queue arrives with Phase 3.4).
-let admReqs = null;
+let admReqs = null, admSeq = 0;
 function renderAdmin() {
   crumbs(['Admin']);
   if (!roles.isAdmin) { $('#admReqs').innerHTML = `<p class="small">${roles.loaded ? 'Admin role required.' : 'Checking access…'}</p>`; $('#admUnits').innerHTML = ''; $('#admUnitForm').hidden = true; return; }
   $('#admUnitForm').hidden = false; renderAdmUnits();
   $('#admReqs').innerHTML = '<p class="small">Loading…</p>';
-  listPendingRequests().then((q) => { admReqs = q; renderAdmReqs(); });
+  const seq = ++admSeq; listPendingRequests().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admReqs = q; renderAdmReqs(); });
 }
 function renderAdmReqs() {
   const host = $('#admReqs');
@@ -683,7 +689,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'backup') { const json = JSON.stringify(store.backup(), null, 1); if (FRAMED) { showText('#restoreMsg', json, 'Downloads are blocked here — select all and copy, then save as a .json file.'); return; }
     const u = URL.createObjectURL(new Blob([json], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `ict-backup-${store.learner.id}-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   if (a === 'printtx') printTranscript();
-  if (a === 'signout') { await signOut(); session = null; location.hash = '#landing'; }
+  if (a === 'signout') { await signOut(); session = null; clearRoles(); location.hash = '#landing'; }
 });
 $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; markProfileEdited(); route(); });
 $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));

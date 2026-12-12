@@ -27,7 +27,10 @@ def mock(ctx, state):
             if path == 'role_requests' and m == 'POST': state['reqs'].insert(0, {**json.loads(body), 'id': 'r9', 'status': 'pending', 'created_at': '2026-12-12T00:00:00Z'})
             if path == 'user_roles' and m == 'POST': state['roles'].append(json.loads(body))
             if path == 'rpc/review_role_request': rid = json.loads(body)['p_request']; state['pending'] = [q for q in state['pending'] if q['id'] != rid]
+            if path == 'rpc/set_my_section':
+                st_u = json.loads(body)['p_unit']; state['roles'] = [r for r in state['roles'] if r['role'] != 'soldier'] + ([{'user_id': UID, 'role': 'soldier', 'unit_id': st_u}] if st_u else [])
             if path == 'user_roles' and m == 'DELETE': state['roles'] = [r for r in state['roles'] if r['role'] != 'soldier']
+            if m in ('PATCH', 'DELETE'): return route.fulfill(status=200, content_type='application/json', body='[{"id":"x"}]')
             return route.fulfill(status=204 if m != 'POST' or path.startswith('rpc/') else 201, body='')
         data = {'user_roles': state['roles'], 'org_units': UNITS, 'profiles': [{'id': 'u-x', 'full_name': 'Jane Doe', 'rank': 'SGT', 'mos': '68W', 'unit': 'HESD'}]}.get(path)
         if path == 'role_requests':
@@ -59,8 +62,8 @@ with sync_playwright() as p:
     check('soldier: request without section blocked locally', 'Choose your section first' in pg.inner_text('#reqMsg') and not any(l[1] == 'role_requests' for l in st['log']), pg.inner_text('#reqMsg'))
     pg.select_option('#sSection', 's2'); pg.click('#sSectionSave'); pg.wait_for_function("document.querySelector('#sSectionMsg').textContent.includes('Section saved')", timeout=5000)
     w = [(l[0], l[1]) for l in st['log']]
-    check('soldier: save = delete old membership then insert', w == [('DELETE', 'user_roles'), ('POST', 'user_roles')], w)
-    ins = json.loads(st['log'][1][3]); check('soldier: inserted row is own soldier/s2', ins.get('user_id') == UID and ins.get('role') == 'soldier' and ins.get('unit_id') == 's2', ins)
+    check('soldier: save = one atomic set_my_section call', w == [('POST', 'rpc/set_my_section')], w)
+    check('soldier: RPC carries the chosen section', json.loads(st['log'][0][3]) == {'p_unit': 's2'}, st['log'][0][3])
     check('soldier: roles line shows Soldier', pg.inner_text('#rolesNow') == 'Soldier', pg.inner_text('#rolesNow'))
     pg.click('#reqTrainer'); pg.wait_for_function("document.querySelector('#reqMsg').textContent.includes('Request sent')", timeout=5000)
     rq = [json.loads(l[3]) for l in st['log'] if l[1] == 'role_requests']

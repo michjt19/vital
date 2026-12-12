@@ -34,9 +34,12 @@ export function sortRows(rows, key, dir = 1) {
   return [...rows].sort((a, b) => { const x = v(a), y = v(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir || a.name.localeCompare(b.name); });
 }
 
+// errorLog entries are from synced records: keep only well-formed { step, code } objects.
+const logOf = (r) => (Array.isArray(r.errorLog) ? r.errorLog.filter((x) => x && typeof x === 'object' && typeof x.step === 'string') : []);
+
 // Most frequent step id in the error logs of the given runs (ties → first seen), or null.
 function mostMissed(runs) {
-  const c = new Map(); for (const r of runs) for (const e of r.errorLog || []) c.set(e.step, (c.get(e.step) || 0) + 1);
+  const c = new Map(); for (const r of runs) for (const e of logOf(r)) c.set(e.step, (c.get(e.step) || 0) + 1);
   let best = null, n = 0; for (const [k, v] of c) if (v > n) { best = k; n = v; } return best;
 }
 
@@ -62,7 +65,7 @@ export function weakSpots(evsByUser, pkgs, days, now = Date.now()) {
     if (!per.has(e.ict)) per.set(e.ict, { runs: 0, steps: new Map() });
     const t = per.get(e.ict); t.runs++;
     const seen = new Set();
-    for (const { step, code } of e.errorLog) {
+    for (const { step, code } of logOf(e)) {
       if (!t.steps.has(step)) t.steps.set(step, { misses: 0, critical: false, soldiers: new Set() });
       const s = t.steps.get(step);
       if (!seen.has(step)) { s.misses++; seen.add(step); }

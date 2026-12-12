@@ -112,11 +112,7 @@ export const listUnits = () => rd(sb.from('org_units').select('id,parent_id,name
 export const getMyRequests = (userId) => rd(sb.from('role_requests').select('id,role,status,unit_id,created_at').eq('user_id', userId).order('created_at', { ascending: false }));
 
 // A Soldier belongs to one section: replace any existing membership.
-export async function setMySection(userId, unitId) {
-  const del = await wr(sb.from('user_roles').delete().eq('user_id', userId).eq('role', 'soldier'));
-  if (del.error || !unitId) return del;
-  return wr(sb.from('user_roles').insert({ user_id: userId, role: 'soldier', unit_id: unitId }));
-}
+export const setMySection = (userId, unitId) => wr(sb.rpc('set_my_section', { p_unit: unitId || null })); // atomic; userId is the caller (auth.uid())
 export const requestRole = (userId, role, unitId, note) =>
   wr(sb.from('role_requests').insert({ user_id: userId, role, unit_id: unitId || null, note: note ? String(note).slice(0, 500) : null }));
 
@@ -131,7 +127,7 @@ export async function listPendingRequests() {
 export const reviewRequest = (id, approve, unitId, note) =>
   wr(sb.rpc('review_role_request', { p_request: id, p_approve: approve, p_unit: unitId || null, p_note: note || null }));
 export const createUnit = ({ name, kind, parent_id }) => wr(sb.from('org_units').insert({ name: name.trim(), kind, parent_id: parent_id || null }));
-export const renameUnit = (id, name) => wr(sb.from('org_units').update({ name: name.trim() }).eq('id', id));
+export const renameUnit = (id, name) => wr1(sb.from('org_units').update({ name: name.trim() }).eq('id', id), 'Unit');
 
 // ---------- Phase 2.2–2.4 trainer reads (RLS: only Soldiers in sections where the caller is a trainer) ----------
 // Resolves { members: [{ user_id, unit_id, profile }], rows: [{ user_id, payload }] }, or null when anything failed.
@@ -164,4 +160,6 @@ export async function savePlan(f) {
     return error ? { error: { message: error.message, code: error.code } } : { id: data };
   } catch (e) { return { error: { message: e?.message || 'Network error' } }; }
 }
-export const deletePlan = (id) => wr(sb.from('training_plans').delete().eq('id', id));
+// A delete/update that RLS filters out returns no error and no rows; report that instead of claiming success.
+const wr1 = async (q, what) => { try { const { data, error } = await q.select('id'); if (error) return { error: { message: error.message, code: error.code } }; return data && data.length ? {} : { error: { message: `${what} not found or you no longer have access` } }; } catch (e) { return { error: { message: e?.message || 'Network error' } }; } };
+export const deletePlan = (id) => wr1(sb.from('training_plans').delete().eq('id', id), 'Plan');
