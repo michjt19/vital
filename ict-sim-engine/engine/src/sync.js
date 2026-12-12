@@ -10,7 +10,7 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
   // Unreadable stored state starts fresh in memory (no binding); it is never an error to the learner.
   let st = blank();
   try { const d = JSON.parse(storage.getItem(SYNC_KEY)); if (d && typeof d === 'object' && Array.isArray(d.pushed)) st = { ...blank(), ...d }; } catch { /* corrupt or unavailable */ }
-  let user = null, state = 'idle', retriesLeft = RETRY_DELAYS_MS.length, inPush = null, inPull = null, gen = 0;
+  let user = null, state = 'idle', retriesLeft = RETRY_DELAYS_MS.length, inPush = null, inPull = null, gen = 0, seq = 0;
   // An in-flight call is stale once the user changed, the binding moved, or rebind() replaced the state: it must write nothing.
   const stale = (uid, g) => user !== uid || st.userId !== uid || gen !== g;
 
@@ -19,9 +19,12 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
   const queued = () => { const done = new Set(st.pushed); return store.events.filter((e) => !e.uuid || !done.has(e.uuid)).length; };
   const status = () => ({ state: paused() ? 'paused-other-account' : state, queued: queued(), lastSync: st.lastSync, retriesLeft });
   const set = (s) => { state = s; emit('sync:status', status()); };
+  // A stale abort leaves 'syncing' behind; settle it unless a newer call (higher seq) has since started and owns the state.
+  const settle = (mine) => { if (mine === seq && state === 'syncing') set('idle'); };
 
   function setUser(id) {
-    user = id || null;
+    const prev = user; user = id || null;
+    if (prev !== user) state = 'idle';
     if (user && !st.userId) { st.userId = user; save(); }
     emit('sync:status', status());
   }
@@ -33,16 +36,16 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
     const done = new Set(st.pushed), todo = store.events.filter((e) => !done.has(e.uuid));
     if (!todo.length) return 'nothing';
     if (!isOnline()) { set('offline'); return 'offline'; }
-    set('syncing');
+    set('syncing'); const my = ++seq;
     try {
       const ok = await api.refresh();
-      if (stale(uid, g)) return 'paused';
+      if (stale(uid, g)) { settle(my); return 'paused'; }
       if (!ok) { set('offline'); return 'offline'; }
       await api.pushEvents(uid, todo.map((e) => ({ client_uuid: e.uuid, ict_id: e.ict ?? '', event_type: e.type, payload: e, ts: e.ts })));
-      if (stale(uid, g)) return 'paused';
+      if (stale(uid, g)) { settle(my); return 'paused'; }
       st.pushed = [...new Set([...st.pushed, ...todo.map((e) => e.uuid)])]; st.lastSync = new Date().toISOString(); save(); set('idle'); return 'ok';
     } catch {
-      if (stale(uid, g)) return 'paused';
+      if (stale(uid, g)) { settle(my); return 'paused'; }
       set('error');
       if (retriesLeft > 0) { const ms = RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - retriesLeft]; retriesLeft--; setTimer(() => push(), ms); }
       return 'failed';
@@ -57,19 +60,19 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
   async function doPull() {
     const uid = user, g = gen;
     if (!isOnline()) { set('offline'); return 0; }
-    set('syncing');
+    set('syncing'); const my = ++seq;
     try {
       const ok = await api.refresh();
-      if (stale(uid, g)) return 0;
+      if (stale(uid, g)) { settle(my); return 0; }
       if (!ok) { set('offline'); return 0; }
       const { rows } = await api.pullEvents(uid, st.cursor);
-      if (stale(uid, g)) return 0;
+      if (stale(uid, g)) { settle(my); return 0; }
       const payloads = rows.map((r) => r.payload).filter(Boolean);
       const added = store.mergeEvents(payloads);
       st.pushed = [...new Set([...st.pushed, ...payloads.map((p) => p.uuid ?? legacyUuid(p))])]; // already on the server; never re-push
       for (const r of rows) if (r.created_at && (!st.cursor || Date.parse(r.created_at) > Date.parse(st.cursor))) st.cursor = r.created_at;
       st.lastSync = new Date().toISOString(); save(); set('idle'); return added;
-    } catch { if (!stale(uid, g)) set('error'); return 0; }
+    } catch { if (stale(uid, g)) settle(my); else set('error'); return 0; }
   }
   function pull() {
     if (!user || paused()) return Promise.resolve(0);

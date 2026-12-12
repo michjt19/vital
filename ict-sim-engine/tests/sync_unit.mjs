@@ -176,6 +176,13 @@ test('sync rebind during in-flight push leaves fresh state clean', async () => {
   const st = JSON.parse(ls.get(SYNC_KEY)); assert.deepEqual(st.pushed, []); assert.equal(st.lastSync, null); assert.equal(st.userId, 'A');
 });
 
+test('setUser(null) during in-flight push settles state (no stuck syncing)', async () => {
+  const s = fresh(); two(s); const api = mkApi(); const { sync } = bound(s, api); const g = gate();
+  api.pushEvents = async () => { await g.p; };
+  const p = sync.push(); await new Promise((r) => setTimeout(r, 0)); assert.equal(sync.status.state, 'syncing');
+  sync.setUser(null); g.r(); await p; assert.notEqual(sync.status.state, 'syncing');
+});
+
 const { fetchAllPages } = await import('../engine/src/paging.js');
 const pager = (n, failOn = -1) => { const calls = []; const f = async (from, to) => { calls.push([from, to]); if (calls.length - 1 === failOn) return { data: null, error: { message: 'boom' } }; return { data: Array.from({ length: Math.max(0, Math.min(to + 1, n) - from) }, (_, i) => from + i), error: null }; }; f.calls = calls; return f; };
 test('fetchAllPages 2500 rows -> 3 calls', async () => { const f = pager(2500); const r = await fetchAllPages(f, 1000); assert.equal(f.calls.length, 3); assert.equal(r.length, 2500); assert.deepEqual(f.calls[1], [1000, 1999]); });
