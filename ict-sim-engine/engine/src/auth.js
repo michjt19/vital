@@ -171,6 +171,11 @@ export const getSectionLeaderboard = () => rd(sb.rpc('section_leaderboard'));
 export async function sendIssue(row) { const r = await wr(sb.from('issue_reports').insert(row)); return r.error && r.error.code !== '23505' ? r : {}; }
 export const listIssues = () => rd(sb.from('issue_reports').select('id,ict_id,step_id,question_id,note,status,created_at').in('status', ['open', 'under_review']).order('created_at', { ascending: false }).limit(200));
 export const setIssueStatus = (id, status) => wr1(sb.from('issue_reports').update({ status }).eq('id', id), 'Report');
+// Phase 3.5 self-reported validation dates (reference only). Owner read/write; trainers read their sections' rows.
+export const listMyValidations = (userId) => rd(sb.from('validation_entries').select('id,ict_id,validated_date,expiration_date,note').eq('user_id', userId).order('expiration_date', { ascending: true, nullsFirst: false }));
+export const saveValidation = (id, f) => (id ? wr1(sb.from('validation_entries').update({ ...f, updated_at: new Date().toISOString() }).eq('id', id), 'Entry') : wr(sb.from('validation_entries').insert(f)));
+export const deleteValidation = (id) => wr1(sb.from('validation_entries').delete().eq('id', id), 'Entry');
+export const listSectionValidations = (userIds) => rd(sb.from('validation_entries').select('user_id,ict_id,expiration_date').in('user_id', userIds).not('expiration_date', 'is', null));
 export const listContentFlags = () => rd(sb.from('content_flags').select('ict_id,under_review'));
 export const setContentFlag = (ictId, on) => wr(sb.from('content_flags').upsert({ ict_id: ictId, under_review: !!on, updated_at: new Date().toISOString() }));
 export const getSectionSettings = (unitIds) => rd(sb.from('section_settings').select('unit_id,leaderboard').in('unit_id', unitIds));

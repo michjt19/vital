@@ -542,6 +542,11 @@ Real-time physiology responding to Soldier actions and timing, MARCH-PAWS flow, 
 | Reports carry a device `client_id`; a duplicate (23505) counts as delivered (3.4) | Offline re-sends never double-file; Postgres row security does not allow skip-on-conflict inserts here |
 | Report outbox is per account on the device and sends on sign-in, on reconnect, and after each submit (3.4) | Same reliability as event sync; a report written by one account is never sent under another |
 | Report inserts cannot set their own status; admin queue query never selects `user_id` (3.4) | Pseudonymous by construction, not just by display |
+| Validation entries need a task and at least one date; past expirations allowed and shown "Expired" (3.5) | An entry with no dates tracks nothing; otherwise no date rules, per spec |
+| Validation task list = every catalog task (planned ones get `cat:<slug>` ids), not just sim packages (3.5) | Soldiers hold validations for tasks VITAL does not simulate yet |
+| Validation entries are online-only (no device copy) (3.5) | Server table with trainer visibility; the card says so when offline |
+| Trainer roster shows each Soldier's earliest expiry (expired first) with the "Self-reported reference only" footnote (3.5) | Most urgent item at a glance; never presented as official status |
+| Reminder email function written but not deployed; needs Resend key, verified sender and a daily schedule (3.5) | External account and domain are Sam's call; function rejects calls without the CRON_SECRET header |
 
 ---
 

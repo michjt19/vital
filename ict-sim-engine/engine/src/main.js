@@ -2,7 +2,8 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, listSectionValidations } from './auth.js';
+import { valStatus, upcomingExpiries, nextExpiryByUser, taskOptions, taskLabel, validateEntry, VAL_NOTE_MAX } from './validation.js';
 import { ISSUE_NOTE_MAX, ISSUE_STATUS, newReport, reportRow, issueWhere, partitionQueue } from './issues.js';
 import { isoDate, addDays, suggestAttendees, equipmentFor, validatePlan, calendarMonths, plansInWindow, upcoming } from './plans.js';
 import { groupEvents, rosterRows, sortRows, heatCell, weakSpots, displayName } from './trainer.js';
@@ -240,7 +241,7 @@ function renderDashboard() {
   const acts = store.activity(6);
   $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start with the orientation, then your first ICT.</p>'}`;
   const od = orientDone();
-  renderMyPlans(); renderGame();
+  renderMyPlans(); renderGame(); renderValHome();
   $('#dOrient').hidden = od;
   if (!od) $('#dOrient').innerHTML = `<span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>New here? Take the 3-minute orientation</h2><p>Learn every control the simulator grades — orbit, kit drag-and-drop, handles and holds — on a real 3D casualty. Not scored.</p></div><a class="btn primary" href="#ict-orient-101">Start orientation</a>`;
   renderBodyMap();
@@ -359,11 +360,48 @@ function transcriptTable(ids, prog) {
   return `<div class="tablewrap"><table class="stack"><thead><tr><th>ICT</th><th>Status</th><th class="num">Eval GO</th><th class="num">Best time</th><th class="num">Tests passed</th><th>Completed</th><th>Sustain by</th></tr></thead><tbody>${ids.map((id) => { const pk = registry.get(id).pkg, p = prog(id);
     return `<tr><td data-l="ICT"><a class="lnk" href="#task-${pk.id}">${esc(pk.TASK.short)}</a><br><small class="mono muted">${esc(pk.TASK.number)}</small></td><td data-l="Status">${chip(p.status)}</td><td data-l="Eval GO" class="num">${p.evalGo}/${p.evalRuns}</td><td data-l="Best time" class="num">${Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'}</td><td data-l="Tests passed" class="num">${p.testsPassed}/${p.tests}</td><td data-l="Completed">${p.completedAt ? fmtDate(p.completedAt) : '—'}</td><td data-l="Sustain by">${p.dueAt ? fmtDate(p.dueAt) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
+// ---------- Phase 3.5: validation tracker (self-reported, reference only) ----------
+const VAL_LABEL = { expired: 'Expired', soon: 'Expires ≤30 days', ok: 'Current', none: 'No expiry entered' };
+const valChip = (st) => `<span class="badge${st === 'expired' ? ' bad' : st === 'soon' ? ' warn' : st === 'ok' ? ' ok' : ''}">${VAL_LABEL[st]}</span>`;
+function renderValHome() {
+  const host = $('#dVal'), list = upcomingExpiries(myVals, today()); host.hidden = !list.length; if (!list.length) { host.innerHTML = ''; return; }
+  host.innerHTML = `<div class="cardhead"><h2>Validation expirations</h2><a href="#records" class="lnk">Manage</a></div><ul class="vlist">${list.map((e) => `<li><b>${esc(taskLabel(VAL_TASKS, e.ict_id))}</b><span>${valChip(valStatus(e, today()))} <span class="mono">${esc(e.expiration_date)}</span></span></li>`).join('')}</ul><p class="small muted">Self-reported reference only. Not official validation status.</p>`;
+}
+function renderVals() {
+  const host = $('#recVal'); if (!host) return;
+  const sel = $('#vIct'); if (!sel.options.length) sel.innerHTML = `<option value="">— Choose task —</option>${VAL_TASKS.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('')}`;
+  const off = !session || myVals === null; $$('#valForm input, #valForm select, #vSave').forEach((el) => (el.disabled = off));
+  if (off) { host.innerHTML = `<p class="small">${session ? 'Unavailable offline — connect to view or add entries.' : 'Sign in to keep validation dates.'}</p>`; return; }
+  host.innerHTML = myVals.length ? `<ul class="vlist">${myVals.map((e) => `<li><div><b>${esc(taskLabel(VAL_TASKS, e.ict_id))}</b><small>Validated ${esc(e.validated_date || '—')} · Expires ${esc(e.expiration_date || '—')}${e.note ? ' · ' + esc(e.note) : ''}</small></div>
+    <span>${valChip(valStatus(e, today()))} <button class="btn sm" data-val-edit="${esc(e.id)}">Edit</button><button class="btn sm" data-val-del="${esc(e.id)}">${valDelArm === e.id ? 'Confirm delete' : 'Delete'}</button></span></li>`).join('')}</ul>` : '<p class="small">No entries yet.</p>';
+  $('#vSave').textContent = valEdit ? 'Save changes' : 'Add entry'; $('#vCancel').hidden = !valEdit;
+}
+const valMsg = (t, cls) => { $('#vMsg').className = 'small ' + cls; $('#vMsg').textContent = t; };
+function valFormClear() { valEdit = null; ['#vIct', '#vDate', '#vExp', '#vNote'].forEach((s) => ($(s).value = '')); }
+$('#vSave').addEventListener('click', async () => {
+  if (!session || myVals === null) return;
+  const f = { ict_id: $('#vIct').value, validated_date: $('#vDate').value || null, expiration_date: $('#vExp').value || null, note: $('#vNote').value.trim().slice(0, VAL_NOTE_MAX) || null };
+  const bad = validateEntry(f); if (bad) { valMsg(bad, 'bad'); return; }
+  $('#vSave').disabled = true; const r = await saveValidation(valEdit, f); $('#vSave').disabled = false;
+  if (r.error) { valMsg('Could not save: ' + r.error.message, 'bad'); return; }
+  valMsg(valEdit ? 'Entry updated.' : 'Entry added.', 'ok'); valFormClear(); myVals = (await listMyValidations(session.user.id)) ?? myVals; renderVals();
+});
+$('#valForm').addEventListener('submit', (e) => { e.preventDefault(); $('#vSave').click(); });
+$('#vCancel').addEventListener('click', () => { valFormClear(); valMsg('', ''); renderVals(); });
+$('#recVal').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-val-edit]'), dl = e.target.closest('[data-val-del]');
+  if (ed) { const v = myVals.find((x) => x.id === ed.dataset.valEdit); if (!v) return; valEdit = v.id; valDelArm = null; $('#vIct').value = v.ict_id; $('#vDate').value = v.validated_date || ''; $('#vExp').value = v.expiration_date || ''; $('#vNote').value = v.note || ''; valMsg('Editing entry.', ''); renderVals(); $('#vIct').focus(); return; }
+  if (!dl) return; const id = dl.dataset.valDel;
+  if (valDelArm !== id) { valDelArm = id; renderVals(); return; }
+  valDelArm = null; const r = await deleteValidation(id);
+  if (r.error) { valMsg('Could not delete: ' + r.error.message, 'bad'); renderVals(); return; }
+  if (valEdit === id) valFormClear(); myVals = (myVals || []).filter((x) => x.id !== id); valMsg('Entry deleted.', 'ok'); renderVals();
+});
 function renderRecords() {
   crumbs(['My training']);
   const L = store.learner, ids = playable();
   $('#recLearner').innerHTML = `<div><small>Learner ID (pseudonymous)</small><b class="mono">${esc(L.id)}</b></div><div><small>Name</small><b>${esc(L.name || '—')}</b></div><div><small>Unit</small><b>${esc(L.unit || '—')}</b></div><div><small>Orientation</small><b>${orientDone() ? '<span class="ok">Complete</span>' : 'Not yet'}</b></div><a class="btn" href="#settings" style="justify-self:start">Edit profile</a>`;
-  $('#recTable').innerHTML = transcriptTable(ids, (id) => store.progress(id));
+  $('#recTable').innerHTML = transcriptTable(ids, (id) => store.progress(id)); renderVals();
   const acts = store.activity(40);
   $('#recAct').innerHTML = acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No activity yet.</p>';
   const x = store.toXapi(titles());
@@ -393,6 +431,9 @@ $('#insPkg').addEventListener('change', (e) => { insPkg = e.target.value; render
 let roles = rolesState(null), units = null, myReqs = null, myPlans = null, rolesSeq = 0;
 // Leaderboard: lbOpt = own opt-in (null = unknown/offline); lbRows = server ranking ([] = not shown); lbSec = { unitId: bool } for trainers.
 let lbOpt = null, lbRows = null, lbSec = null, admIssues = null;
+// Phase 3.5: myVals = own validation entries (null = not loaded/offline); trVals = Map uid -> earliest expiring entry.
+let myVals = null, trVals = null, valEdit = null, valDelArm = null;
+const VAL_TASKS = taskOptions(MOS);
 // Phase 3.4 content flags (ict_id -> under review), cached on the device so the badge also shows offline.
 const FLAG_KEY = 'ictse.flags.v1';
 let flags = (() => { try { return JSON.parse(localStorage.getItem(FLAG_KEY) || '{}') || {}; } catch { return {}; } })();
@@ -407,6 +448,7 @@ function loadRoles() {
   getSectionLeaderboard().then((rows) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; lbRows = rows; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderGame(); });
   listContentFlags().then((rows) => { if (seq !== rolesSeq || !rows) return; flags = Object.fromEntries(rows.map((r) => [r.ict_id, !!r.under_review])); try { localStorage.setItem(FLAG_KEY, JSON.stringify(flags)); } catch { /* storage blocked */ } });
   flushIssues();
+  listMyValidations(uid).then((v) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myVals = v; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderValHome(); if (lastView === 'records' && !$('#v-records').hidden) renderVals(); });
   listMyPlans(uid, isoDate(new Date())).then((mp) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myPlans = mp; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderMyPlans(); });
   return Promise.all([getMyRoles(uid), listUnits(), getMyRequests(uid)]).then(([r, u, q]) => {
     if (seq !== rolesSeq || !session || session.user.id !== uid) return;
@@ -419,8 +461,8 @@ function loadRoles() {
 }
 // Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
 function clearRoles() {
-  rolesSeq++; admSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = admIssues = null; applyRoleNav(); resetTrainer(); renderMyPlans();
-  ['#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
+  rolesSeq++; admSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = admIssues = myVals = trVals = valEdit = valDelArm = null; applyRoleNav(); resetTrainer(); renderMyPlans();
+  ['#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
 }
 function renderRoles() {
   const sel = $('#sSection'), ok = roles.loaded && units;
@@ -464,7 +506,8 @@ function loadTrainer() {
   getSectionSettings(roles.trainerUnits).then((rows) => { if (seq !== trSeq) return; lbSec = rows ? Object.fromEntries(rows.map((r) => [r.unit_id, !!r.leaderboard])) : null; renderTrLb(); });
   getSectionRecords(roles.trainerUnits).then((d) => {
     if (seq !== trSeq) return;
-    trState = d ? 'ok' : 'error'; trData = d ? { members: d.members, evs: groupEvents(d.rows), at: Date.now() } : null;
+    trState = d ? 'ok' : 'error'; trData = d ? { members: d.members, evs: groupEvents(d.rows), at: Date.now() } : null; trVals = null;
+    if (d && d.members.length) listSectionValidations([...new Set(d.members.map((m) => m.user_id))]).then((v) => { if (seq !== trSeq || !v) return; trVals = nextExpiryByUser(v); if (lastView === 'trainer' && !$('#v-trainer').hidden && trTab === 'roster') renderRoster(); });
     if (lastView === 'trainer' && !$('#v-trainer').hidden) renderTrainer();
   });
 }
@@ -499,9 +542,12 @@ function renderRoster() {
   if (!rows.length) { $('#trRoster').innerHTML = '<p class="empty">No Soldiers have joined your section yet. Soldiers choose their section in Settings.</p>'; return; }
   const cols = [['name', 'Soldier'], ['mos', 'MOS'], ['current', 'Current', 1], ['due', 'Due ≤30 d', 1], ['overdue', 'Overdue', 1], ['notStarted', 'Not started', 1], ['lastActive', 'Last active']];
   const th = ([k, l, num]) => `<th${num ? ' class="num"' : ''} aria-sort="${trSort.key === k ? (trSort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button class="sortbtn" data-sort="${k}">${l}${trSort.key === k ? (trSort.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
-  $('#trRoster').innerHTML = `<div class="tablewrap"><table class="stack"><thead><tr>${cols.map(th).join('')}${multi ? '<th>Section</th>' : ''}</tr></thead><tbody>${rows.map((r) => `<tr data-uid="${r.uid}" tabindex="0" style="cursor:pointer"${trOpen === r.uid ? ' aria-current="true"' : ''}><td data-l="Soldier"><b>${esc(r.name)}</b></td><td data-l="MOS">${esc(r.mos || '—')}</td><td data-l="Current" class="num">${r.current}</td><td data-l="Due ≤30 d" class="num${r.due ? ' warn' : ''}">${r.due}</td><td data-l="Overdue" class="num${r.overdue ? ' bad' : ''}">${r.overdue}</td><td data-l="Not started" class="num">${r.notStarted}</td><td data-l="Last active">${lastAct(r.lastActive)}</td>${multi ? `<td data-l="Section">${esc(unitPath(units || [], r.unitId))}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  $('#trRoster').innerHTML = `<div class="tablewrap"><table class="stack"><thead><tr>${cols.map(th).join('')}<th>Soldier-reported expiry*</th>${multi ? '<th>Section</th>' : ''}</tr></thead><tbody>${rows.map((r) => `<tr data-uid="${r.uid}" tabindex="0" style="cursor:pointer"${trOpen === r.uid ? ' aria-current="true"' : ''}><td data-l="Soldier"><b>${esc(r.name)}</b></td><td data-l="MOS">${esc(r.mos || '—')}</td><td data-l="Current" class="num">${r.current}</td><td data-l="Due ≤30 d" class="num${r.due ? ' warn' : ''}">${r.due}</td><td data-l="Overdue" class="num${r.overdue ? ' bad' : ''}">${r.overdue}</td><td data-l="Not started" class="num">${r.notStarted}</td><td data-l="Last active">${lastAct(r.lastActive)}</td><td data-l="Soldier-reported expiry">${expCell(r.uid)}</td>${multi ? `<td data-l="Section">${esc(unitPath(units || [], r.unitId))}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  $('#trRoster').insertAdjacentHTML('beforeend', '<p class="small muted">* Self-reported reference only. Not official validation status.</p>');
   renderDetail();
 }
+const expCell = (uid) => { const e = trVals?.get(uid); if (!e) return trVals ? '—' : '…'; const st = valStatus(e, today());
+  return `<span class="${st === 'expired' ? 'bad' : st === 'soon' ? 'warn' : ''}">${esc(e.expiration_date)}</span><br><small class="muted">${esc(taskLabel(VAL_TASKS, e.ict_id))}</small>`; };
 function renderDetail() {
   const m = trOpen && trData.members.find((x) => x.user_id === trOpen); $('#trDetailCard').hidden = !m; if (!m) return;
   const evs = trData.evs.get(m.user_id) || [];

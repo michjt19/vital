@@ -289,7 +289,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .bmtip{position:absolute;z-index:2;pointer-events:none;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:8px 12px;font-size:13px;box-shadow:var(--shadow-lg);max-width:240px}
 .legend{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-2)}
 .legend li{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:50%}
-.d-mos{grid-column:span 7}.d-act{grid-column:span 7}.d-orient{grid-column:span 12}.d-plans{grid-column:span 12;order:-1}.d-game{grid-column:span 12}.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent,var(--info));text-decoration:underline;font:inherit;cursor:pointer}.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}.issues li{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}.issues p{margin:0 0 4px}.inote{white-space:pre-wrap;overflow-wrap:anywhere}.lb{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:4px;max-width:420px}.lb li{display:flex;gap:12px;align-items:center;padding:6px 10px;border-radius:var(--r)}.lb li.me{background:color-mix(in srgb,var(--go) 9%,transparent);font-weight:600}.lb .mono{width:2ch;text-align:right;color:var(--text-2)}.trlb{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
+.d-mos{grid-column:span 7}.d-act{grid-column:span 7}.d-orient{grid-column:span 12}.d-plans{grid-column:span 12;order:-1}.d-game{grid-column:span 12}.d-val{grid-column:span 12}.vlist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.vlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}.vlist li small{display:block;color:var(--text-2)}.vlist li>span{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent,var(--info));text-decoration:underline;font:inherit;cursor:pointer}.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}.issues li{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}.issues p{margin:0 0 4px}.inote{white-space:pre-wrap;overflow-wrap:anywhere}.lb{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:4px;max-width:420px}.lb li{display:flex;gap:12px;align-items:center;padding:6px 10px;border-radius:var(--r)}.lb li.me{background:color-mix(in srgb,var(--go) 9%,transparent);font-weight:600}.lb .mono{width:2ch;text-align:right;color:var(--text-2)}.trlb{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
 .gamerow{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center;margin-bottom:8px}.streak{display:flex;align-items:baseline;gap:8px}.streak .flame{font-size:26px}.streak b{font-size:34px;font-weight:700;line-height:1}.streak small,.week small{color:var(--text-2);font-size:13px}
 .week{display:flex;gap:14px;align-items:center}.week svg{width:64px;height:64px}.week .trk{fill:none;stroke:var(--surface-2);stroke-width:8}.week .val{fill:none;stroke:var(--go);stroke-width:8;stroke-linecap:round}.week b{display:block;font-size:18px}
 .badgeshelf{list-style:none;padding:0;margin:8px 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.badgeshelf li{justify-self:stretch;width:auto;display:grid;grid-template-columns:22px 1fr;gap:0 8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);color:var(--text-3)}
@@ -369,6 +369,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
         <div class="card orient d-orient" id="dOrient" hidden></div>
         <div class="card d-plans" id="dPlans" hidden></div>
         <div class="card d-game" id="dGame"></div>
+        <div class="card d-val" id="dVal" hidden></div>
       </div>
     </section>
 
@@ -451,6 +452,11 @@ ol.stepl b{display:block;font-size:14px;font-weight:600;color:var(--text)}ol.ste
       <div class="rgrid">
         <div class="card idcard" id="recLearner"></div>
         <div class="card"><div class="cardhead"><h2>Transcript</h2><button class="btn sm" data-act="printtx">Print transcript</button></div><div id="recTable"></div></div>
+        <div class="card" id="recValCard"><div class="cardhead"><h2>Validation dates</h2><span class="small">Self-reported</span></div>
+          <p class="small" style="margin-top:0">Reference only. Track your ICT validation and expiration dates here. They do not change your training status in VITAL and are not official validation records. Your trainer can see expiration dates for Soldiers in their section.</p>
+          <div id="recVal"></div>
+          <form id="valForm" class="formgrid" style="margin-top:12px"><label>Task<select id="vIct"></select></label><label>Validated<input type="date" id="vDate"></label><label>Expires<input type="date" id="vExp"></label><label>Note (optional)<input id="vNote" maxlength="300" autocomplete="off"></label></form>
+          <div class="row" style="margin-top:10px"><button class="primary" id="vSave" type="button">Add entry</button><button id="vCancel" type="button" hidden>Cancel edit</button></div><p class="small" id="vMsg" role="status"></p></div>
         <div class="card"><div class="cardhead"><h2>Activity</h2></div><div id="recAct"></div></div>
         <div class="card"><div class="cardhead"><h2>Export</h2></div><div id="recXapi"></div></div>
       </div>
