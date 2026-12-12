@@ -9,6 +9,7 @@ const ids = [
   'regName', 'regRank', 'regMos', 'regUnit', 'regEmail',
   'regPassword', 'regConfirm', 'regError', 'regSubmit',
   'authToLogin', 'authToRegister', 'loginToRegister', 'registerToLogin',
+  'syncStatus', 'syncNow',
 ];
 let fail = 0;
 for (const id of ids) {

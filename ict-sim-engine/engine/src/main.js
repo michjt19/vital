@@ -2,7 +2,8 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents } from './auth.js';
+import { createSync } from './sync.js';
 import { mergeProfile, profilePayload } from './profile.js';
 import { createStore } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
@@ -19,6 +20,19 @@ import nd from './ict/nd/index.js';
 const ENGINE_VERSION = '2.0.0-proto';
 const bus = createBus();
 const store = createStore(bus);
+const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pullEvents }, emit: bus.emit });
+const syncSoon = () => { sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
+function syncText(s) {
+  if (s.state === 'syncing') return 'Syncing…';
+  if (s.state === 'offline') return `Offline — ${s.queued} record(s) will sync when you reconnect`;
+  if (s.state === 'paused-other-account') return 'Cloud sync paused: this device\'s training record belongs to a different account. Use "Reset training record" below to start fresh for this account.';
+  if (s.state === 'error') return s.retriesLeft > 0 ? `Sync failed — will retry (${s.retriesLeft} left this session)` : 'Sync failed — will retry next session';
+  return (s.lastSync ? `Synced ${fmtAgo(s.lastSync)}` : 'Not yet synced') + (s.queued > 0 ? ` · ${s.queued} waiting` : '');
+}
+const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status); };
+bus.on('sync:status', renderSyncStatus);
+bus.on('store:append', (e) => { if (['run.completed', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed'].includes(e.type)) sync.push(); });
+window.addEventListener('online', () => sync.push());
 const registry = createRegistry();
 [tq, io, nd, orient].forEach((p) => registry.register(p));
 
@@ -319,7 +333,7 @@ $('#insPkg').addEventListener('change', (e) => { insPkg = e.target.value; render
 
 // ---------- SETTINGS / ABOUT ----------
 function renderSettings() {
-  crumbs(['Settings']);
+  crumbs(['Settings']); renderSyncStatus();
   $('#sCredit').value = prefs.creditUrl || ''; $('#sCreditMsg').textContent = '';
   const L = store.learner; $('#sName').value = L.name || ''; $('#sUnit').value = L.unit || ''; $('#setLid').textContent = 'Learner ID ' + L.id;
   $('#sMos').innerHTML = `<option value="">—</option>${MOS.map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}`;
@@ -378,7 +392,8 @@ document.addEventListener('click', async (e) => {
 $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; pushProfile(); route(); });
 $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));
 $('#resetNo').addEventListener('click', () => ($('#resetDlg').hidden = true));
-$('#resetYes').addEventListener('click', () => { store.reset(); $('#resetDlg').hidden = true; route(); });
+$('#resetYes').addEventListener('click', () => { store.reset(); sync.rebind(); $('#resetDlg').hidden = true; route(); });
+$('#syncNow').addEventListener('click', syncSoon);
 bus.on('store:learner', () => { const L = store.learner, n = L.name; $('#whoInit').textContent = n ? n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '··'; $('#meName').textContent = n || 'Set up your profile'; $('#meSub').textContent = n ? (L.unit || 'Learner ' + L.id) : 'Name and unit'; });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg'].forEach((s) => ($(s).hidden = true)); } });
 
@@ -455,6 +470,7 @@ $('#authSubmit').addEventListener('click', async () => {
   if (error) { showAuthError('#authError', error.message); return; }
   session = s;
   hydrateProfile();
+  if (s) { sync.setUser(s.user.id); syncSoon(); }
   location.hash = '#dashboard';
 });
 
@@ -493,10 +509,13 @@ $('#regSubmit').addEventListener('click', async () => {
   renderCatalog();
   route();
   hydrateProfile();
+  if (session) { sync.setUser(session.user.id); syncSoon(); }
+  renderSyncStatus();
   $('#boot').remove();
   if (session && !prefs.onboarded && !(location.hash || '').startsWith('#ict-')) openOnboarding(0);
   onAuthChange((event, s) => {
     session = s;
+    if (!s) sync.setUser(null);
     if (!s && !AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#landing';
     if (s && AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#dashboard';
   });

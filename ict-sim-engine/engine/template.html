@@ -508,7 +508,8 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
         <form class="card" id="setProfile"><div class="cardhead"><h2>Profile</h2><span class="small" id="setLid"></span></div>
           <div class="formgrid"><label>Name or rank &amp; name<input id="sName" maxlength="40" autocomplete="off" placeholder="e.g. SSG Casner"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. BACH HESD"></label>
           <label>Primary MOS<select id="sMos"></select></label></div>
-          <p class="small">Stored on this device only. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div></form>
+          <p class="small">Stored on this device only. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div>
+          <div class="row" style="margin-top:12px"><button type="button" id="syncNow">Sync now</button></div><p class="small" id="syncStatus" aria-live="polite"></p></form>
         <div class="card"><h2 style="margin-bottom:12px">Appearance &amp; accessibility</h2>
           <div class="setrow"><div><b>Theme</b><small>Dark is easier in low light; Clinical suits bright rooms and projectors.</small></div><div class="seg" id="sTheme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Clinical (default)</button></div></div>
           <div class="setrow"><div><b>Text size</b><small>Applies across the app and in-task text.</small></div><div class="seg" id="sText"><button data-v="md">Default</button><button data-v="lg">Large</button></div></div>
