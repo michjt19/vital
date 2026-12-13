@@ -12,8 +12,18 @@ test('admin row → admin', () => assert.deepEqual(R.rolesState([{ role: 'admin'
 test('legacy trainer/leadership/soldier rows grant nothing', () =>
   assert.deepEqual(R.rolesState([{ role: 'trainer', unit_id: 's1' }, { role: 'leadership', unit_id: 'u1' }, { role: 'soldier', unit_id: 's1' }]), { loaded: true, isAdmin: false }));
 test('navVisibility: only the admin link is role-gated', () => {
-  assert.deepEqual(R.navVisibility(R.rolesState([{ role: 'admin' }])), { admin: true });
-  assert.deepEqual(R.navVisibility(R.rolesState(null)), { admin: false });
+  assert.deepEqual(R.navVisibility(R.rolesState([{ role: 'admin' }])), { admin: true, viewSwitch: true, soldierView: false });
+  assert.deepEqual(R.navVisibility(R.rolesState(null)), { admin: false, viewSwitch: false, soldierView: false });
+});
+test('view as Soldier: admin hides admin tools, keeps the switch', () => {
+  const adm = R.rolesState([{ role: 'admin' }]);
+  assert.deepEqual(R.navVisibility(adm, 'soldier'), { admin: false, viewSwitch: true, soldierView: true });
+  assert.deepEqual(R.navVisibility(adm, 'admin'), { admin: true, viewSwitch: true, soldierView: false });
+  assert.deepEqual(R.navVisibility(adm, 'bogus'), { admin: true, viewSwitch: true, soldierView: false });
+  assert.deepEqual(R.VIEW_AS, ['admin', 'soldier']);
+});
+test('view as Soldier means nothing to a non-admin', () => {
+  for (const st of [R.rolesState([]), R.rolesState(null)]) assert.deepEqual(R.navVisibility(st, 'soldier'), { admin: false, viewSwitch: false, soldierView: false });
 });
 test('trainer, section and request helpers are gone', () => {
   for (const k of ['REQUESTABLE', 'ROLE_LABEL', 'KIND_LABEL', 'unitPath', 'sectionOptions', 'unitOptions', 'metricScopeUnits', 'unitTree', 'PARENT_KIND', 'validateNewUnit', 'requestStatus']) assert.ok(!(k in R), k);

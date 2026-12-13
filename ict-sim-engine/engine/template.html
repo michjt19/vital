@@ -200,6 +200,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 
 /* ── Main column + top bar ── */
 .maincol{display:flex;flex-direction:column;min-height:0}
+.viewbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:8px 24px;background:var(--info-soft);border-bottom:1px solid var(--border);font-size:14px}
 .topbar{flex:none;height:var(--top);display:flex;align-items:center;gap:14px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--bg)}
 .topbar .crumbs{font-size:14px;color:var(--text-2);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
 .topbar .crumbs b{color:var(--text);font-weight:600}
@@ -260,6 +261,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
       <label class="topsearch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="topSearch" type="search" placeholder="Search tasks, MOS, task numbers" aria-label="Search tasks"></label>
       <span class="pill" id="offPill" title="Training runs on this device — no network needed. Records sync to your VITAL account when online."><i></i>Offline ready</span>
     </header>
+    <div class="viewbar" id="viewAsBar" role="status" hidden><span><b>Soldier view.</b> Admin tools are hidden on this device; your admin access is unchanged.</span><button type="button" class="btn sm" id="viewAsBack">Back to admin view</button></div>
     <div id="shellMain">
 
 <!-- ===== HOME ===== -->
@@ -553,6 +555,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="setrow"><div><b>Restore from backup</b><small>Merges a backup file into this device. Nothing is overwritten; duplicates are skipped.</small></div><label class="btn" style="cursor:pointer">Choose file…<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div>
           <p class="small" id="restoreMsg" role="status"></p>
           <div class="setrow"><div><b>Erase records</b><small>Clears every run, test and completion on this device. Records already synced to your account download again on the next sync.</small></div><button data-act="reset">Erase…</button></div>
+          <div class="setrow" id="sViewAsRow" hidden><div><b>View as</b><small>Admins only. Soldier view hides admin tools on this device so you see VITAL the way a Soldier does. Your admin access does not change.</small></div><div class="seg" id="sViewAs"><button data-v="admin">Admin</button><button data-v="soldier">Soldier</button></div></div>
           <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Account</b><small>Sign out of VITAL on this device.</small></div><button data-act="signout">Sign out</button></div></div>
       </div>
     </section>
