@@ -9,7 +9,8 @@ export function createRunner({ R, store, bus }) {
   // Practice lane (design 2026-12-12 §3): { session, title, pos, n } while this package runs as one task of a lane; else null.
   let laneCtx = null;
   const sIdx = (id) => pkg.STEPS.findIndex((s) => s.id === id);
-  const M = () => pkg.MODES[S.mode], T = () => M().tol, step = () => pkg.STEPS[S.stepIdx];
+  // Tolerances are copied per run (S.tol): instructor overrides change only the current run, never the package (VITAL-02).
+  const M = () => pkg.MODES[S.mode], T = () => S.tol, step = () => pkg.STEPS[S.stepIdx];
   const prog = () => store.progress(pkg.id);
   const runLog = [];
   const log = (type, data = {}) => runLog.push({ t: S ? +S.simTime.toFixed(2) : 0, step: S && !S.finished ? step()?.id : null, type, ...data });
@@ -73,7 +74,7 @@ export function createRunner({ R, store, bus }) {
   // opts.pre: Phase 3.2 pre-run confidence (1–5). undefined = question not shown (field omitted); null = shown, not answered.
   function startSim(mode, targets, opts = {}) {
     runTok++; $('#banner').hidden = true;
-    S = { mode, stepIdx: 0, stepId: null, running: true, simTime: 0, errors: {}, totalErrors: 0, errorLog: [], completed: {}, failed: null, finished: false, overrides: 0, hintUsed: {}, practice: null, seed: Date.now() >>> 0 };
+    S = { mode, stepIdx: 0, stepId: null, running: true, simTime: 0, errors: {}, totalErrors: 0, errorLog: [], completed: {}, failed: null, finished: false, overrides: 0, hintUsed: {}, practice: null, seed: Date.now() >>> 0, tol: { ...pkg.MODES[mode].tol } };
     Object.assign(S, pkg.newState(S.seed));
     scene.reset?.(S);
     if (targets && targets.length) { S.practice = { targets, cur: 0 }; fastForward(targets[0]); }
@@ -346,8 +347,9 @@ export function createRunner({ R, store, bus }) {
   function toggleDebug(force) { app.debug = force ?? !app.debug; $('#dbg').hidden = !app.debug; scene?.setDebug?.(app.debug && $('#dbgHot').checked); $('#dbgBtn').setAttribute('aria-pressed', app.debug); if (pkg) log('debug', { on: app.debug }); if (app.debug) renderDebugTol(); }
   $('#dbgBtn').addEventListener('click', () => toggleDebug()); $('#dbgClose').addEventListener('click', () => toggleDebug(false));
   $('#dbgHot').addEventListener('change', () => scene?.setDebug?.(app.debug && $('#dbgHot').checked));
-  function renderDebugTol() { if (!pkg) return; const m = pkg.MODES[S ? S.mode : 'evaluation']; $('#dbgTol').innerHTML = `<p class="small">Tolerances · ${esc(m.label)} (live, logged)</p>` + Object.entries(m.tol).map(([k, v]) => `<label>${esc(k)}<input type="number" step="any" data-k="${esc(k)}" value="${v}"></label>`).join(''); }
-  $('#dbgTol').addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k || !pkg) return; const m = pkg.MODES[S ? S.mode : 'evaluation']; const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; log('override_tolerance', { key: k, from: m.tol[k], to: v }); m.tol[k] = v; if (S) S.overrides++; });
+  // Editable only during an active run; edits apply to that run's copy, are logged, and make the run ineligible for GO.
+  function renderDebugTol() { if (!pkg) return; const live = !!(S && S.running), m = pkg.MODES[S ? S.mode : 'evaluation'], tol = S ? S.tol : m.tol; $('#dbgTol').innerHTML = `<p class="small">Tolerances · ${esc(m.label)} ${live ? '(this run only, logged — run not eligible for GO)' : '(start a run to override)'}</p>` + Object.entries(tol).map(([k, v]) => `<label>${esc(k)}<input type="number" step="any" data-k="${esc(k)}" value="${esc(v)}"${live ? '' : ' disabled'}></label>`).join(''); }
+  $('#dbgTol').addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k || !pkg || !S || !S.running || !(k in S.tol)) { renderDebugTol(); return; } const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; log('override_tolerance', { key: k, from: S.tol[k], to: v }); S.tol[k] = v; S.overrides++; });
   $('#dbgSkip').addEventListener('click', () => { if (!S || !S.running) return; S.overrides++; S.holding = null; log('override_skip'); closePanel(); complete(step(), null); });
 
   // ---------- exit ----------
