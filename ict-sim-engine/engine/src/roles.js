@@ -8,4 +8,10 @@ export function rolesState(rows) {
 }
 
 // Which role-gated sidebar links to show. Unknown (not loaded) shows nothing extra.
-export const navVisibility = (st) => ({ admin: !!st.isAdmin });
+// viewAs = the admin's own display choice ('admin' | 'soldier'), saved on the device. 'soldier' hides admin tools so the
+// admin sees VITAL as a Soldier does. Display only: the admin role and every server check are unchanged.
+export const VIEW_AS = ['admin', 'soldier'];
+export const navVisibility = (st, viewAs) => {
+  const soldierView = !!st.isAdmin && viewAs === 'soldier';
+  return { admin: !!st.isAdmin && !soldierView, viewSwitch: !!st.isAdmin, soldierView };
+};

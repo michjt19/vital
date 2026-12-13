@@ -53,7 +53,7 @@ const registry = createRegistry();
 
 // ---------- preferences (device-local) ----------
 const PREF_KEY = 'ictse.prefs.v1';
-const DEFAULT_PREFS = { theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '', profileDirty: '', goal: String(WEEKLY_GOAL_DEFAULT), nudgeX: {} };
+const DEFAULT_PREFS = { viewAs: 'admin', theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '', profileDirty: '', goal: String(WEEKLY_GOAL_DEFAULT), nudgeX: {} };
 let prefs = { ...DEFAULT_PREFS };
 try { prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { /* storage blocked: defaults, in-memory */ }
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* in-memory only */ } };
@@ -69,12 +69,13 @@ const runner = R ? createRunner({ R, store, bus }) : null;
 const faviconEl = document.getElementById('favicon');
 if (faviconEl) faviconEl.href = 'data:image/svg+xml,' + encodeURIComponent(FAVICON);
 
+const SEG_PREFS = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality', sGoal: 'goal', sViewAs: 'viewAs' };
 let applied3D = {};
 function applyPrefs() {
   const d = document.documentElement, t = themeNow();
   d.dataset.theme = t; d.dataset.text = prefs.text; d.dataset.motion = prefs.motion;
   if (applied3D.t !== t) R?.setTheme(t); if (applied3D.q !== prefs.quality) R?.setQuality(prefs.quality); applied3D = { t, q: prefs.quality }; runner?.setPrefs({ sound: prefs.sound === 'on', creditUrl: prefs.creditUrl });
-  $$('#v-settings .seg').forEach((g) => { const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality', sGoal: 'goal' }[g.id]; if (!k) return; $$('button', g).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === prefs[k])); });
+  $$('#v-settings .seg').forEach((g) => { const k = SEG_PREFS[g.id]; if (!k) return; $$('button', g).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === prefs[k])); });
 }
 mq.addEventListener?.('change', applyPrefs);
 
@@ -474,7 +475,13 @@ const FLAG_KEY = 'ictse.flags.v1';
 let flags = (() => { try { return JSON.parse(localStorage.getItem(FLAG_KEY) || '{}') || {}; } catch { return {}; } })();
 const underReview = (id) => flags[id] === true;
 const reviewBadge = (id) => (underReview(id) ? '<span class="badge warn" title="An admin is reviewing reported content in this task.">⚠ Under review</span>' : '');
-function applyRoleNav() { $('#navAdmin').hidden = !navVisibility(roles).admin; }
+function applyRoleNav() {
+  const v = navVisibility(roles, prefs.viewAs);
+  $('#navAdmin').hidden = !v.admin; $('#sViewAsRow').hidden = !v.viewSwitch; $('#viewAsBar').hidden = !v.soldierView;
+  if (lastView === 'admin' && !$('#v-admin').hidden) renderAdmin();
+}
+function setViewAs(v) { prefs.viewAs = v; savePrefs(); applyPrefs(); applyRoleNav(); }
+$('#viewAsBack').addEventListener('click', () => setViewAs('admin'));
 function loadRoles() {
   if (!session) return Promise.resolve();
   const uid = session.user.id, seq = ++rolesSeq;
@@ -484,7 +491,6 @@ function loadRoles() {
   return getMyRoles(uid).then((r) => {
     if (seq !== rolesSeq || !session || session.user.id !== uid) return;
     roles = rolesState(r); applyRoleNav(); refreshAdminCount();
-    if (lastView === 'admin' && !$('#v-admin').hidden) renderAdmin();
   });
 }
 // Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
@@ -539,6 +545,7 @@ $('#admAccts').addEventListener('click', async (e) => {
 let admSeq = 0;
 function renderAdmin() {
   crumbs(['Admin']);
+  if (navVisibility(roles, prefs.viewAs).soldierView) { $('#admAccts').innerHTML = '<p class="small">You are in Soldier view, so admin tools are hidden. <button type="button" class="btn sm" data-viewas="admin">Back to admin view</button></p>'; $('#admIssues').innerHTML = $('#admFlags').innerHTML = ''; return; }
   if (!roles.isAdmin) { $('#admAccts').innerHTML = `<p class="small">${roles.loaded ? 'Admin role required.' : 'Checking access…'}</p>`; $('#admIssues').innerHTML = $('#admFlags').innerHTML = ''; return; }
   const seq = ++admSeq; loadAdmAccts(seq);
   $('#admIssues').innerHTML = '<p class="small">Loading…</p>';
@@ -557,6 +564,7 @@ function renderAdmIssues() {
     <div class="row">${r.status === 'open' ? `<button class="btn sm" data-iss="${esc(r.id)}" data-st="under_review">Mark under review</button>` : ''}<button class="btn sm" data-iss="${esc(r.id)}" data-st="resolved">Resolve</button></div></li>`).join('')}</ul>`;
 }
 $('#v-admin').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-viewas]')) return setViewAs('admin');
   const b = e.target.closest('[data-iss]');
   if (b) { b.disabled = true; const r = await setIssueStatus(b.dataset.iss, b.dataset.st); roleMsg('#admIssueMsg', r.error, b.dataset.st === 'resolved' ? 'Report resolved.' : 'Marked under review.');
     if (!r.error) { if (b.dataset.st === 'resolved') admIssues = admIssues.filter((x) => x.id !== b.dataset.iss); else admIssues = admIssues.map((x) => (x.id === b.dataset.iss ? { ...x, status: b.dataset.st } : x)); } renderAdmIssues(); return; }
@@ -664,8 +672,8 @@ function renderSettings() {
 }
 $('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); markProfileEdited(); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
 $('#v-settings').addEventListener('click', (e) => {
-  const b = e.target.closest('.seg button'); if (!b) return; const k = { sTheme: 'theme', sText: 'text', sMotion: 'motion', sSound: 'sound', sQuality: 'quality', sGoal: 'goal' }[b.parentElement.id]; if (!k) return;
-  prefs[k] = b.dataset.v; savePrefs(); applyPrefs();
+  const b = e.target.closest('.seg button'); if (!b) return; const k = SEG_PREFS[b.parentElement.id]; if (!k) return;
+  prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); if (k === 'viewAs') applyRoleNav();
 });
 $('#setUnit').addEventListener('submit', (e) => {
   e.preventDefault(); const v = $('#sCredit').value.trim();
