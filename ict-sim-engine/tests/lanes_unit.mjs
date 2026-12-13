@@ -5,7 +5,7 @@ const L = await import('../engine/src/lanes.js');
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
-const ok = { title: 'Lane A', tasks: ['tq', 'io'], timeLimitSec: null, randomize: false, source: 'unit' };
+const ok = { title: 'Lane A', tasks: ['tq', 'io'], timeLimitSec: null, randomize: false, source: 'self' };
 
 test('validateLane: accepts a good lane; rejects each bad field', () => {
   assert.equal(L.validateLane(ok, ['tq', 'io', 'nd']), null);
@@ -32,8 +32,10 @@ test('laneOrder: as listed, or a reproducible shuffle of the same tasks', () => 
   assert.deepEqual(s1, s2); assert.deepEqual([...s1].sort(), t); assert.deepEqual(t, ['a', 'b', 'c', 'd', 'e']); // input untouched
   assert.ok([1, 2, 3, 4, 5, 6, 7, 8].some((seed) => L.laneOrder(t, true, seed).join() !== t.join()));
 });
-test('fromRow maps the server row', () => assert.deepEqual(L.fromRow({ id: 'x', unit_id: 's1', title: 'T', tasks: ['tq'], time_limit_sec: 600, randomize: true, notes: null }),
-  { id: 'x', unitId: 's1', title: 'T', tasks: ['tq'], timeLimitSec: 600, randomize: true, notes: '', source: 'unit' }));
+test('section lanes are gone: no unit source, no server-row or trainer helpers', () => {
+  assert.match(L.validateLane({ ...ok, source: 'unit' }), /source/);
+  assert.ok(!('fromRow' in L) && !('laneStats' in L));
+});
 
 const started = (o = {}) => ({ type: 'lane.started', ts: 1000, session: 'S', lane: 'L1', title: 'Lane A', order: ['tq', 'io'], limit: null, source: 'unit', ...o });
 const run = (ict, go, time, o = {}) => ({ type: 'run.completed', ts: 2000, mode: 'evaluation', lane: 'S', ict, go, time, errors: go ? 0 : 2, uuid: 'r-' + ict, errorLog: go ? [] : [{ step: 'S1', code: 'X' }], ...o });
@@ -68,14 +70,6 @@ test('laneHistory: newest first; GO / NO-GO / abandoned / incomplete', () => {
     started({ session: 'c', ts: 20 }), started({ session: 'd', ts: 30 }), { type: 'lane.completed', session: 'd', go: false, time: 50, ts: 31 },
     { type: 'lane.completed', session: 'ghost', go: true, ts: 40 }];
   assert.deepEqual(L.laneHistory(ev).map((h) => `${h.session}:${h.status}`), ['d:nogo', 'c:incomplete', 'b:abandoned', 'a:go']);
-});
-test('laneStats: attempts, GO count, each Soldier\'s latest result', () => {
-  const m = new Map([['u1', [{ type: 'lane.completed', lane: 'L1', go: false, time: 99, ts: 1 }, { type: 'lane.completed', lane: 'L1', go: true, time: 80, ts: 2 }]],
-    ['u2', [{ type: 'lane.completed', lane: 'L1', go: 'true', ts: 3 }, { type: 'lane.completed', lane: 7, go: true, ts: 3 }]]]);
-  const s = L.laneStats(m).get('L1');
-  assert.equal(s.attempts, 3); assert.equal(s.go, 1); // the string 'true' is not a GO
-  assert.deepEqual(s.last.get('u1'), { go: true, time: 80, ts: 2 }); assert.equal(s.last.get('u2').go, false);
-  assert.equal(L.laneStats(m).size, 1);
 });
 
 let failed = 0;

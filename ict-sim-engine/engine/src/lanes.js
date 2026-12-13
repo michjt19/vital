@@ -1,12 +1,13 @@
 // lanes.js — practice lanes (design 2026-12-12 §3). Pure: no DOM, no network.
-// A lane runs several existing ICTs back to back in evaluation mode on one clock. Unit-built and quick lanes are
+// A lane runs several existing ICTs back to back in evaluation mode on one clock. Quick lanes are
 // practice only — never an official Medic Table. Official Tables load into OFFICIAL_LANES once the lane sheets
 // (Distribution A) are in hand; each must carry a `ref` citation and passes the same validateLane().
 import { mulberry32, shuffle } from './engine/util.js';
 
 export const LANE_MAX_TASKS = 8;
 export const LANE_LIMIT_MIN_SEC = 60, LANE_LIMIT_MAX_SEC = 7200; // optional time limit: 1 min – 2 h
-export const LANE_SOURCES = ['unit', 'self', 'official'];
+// Sources a new lane may have. Older records may also carry 'unit' (section lanes, since removed); they still read back.
+export const LANE_SOURCES = ['self', 'official'];
 export const OFFICIAL_LANES = []; // { id, title, tasks, timeLimitSec, randomize, source: 'official', ref } — none until source documents arrive
 export const QUICK_LANE_ID = 'quick';
 
@@ -30,9 +31,6 @@ export const limitFromMinutes = (v) => (v === '' || v == null ? null : Math.roun
 
 // Run order: as listed, or shuffled with a recorded seed so the order is reproducible from the lane.started event.
 export const laneOrder = (tasks, randomize, seed) => (randomize ? shuffle(tasks.slice(), mulberry32(seed)) : tasks.slice());
-
-// Server row → lane definition.
-export const fromRow = (r) => ({ id: r.id, unitId: r.unit_id, title: r.title, tasks: r.tasks || [], timeLimitSec: r.time_limit_sec ?? null, randomize: !!r.randomize, notes: r.notes || '', source: 'unit' });
 
 // Result of one lane session from the event log. Lane clock = Σ time-on-task of the lane's runs (intros and debriefs
 // excluded) — identical on every device. GO = every task GO and, when a limit is set, the clock within it.
@@ -62,16 +60,4 @@ export function laneHistory(events) {
     }
   }
   return [...by.values()].sort((a, b) => b.ts - a.ts);
-}
-
-// Trainer view: per lane id over section Soldiers. evsByUser: Map(uid → events). Returns Map(laneId → { attempts, go, last: Map(uid → {go, time, ts}) }).
-export function laneStats(evsByUser) {
-  const out = new Map();
-  for (const [uid, evs] of evsByUser) for (const e of evs) {
-    if (e.type !== 'lane.completed' || typeof e.lane !== 'string') continue;
-    if (!out.has(e.lane)) out.set(e.lane, { attempts: 0, go: 0, last: new Map() });
-    const s = out.get(e.lane); s.attempts++; if (e.go === true) s.go++;
-    const prev = s.last.get(uid); if (!prev || e.ts > prev.ts) s.last.set(uid, { go: e.go === true, time: Number.isFinite(+e.time) ? +e.time : null, ts: e.ts });
-  }
-  return out;
 }

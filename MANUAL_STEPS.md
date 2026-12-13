@@ -11,6 +11,7 @@ Finding IDs refer to `SECURITY_AUDIT.md`.
 ## Status (2026-12-13)
 
 Done by Claude on the owner's instruction:
+- ✅ Trainer, leadership, section, plan, section-lane, leaderboard and metrics features removed (owner decision): migration `20261213083307_remove_trainer_features` applied to live; `security_rls.sql` now **41/41 PASS** on live. The 3 org-unit rows were exported to `.local/db-exports/` (git-ignored) first.
 - ✅ Four security migrations applied to live (versions `20261213071121`, `…071143`, `…071200`, `…071601`); `supabase/tests/security_rls.sql` run against live: **38/38 PASS**, rolled back, no test rows left. Your account: approved, admin.
 - ✅ Auth: minimum password length **12**, email OTP / reset-link expiry **900 s** (§1.3, §1.5).
 - ✅ Edge Function `validation-reminders` redeployed (v2, constant-time secret check; wrong secret → 403).
@@ -94,7 +95,7 @@ Watch **Authentication → Logs** and **Admin → Account requests**. Bot sign-u
 **Project Settings → Data API** → **Exposed schemas**: should be `public` (and `graphql_public` if you use GraphQL; VITAL doesn't, so remove it). **`private` and `audit` must NOT be listed.**
 - Optional: **Integrations → GraphQL** → disable `pg_graphql` if unused (smaller attack surface).
 
-### 1.10 MFA (optional, for trainer/admin)
+### 1.10 MFA (optional, for admins)
 **Authentication → Multi-Factor** → enable **TOTP** (App Authenticator). Enforcement (`aal2` for admin RPCs) comes in a later phase, after an enrolment screen exists.
 
 ### 1.11 Your own Supabase account
@@ -185,7 +186,7 @@ select evtname, evtevent, evtfoid::regproc from pg_event_trigger;
 
 -- 3.9 Who holds which role
 select role, count(*) from public.user_roles group by role;
-select u.email, r.role, r.unit_id, r.granted_at from public.user_roles r join auth.users u on u.id = r.user_id where r.role in ('admin','trainer','leadership') order by r.role;
+select u.email, r.role, r.granted_at from public.user_roles r join auth.users u on u.id = r.user_id order by r.granted_at;  -- admin is the only role since 2026-12-13
 ```
 
 Results as of 2026-12-12 are summarised in `SECURITY_AUDIT.md` §4 A.
@@ -199,6 +200,6 @@ Results as of 2026-12-12 are summarised in `SECURITY_AUDIT.md` §4 A.
   openssl s_client -connect sebunpcvjeccozxsxgbq.supabase.co:443 -servername sebunpcvjeccozxsxgbq.supabase.co </dev/null 2>/dev/null | grep -E "^ +[0-9]+ s:|a:PKEY"
   openssl s_client -connect michjt19.github.io:443 -servername michjt19.github.io </dev/null 2>/dev/null | grep -E "^ +[0-9]+ s:|a:PKEY"
   ```
-- **Monthly:** Supabase → **Advisors → Security Advisor**; resolve new warnings. The two "authenticated can execute SECURITY DEFINER" warnings for `section_leaderboard` and `unit_metrics` are intended.
-- **Quarterly:** review `user_roles` admin and trainer holders (query 3.9) and the audit log (after Phase 2).
+- **Monthly:** Supabase → **Advisors → Security Advisor**; resolve new warnings. The "authenticated can execute SECURITY DEFINER" warnings for `admin_list_accounts`, `admin_review_account` and `admin_audit_log` are intended: each refuses non-admins inside the function.
+- **Quarterly:** review who holds the admin role (query 3.9) and the audit log.
 - **On any suspected leak:** Project Settings → API Keys → roll the affected key; Edge Functions → Secrets → update; Vault → rotate `validation_reminders_cron_secret` and update the Edge Function `CRON_SECRET` to match.

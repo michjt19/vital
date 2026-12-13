@@ -20,10 +20,6 @@ test('upcomingExpiries: expired + within 60 days, soonest first', () => {
   assert.deepEqual(V.upcomingExpiries(e, T).map((x) => x.id), [3, 2]);
   assert.deepEqual(V.upcomingExpiries(null, T), []);
 });
-test('nextExpiryByUser: earliest per Soldier', () => {
-  const m = V.nextExpiryByUser([{ user_id: 'a', expiration_date: '2027-05-01', ict_id: 'x' }, { user_id: 'a', expiration_date: '2027-02-01', ict_id: 'y' }, { user_id: 'b', expiration_date: null }]);
-  assert.equal(m.get('a').ict_id, 'y'); assert.equal(m.has('b'), false);
-});
 test('taskOptions: every catalog task once; playable keep pkg id; planned get cat: ids', () => {
   const o = V.taskOptions(MOS);
   assert.equal(o.filter((x) => x.id === 'tq-tfc').length, 1);

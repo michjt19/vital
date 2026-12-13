@@ -98,7 +98,7 @@ export function createRunner({ R, store, bus }) {
     feedback('error', M().coaching ? `${e.title} — ${e.coach}` : `✕ ${e.title}`); updateHUD();
     if (e.critical && M().criticalFail) fail(code, st);
   }
-  // Step + error code of every error in the run (added for trainer weak-spots, Phase 2.4; older records lack it).
+  // Step + error code of every error in the run (shown in the lane after-action review; older records lack it).
   const errorLogRec = () => S.errorLog.map(({ step, code }) => ({ step, code }));
   const confRec = () => (S.confPre === undefined ? {} : { confidence_pre: S.confPre });
   const laneRec = () => (laneCtx ? { lane: laneCtx.session } : {});

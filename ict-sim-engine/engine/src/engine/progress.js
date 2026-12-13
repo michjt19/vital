@@ -1,6 +1,5 @@
 // progress.js — per-ICT progress projection from an ordered event list (oldest first).
-// Shared by the device store (a Soldier's own record) and the trainer views (records pulled from the server),
-// so a trainer always sees exactly the status the Soldier sees.
+// Used by the device store for a Soldier's own record.
 export const SUSTAIN_DAYS = 365, DUE_SOON_DAYS = 30;
 const DAY = 86400000;
 export const CONF_MIN_TASK = 3, CONF_MIN_DASH = 5; // spec 3.2: task delta shown from 3 paired runs; dashboard tile from 5
