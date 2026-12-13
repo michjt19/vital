@@ -12,3 +12,7 @@ updates:
     groups:
       build-deps: { patterns: ['*'] }
     open-pull-requests-limit: 3
+    # three.js ships in the app and changes behavior between minor versions:
+    # upgrade it deliberately, with the full 3D suite (run_eng.py), not monthly.
+    ignore:
+      - dependency-name: three

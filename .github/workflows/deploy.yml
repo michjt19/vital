@@ -58,9 +58,11 @@ jobs:
       - name: Build
         run: node build.mjs
         working-directory: ict-sim-engine/engine
+        # Pull requests (including Dependabot's, which get no repo secrets) never deploy,
+        # so they build with placeholders. Pushes use the real secrets and fail if they are missing.
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ github.event_name == 'pull_request' && 'https://ci-placeholder.invalid' || secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ github.event_name == 'pull_request' && 'ci-placeholder' || secrets.SUPABASE_ANON_KEY }}
 
       - name: Smoke check the build
         run: node ict-sim-engine/tests/deploy_smoke.mjs
