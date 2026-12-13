@@ -1,15 +1,18 @@
 // main.js — VITAL shell: boot, prefs, registry, router, pages (home, catalog, task detail, records,
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
-import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss } from './engine/util.js';
+import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss, newUuid } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, listSectionValidations } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, listSectionValidations, getUnitMetrics, listLanes, saveLane, deleteLane } from './auth.js';
+import { buildTimer, summarize, toCsv, fmtDur, monthLabel, PLAN_TARGET_SEC, MAU_TARGET } from './metrics.js';
+import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, laneStats, fromRow, limitFromMinutes, QUICK_LANE_ID, LANE_MAX_TASKS } from './lanes.js';
+import { nudge, isInactive } from './nudge.js';
 import { valStatus, upcomingExpiries, nextExpiryByUser, taskOptions, taskLabel, validateEntry, VAL_NOTE_MAX } from './validation.js';
 import { ISSUE_NOTE_MAX, ISSUE_STATUS, newReport, reportRow, issueWhere, partitionQueue } from './issues.js';
 import { isoDate, addDays, suggestAttendees, equipmentFor, validatePlan, calendarMonths, plansInWindow, upcoming } from './plans.js';
 import { groupEvents, rosterRows, sortRows, heatCell, weakSpots, displayName } from './trainer.js';
 import { progressFrom, confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH } from './engine/progress.js';
 import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAULT } from './gamify.js';
-import { rolesState, navVisibility, unitPath, sectionOptions, unitTree, validateNewUnit, requestStatus, PARENT_KIND, ROLE_LABEL, KIND_LABEL } from './roles.js';
+import { rolesState, navVisibility, unitPath, sectionOptions, unitOptions, metricScopeUnits, unitTree, validateNewUnit, requestStatus, PARENT_KIND, ROLE_LABEL, KIND_LABEL } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
 import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset } from './profile.js';
@@ -32,7 +35,7 @@ const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pu
 const syncSoon = () => { retryProfile(); sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
 const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); };
 bus.on('sync:status', renderSyncStatus);
-bus.on('store:append', (e) => { if (['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed'].includes(e.type)) sync.push(); });
+bus.on('store:append', (e) => { if (['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed', 'plan.built', 'lane.completed', 'lane.abandoned'].includes(e.type)) sync.push(); });
 // Phase 3.3 badges: checked only when this device records training (never on a sync pull), so a badge announces once,
 // here, and the achievement.earned event it writes stops it repeating on any device that syncs the record.
 bus.on('store:append', (e) => { if (!['run.completed', 'practice.completed', 'ict.completed', 'orientation.completed'].includes(e.type)) return;
@@ -48,7 +51,7 @@ const registry = createRegistry();
 
 // ---------- preferences (device-local) ----------
 const PREF_KEY = 'ictse.prefs.v1';
-const DEFAULT_PREFS = { theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '', profileDirty: '', goal: String(WEEKLY_GOAL_DEFAULT) };
+const DEFAULT_PREFS = { theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '', profileDirty: '', goal: String(WEEKLY_GOAL_DEFAULT), nudgeX: {} };
 let prefs = { ...DEFAULT_PREFS };
 try { prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { /* storage blocked: defaults, in-memory */ }
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* in-memory only */ } };
@@ -131,8 +134,8 @@ function setAuthMode(authView) {
 }
 
 // ---------- router ----------
-const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'trainer', 'instructor', 'admin', 'help', 'settings', 'about'];
-let lastView = 'dashboard', lastArg = null, pendingMode = null;
+const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'lanes', 'trainer', 'metrics', 'instructor', 'admin', 'help', 'settings', 'about'];
+let lastView = 'dashboard', lastArg = null, pendingMode = null, pendingLane = null;
 function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' + id; }
 function route() {
   const h = (location.hash || '#dashboard').slice(1);
@@ -157,22 +160,25 @@ function route() {
   if (h.startsWith('ict-')) {
     const id = h.slice(4), r = registry.get(id);
     if (!r || !r.validation.ok || !runner) { location.hash = '#catalog'; return; }
-    if (!runner.active || runner.pkg.id !== id) runner.open(r.pkg, { mode: pendingMode }); pendingMode = null;
+    if (lane && !pendingLane) abandonLane(); // reached a task some other way (back button, link): the lane is over
+    if (!runner.active || runner.pkg.id !== id) runner.open(r.pkg, { mode: pendingMode, lane: pendingLane }); pendingMode = null; pendingLane = null;
     return;
   }
   if (runner?.active) runner.close(false);
+  if (lane) abandonLane();
   const i = h.indexOf('-'), view0 = i < 0 ? h : h.slice(0, i), arg = i < 0 ? null : h.slice(i + 1);
   const v = VIEWS.includes(view0) ? view0 : 'dashboard'; lastView = v; lastArg = arg;
   $$('.view').forEach((el) => (el.hidden = el.id !== `v-${v}`));
   const navKey = v === 'task' ? 'catalog' : v;
   $$('[data-nav]').forEach((a) => a.setAttribute('aria-current', a.dataset.nav === navKey ? 'page' : 'false'));
-  ({ dashboard: renderDashboard, catalog: () => renderCatalog(arg), task: () => renderTask(arg), records: renderRecords, trainer: renderTrainer, instructor: renderInstructor, admin: renderAdmin, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
+  ({ dashboard: renderDashboard, catalog: () => renderCatalog(arg), task: () => renderTask(arg), records: renderRecords, lanes: () => renderLanes(arg), trainer: renderTrainer, metrics: renderMetrics, instructor: renderInstructor, admin: renderAdmin, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
   $('#shellMain').scrollTop = 0;
   if (routedOnce) $(`#v-${v} h1`)?.focus({ preventScroll: true }); routedOnce = true;
 }
 let routedOnce = false;
 window.addEventListener('hashchange', route);
 bus.on('runner:exit', (o) => {
+  if (lane) { abandonLane(); location.hash = '#lanes'; return; }
   const to = o?.to;
   location.hash = to ? '#' + to : lastView === 'task' && lastArg ? '#task-' + lastArg : '#' + (lastView || 'dashboard');
 });
@@ -439,7 +445,7 @@ const FLAG_KEY = 'ictse.flags.v1';
 let flags = (() => { try { return JSON.parse(localStorage.getItem(FLAG_KEY) || '{}') || {}; } catch { return {}; } })();
 const underReview = (id) => flags[id] === true;
 const reviewBadge = (id) => (underReview(id) ? '<span class="badge warn" title="An admin is reviewing reported content in this task.">⚠ Under review</span>' : '');
-function applyRoleNav() { const v = navVisibility(roles); $('#navAdmin').hidden = !v.admin; $('#navTrainer').hidden = !v.trainer; }
+function applyRoleNav() { const v = navVisibility(roles); $('#navAdmin').hidden = !v.admin; $('#navTrainer').hidden = !v.trainer; $('#navMetrics').hidden = !v.metrics; }
 function loadRoles() {
   if (!session) return Promise.resolve();
   const uid = session.user.id, seq = ++rolesSeq;
@@ -447,7 +453,7 @@ function loadRoles() {
   getLeaderboardOptIn(uid).then((v) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; lbOpt = v; if (lastView === 'settings' && !$('#v-settings').hidden) renderRoles(); });
   getSectionLeaderboard().then((rows) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; lbRows = rows; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderGame(); });
   listContentFlags().then((rows) => { if (seq !== rolesSeq || !rows) return; flags = Object.fromEntries(rows.map((r) => [r.ict_id, !!r.under_review])); try { localStorage.setItem(FLAG_KEY, JSON.stringify(flags)); } catch { /* storage blocked */ } });
-  flushIssues();
+  flushIssues(); loadLanes();
   listMyValidations(uid).then((v) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myVals = v; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderValHome(); if (lastView === 'records' && !$('#v-records').hidden) renderVals(); });
   listMyPlans(uid, isoDate(new Date())).then((mp) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myPlans = mp; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderMyPlans(); });
   return Promise.all([getMyRoles(uid), listUnits(), getMyRequests(uid)]).then(([r, u, q]) => {
@@ -457,12 +463,13 @@ function loadRoles() {
     if (lastView === 'settings' && !$('#v-settings').hidden) renderRoles();
     if (lastView === 'admin' && !$('#v-admin').hidden) renderAdmin();
     if (lastView === 'trainer' && !$('#v-trainer').hidden) renderTrainer();
+    if (lastView === 'metrics' && !$('#v-metrics').hidden) renderMetrics();
   });
 }
 // Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
 function clearRoles() {
-  rolesSeq++; admSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = admIssues = myVals = trVals = valEdit = valDelArm = null; applyRoleNav(); resetTrainer(); renderMyPlans();
-  ['#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
+  rolesSeq++; admSeq++; lnSeq++; mxSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = admIssues = myVals = trVals = valEdit = valDelArm = unitLanes = mxData = null; applyRoleNav(); resetTrainer(); renderMyPlans();
+  ['#mxTiles', '#mxTable', '#lnUnit', '#trLanes', '#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
 }
 function renderRoles() {
   const sel = $('#sSection'), ok = roles.loaded && units;
@@ -471,6 +478,8 @@ function renderRoles() {
   sel.disabled = $('#sSectionSave').disabled = !ok;
   const rs = ok ? requestStatus(myReqs, roles) : { canRequest: false, text: '' };
   $('#reqTrainer').disabled = !rs.canRequest; $('#reqMsg').textContent = rs.text; $('#reqMsg').className = 'small';
+  const rl = ok ? requestStatus(myReqs, roles, 'leadership') : { canRequest: false, text: '' };
+  $('#reqLeader').disabled = !rl.canRequest; $('#reqLeaderMsg').textContent = rl.text; $('#reqLeaderMsg').className = 'small';
   $$('#sLb button').forEach((b) => { b.disabled = lbOpt === null; b.setAttribute('aria-pressed', String(lbOpt !== null && (b.dataset.v === 'on') === lbOpt)); });
 }
 $('#sLb').addEventListener('click', async (e) => {
@@ -491,6 +500,10 @@ $('#reqTrainer').addEventListener('click', async () => {
   $('#reqTrainer').disabled = true; const r = await requestRole(session.user.id, 'trainer', unit);
   await loadRoles(); roleMsg('#reqMsg', r.error, 'Request sent — an admin will review it.');
 });
+$('#reqLeader').addEventListener('click', async () => {
+  if (!session) return; $('#reqLeader').disabled = true; const r = await requestRole(session.user.id, 'leadership', null);
+  await loadRoles(); roleMsg('#reqLeaderMsg', r.error, 'Request sent — an admin will choose the unit you lead and review it.');
+});
 
 // ---------- TRAINER (Phase 2.2–2.4) ----------
 // Read-only views over Soldiers' synced records; RLS limits rows to sections where this user is a trainer.
@@ -499,8 +512,16 @@ let trState = 'idle', trData = null, trSeq = 0, trTab = 'roster', trSort = { key
 // Plans (2.5): plState like trState; plEdit = plan being edited ({} = new) or null; plTouched = roster boxes the trainer changed by hand.
 let plState = 'idle', plans = null, plSeq = 0, plHorizon = 30, plSel = null, plEdit = null, plTouched = new Set(), plDelArm = null;
 let plFlash = null; // { text, cls } result of the last save/delete; shown until the next calendar action
+// Fellowship measure (design 2026-12-12 §1): visible time from "New plan" to a successful publish. Edits are not timed.
+const planTimer = buildTimer();
+document.addEventListener('visibilitychange', () => planTimer.visible(document.hidden));
+// Practice lanes (§3): unitLanes = section lanes from the server (null = not loaded/offline); lane = the session being run;
+// lfEdit = lane being edited in the trainer form ({} = new), lfOrder = its task order, lfDelArm = lane awaiting delete confirm.
+let unitLanes = null, lnSeq = 0, lane = null, lfEdit = null, lfOrder = [], lfDelArm = null;
+// Unit metrics (§2): mxData = summarize() result, null = none loaded.
+let mxData = null, mxSeq = 0, mxMonths = 6, mxUnit = '';
 const flash = (text, cls = 'ok') => { plFlash = { text, cls }; renderPlans(); };
-function resetTrainer() { trSeq++; trState = 'idle'; trData = null; trOpen = null; plSeq++; plState = 'idle'; plans = null; plEdit = null; plSel = null; plDelArm = null; }
+function resetTrainer() { planTimer.stop(); lfEdit = null; trSeq++; trState = 'idle'; trData = null; trOpen = null; plSeq++; plState = 'idle'; plans = null; plEdit = null; plSel = null; plDelArm = null; }
 function loadTrainer() {
   const seq = ++trSeq; trState = 'loading';
   getSectionSettings(roles.trainerUnits).then((rows) => { if (seq !== trSeq) return; lbSec = rows ? Object.fromEntries(rows.map((r) => [r.unit_id, !!r.leaderboard])) : null; renderTrLb(); });
@@ -511,10 +532,10 @@ function loadTrainer() {
     if (lastView === 'trainer' && !$('#v-trainer').hidden) renderTrainer();
   });
 }
-const trCards = { roster: '#trRosterCard', heat: '#trHeatCard', weak: '#trWeakCard', plans: '#trPlansCard' };
+const trCards = { roster: '#trRosterCard', heat: '#trHeatCard', weak: '#trWeakCard', plans: '#trPlansCard', lanes: '#trLanesCard' };
 function renderTrainer() {
   crumbs(['Trainer']);
-  const show = (on) => { Object.entries(trCards).forEach(([k, sel]) => ($(sel).hidden = !on || k !== trTab || (k === 'plans' && !!plEdit))); $('#trDetailCard').hidden = !on || trTab !== 'roster' || !trOpen; $('#trPlanForm').hidden = !on || trTab !== 'plans' || !plEdit; $('#trTabs').hidden = !on; };
+  const show = (on) => { Object.entries(trCards).forEach(([k, sel]) => ($(sel).hidden = !on || k !== trTab || (k === 'plans' && !!plEdit) || (k === 'lanes' && !!lfEdit))); $('#trLaneForm').hidden = !on || trTab !== 'lanes' || !lfEdit; $('#trDetailCard').hidden = !on || trTab !== 'roster' || !trOpen; $('#trPlanForm').hidden = !on || trTab !== 'plans' || !plEdit; $('#trTabs').hidden = !on; };
   const msg = (t, cls = '') => { $('#trMsg').textContent = t; $('#trMsg').className = 'small ' + cls; };
   if (!roles.loaded) { show(false); msg('Checking access… (needs a connection)'); return; }
   if (!navVisibility(roles).trainer) { show(false); msg('Trainer role required. Request it in Settings.'); return; }
@@ -524,7 +545,7 @@ function renderTrainer() {
   if (trState === 'loading') { show(false); msg('Loading section records…'); return; }
   if (trState === 'error') { show(false); msg('Could not load section records (offline?). Use Refresh.', 'bad'); return; }
   show(true); msg(`${trData.members.length} Soldier${trData.members.length === 1 ? '' : 's'} · ${roles.trainerUnits.map((id) => unitPath(units || [], id) || 'section').join(', ')} · loaded ${fmtAgo(trData.at)}`);
-  ({ roster: renderRoster, heat: renderHeat, weak: renderWeak, plans: renderPlans })[trTab]();
+  ({ roster: renderRoster, heat: renderHeat, weak: renderWeak, plans: renderPlans, lanes: renderTrLanes })[trTab]();
 }
 const lastAct = (t) => (t ? fmtDate(t) : '—');
 function renderTrLb() {
@@ -542,7 +563,7 @@ function renderRoster() {
   if (!rows.length) { $('#trRoster').innerHTML = '<p class="empty">No Soldiers have joined your section yet. Soldiers choose their section in Settings.</p>'; return; }
   const cols = [['name', 'Soldier'], ['mos', 'MOS'], ['current', 'Current', 1], ['due', 'Due ≤30 d', 1], ['overdue', 'Overdue', 1], ['notStarted', 'Not started', 1], ['lastActive', 'Last active']];
   const th = ([k, l, num]) => `<th${num ? ' class="num"' : ''} aria-sort="${trSort.key === k ? (trSort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button class="sortbtn" data-sort="${k}">${l}${trSort.key === k ? (trSort.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
-  $('#trRoster').innerHTML = `<div class="tablewrap"><table class="stack"><thead><tr>${cols.map(th).join('')}<th>Soldier-reported expiry*</th>${multi ? '<th>Section</th>' : ''}</tr></thead><tbody>${rows.map((r) => `<tr data-uid="${r.uid}" tabindex="0" style="cursor:pointer"${trOpen === r.uid ? ' aria-current="true"' : ''}><td data-l="Soldier"><b>${esc(r.name)}</b></td><td data-l="MOS">${esc(r.mos || '—')}</td><td data-l="Current" class="num">${r.current}</td><td data-l="Due ≤30 d" class="num${r.due ? ' warn' : ''}">${r.due}</td><td data-l="Overdue" class="num${r.overdue ? ' bad' : ''}">${r.overdue}</td><td data-l="Not started" class="num">${r.notStarted}</td><td data-l="Last active">${lastAct(r.lastActive)}</td><td data-l="Soldier-reported expiry">${expCell(r.uid)}</td>${multi ? `<td data-l="Section">${esc(unitPath(units || [], r.unitId))}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  $('#trRoster').innerHTML = `<div class="tablewrap"><table class="stack"><thead><tr>${cols.map(th).join('')}<th>Soldier-reported expiry*</th>${multi ? '<th>Section</th>' : ''}</tr></thead><tbody>${rows.map((r) => `<tr data-uid="${r.uid}" tabindex="0" style="cursor:pointer"${trOpen === r.uid ? ' aria-current="true"' : ''}><td data-l="Soldier"><b>${esc(r.name)}</b></td><td data-l="MOS">${esc(r.mos || '—')}</td><td data-l="Current" class="num">${r.current}</td><td data-l="Due ≤30 d" class="num${r.due ? ' warn' : ''}">${r.due}</td><td data-l="Overdue" class="num${r.overdue ? ' bad' : ''}">${r.overdue}</td><td data-l="Not started" class="num">${r.notStarted}</td><td data-l="Last active">${lastAct(r.lastActive)}${isInactive(r.lastActive) ? ' <span class="tag warn">Inactive 14 d+</span>' : ''}</td><td data-l="Soldier-reported expiry">${expCell(r.uid)}</td>${multi ? `<td data-l="Section">${esc(unitPath(units || [], r.unitId))}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   $('#trRoster').insertAdjacentHTML('beforeend', '<p class="small muted">* Self-reported reference only. Not official validation status.</p>');
   renderDetail();
 }
@@ -616,6 +637,7 @@ function planCard(p) {
     `<div class="row" style="margin-top:8px"><button class="btn sm" data-plan-edit="${p.id}">Edit</button><button class="btn sm" data-plan-print="${p.id}">Print</button><button class="btn sm${plDelArm === p.id ? ' primary' : ''}" data-plan-del="${p.id}">${plDelArm === p.id ? 'Confirm delete' : 'Delete'}</button></div></article>`;
 }
 function openPlanForm(p) {
+  if (p) planTimer.stop(); else planTimer.start(document.hidden); // fellowship measure: time to build a NEW plan (edits are not timed)
   plEdit = p ? { ...p } : { tasks: [], attendees: [], unit_id: roles.trainerUnits[0], event_date: plSel && plSel >= today() ? plSel : '' }; plTouched = new Set(); plDelArm = null;
   $('#pfTitle').textContent = p ? 'Edit training plan' : 'New training plan'; $('#pfSubmit').textContent = p ? 'Save changes' : 'Publish'; $('#pfMsg').textContent = '';
   $('#pfName').value = plEdit.title || ''; $('#pfDate').value = plEdit.event_date || ''; $('#pfDate').min = p ? '' : today(); $('#pfTime').value = plEdit.event_time || '';
@@ -645,7 +667,7 @@ function printPlan(p) {
   window.print();
 }
 $('#trNewPlan').addEventListener('click', () => openPlanForm(null));
-$('#pfCancel').addEventListener('click', () => { plEdit = null; renderTrainer(); });
+$('#pfCancel').addEventListener('click', () => { planTimer.stop(); plEdit = null; renderTrainer(); });
 $('#pfUnit').addEventListener('change', () => { plTouched = new Set(); pfRoster(true); });
 $('#pfTasks').addEventListener('change', () => pfRoster(false));
 $('#pfRoster').addEventListener('change', (e) => { const c = e.target.closest('[data-pf-sol]'); if (c) plTouched.add(c.dataset.pfSol); });
@@ -668,19 +690,29 @@ $('#trPlanForm').addEventListener('submit', async (e) => {
   const bad = validatePlan(f, today(), { isNew: !f.id }); if (bad) { roleMsg('#pfMsg', { local: true, message: bad }); return; }
   $('#pfSubmit').disabled = true; const r = await savePlan(f); $('#pfSubmit').disabled = false;
   if (r.error) { roleMsg('#pfMsg', r.error); return; }
+  const sec = f.id ? null : planTimer.stop();
+  if (sec != null && r.id) store.append('plan.built', { plan: r.id, unit: f.unit_id, sec });
   plEdit = null; plSel = f.event_date; plState = 'idle';
-  plFlash = { text: !f.id ? `Published — ${f.attendees.length} Soldier${f.attendees.length === 1 ? '' : 's'} will see it on their dashboard.` : 'Changes saved.', cls: 'ok' }; renderTrainer();
+  plFlash = { text: !f.id ? `Published — ${f.attendees.length} Soldier${f.attendees.length === 1 ? '' : 's'} will see it on their dashboard.${sec != null ? ` Built in ${fmtDur(sec)}.` : ''}` : 'Changes saved.', cls: 'ok' }; renderTrainer();
 });
 
 // Soldier dashboard — upcoming training this user is rostered for (hidden when none or offline).
+function renderNudge() {
+  const host = $('#dNudge'); if (!host) return;
+  const n = session ? nudge({ events: store.events, today: today(), plans: myPlans || [], status: (id) => store.progress(id).status, name: ictName, ids: playable(), goal: clampGoal(prefs.goal), dismissed: prefs.nudgeX || {} }) : null;
+  host.hidden = !n; if (!n) { host.innerHTML = ''; return; }
+  host.innerHTML = `<p>${esc(n.text)}</p><div class="row"><button class="btn sm primary" data-launch="${esc(n.ict)}" data-mode="${n.mode}">${esc(n.cta)}: ${esc(ictName(n.ict))}</button><button class="btn sm quiet" data-nudge-x="${esc(n.kind)}">Not today</button></div>`;
+}
+$('#dNudge').addEventListener('click', (e) => { const b = e.target.closest('[data-nudge-x]'); if (!b) return; prefs.nudgeX = { ...(prefs.nudgeX || {}), [b.dataset.nudgeX]: today() }; savePrefs(); renderNudge(); });
 function renderMyPlans() {
+  renderNudge();
   const host = $('#dPlans'), list = upcoming(myPlans || [], today(), 2); host.hidden = !list.length; if (!list.length) { host.innerHTML = ''; return; }
   host.innerHTML = `<div class="cardhead"><h2>Upcoming training</h2></div>${list.map((p) => { const ids = p.tasks.filter((id) => registry.get(id)?.validation.ok), prep = ids.find((id) => store.progress(id).status !== 'complete') || ids[0];
     return `<article class="plancard"><h3>${esc(p.title)}</h3><p class="small">${esc(when(p))}${p.location ? ` · ${esc(p.location)}` : ''}</p><p>${p.tasks.map((id) => registry.get(id) ? `<a class="lnk" href="#task-${id}">${esc(ictName(id))}</a>` : esc(id)).join(' · ')}</p>${prep ? `<div class="row"><button class="btn sm primary" data-launch="${prep}" data-mode="instructional">Prep: ${esc(ictName(prep))}</button></div>` : ''}</article>`; }).join('')}`;
 }
 
 $('#trTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; trTab = b.dataset.v; renderTrainer(); });
-$('#trRefresh').addEventListener('click', () => { resetTrainer(); renderTrainer(); });
+$('#trRefresh').addEventListener('click', () => { resetTrainer(); loadLanes(); renderTrainer(); });
 $('#trDetailClose').addEventListener('click', () => { trOpen = null; renderTrainer(); });
 $('#trWeakIct').addEventListener('change', (e) => { trIct = e.target.value; renderWeak(); });
 $('#trWeakDays').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; trDays = +b.dataset.v; renderWeak(); });
@@ -758,10 +790,10 @@ function renderAdmReqs() {
   const host = $('#admReqs');
   if (admReqs === null) { host.innerHTML = '<p class="small bad">Could not load requests (offline?). Use Refresh.</p>'; return; }
   if (!admReqs.length) { host.innerHTML = '<p class="small">No pending requests.</p>'; return; }
-  const secs = sectionOptions(units || []);
+  const secs = sectionOptions(units || []), allUnits = unitOptions(units || []);
   host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Soldier</th><th>Role</th><th>Requested</th><th>Section</th><th></th></tr></thead><tbody>${admReqs.map((r) => { const p = r.profile || {};
     return `<tr><td data-l="Soldier"><b>${esc([p.rank, p.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([p.mos, p.unit].filter(Boolean).join(' · ') || '—')}</small>${r.note ? `<br><small>“${esc(r.note)}”</small>` : ''}</td><td data-l="Role">${esc(ROLE_LABEL[r.role] || r.role)}</td><td data-l="Requested">${fmtDate(Date.parse(r.created_at))}</td>` +
-      `<td data-l="Section"><select data-req-unit="${r.id}" aria-label="Section to grant"><option value="">Choose…</option>${secs.map((o) => `<option value="${o.id}"${o.id === r.unit_id ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td>` +
+      `<td data-l="Section"><select data-req-unit="${r.id}" aria-label="Section to grant"><option value="">Choose…</option>${(r.role === 'leadership' ? allUnits : secs).map((o) => `<option value="${o.id}"${o.id === r.unit_id ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td>` +
       `<td><div class="row"><button class="btn sm primary" data-req="${r.id}" data-do="approve">Approve</button><button class="btn sm" data-req="${r.id}" data-do="deny">Deny</button></div></td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function renderAdmUnits() {
@@ -791,6 +823,167 @@ $('#v-admin').addEventListener('click', async (e) => {
   b.disabled = true; const r = await reviewRequest(id, approve, unit);
   roleMsg('#admReqMsg', r.error, approve ? 'Approved — access appears the next time they open VITAL.' : 'Denied.');
   if (r.error) { b.disabled = false; return; } admReqs = (admReqs || []).filter((x) => x.id !== id); renderAdmReqs();
+});
+
+
+// ---------- PRACTICE LANES (design 2026-12-12 §3) ----------
+// A lane runs existing ICTs back to back in evaluation mode. The runner tags each run with the lane session; the lane
+// result is computed from those run events (lanes.js), so the after-action review is identical on every device.
+function loadLanes() {
+  if (!session) return; const seq = ++lnSeq;
+  listLanes().then((rows) => { if (seq !== lnSeq) return; unitLanes = rows ? rows.map(fromRow) : null;
+    if (lastView === 'lanes' && !$('#v-lanes').hidden && !lastArg) renderLanes(null);
+    if (lastView === 'trainer' && !$('#v-trainer').hidden && trTab === 'lanes') renderTrainer(); });
+}
+function startLane(def) {
+  const bad = validateLane(def, playable()); if (bad) return bad;
+  if (!runner) return 'The 3D simulator is unavailable in this browser.';
+  const seed = (Date.now() ^ 0x9e3779b9) >>> 0, order = laneOrder(def.tasks, def.randomize, seed), sessionId = newUuid();
+  store.append('lane.started', { session: sessionId, lane: def.id || QUICK_LANE_ID, title: def.title.trim(), order, limit: def.timeLimitSec ?? null, randomize: !!def.randomize, seed, source: def.source || 'self' });
+  lane = { session: sessionId, title: def.title.trim(), order, pos: 0 };
+  launchLaneTask(); return null;
+}
+function launchLaneTask() { pendingLane = { session: lane.session, title: lane.title, pos: lane.pos, n: lane.order.length }; launch(lane.order[lane.pos], 'evaluation'); }
+function abandonLane() { if (!lane) return; store.append('lane.abandoned', { session: lane.session, at: lane.pos }); lane = null; }
+function finishLane() { const id = lane.session, r = laneResult(store.events, id); lane = null; if (r) store.append('lane.completed', completedRecord(r)); location.hash = '#lanes-' + id; }
+bus.on('lane:next', (o) => { if (!lane || o?.session !== lane.session) return; lane.pos++; if (lane.pos < lane.order.length) launchLaneTask(); else finishLane(); });
+
+const LANE_ST = { go: ['ok', 'Lane GO'], nogo: ['bad', 'Lane NO-GO'], abandoned: ['', 'Left early'], incomplete: ['', 'Not finished'] };
+const laneChip = (st) => `<span class="badge ${LANE_ST[st][0]}">${LANE_ST[st][1]}</span>`;
+const laneMeta = (l) => `${l.tasks.map((id) => esc(ictName(id))).join(' → ')} · ${l.timeLimitSec ? `limit ${mmss(l.timeLimitSec)}` : 'no time limit'}${l.randomize ? ' · random order' : ''}`;
+function renderLanes(arg) {
+  const aar = arg ? laneResult(store.events, arg) : null;
+  if (arg && !aar) { location.hash = '#lanes'; return; }
+  crumbs(aar ? ['<a href="#lanes" class="lnk">Practice lanes</a>', 'Lane review'] : ['Practice lanes']);
+  $('#lnAar').hidden = !aar; $('#lnMain').hidden = !!aar;
+  if (aar) { renderLaneAar(aar); return; }
+  const ids = playable();
+  $('#lnUnit').innerHTML = !session ? '' : unitLanes === null ? '<p class="small">Unavailable offline — connect to load your section\'s lanes.</p>'
+    : !unitLanes.length ? '<p class="empty">No lanes from your trainer yet. Build a quick lane.</p>'
+    : `<ul class="lanelist">${unitLanes.map((l) => { const off = l.tasks.some((id) => !ids.includes(id));
+      return `<li><h3>${esc(l.title)}</h3><p class="small">${laneMeta(l)}</p>${l.notes ? `<p class="small">${esc(l.notes)}</p>` : ''}<div class="row"><button class="btn sm primary" data-lane-start="${esc(l.id)}"${off ? ' disabled' : ''}>Start lane</button>${off ? '<span class="small">A task in this lane is not available in this version.</span>' : ''}</div></li>`; }).join('')}</ul>`;
+  const had = new Set($$('#lqTasks [data-lq]').filter((c) => c.checked).map((c) => c.dataset.lq));
+  $('#lqTasks').innerHTML = ids.map((id) => `<label><input type="checkbox" data-lq="${id}"${had.has(id) ? ' checked' : ''}><span>${esc(ictName(id))}</span></label>`).join('');
+  const h = laneHistory(store.events).slice(0, 15);
+  $('#lnHist').innerHTML = h.length ? `<ul class="vlist">${h.map((x) => `<li><div><b>${esc(x.title)}</b><small>${fmtDate(x.ts)}${x.time != null ? ' · ' + mmss(x.time) : ''}${x.limit ? ' of ' + mmss(x.limit) + ' limit' : ''}</small></div><span>${laneChip(x.status)}${x.status === 'go' || x.status === 'nogo' ? ` <a class="btn sm" href="#lanes-${esc(x.session)}">Review</a>` : ''}</span></li>`).join('')}</ul>` : '<p class="empty">No lanes run yet.</p>';
+}
+function renderLaneAar(r) {
+  const pkgOf = (id) => registry.get(id)?.pkg, n = (v) => (Number.isFinite(+v) ? +v : 0);
+  const rows = r.tasks.map((t, i) => `<tr><td data-l="#">${i + 1}</td><td data-l="Task">${esc(ictName(t.ict))}</td><td data-l="Result" class="${t.missing ? '' : t.go ? 'ok' : 'bad'}">${t.missing ? 'Not run' : t.go ? 'GO' : 'NO-GO'}${t.reason && pkgOf(t.ict)?.ERRORS[t.reason] ? `<br><small>${esc(pkgOf(t.ict).ERRORS[t.reason].title)}</small>` : ''}</td><td data-l="Time" class="num">${t.missing ? '—' : mmss(t.time)}</td><td data-l="Errors" class="num">${t.missing ? '—' : n(t.errors)}</td></tr>`).join('');
+  const errs = r.tasks.filter((t) => t.errorLog.length).map((t) => { const pk = pkgOf(t.ict);
+    return `<li><b>${esc(ictName(t.ict))}</b><ul>${t.errorLog.map((e) => `<li>${esc(pk?.STEPS.find((x) => x.id === e.step)?.title || e.step)} — ${esc(pk?.ERRORS[e.code]?.title || e.code)}</li>`).join('')}</ul></li>`; }).join('');
+  const weak = r.tasks.filter((t) => !t.missing && !t.go && registry.get(t.ict)?.validation.ok);
+  $('#lnAar').innerHTML = `<div class="card"><div class="cardhead"><h2>${esc(r.title)}</h2><a class="btn sm" href="#lanes">All lanes</a></div>
+    <p class="kicker">Lane after-action review · ${fmtDate(r.startedAt)}</p>
+    <div class="laneverdict">${laneChip(r.go ? 'go' : 'nogo')}<span>Time on task <b class="mono">${mmss(r.time)}</b>${r.limit ? ` of <b class="mono">${mmss(r.limit)}</b> limit` : ' · no time limit'}</span>${r.overLimit ? '<span class="bad">Time limit exceeded</span>' : ''}${!r.complete ? '<span class="bad">Not every task was run</span>' : ''}</div>
+    <div class="tablewrap" style="margin-top:14px"><table class="stack"><thead><tr><th>#</th><th>Task</th><th>Result</th><th class="num">Time</th><th class="num">Errors</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3 style="margin-top:16px">Errors by task</h3>${errs ? `<ul class="small">${errs}</ul>` : '<p class="small">No errors logged.</p>'}
+    <div class="row" style="margin-top:12px">${weak.map((t) => `<button class="btn sm primary" data-launch="${esc(t.ict)}" data-mode="instructional">Practice ${esc(ictName(t.ict))}</button>`).join('')}<button class="btn sm" data-lane-again="${esc(r.session)}">Run this lane again</button></div>
+    <p class="small muted" style="margin-top:12px">Lane time = time on task across the lane's runs (reading and review screens are not counted). Practice lane result — not an official Medic Table and not Table credit. Training aid; supplements hands-on training.</p></div>`;
+}
+$('#v-lanes').addEventListener('click', (e) => {
+  const st = e.target.closest('[data-lane-start]');
+  if (st) { const l = (unitLanes || []).find((x) => x.id === st.dataset.laneStart); const bad = l ? startLane(l) : 'Lane not found — refresh.'; if (bad) roleMsg('#lqMsg', { local: true, message: bad }); return; }
+  const ag = e.target.closest('[data-lane-again]'); if (!ag) return;
+  const s0 = store.events.find((x) => x.type === 'lane.started' && x.session === ag.dataset.laneAgain); if (!s0) return;
+  const u = (unitLanes || []).find((x) => x.id === s0.lane);
+  const bad = startLane(u || { title: String(s0.title || 'Quick lane'), tasks: Array.isArray(s0.order) ? s0.order : [], timeLimitSec: s0.limit ?? null, randomize: !!s0.randomize, source: s0.source === 'unit' ? 'unit' : 'self' });
+  if (bad) announce(bad);
+});
+$('#lnQuick').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const tasks = $$('#lqTasks [data-lq]').filter((c) => c.checked).map((c) => c.dataset.lq);
+  const bad = startLane({ title: 'Quick lane', tasks, timeLimitSec: limitFromMinutes($('#lqLimit').value), randomize: $('#lqRandom').checked, source: 'self' });
+  if (bad) roleMsg('#lqMsg', { local: true, message: bad });
+});
+
+// Trainer "Lanes" tab: manage section lanes and see results from Soldiers' synced lane.completed events.
+function renderTrLanes() {
+  const host = $('#trLanes'), multi = roles.trainerUnits.length > 1;
+  if (unitLanes === null) { host.innerHTML = '<p class="small bad">Could not load lanes (offline?). Use Refresh.</p>'; return; }
+  const mine = unitLanes.filter((l) => roles.trainerUnits.includes(l.unitId)), stats = laneStats(trData.evs);
+  host.innerHTML = !mine.length ? '<p class="empty">No lanes yet. Use New lane to build one from the available tasks.</p>' : `<ul class="lanelist">${mine.map((l) => { const s = stats.get(l.id), last = s ? [...s.last.entries()] : [];
+    return `<li><h3>${esc(l.title)}</h3><p class="small">${multi ? esc(unitPath(units || [], l.unitId)) + ' · ' : ''}${laneMeta(l)}</p>${l.notes ? `<p class="small">${esc(l.notes)}</p>` : ''}
+      <p class="small"><b>${s ? `${s.attempts} attempt${s.attempts === 1 ? '' : 's'} · lane GO ${s.go} of ${s.attempts}` : 'No attempts yet'}</b></p>
+      ${last.length ? `<div class="tablewrap"><table><thead><tr><th>Soldier</th><th>Latest</th><th class="num">Time</th><th>Date</th></tr></thead><tbody>${last.sort((a, b) => memberName(a[0]).localeCompare(memberName(b[0]))).map(([uid, x]) => `<tr><td>${esc(memberName(uid))}</td><td class="${x.go ? 'ok' : 'bad'}">${x.go ? 'GO' : 'NO-GO'}</td><td class="num">${x.time == null ? '—' : mmss(x.time)}</td><td>${fmtDate(x.ts)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-lane-edit="${esc(l.id)}">Edit</button><button class="btn sm${lfDelArm === l.id ? ' primary' : ''}" data-lane-del="${esc(l.id)}">${lfDelArm === l.id ? 'Confirm delete' : 'Delete'}</button></div></li>`; }).join('')}</ul>`;
+}
+function openLaneForm(l) {
+  lfEdit = l ? { ...l } : { unitId: roles.trainerUnits[0] }; lfOrder = l ? l.tasks.slice() : []; lfDelArm = null;
+  $('#lfTitle').textContent = l ? 'Edit practice lane' : 'New practice lane'; $('#lfMsg').textContent = '';
+  $('#lfName').value = l?.title || ''; $('#lfLimit').value = l?.timeLimitSec ? Math.round(l.timeLimitSec / 60) : ''; $('#lfRandom').checked = !!l?.randomize; $('#lfNotes').value = l?.notes || '';
+  $('#lfUnit').innerHTML = roles.trainerUnits.map((id) => `<option value="${id}"${id === lfEdit.unitId ? ' selected' : ''}>${esc(unitPath(units || [], id) || 'Section')}</option>`).join(''); $('#lfUnitWrap').hidden = roles.trainerUnits.length < 2;
+  renderLfTasks(); renderTrainer(); $('#lfName').focus();
+}
+function renderLfTasks() {
+  const ids = playable(); lfOrder = lfOrder.filter((id) => ids.includes(id));
+  $('#lfTasks').innerHTML = ids.map((id) => { const i = lfOrder.indexOf(id); return `<label><input type="checkbox" data-lf-task="${id}"${i >= 0 ? ' checked' : ''}><span>${i >= 0 ? `<b class="mono">${i + 1}.</b> ` : ''}${esc(ictName(id))}</span></label>`; }).join('');
+}
+$('#lfTasks').addEventListener('change', (e) => { const c = e.target.closest('[data-lf-task]'); if (!c) return; const id = c.dataset.lfTask; lfOrder = c.checked ? [...lfOrder.filter((x) => x !== id), id] : lfOrder.filter((x) => x !== id); renderLfTasks(); });
+$('#trNewLane').addEventListener('click', () => openLaneForm(null));
+$('#lfCancel').addEventListener('click', () => { lfEdit = null; renderTrainer(); });
+$('#trLanesCard').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-lane-edit]'); if (ed) { openLaneForm((unitLanes || []).find((l) => l.id === ed.dataset.laneEdit)); return; }
+  const del = e.target.closest('[data-lane-del]'); if (!del) return;
+  const id = del.dataset.laneDel; if (lfDelArm !== id) { lfDelArm = id; renderTrLanes(); return; }
+  del.disabled = true; lfDelArm = null; const r = await deleteLane(id);
+  roleMsg('#trLaneMsg', r.error, 'Lane deleted. Past results stay in Soldiers\' records.'); if (!r.error) unitLanes = (unitLanes || []).filter((l) => l.id !== id); renderTrLanes();
+});
+$('#trLaneForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = { unit_id: $('#lfUnit').value, title: $('#lfName').value, tasks: lfOrder.slice(), time_limit_sec: limitFromMinutes($('#lfLimit').value), randomize: $('#lfRandom').checked, notes: $('#lfNotes').value.trim() };
+  const bad = validateLane({ title: f.title, tasks: f.tasks, timeLimitSec: f.time_limit_sec, randomize: f.randomize, source: 'unit' }, playable());
+  if (bad) { roleMsg('#lfMsg', { local: true, message: bad }); return; }
+  if ((f.notes || '').length > 1000) { roleMsg('#lfMsg', { local: true, message: 'Notes are 1000 characters max.' }); return; }
+  $('#lfSubmit').disabled = true; const r = await saveLane(lfEdit.id, f); $('#lfSubmit').disabled = false;
+  if (r.error) { roleMsg('#lfMsg', r.error); return; }
+  const wasNew = !lfEdit.id; lfEdit = null; renderTrainer(); roleMsg('#trLaneMsg', null, wasNew ? 'Lane saved — Soldiers in the section see it under Practice lanes.' : 'Changes saved.'); loadLanes();
+});
+
+// ---------- UNIT METRICS (design 2026-12-12 §2) ----------
+const pct1 = (v) => (v == null ? '—' : `${Math.round(v * 100)}`);
+function renderMetrics() {
+  crumbs(['Unit metrics']);
+  const msg = (t, c = '') => { $('#mxMsg').textContent = t; $('#mxMsg').className = 'small ' + c; };
+  const off = (t) => { msg(t); $('#mxTiles').innerHTML = $('#mxTable').innerHTML = $('#mxNote').textContent = ''; $('.mxbar').hidden = true; };
+  if (!roles.loaded) return off('Checking access… (needs a connection)');
+  if (!navVisibility(roles).metrics) return off('Trainer, leadership or admin access required. Request it in Settings.');
+  $('.mxbar').hidden = false;
+  const opts = metricScopeUnits(units || [], roles); if (mxUnit && !opts.some((o) => o.id === mxUnit)) mxUnit = '';
+  $('#mxUnit').innerHTML = `<option value="">All my sections</option>${opts.map((o) => `<option value="${o.id}"${o.id === mxUnit ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}`;
+  $$('#mxMonths button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.v === mxMonths)));
+  const seq = ++mxSeq; msg('Loading…');
+  getUnitMetrics(mxMonths, mxUnit).then((d) => {
+    if (seq !== mxSeq) return;
+    if (d === undefined) { mxData = null; paintMetrics(); msg('Could not load metrics (offline?). Use Refresh.', 'bad'); return; }
+    mxData = summarize(d); paintMetrics();
+    msg(mxData ? `${mxData.enrolled} Soldier${mxData.enrolled === 1 ? '' : 's'} enrolled · ${mxData.sections} section${mxData.sections === 1 ? '' : 's'} · months in UTC` : 'No sections in your scope yet.');
+  });
+}
+function paintMetrics() {
+  const d = mxData; if (!d || !d.current) { $('#mxTiles').innerHTML = $('#mxTable').innerHTML = $('#mxNote').textContent = ''; return; }
+  const c = d.current, prev = [...d.months].reverse().slice(1).find((m) => m.goRate != null);
+  const tile = (label, val, sub, tgt) => `<div class="card kpi"><small>${label}</small><b>${val}</b><span>${sub}</span>${tgt ? `<span class="tgt ${tgt[0] ? 'met' : 'miss'}">${tgt[1]}</span>` : ''}</div>`;
+  const trend = c.goRate != null && prev ? ` · ${c.goRate >= prev.goRate ? '▲' : '▼'} ${Math.abs(Math.round((c.goRate - prev.goRate) * 100))} pts vs ${monthLabel(prev.month)}` : '';
+  $('#mxTiles').innerHTML =
+    tile('Monthly active', c.mau == null ? '—' : `${pct1(c.mau)}<i>%</i>`, `${c.active} of ${d.enrolled} Soldiers trained in ${monthLabel(c.month)}`, c.mau == null ? null : [c.mau >= MAU_TARGET, `Target ${Math.round(MAU_TARGET * 100)}%`])
+    + tile('Eval GO rate', c.goRate == null ? '—' : `${pct1(c.goRate)}<i>%</i>`, `${c.evalGo} of ${c.evalRuns} evaluation runs${trend}`)
+    + tile('Confidence gain', c.confAvg == null ? '—' : fmtDelta(c.confAvg), `after − before · ${c.pairs} paired evaluation run${c.pairs === 1 ? '' : 's'}`)
+    + tile('Plan build time', c.planMedian == null ? '—' : fmtDur(c.planMedian), c.plans ? `median of ${c.plans} plan${c.plans === 1 ? '' : 's'} · ${pct1(c.planUnder)}% under 15 min` : 'no plans built this month', c.planMedian == null ? null : [c.planMedian <= PLAN_TARGET_SEC, 'Target under 15 min']);
+  $('#mxTable').innerHTML = `<div class="tablewrap"><table class="stack"><thead><tr><th>Month</th><th class="num">Active</th><th class="num">Eval GO rate</th><th class="num">Confidence gain</th><th class="num">Plans · median build</th></tr></thead><tbody>${[...d.months].reverse().map((m) =>
+    `<tr><td data-l="Month">${esc(monthLabel(m.month))}</td><td data-l="Active" class="num">${m.active} / ${d.enrolled}${m.mau == null ? '' : ` (${pct1(m.mau)}%)`}</td><td data-l="Eval GO rate" class="num">${m.evalRuns ? `${pct1(m.goRate)}% (${m.evalGo}/${m.evalRuns})` : '—'}</td><td data-l="Confidence gain" class="num">${m.confAvg == null ? '—' : `${fmtDelta(m.confAvg)} (${m.pairs})`}</td><td data-l="Plans" class="num">${m.plans ? `${m.plans} · ${fmtDur(m.planMedian)}` : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#mxNote').textContent = [d.thin ? `Fewer than 3 Soldiers enrolled (${d.enrolled}) — rates are not representative.` : '',
+    'Active = at least one completed run or practice in the month, among Soldiers currently in these sections. Confidence gain = after − before on evaluation runs where both questions were answered. Plan build time counts only while the New plan form is open and visible, until Publish.',
+    'Training-aid usage measures — not a measure of clinical competence.'].filter(Boolean).join(' ');
+}
+$('#mxUnit').addEventListener('change', (e) => { mxUnit = e.target.value; renderMetrics(); });
+$('#mxMonths').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mxMonths = +b.dataset.v; renderMetrics(); });
+$('#mxRefresh').addEventListener('click', () => loadRoles().then(() => { if (!$('#v-metrics').hidden) renderMetrics(); }));
+$('#mxCsv').addEventListener('click', () => {
+  if (!mxData) { $('#mxMsg').textContent = 'Nothing to export yet.'; return; }
+  const scope = mxUnit ? unitPath(units || [], mxUnit) : 'all my sections', csv = toCsv(mxData, scope);
+  if (FRAMED) { showText('#mxMsg', csv, 'Downloads are blocked here — select all and copy, then save as a .csv file.'); return; }
+  const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), l = document.createElement('a'); l.href = u; l.download = `vital-unit-metrics-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
 });
 
 // ---------- SETTINGS / ABOUT ----------

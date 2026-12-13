@@ -17,15 +17,29 @@ const units = [
 test('rolesState: null rows = not loaded, no roles', () => {
   const s = R.rolesState(null);
   assert.equal(s.loaded, false); assert.equal(s.isAdmin, false); assert.equal(s.soldierUnit, null);
-  assert.deepEqual(R.navVisibility(s), { trainer: false, admin: false });
+  assert.deepEqual(R.navVisibility(s), { trainer: false, admin: false, metrics: false });
 });
 test('rolesState: soldier + trainer', () => {
   const s = R.rolesState([{ role: 'soldier', unit_id: 's1' }, { role: 'trainer', unit_id: 's1' }, { role: 'trainer', unit_id: 's2' }]);
   assert.equal(s.loaded, true); assert.equal(s.soldierUnit, 's1'); assert.deepEqual(s.trainerUnits, ['s1', 's2']);
-  assert.deepEqual(R.navVisibility(s), { trainer: true, admin: false });
+  assert.deepEqual(R.navVisibility(s), { trainer: true, admin: false, metrics: true });
 });
-test('navVisibility: admin sees trainer and admin', () => assert.deepEqual(R.navVisibility(R.rolesState([{ role: 'admin', unit_id: null }])), { trainer: true, admin: true }));
-test('navVisibility: leadership alone sees neither (until Phase 2 leadership views exist)', () => assert.deepEqual(R.navVisibility(R.rolesState([{ role: 'leadership', unit_id: 'u1' }])), { trainer: false, admin: false }));
+test('navVisibility: admin sees trainer and admin', () => assert.deepEqual(R.navVisibility(R.rolesState([{ role: 'admin', unit_id: null }])), { trainer: true, admin: true, metrics: true }));
+test('navVisibility: leadership sees unit metrics only', () => assert.deepEqual(R.navVisibility(R.rolesState([{ role: 'leadership', unit_id: 'u1' }])), { trainer: false, admin: false, metrics: true }));
+test('rolesState: leadership units', () => assert.deepEqual(R.rolesState([{ role: 'leadership', unit_id: 'u1' }, { role: 'trainer', unit_id: 's1' }]).leadershipUnits, ['u1']));
+test('metricScopeUnits: leadership → granted unit and everything under it; admin → all', () => {
+  const lead = R.metricScopeUnits(units, R.rolesState([{ role: 'leadership', unit_id: 'u1' }])).map((o) => o.id);
+  assert.ok(lead.includes('u1') && lead.includes('s1') && !lead.includes('m1'), lead);
+  assert.equal(R.metricScopeUnits(units, R.rolesState([{ role: 'admin', unit_id: null }])).length, units.length);
+  assert.deepEqual(R.metricScopeUnits(units, R.rolesState([{ role: 'trainer', unit_id: 's1' }])).map((o) => o.id), ['s1']);
+  assert.deepEqual(R.metricScopeUnits(units, R.rolesState([])), []);
+});
+test('unitOptions: every level with full path', () => assert.ok(R.unitOptions(units).some((o) => o.kind === 'mtf') && R.unitOptions(units).some((o) => o.label === 'BACH › HESD › Section A')));
+test('requestStatus: leadership', () => {
+  assert.equal(R.requestStatus([], R.rolesState([{ role: 'leadership', unit_id: 'u1' }]), 'leadership').canRequest, false);
+  assert.equal(R.requestStatus([{ role: 'trainer', status: 'pending' }], R.rolesState([]), 'leadership').canRequest, true);
+  assert.equal(R.requestStatus([{ role: 'leadership', status: 'pending' }], R.rolesState([]), 'leadership').canRequest, false);
+});
 
 test('unitPath builds MTF › Unit › Section', () => assert.equal(R.unitPath(units, 's1'), 'BACH › HESD › Section A'));
 test('unitPath: unknown id is empty; cycle terminates', () => {

@@ -6,6 +6,8 @@ import { toolImg } from './thumbs.js';
 
 export function createRunner({ R, store, bus }) {
   let pkg = null, scene = null, S = null, quiz = null, practicedFor = null;
+  // Practice lane (design 2026-12-12 §3): { session, title, pos, n } while this package runs as one task of a lane; else null.
+  let laneCtx = null;
   const sIdx = (id) => pkg.STEPS.findIndex((s) => s.id === id);
   const M = () => pkg.MODES[S.mode], T = () => M().tol, step = () => pkg.STEPS[S.stepIdx];
   const prog = () => store.progress(pkg.id);
@@ -25,7 +27,7 @@ export function createRunner({ R, store, bus }) {
   let runTok = 0;
   const later = (fn, ms) => { const tok = runTok; setTimeout(() => { if (tok === runTok && pkg && S) fn(); }, ms); };
   function open(p, opts = {}) {
-    close(true); runTok++; preferMode = opts.mode || null;
+    close(true); runTok++; preferMode = opts.mode || null; laneCtx = opts.lane || null;
     pkg = p; S = null; quiz = null; practicedFor = null; runLog.length = 0;
     scene = pkg.createScene(R, api); R.setPresets(scene.presets); R.flyTo('full', null, true);
     R.controls.autoRotate = true; R.controls.autoRotateSpeed = 0.45; R.setActive(true);
@@ -37,7 +39,7 @@ export function createRunner({ R, store, bus }) {
     runTok++; $('#banner').hidden = true; if (!pkg) return;
     if (S && S.running && !silent) store.append('run.abandoned', { ict: pkg.id, mode: S.mode, time: S.simTime, step: step()?.id });
     stopAudio(); scene?.dispose?.(); if (scene?.root) { R.scene.remove(scene.root); disposeTree(scene.root); }
-    scene = null; pkg = null; S = null; R.setActive(false); R.setViewShift(0); document.body.classList.remove('in-ict'); show('none');
+    scene = null; pkg = null; S = null; laneCtx = null; R.setActive(false); R.setViewShift(0); document.body.classList.remove('in-ict'); show('none');
     toggleDebug(false);
   }
   const SCREENS = ['s-intro', 's-debrief', 's-quiz', 's-results', 's-remed', 's-done'];
@@ -98,9 +100,10 @@ export function createRunner({ R, store, bus }) {
   // Step + error code of every error in the run (added for trainer weak-spots, Phase 2.4; older records lack it).
   const errorLogRec = () => S.errorLog.map(({ step, code }) => ({ step, code }));
   const confRec = () => (S.confPre === undefined ? {} : { confidence_pre: S.confPre });
+  const laneRec = () => (laneCtx ? { lane: laneCtx.session } : {});
   function fail(code, st) {
     S.failed = { code, step: st.id }; S.running = false; S.finished = true; S.holding = null; stopAudio(); log('critical_fail', { code });
-    if (!S.practice) S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go: false, time: S.simTime, errors: S.totalErrors, reason: code, errorLog: errorLogRec(), ...confRec() }).uuid;
+    if (!S.practice) S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go: false, time: S.simTime, errors: S.totalErrors, reason: code, errorLog: errorLogRec(), ...confRec(), ...laneRec() }).uuid;
     const b = $('#banner'); b.innerHTML = `<b>NO-GO</b><span>${esc(pkg.ERRORS[code].title)}</span>`; b.hidden = false;
     later(() => { b.hidden = true; renderDebrief(); show('s-debrief'); }, 1900);
   }
@@ -133,7 +136,7 @@ export function createRunner({ R, store, bus }) {
       later(() => { renderOrientDone(); show('s-done'); }, 900); return; }
     S.finished = true; S.running = false; S.stepIdx = pkg.STEPS.length - 1;
     const go = S.mode === 'evaluation' && !S.failed && S.overrides === 0;
-    S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec(), ...confRec() }).uuid;
+    S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec(), ...confRec(), ...laneRec() }).uuid;
     log('sim_complete', { go }); updateHUD(); $('#inst').hidden = true; closePanel();
     later(() => { renderDebrief(); show('s-debrief'); }, 1300);
   }
@@ -364,9 +367,12 @@ export function createRunner({ R, store, bus }) {
         <p class="note">Guided — nothing here is graded or recorded as a GO/NO-GO.</p><input type="radio" name="mode" value="instructional" checked hidden></div>`;
       return;
     }
+    if (laneCtx) preferMode = 'evaluation';
+    const laneStrip = laneCtx ? `<div class="lanestrip" role="note"><b>Practice lane · task ${laneCtx.pos + 1} of ${laneCtx.n}</b><span>${esc(laneCtx.title)} — evaluation mode, one attempt per task. Not an official Medic Table.</span></div>` : '';
+    const modes = laneCtx ? ['evaluation'] : ['evaluation', 'instructional'];
     const rec = p.touched ? `<div class="recstrip"><span class="st st-${p.status}">${statusLabel(p.status)}</span><span>Eval runs <b>${p.evalRuns}</b> · GO <b>${p.evalGo}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.completedAt ? `<span>Sustain by <b>${fmtDate(p.dueAt)}</b></span>` : ''}</div>` : '';
     $('#introBody').innerHTML = `
-      <p class="kicker">${esc((t.mos || []).join(' · '))} · ${esc(t.number)}</p><h1>${esc(t.title)}</h1>
+      ${laneStrip}<p class="kicker">${esc((t.mos || []).join(' · '))} · ${esc(t.number)}</p><h1>${esc(t.title)}</h1>
       <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Concept · pending SME verification</span>'}</p>
       <div class="glance"><div><small>Steps</small><b>${pkg.STEPS.length}</b></div><div><small>Kit</small><b>${pkg.TOOLS.length} items</b></div><div><small>Knowledge check</small><b>${pkg.QUIZ.perAttempt} Q · ${pkg.QUIZ.passPct}%</b></div><div><small>Bank</small><b>${pkg.QUESTION_BANK.length} items</b></div></div>
       ${rec}
@@ -376,17 +382,17 @@ export function createRunner({ R, store, bus }) {
       <h3>Controls</h3><ul>${t.controls.map((c) => `<li>${c}</li>`).join('')}</ul>
       <div class="grid2"><div><h3>In scope</h3><ul>${li(t.scopeIn)}</ul></div><div><h3>Out of scope</h3><ul>${li(t.scopeOut)}</ul></div></div>
       <h3>References</h3><ul class="small">${li(t.refs)}</ul>
-      <div class="ifoot"><fieldset class="modepick"><legend>Mode</legend>${['evaluation', 'instructional'].map((id) => { const m = pkg.MODES[id]; return `<label><input type="radio" name="mode" value="${id}"${id === (preferMode || 'evaluation') ? ' checked' : ''}><span><b>${esc(m.label)}</b><small>${id === 'evaluation' ? 'GO / NO-GO · default' : 'Coached · not scored'}</small></span></label>`; }).join('')}</fieldset>
+      <div class="ifoot"><fieldset class="modepick"><legend>Mode</legend>${modes.map((id) => { const m = pkg.MODES[id]; return `<label><input type="radio" name="mode" value="${id}"${id === (preferMode || 'evaluation') ? ' checked' : ''}><span><b>${esc(m.label)}</b><small>${id === 'evaluation' ? 'GO / NO-GO · default' : 'Coached · not scored'}</small></span></label>`; }).join('')}</fieldset>
       <p class="mblurb" id="mBlurb"></p>
-      ${confRow('confPre', 'Before you start: how confident are you performing this task right now?')}
-      <div class="row"><button class="primary" id="iStart">Begin</button><button data-a="back">Back</button></div>
+      ${laneCtx ? '' : confRow('confPre', 'Before you start: how confident are you performing this task right now?')}
+      <div class="row"><button class="primary" id="iStart">Begin</button><button data-a="back">${laneCtx ? 'Leave lane' : 'Back'}</button></div>
       <p class="note">Training aid only — supplements hands-on training. Real care follows current guidelines and unit SOP.</p></div>`;
-    const sync = () => { const id = $('input[name=mode]:checked').value; $('#mBlurb').textContent = pkg.MODES[id].blurb; $('#confPre').hidden = id !== 'evaluation'; $('#iStart').textContent = id === 'evaluation' ? 'Begin evaluation' : 'Begin practice'; };
+    const sync = () => { const id = $('input[name=mode]:checked').value; $('#mBlurb').textContent = pkg.MODES[id].blurb; if ($('#confPre')) $('#confPre').hidden = id !== 'evaluation'; $('#iStart').textContent = id === 'evaluation' ? 'Begin evaluation' : 'Begin practice'; };
     $$('input[name=mode]').forEach((r) => r.addEventListener('change', sync)); sync();
   }
   $('#s-intro').addEventListener('click', (e) => {
     const c = e.target.closest('#confPre [data-conf]'); if (c) { pickConf('#confPre', c); return; }
-    if (e.target.closest('#iStart')) { const mode = $('input[name=mode]:checked').value; startAudio(); setAudio(0); startSim(mode, null, mode === 'evaluation' ? { pre: confVal('#confPre') } : {}); }
+    if (e.target.closest('#iStart')) { const mode = $('input[name=mode]:checked').value; startAudio(); setAudio(0); startSim(mode, null, mode === 'evaluation' && !laneCtx ? { pre: confVal('#confPre') } : {}); } // lanes never ask (field omitted = not asked)
     if (e.target.closest('[data-a=back]')) bus.emit('runner:exit');
   });
 
@@ -412,11 +418,12 @@ export function createRunner({ R, store, bus }) {
     const errs = S.errorLog.length ? S.errorLog.map((e) => `<li><span class="mono">${mmss(e.t)}</span> ${esc(e.step)} — ${esc(pkg.ERRORS[e.code].title)}</li>`).join('') : '<li>No errors logged.</li>';
     const objs = pkg.OBJECTIVES.map((o) => { const done = o.steps.every((id) => S.completed[id]); const n = o.steps.reduce((a, id) => a + (S.errors[id] || 0), 0); return `<li class="${!done ? 'bad' : n ? 'warn' : 'ok'}"><span>${!done ? '✕' : n ? '⚠' : '✓'}</span>${esc(o.text)}${n ? ` <small>(${n} error${n > 1 ? 's' : ''})</small>` : ''}</li>`; }).join('');
     let btns;
-    if (ev && go) btns = p.testPassPending ? '<button class="primary" data-a="done">Complete task →</button>' : '<button class="primary" data-a="quiz">Knowledge check →</button>';
+    if (laneCtx) btns = `<button class="primary" data-a="lanenext">${laneCtx.pos + 1 < laneCtx.n ? `Next task (${laneCtx.pos + 2} of ${laneCtx.n}) →` : 'Finish lane →'}</button><button data-a="back">Leave lane</button>`;
+    else if (ev && go) btns = p.testPassPending ? '<button class="primary" data-a="done">Complete task →</button>' : '<button class="primary" data-a="quiz">Knowledge check →</button>';
     else if (ev) btns = '<button class="primary" data-a="eval">Retry evaluation</button><button data-a="inst">Practice (instructional)</button>';
     else btns = '<button class="primary" data-a="eval">Start evaluation</button><button data-a="quiz">Knowledge check</button>';
     const extra = (pkg.debriefStats?.(api) || []).map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
-    const post = ev && S.runUuid ? (S.confPost !== undefined ? '<p class="small ok" id="confPost">Confidence recorded — thank you.</p>' : confRow('confPost', 'How confident do you feel now?')) : '';
+    const post = ev && S.runUuid && !laneCtx ? (S.confPost !== undefined ? '<p class="small ok" id="confPost">Confidence recorded — thank you.</p>' : confRow('confPost', 'How confident do you feel now?')) : '';
     $('#debriefBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · AFTER-ACTION REVIEW</p><h1>${esc(pkg.TASK.short)}</h1>${head}${reason}${ovr}${post}
     <div class="stats"><div><small>Time on task</small><b>${mmss(S.simTime)}</b></div><div><small>Errors</small><b>${S.totalErrors}</b></div>${extra}</div>
     <h3>Steps</h3><div class="scroll"><table><thead><tr><th>#</th><th>Step</th><th>Status</th><th class="num">Errors</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -428,7 +435,7 @@ export function createRunner({ R, store, bus }) {
   }
   // Post-run confidence: one tap records it against this run (separate event: run.completed is already written).
   $('#s-debrief').addEventListener('click', (e) => { const c = e.target.closest('#confPost [data-conf]'); if (c && S?.runUuid && S.confPost === undefined) { S.confPost = +c.dataset.conf; store.append('run.confidence', { ict: pkg.id, run: S.runUuid, confidence_post: S.confPost }); $('#confPost').outerHTML = '<p class="small ok" id="confPost">Confidence recorded — thank you.</p>'; } });
-  $('#s-debrief').addEventListener('click', (e) => { const a = e.target.closest('button[data-a]')?.dataset.a; if (!a) return; if (a === 'quiz') startQuiz(); if (a === 'eval') startSim('evaluation'); if (a === 'inst') startSim('instructional'); if (a === 'done') renderDone(); if (a === 'back') bus.emit('runner:exit'); if (a === 'aar') copyAAR(e.target); });
+  $('#s-debrief').addEventListener('click', (e) => { const a = e.target.closest('button[data-a]')?.dataset.a; if (!a) return; if (a === 'quiz') startQuiz(); if (a === 'eval') startSim('evaluation'); if (a === 'inst') startSim('instructional'); if (a === 'done') renderDone(); if (a === 'back') bus.emit('runner:exit'); if (a === 'lanenext' && laneCtx) bus.emit('lane:next', { session: laneCtx.session }); if (a === 'aar') copyAAR(e.target); });
 
   // ---------- knowledge check ----------
   function startQuiz() {
@@ -522,5 +529,5 @@ export function createRunner({ R, store, bus }) {
   }
   function statusLabel(s) { return { 'not-started': 'Not started', 'in-progress': 'In progress', complete: 'Complete · GO', due: 'Sustainment due', overdue: 'Overdue' }[s] || s; }
 
-  return { open, close, get active() { return !!pkg; }, get pkg() { return pkg; }, get S() { return S; }, get scene() { return scene; }, startSim, statusLabel, setPrefs(p) { Object.assign(app, p); if ('sound' in p) $('#soundBtn')?.setAttribute('aria-pressed', !!p.sound); } };
+  return { open, close, get active() { return !!pkg; }, get lane() { return laneCtx; }, get pkg() { return pkg; }, get S() { return S; }, get scene() { return scene; }, startSim, statusLabel, setPrefs(p) { Object.assign(app, p); if ('sound' in p) $('#soundBtn')?.setAttribute('aria-pressed', !!p.sound); } };
 }

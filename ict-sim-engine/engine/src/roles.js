@@ -13,12 +13,14 @@ export function rolesState(rows) {
     loaded: Array.isArray(rows),
     soldierUnit: list.find((x) => x.role === 'soldier')?.unit_id ?? null,
     trainerUnits: list.filter((x) => x.role === 'trainer' && x.unit_id).map((x) => x.unit_id),
+    leadershipUnits: list.filter((x) => x.role === 'leadership' && x.unit_id).map((x) => x.unit_id),
     isTrainer: has('trainer'), isLeadership: has('leadership'), isAdmin: has('admin'),
   };
 }
 
 // Which role-gated sidebar links to show. Unknown (not loaded) shows nothing extra.
-export const navVisibility = (st) => ({ trainer: !!(st.isTrainer || st.isAdmin), admin: !!st.isAdmin });
+// Unit metrics (fellowship measures): trainers (their sections), leadership (their unit's sections), admins (all).
+export const navVisibility = (st) => ({ trainer: !!(st.isTrainer || st.isAdmin), admin: !!st.isAdmin, metrics: !!(st.isTrainer || st.isLeadership || st.isAdmin) });
 
 // "MTF › Unit › Section" for a unit id. Guards against cycles and missing parents.
 export function unitPath(units, id) {
@@ -30,6 +32,19 @@ export function unitPath(units, id) {
 // Sections a Soldier can join, labelled with their full path, sorted by that label.
 export const sectionOptions = (units) => (units || []).filter((u) => u.kind === 'section')
   .map((u) => ({ id: u.id, label: unitPath(units, u.id) })).sort((a, b) => a.label.localeCompare(b.label));
+
+// Every unit (MTF, unit or section), labelled with its full path — leadership is granted at any level.
+export const unitOptions = (units) => (units || []).map((u) => ({ id: u.id, label: unitPath(units, u.id), kind: u.kind })).sort((a, b) => a.label.localeCompare(b.label));
+
+// Units whose metrics this user may open: admin → all; otherwise each granted trainer/leadership unit and everything under it.
+export function metricScopeUnits(units, st) {
+  const all = units || [];
+  if (st.isAdmin) return unitOptions(all);
+  const kids = new Map(); for (const u of all) { if (!kids.has(u.parent_id)) kids.set(u.parent_id, []); kids.get(u.parent_id).push(u.id); }
+  const ids = new Set(), walk = (id) => { if (ids.has(id)) return; ids.add(id); (kids.get(id) || []).forEach(walk); };
+  [...(st.trainerUnits || []), ...(st.leadershipUnits || [])].forEach(walk);
+  return unitOptions(all).filter((o) => ids.has(o.id));
+}
 
 // Units in tree order (depth-first, siblings by name) with depth, for the admin org table.
 export function unitTree(units) {
@@ -57,6 +72,7 @@ export function validateNewUnit({ name, kind, parent_id }, units) {
 // Status line for the Settings "request access" control. reqs: own role_requests rows, newest first.
 export function requestStatus(reqs, st, role = 'trainer') {
   if (role === 'trainer' && st.isTrainer) return { canRequest: false, text: 'You have trainer access.' };
+  if (role === 'leadership' && st.isLeadership) return { canRequest: false, text: 'You have leadership access.' };
   const r = (reqs || []).find((x) => x.role === role);
   if (r && r.status === 'pending') return { canRequest: false, text: 'Request pending — an admin will review it.' };
   if (r && r.status === 'denied') return { canRequest: true, text: 'Your last request was not approved. You can request again.' };

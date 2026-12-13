@@ -112,6 +112,14 @@ input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus)}
 .heat td.hc{text-align:center;font:600 12px/1.2 var(--font);white-space:nowrap;cursor:pointer;border-left:1px solid var(--border)}.heat td.hc:hover,.heat td.hc:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .hc-go{background:var(--go-soft);color:var(--go)}.hc-due{background:var(--warn-soft);color:var(--warn)}.hc-red{background:var(--nogo-soft);color:var(--nogo)}.hc-none,.hc-progress{background:var(--surface-2);color:var(--text-3)}
 .heat th.sn{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0}.sortbtn{all:unset;cursor:pointer}.sortbtn:focus-visible{outline:2px solid var(--primary)}
+.nudge{grid-column:span 12;order:-2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px;border-radius:var(--r-lg);background:var(--info-soft);border:1px solid color-mix(in srgb,var(--info) 30%,transparent);font-size:15px}.nudge p{margin:0;flex:1 1 260px}.nudge .row{margin:0}
+.lanestrip{display:grid;gap:2px;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-lg);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);font-size:14px}
+.lanelist{list-style:none;padding:0;margin:0;display:grid;gap:10px}.lanelist li{border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 16px;background:var(--surface-2)}.lanelist h3{margin:0 0 4px;font-size:16px}.lanelist p{margin:4px 0}
+label.inline{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-weight:500}
+.mxbar{align-items:end;gap:12px;margin:0 0 10px}.mxbar label{display:grid;gap:4px}.mxtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}@media(max-width:900px){.mxtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mxtiles .kpi .tgt{display:block;margin-top:6px;font-size:12px;font-weight:600}.tgt.met{color:var(--go)}.tgt.miss{color:var(--warn)}
+.laneverdict{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:10px}
+.checks input[type=checkbox],label.inline input[type=checkbox]{min-height:0;width:18px;height:18px;padding:0;margin:2px 0 0;flex:none}
 .trtabs{margin:0 0 16px;max-width:100%;overflow-x:auto}.trtabs button{white-space:nowrap;padding:6px 12px}
 .calgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}.cal h3{margin:0 0 6px;font:600 14px var(--font)}.cal table{font-size:13px;table-layout:fixed}.cal th,.cal td{padding:4px 0;text-align:center;border:0;background:none}
 .cal button.d{all:unset;box-sizing:border-box;display:block;width:100%;min-height:32px;line-height:32px;border-radius:8px;cursor:pointer;color:var(--text)}.cal button.d:hover,.cal button.d:focus-visible{background:var(--surface-2);outline:2px solid var(--primary);outline-offset:-2px}
@@ -236,7 +244,9 @@ body.in-ict #shell,body.in-ict .skip{display:none}
       <a href="#dashboard" data-nav="dashboard"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
       <a href="#catalog" data-nav="catalog"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Task catalog<span class="count" id="navCount"></span></a>
       <a href="#records" data-nav="records"><svg class="ico" viewBox="0 0 24 24"><path d="M8 4h8M9 2.5h6a1 1 0 0 1 1 1V5H8V3.5a1 1 0 0 1 1-1z"/><path d="M8 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2"/><path d="m8.5 13 2.2 2.2L15.5 10"/></svg>My training</a>
+      <a href="#lanes" data-nav="lanes"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20V4M20 20V4"/><path d="M12 6v2M12 11v2M12 16v2"/></svg>Practice lanes</a>
       <a href="#trainer" data-nav="trainer" id="navTrainer" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M2.5 19c.5-3.2 2.7-5.3 5.5-5.3s5 2.1 5.5 5.3"/><path d="M14 14.2c.8-.4 1.6-.6 2.5-.6 2.4 0 4.3 1.8 4.8 4.6"/></svg>Trainer</a>
+      <a href="#metrics" data-nav="metrics" id="navMetrics" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Unit metrics</a>
     </nav>
     <p class="navgrp">Support</p>
     <nav class="nav" aria-label="Support">
@@ -359,6 +369,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
     <section id="v-dashboard" class="view" aria-labelledby="dGreeting">
       <div class="pagehead"><div><p class="kicker" id="dDate"></p><h1 id="dGreeting" tabindex="-1">Welcome</h1><p class="sub" id="dSub"></p></div><div id="dProfileCta"></div></div>
       <div class="dash">
+        <div class="nudge" id="dNudge" hidden role="status"></div>
         <div class="card hero" id="dNext"></div>
         <div class="card readiness"><div id="dRing"></div><div><h2>ICT readiness</h2><p id="dReadyTxt"></p></div></div>
         <div id="dKpis"></div>
@@ -551,6 +562,8 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <p class="small" id="sSectionMsg" role="status"></p>
           <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Trainer access</b><small id="reqText">Lets you see readiness for the Soldiers in your section and build training plans.</small></div><button type="button" id="reqTrainer">Request trainer access</button></div>
           <p class="small" id="reqMsg" role="status"></p>
+          <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Leadership access</b><small>For leaders who track unit training-aid usage (monthly active Soldiers, GO-rate trend, confidence, plan-build time). Aggregates only — no individual records.</small></div><button type="button" id="reqLeader">Request leadership access</button></div>
+          <p class="small" id="reqLeaderMsg" role="status"></p>
           <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Section leaderboard</b><small>Opt in to appear on your section's monthly leaderboard (first name + last initial only). Off by default; your trainer must also turn it on.</small></div><div class="seg" id="sLb"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
           <p class="small" id="sLbMsg" role="status"></p></div>
         <div class="card"><h2 style="margin-bottom:12px">Data</h2>
@@ -566,7 +579,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 <!-- ===== TRAINER ===== -->
     <section id="v-trainer" class="view" hidden aria-labelledby="trTitle">
       <div class="pagehead"><div><p class="kicker">Trainer</p><h1 id="trTitle" tabindex="-1">Section readiness</h1><p class="sub" id="trSub">Training-aid records for the Soldiers in your section(s). Supplements hands-on validation — it does not replace it.</p></div><div class="row"><button class="btn" id="trRefresh">Refresh</button></div></div>
-      <div class="seg trtabs" id="trTabs" role="tablist" aria-label="Trainer views"><button data-v="roster" role="tab">Roster</button><button data-v="heat" role="tab">Heat map</button><button data-v="weak" role="tab">Weak spots</button><button data-v="plans" role="tab">Plans</button></div>
+      <div class="seg trtabs" id="trTabs" role="tablist" aria-label="Trainer views"><button data-v="roster" role="tab">Roster</button><button data-v="heat" role="tab">Heat map</button><button data-v="weak" role="tab">Weak spots</button><button data-v="plans" role="tab">Plans</button><button data-v="lanes" role="tab">Lanes</button></div>
       <p class="small" id="trMsg" role="status"></p>
       <div class="card" id="trRosterCard"><div class="cardhead"><h2>Roster readiness</h2><span class="small" id="trCount"></span></div><div id="trRoster"></div><div id="trLb" class="trlb"></div></div>
       <div class="card" id="trDetailCard" hidden style="margin-top:16px"><div class="cardhead"><h2 id="trDetailName">Soldier</h2><button class="btn sm" id="trDetailClose">Close</button></div><p class="small">Read-only. Pulled from the Soldier's synced records.</p><div id="trDetail"></div></div>
@@ -585,6 +598,40 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
         <h3 class="small" style="margin:18px 0 4px;text-transform:uppercase;letter-spacing:.06em">Roster</h3><p class="small" style="margin:0 0 8px">Soldiers who are overdue or have not started a selected task are pre-checked. Adjust as needed.</p><div id="pfRoster" class="checks"></div>
         <h3 class="small" style="margin:18px 0 8px;text-transform:uppercase;letter-spacing:.06em">Equipment</h3><ul id="pfEquip" class="small" style="margin:0;padding-left:18px"></ul>
         <div class="row" style="margin-top:18px"><button class="primary" type="submit" id="pfSubmit">Publish</button></div><p class="small" id="pfMsg" role="status"></p></form>
+      <div class="card" id="trLanesCard" hidden><div class="cardhead"><h2>Practice lanes</h2><button class="primary" id="trNewLane">New lane</button></div>
+        <p class="small">Unit-built practice lanes: existing ICTs run back to back in evaluation mode on one clock. Not an official Medic Table — official Tables are added once their lane sheets are published.</p>
+        <div id="trLanes"></div><p class="small" id="trLaneMsg" role="status"></p></div>
+      <form class="card" id="trLaneForm" hidden novalidate><div class="cardhead"><h2 id="lfTitle">New practice lane</h2><button type="button" class="btn sm" id="lfCancel">Cancel</button></div>
+        <div class="formgrid"><label>Title<input id="lfName" maxlength="120" autocomplete="off" placeholder="e.g. Hemorrhage + airway lane"></label><label id="lfUnitWrap">Section<select id="lfUnit"></select></label>
+        <label>Time limit (minutes, optional)<input id="lfLimit" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="No limit"></label>
+        <label class="inline"><input type="checkbox" id="lfRandom"> Randomize task order each attempt</label></div>
+        <label class="small" style="display:grid;gap:6px;margin-top:14px;font-weight:600">Notes<textarea id="lfNotes" maxlength="1000" rows="2"></textarea></label>
+        <h3 class="small" style="margin:18px 0 8px;text-transform:uppercase;letter-spacing:.06em">Tasks (in order, up to 8)</h3><div id="lfTasks" class="checks"></div>
+        <div class="row" style="margin-top:18px"><button class="primary" type="submit" id="lfSubmit">Save lane</button></div><p class="small" id="lfMsg" role="status"></p></form>
+    </section>
+
+<!-- ===== PRACTICE LANES (Soldier) ===== -->
+    <section id="v-lanes" class="view" hidden aria-labelledby="lnTitle">
+      <div class="pagehead"><div><p class="kicker">Practice lanes</p><h1 id="lnTitle" tabindex="-1">Practice lanes</h1><p class="sub">Run several tasks back to back in evaluation mode on one clock, then review one combined after-action review.</p></div></div>
+      <div class="callout"><b>Practice only.</b> Lanes here are unit-built or self-built practice. They are not official Medic Tables and do not award Table credit. Training aid — supplements hands-on training.</div>
+      <div id="lnAar" hidden></div>
+      <div class="rgrid" id="lnMain">
+        <div class="card"><div class="cardhead"><h2>Your section's lanes</h2></div><div id="lnUnit"></div></div>
+        <form class="card" id="lnQuick" novalidate><div class="cardhead"><h2>Quick lane</h2></div><p class="small" style="margin:0 0 10px">Pick the tasks to chain. Order is as listed unless you randomize.</p>
+          <div id="lqTasks" class="checks"></div>
+          <div class="formgrid" style="margin-top:12px"><label>Time limit (minutes, optional)<input id="lqLimit" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="No limit"></label><label class="inline"><input type="checkbox" id="lqRandom"> Randomize order</label></div>
+          <div class="row" style="margin-top:12px"><button class="primary" type="submit" id="lqStart">Start quick lane</button></div><p class="small" id="lqMsg" role="status"></p></form>
+        <div class="card"><div class="cardhead"><h2>Lane history</h2></div><div id="lnHist"></div></div>
+      </div>
+    </section>
+
+<!-- ===== UNIT METRICS ===== -->
+    <section id="v-metrics" class="view" hidden aria-labelledby="mxTitle">
+      <div class="pagehead"><div><p class="kicker">Unit metrics</p><h1 id="mxTitle" tabindex="-1">Training-aid measures</h1><p class="sub">Monthly aggregates for the sections you lead or train. No individual Soldier records are shown.</p></div><div class="row"><button class="btn" id="mxRefresh">Refresh</button></div></div>
+      <div class="row mxbar"><label class="small">Scope<select id="mxUnit" aria-label="Scope"></select></label><div class="seg" id="mxMonths"><button data-v="3">3 mo</button><button data-v="6">6 mo</button><button data-v="12">12 mo</button></div><button class="btn" id="mxCsv">Download CSV</button></div>
+      <p class="small" id="mxMsg" role="status"></p>
+      <div id="mxTiles" class="mxtiles"></div>
+      <div class="card" style="margin-top:16px"><div class="cardhead"><h2>By month</h2></div><div id="mxTable"></div><p class="small" id="mxNote"></p></div>
     </section>
 
 <!-- ===== ADMIN ===== -->
@@ -913,7 +960,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 .lead{font-size:16px;color:var(--text-2);margin:0 0 8px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:0}
 .badge{font:600 12px var(--font);padding:5px 10px;border-radius:var(--r-pill);border:0;color:var(--accent-text);background:var(--accent-soft)}
-.badge.ok{color:var(--go);background:var(--go-soft)}.badge.warn{color:var(--warn);background:var(--warn-soft)}
+.badge.ok{color:var(--go);background:var(--go-soft)}.badge.bad{color:var(--nogo);background:var(--nogo-soft)}.badge.warn{color:var(--warn);background:var(--warn-soft)}
 .recstrip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);font-size:14px;color:var(--text-2);background:var(--surface-2)}.recstrip b{color:var(--text)}
 .warnbox{border:1px solid color-mix(in srgb,var(--nogo) 35%,transparent);background:var(--nogo-soft);border-radius:var(--r-lg);padding:14px 18px;margin:16px 0}.warnbox h3{color:var(--nogo);margin-top:0;text-transform:none;letter-spacing:0;font-size:14px;font-weight:700}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 28px}

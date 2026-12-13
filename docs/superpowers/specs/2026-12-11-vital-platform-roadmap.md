@@ -152,6 +152,8 @@ create policy "users own events" on public.training_events
 
 ### 1.4 Three new ICT packages
 
+> **Skipped (Sam, 2026-12-12):** new ICT packages (1.4 and 3.1) are deferred until current Distribution A source documents are in hand.
+
 Build using the existing `src/ict/{id}/{scene,config,anatomy,index}.js` pattern. All three share the existing casualty mesh. Each must pass `validatePackage()` before merge. Each gets 15–20 question bank items and full objectives.
 
 **Package: NPA — Nasopharyngeal Airway**
@@ -378,6 +380,8 @@ Sections:
 
 ### 3.1 Remaining ICTs (content sprint)
 
+> **Skipped (Sam, 2026-12-12):** deferred with 1.4 until source documents are in hand.
+
 Build remaining ICTs available from confirmed Distribution A source pubs. Prioritization: tasks where Table failure is most common (from baseline numbers Sam will pull — Follow-up #3). 3–5 more packages expected before fellowship submission. Architecture unchanged from Phase 1.4 pattern.
 
 ---
@@ -481,6 +485,8 @@ Trainer roster view shows upcoming Soldier-entered expirations in a column ("Sol
 
 Per-Table checklist linking relevant ICTs, mock Table runs (timed, randomized, chained tasks), Table readiness score per Soldier, trainer readiness trend across the section, AAR with per-step breakdown. Not fellowship scope. Design TBD pending availability of Table lane sheets.
 
+**Groundwork built (2026-12-12, no doctrine content):** practice lanes — chained, optionally timed and randomized evaluation runs with a combined AAR, trainer-built per section or self-built — plus an empty `OFFICIAL_LANES` slot in `src/lanes.js` where official Tables load as data (with a required source citation) once the lane sheets arrive. Design: `docs/superpowers/specs/2026-12-12-content-free-build-design.md`. The same build added the unit metrics view (all four fellowship measures), plan-build timing, and the dashboard nudge.
+
 ---
 
 ## Phase 5 — Combat Casualty Scenarios (Post-Fellowship)
@@ -546,7 +552,16 @@ Real-time physiology responding to Soldier actions and timing, MARCH-PAWS flow, 
 | Validation task list = every catalog task (planned ones get `cat:<slug>` ids), not just sim packages (3.5) | Soldiers hold validations for tasks VITAL does not simulate yet |
 | Validation entries are online-only (no device copy) (3.5) | Server table with trainer visibility; the card says so when offline |
 | Trainer roster shows each Soldier's earliest expiry (expired first) with the "Self-reported reference only" footnote (3.5) | Most urgent item at a glance; never presented as official status |
-| Reminder email function written but not deployed; needs Resend key, verified sender and a daily schedule (3.5) | External account and domain are Sam's call; function rejects calls without the CRON_SECRET header |
+| Reminder email function deployed and scheduled daily, but inert until a Resend key and verified sender are set (3.5) | External account and domain are Sam's call; function rejects calls without the CRON_SECRET header |
+| Plan-build time = visible time from "New plan" to a successful publish, recorded as a `plan.built` event on the trainer's device; edits are not timed | No RPC change; cancelling discards the timer; hidden-tab time is not counted |
+| Unit metrics come from one SECURITY DEFINER function returning monthly aggregates only, scoped to the caller's sections (trainer → own sections, leadership → their unit's subtree, admin → all) | Leaders never read individual records; same pattern as the leaderboard |
+| Leadership access is requestable in Settings; the admin picks the unit level (MTF/unit/section) at approval | Leaders lead units, not single sections |
+| Monthly active = ≥1 completed run or practice in the UTC calendar month, among Soldiers currently in the sections | Matches the streak rule; current membership keeps the denominator honest |
+| Lane clock = sum of time on task across the lane's runs; lane GO = every task GO and within the limit; a NO-GO does not stop the lane | Deterministic on every device; practice value of finishing the lane |
+| Lanes run evaluation only, one attempt per task, and never ask the confidence questions (field omitted = not asked) | Keeps lane runs comparable and the fellowship confidence measure clean |
+| No composite "readiness score" | A new opaque number would invite misreading as competence; lane results and the ready % already exist |
+| Nudge: at most one line, first match of plan-prep → overdue → idle ≥7 days → one run short of weekly goal; "Not today" hides that kind for the day | Points at a useful action without nagging |
+| Trainer roster tags Soldiers inactive ≥14 days | Supports the anti-goal "Soldiers don't open it between required events" |
 
 ---
 

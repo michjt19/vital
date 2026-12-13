@@ -180,3 +180,16 @@ export const listContentFlags = () => rd(sb.from('content_flags').select('ict_id
 export const setContentFlag = (ictId, on) => wr(sb.from('content_flags').upsert({ ict_id: ictId, under_review: !!on, updated_at: new Date().toISOString() }));
 export const getSectionSettings = (unitIds) => rd(sb.from('section_settings').select('unit_id,leaderboard').in('unit_id', unitIds));
 export const setSectionLeaderboard = (unitId, on) => wr(sb.from('section_settings').upsert({ unit_id: unitId, leaderboard: !!on, updated_at: new Date().toISOString() }));
+// Fellowship measures: monthly aggregates only, scoped server-side to the caller's sections (unit_metrics).
+// Resolves the jsonb summary, null when the caller has no scope, or undefined when the call failed (offline/error).
+export async function getUnitMetrics(months, unitId) {
+  try { const { data, error } = await sb.rpc('unit_metrics', { p_months: months, p_unit: unitId || null }); return error ? undefined : data ?? null; } catch { return undefined; }
+}
+// Practice lanes (RLS: trainers/admins manage their sections' lanes; Soldiers read their own section's).
+const LANE_COLS = 'id,unit_id,title,tasks,time_limit_sec,randomize,notes';
+export const listLanes = () => rd(sb.from('training_lanes').select(LANE_COLS).order('title'));
+export const saveLane = (id, f) => {
+  const row = { unit_id: f.unit_id, title: f.title.trim(), tasks: f.tasks, time_limit_sec: f.time_limit_sec ?? null, randomize: !!f.randomize, notes: f.notes ? String(f.notes).slice(0, 1000) : null };
+  return id ? wr1(sb.from('training_lanes').update({ ...row, updated_at: new Date().toISOString() }).eq('id', id), 'Lane') : wr(sb.from('training_lanes').insert(row));
+};
+export const deleteLane = (id) => wr1(sb.from('training_lanes').delete().eq('id', id), 'Lane');
