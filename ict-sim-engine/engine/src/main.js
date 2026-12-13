@@ -1,5 +1,6 @@
 // main.js — VITAL shell: boot, prefs, registry, router, pages (home, catalog, task detail, records,
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
+import './frameguard.js'; // must stay the first import: stops the app inside a cross-origin frame (VITAL-08)
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss, newUuid } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, listSectionValidations, getUnitMetrics, listLanes, saveLane, deleteLane, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';

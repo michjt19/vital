@@ -39,21 +39,21 @@ with sync_playwright() as p:
     st = {'vals': [], 'log': [], 'n': 0, 'roles': [{'role': 'soldier', 'unit_id': 's1'}]}
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}); login_stub(ctx); mock(ctx, st)
     pg = ctx.new_page(); skip_onb(pg, 'light'); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(URL + '#records'); pg.wait_for_function("!document.getElementById('vSave').disabled", timeout=60000)
+    pg.goto(URL + '#records'); pg.wait_for_function("()=>!document.getElementById('vSave').disabled", timeout=60000)
     check('records: empty state + reference-only copy', 'No entries yet' in pg.inner_text('#recVal') and 'not official validation records' in pg.inner_text('#recValCard'))
     check('records: planned catalog tasks offered', pg.locator('#vIct option[value^="cat:"]').count() > 5)
     pg.click('#vSave'); check('validate: task required', pg.inner_text('#vMsg') == 'Choose a task.')
     pg.select_option('#vIct', 'tq-tfc'); pg.click('#vSave'); check('validate: a date required', 'expiration date' in pg.inner_text('#vMsg'))
     pg.fill('#vDate', D(-340)); pg.fill('#vExp', D(20)); pg.fill('#vNote', 'Validated at BACH'); pg.click('#vSave')
-    pg.wait_for_function("document.getElementById('vMsg').textContent==='Entry added.'", timeout=5000)
+    pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry added.'", timeout=5000)
     ins = json.loads(st['log'][0][1])
     check('add: row sent without user_id (server stamps it)', 'user_id' not in ins and ins['ict_id'] == 'tq-tfc' and ins['expiration_date'] == D(20) and ins['note'] == 'Validated at BACH', ins)
     check('add: listed as expiring ≤30 days', 'Expires ≤30 days' in pg.inner_text('#recVal'))
-    pg.select_option('#vIct', index=3); pg.fill('#vExp', D(-2)); pg.click('#vSave'); pg.wait_for_function("document.querySelectorAll('#recVal [data-val-del]').length===2", timeout=5000)
+    pg.select_option('#vIct', index=3); pg.fill('#vExp', D(-2)); pg.click('#vSave'); pg.wait_for_function("()=>document.querySelectorAll('#recVal [data-val-del]').length===2", timeout=5000)
     check('past expiration shows Expired immediately', 'Expired' in pg.inner_text('#recVal'))
     # edit first entry
     pg.click('[data-val-edit="v1"]'); check('edit: form filled', pg.input_value('#vExp') == D(20) and pg.inner_text('#vSave') == 'Save changes')
-    pg.fill('#vExp', D(200)); pg.click('#vSave'); pg.wait_for_function("document.getElementById('vMsg').textContent==='Entry updated.'", timeout=5000)
+    pg.fill('#vExp', D(200)); pg.click('#vSave'); pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry updated.'", timeout=5000)
     check('edit: PATCH applied, now Current', st['log'][-1][0] == 'PATCH' and 'Current' in pg.inner_text('#recVal'), st['log'][-1])
     # Home card: only the expired one is within 60 days now
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dVal:not([hidden])', timeout=10000)
@@ -61,7 +61,7 @@ with sync_playwright() as p:
     # delete (two clicks)
     pg.goto(URL + '#records'); pg.wait_for_selector('[data-val-del="v2"]')
     pg.click('[data-val-del="v2"]'); check('delete: first click arms', pg.inner_text('[data-val-del="v2"]') == 'Confirm delete' and len(st['vals']) == 2)
-    pg.click('[data-val-del="v2"]'); pg.wait_for_function("document.getElementById('vMsg').textContent==='Entry deleted.'", timeout=5000)
+    pg.click('[data-val-del="v2"]'); pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry deleted.'", timeout=5000)
     check('delete: removed', len(st['vals']) == 1 and pg.locator('[data-val-del]').count() == 1)
     pg.goto(URL + '#dashboard'); pg.wait_for_timeout(800); check('home: card hidden when nothing due', pg.locator('#dVal').is_hidden())
     check('soldier: no page errors', not errs, errs); ctx.close()
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}); login_stub(ctx); mock(ctx, st)
     pg = ctx.new_page(); skip_onb(pg, 'light'); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL + '#trainer'); pg.wait_for_selector('#trRoster td[data-l="Soldier-reported expiry"]', timeout=30000)
-    pg.wait_for_function("![...document.querySelectorAll('#trRoster td[data-l=\"Soldier-reported expiry\"]')].some(td=>td.textContent==='…')", timeout=10000)
+    pg.wait_for_function("()=>![...document.querySelectorAll('#trRoster td[data-l=\"Soldier-reported expiry\"]')].some(td=>td.textContent==='…')", timeout=10000)
     cells = {r.split('\t')[0]: r for r in pg.locator('#trRoster tbody tr').all_inner_texts()}
     able = [v for k, v in cells.items() if 'Able' in k]
     check('trainer: earliest (expired) expiry shown in red', able and D(-1) in able[0] and 'nasopharyngeal' in able[0] and pg.locator('#trRoster td[data-l="Soldier-reported expiry"] .bad').count() == 1, cells)
