@@ -8,37 +8,39 @@ Finding IDs refer to `SECURITY_AUDIT.md`.
 
 ---
 
-## 1. Supabase — Authentication (VITAL-01, VITAL-10)
+## 0. Deploy the Phase 2 changes (do these together, in this order)
 
-**Order matters:** configure SMTP (1.2) **before** turning on email confirmation (1.1). The built-in mailer is heavily rate-limited and isn't intended for production. Without custom SMTP, new users may never get a confirmation email.
+Branch `security-hardening` is committed locally and **not pushed**. When you are ready:
 
-### 1.1 Confirm email ON
-Dashboard → **Authentication → Sign In / Providers → Email** → enable **"Confirm email"** → Save.
-- Existing accounts were mass-confirmed by migration `20261207000002` and stay confirmed. Review them with this query, and ask anyone you don't recognise to re-verify:
-  ```sql
-  select id, email, created_at, email_confirmed_at, last_sign_in_at from auth.users order by created_at;
-  ```
-- After this change, `signUp` returns no session until the user clicks the link. Phase 2 updates the sign-up UI to say "Check your email".
+1. **Apply the four migrations** (Supabase → SQL Editor, or `supabase db push`), in file order:
+   `20261213040000_account_approval.sql` → `20261213040100_audit_log.sql` → `20261213040200_grants_hardening.sql` → `20261213040300_events_integrity.sql`.
+   They were dry-run against the live database inside a rolled-back transaction (all statements succeeded, nothing persisted).
+   Existing accounts (today: just you) are marked **approved**, so nobody is locked out.
+   *If you apply them through the dashboard or the MCP tool*, Supabase stamps each with the apply time: rename the files to the recorded versions afterwards (`docs/OPERATIONS.md` §3).
+2. **Verify:** paste `supabase/tests/security_rls.sql` into the SQL editor and run it. It runs 39 checks as test users and **always ends with an error on purpose** (so nothing persists). The error text, `RLS REPORT (rolled back)`, lists every check: all 39 lines must start with `PASS`. Then **Advisors → Security Advisor**: expect only the known SECURITY DEFINER warnings.
+3. **Password minimum 12** (§1.3) — same sitting, so server and app agree.
+4. **Push the branch / merge** (when you say so) → the site redeploys with the new app.
+5. **Redeploy the Edge Function** `validation-reminders` (constant-time secret check, VITAL-21): `supabase functions deploy validation-reminders --no-verify-jwt`, or Dashboard → Edge Functions → validation-reminders → Deploy a new version from `supabase/functions/validation-reminders/index.ts`.
+6. **Approve new people:** sign in → **Admin → Account requests**. New sign-ups wait under *Pending*; the Admin item in the sidebar shows how many. Check the email and name against who you expect, then Approve or Deny. Approved accounts can later be **Suspended** (their access stops at once). You cannot change your own account's status.
+   To see the same list in SQL: `select * from public.account_status order by requested_at desc;`
 
-### 1.2 Custom SMTP: free Gmail route (decision D-f)
-Supabase's built-in mailer only delivers to members of your Supabase organization. Resend's free tier needs a domain you own. The no-cost route is a **dedicated Gmail account**:
-1. Create a new Google account used only for VITAL mail (e.g. `vital.noreply.<something>@gmail.com`). Don't use your personal account.
-2. In that account: **Manage your Google Account → Security → 2-Step Verification** → turn on (use an authenticator app or passkey).
-3. Same page → **App passwords** (search "App passwords" if it isn't listed) → create one named `Supabase VITAL` → copy the 16-character password. **Paste it only into the Supabase field below**; never into chat, code or a commit.
-4. Supabase → **Authentication → Emails → SMTP Settings** → **Enable custom SMTP**:
-   - Sender email: the new Gmail address · Sender name: `VITAL`
-   - Host `smtp.gmail.com` · Port `465` · Username: the full Gmail address · Password: the app password
-   - Save, then send yourself a test (Authentication → Users → "Send password recovery" to your own account).
-5. **Authentication → Rate Limits** → "Rate limit for sending emails": **20 per hour** (Gmail allows roughly 500 recipients a day; this keeps a margin).
-- Limits: about 500 recipients/day. If a send is ever blocked, Google pauses sending for up to 24 h. That's fine for VITAL's scale. If you outgrow it, a domain (~$10/yr) plus Resend is the upgrade path.
-- Fallback if Google blocks the account: Brevo free plan (300/day) via `smtp-relay.brevo.com:587`. Brevo rewrites a Gmail sender to `@brevosend.com`, which is acceptable.
+---
+
+## 1. Supabase — Authentication (VITAL-10)
+
+### 1.1 Confirm email — **Deferred** (owner decision 2026-12-12)
+Leave **"Confirm email" OFF** for now. In-app admin approval (§0.6) replaces it as the identity check: an unapproved account can sign in but sees and stores nothing on the server. Turning confirmation on later needs working email delivery first (§1.2).
+
+### 1.2 Custom SMTP — **Deferred** (no email work for now)
+Not needed while confirmation is off. Kept for later: Supabase's built-in mailer only delivers to members of your Supabase organization, and Resend's free tier needs a domain you own; the no-cost route is a dedicated Gmail account with 2-Step Verification and an **App password**, configured under **Authentication → Emails → SMTP Settings** (`smtp.gmail.com`, port `465`). The same channel could later send you a notice when someone requests access.
+**Password reset today:** the "Forgot password" link uses Supabase's built-in mailer, which only delivers to members of your Supabase organization. Other users who forget their password: reset it for them under **Authentication → Users → ⋯ → Send password recovery** (same limitation) or delete and re-approve the account.
 
 ### 1.3 Passwords
 Dashboard → **Authentication → Sign In / Providers → Email** (password section):
 - **Minimum password length: 12**
-- Password requirements: at least "lowercase, uppercase and digits". Length matters more than composition, so don't go further.
-- **"Prevent use of leaked passwords"**: Pro-plan only, so **skipped** (decision D-d). Phase 2 compensates with an offline common-password blocklist plus a 12-character minimum in the app.
-- **Do this in the same window as the Phase 2 deploy**, or set it now: the current app still says "Min. 8", so a new user typing 8–11 characters would get the server's error until the update ships.
+- Password requirements: **No required characters** (NIST SP 800-63B: length and a blocklist, not composition rules — the app's hint suggests a short phrase).
+- **"Prevent use of leaked passwords"**: Pro-plan only, so **skipped** (decision D-d). The app now enforces 12 characters plus an offline blocklist of common and context words (`src/authmsg.js`).
+- **Do this in the same sitting as the deploy** (§0.3): the currently deployed app still says "Min. 8".
 
 ### 1.4 Rate limits (no CAPTCHA, decision D-e)
 CAPTCHA is **not** enabled: Turnstile and hCaptcha require a third-party script at runtime, which breaks the offline, no-external-resources rule and the strict CSP. Leave **Authentication → Attack Protection → CAPTCHA** OFF.
@@ -46,11 +48,11 @@ CAPTCHA is **not** enabled: Turnstile and hCaptcha require a third-party script 
 - Sign-ups and sign-ins (per 5 min per IP): **10**. Note that a whole training room behind one government NAT shares one IP; raise to 30 if a class gets blocked.
 - Token refreshes (per 5 min per IP): leave default.
 - Token verifications / OTP (per 5 min per IP): **10**.
-- Email sending: 20/hour (set in 1.2).
-Watch **Authentication → Logs** after launch. If bot sign-ups appear, revisit CAPTCHA.
+- Email sending: leave default (email is deferred).
+Watch **Authentication → Logs** and **Admin → Account requests**. Bot sign-ups can't see or store anything while pending; just Deny them. If they flood the queue, revisit CAPTCHA.
 
 ### 1.5 OTP / link expiry
-**Authentication → Sign In / Providers → Email** → **"Email OTP Expiration"**: `900` seconds (15 min). The default is 3600.
+**Authentication → Sign In / Providers → Email** → **"Email OTP Expiration"**: `900` seconds (15 min). The default is 3600. (Applies to reset links.)
 
 ### 1.6 Redirect URL allowlist
 **Authentication → URL Configuration**:
@@ -61,12 +63,12 @@ Watch **Authentication → Logs** after launch. If bot sign-ups appear, revisit 
 
 ### 1.7 API keys: finish moving off legacy keys
 **Project Settings → API Keys**:
-1. **"Publishable and secret API keys"** tab: confirm the publishable key matches the GitHub secret `SUPABASE_ANON_KEY` (the client already uses `sb_publishable_…`). Phase 2 renames the secret to `SUPABASE_PUBLISHABLE_KEY`; until then, leave it.
+1. **"Publishable and secret API keys"** tab: confirm the publishable key matches the GitHub secret `SUPABASE_ANON_KEY` (the client already uses `sb_publishable_…`). Keep the secret's name; renaming it is cosmetic and not part of this pass.
 2. The Edge Function `validation-reminders` uses `SUPABASE_SERVICE_ROLE_KEY` (legacy). Before disabling legacy keys:
    - Create a **secret key** (`sb_secret_…`) named `edge-validation-reminders`.
    - **Edge Functions → Secrets** → add `VITAL_SECRET_KEY` = that value. **Never paste it into code, chat or a commit.**
-   - Phase 2 switches the function to read `VITAL_SECRET_KEY`. Redeploy, and test with the cron job's manual run.
-3. **"Legacy API keys"** tab → **Disable JWT-based API keys** once step 2 is verified. Nothing in the repo uses the legacy anon key.
+   - **Not done in Phase 2** (the function still reads `SUPABASE_SERVICE_ROLE_KEY`, and it only sends email, which is deferred). Switching it to `VITAL_SECRET_KEY` is a small follow-up.
+3. **"Legacy API keys"** tab → **Disable JWT-based API keys** only after step 2 is done; until then leave legacy keys enabled or the reminders function breaks. Nothing else in the repo uses them.
 
 ### 1.8 JWT signing keys (asymmetric)
 **Project Settings → JWT Keys** → **"Migrate JWT secret"** / create a standby asymmetric key → rotate to it once the standby has propagated (~20 min to be safe) → then **revoke** the legacy HS256 secret after the longest token lifetime has passed.
@@ -90,7 +92,7 @@ supabase.com → avatar → **Account preferences → Security** → enable MFA.
 ### 2.1 Ruleset on `master`
 **Settings → Rules → Rulesets → New ruleset → New branch ruleset**
 - Name `master-protection`, Enforcement **Active**, Target branches → **Include default branch**.
-- Enable: **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (required approvals: 0 if you are the only maintainer, 1 otherwise; enable "Require review from Code Owners" once `CODEOWNERS` lands), **Require status checks to pass** → add `test` (from "Test and deploy"), and after Phase 2 add `CodeQL`, `dependency-review` and `gitleaks`. Also enable **Require branches to be up to date**.
+- Enable: **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (required approvals: 0 if you are the only maintainer, 1 otherwise; enable "Require review from Code Owners" once `CODEOWNERS` lands), **Require status checks to pass** → add `test` ("Test and deploy"), and after the branch is merged and each has run once: `analyze (javascript-typescript)`, `analyze (python)`, `analyze (actions)` (CodeQL), `gitleaks`, `zizmor`, `dependency-review`. Also enable **Require branches to be up to date**.
 - Bypass list: leave empty (you can still bypass in an emergency by temporarily disabling the rule, which is logged).
 
 ### 2.2 Secret scanning + push protection
@@ -104,7 +106,7 @@ supabase.com → avatar → **Account preferences → Security** → enable MFA.
 
 ### 2.3 Actions policy
 **Settings → Actions → General**:
-- **Actions permissions:** "Allow michjt19, and select non-michjt19, actions and reusable workflows" → allow actions created by GitHub, plus the specific ones Phase 2 adds (`github/codeql-action/*`, `actions/dependency-review-action`, `gitleaks/gitleaks-action` or the CLI step).
+- **Actions permissions:** "Allow michjt19, and select non-michjt19, actions and reusable workflows" → tick **"Allow actions created by GitHub"** only. Every action the workflows use is `actions/*` or `github/*`; gitleaks and zizmor run as pinned, checksum-verified CLIs.
 - **"Require actions to be pinned to a full-length commit SHA"**: enable it if it appears in this section. Enable it **after** the Phase 2 SHA-pinning commit is merged, or the current workflows will fail.
 - **Workflow permissions:** "Read repository contents and packages permissions"; leave "Allow GitHub Actions to create and approve pull requests" **unchecked**.
 - **Fork pull request workflows:** "Require approval for all external contributors".
