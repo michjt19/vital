@@ -1,6 +1,6 @@
 // sync.js — offline-first mirror of the local event log to the account backend (injected api; no DOM, no SDK).
 // Local log stays the source of truth: push sends events not yet acknowledged, pull merges server rows in.
-import { legacyUuid } from './engine/store.js';
+import { legacyUuid, sendable } from './engine/store.js';
 
 export const SYNC_KEY = 'ictse.sync.v1';
 export const RETRY_DELAYS_MS = [5000, 30000, 300000]; // spec §1.2: 5 s, 30 s, 5 min; max 3 retries per session
@@ -17,8 +17,11 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
 
   const save = () => { try { storage.setItem(SYNC_KEY, JSON.stringify(st)); } catch { /* storage full or blocked: in-memory state still correct */ } };
   const paused = () => !!(user && st.userId && st.userId !== user);
-  const queued = () => { const done = new Set(st.pushed); return store.events.filter((e) => !e.uuid || !done.has(e.uuid)).length; };
-  const status = () => ({ state: paused() ? 'paused-other-account' : state, queued: queued(), lastSync: st.lastSync, retriesLeft });
+  // Not yet on the server: split into what the server will accept and what it would refuse (kept on this device only).
+  const unsent = () => { const done = new Set(st.pushed); return store.events.filter((e) => !e.uuid || !done.has(e.uuid)); };
+  const queued = () => unsent().filter((e) => !e.uuid || sendable(e)).length;
+  const skipped = () => unsent().filter((e) => e.uuid && !sendable(e)).length;
+  const status = () => ({ state: paused() ? 'paused-other-account' : state, queued: queued(), skipped: skipped(), lastSync: st.lastSync, retriesLeft });
   const set = (s) => { state = s; emit('sync:status', status()); };
   // A stale abort leaves 'syncing' behind; settle it unless a newer call (higher seq) has since started and owns the state.
   const settle = (mine) => { if (mine === seq && state === 'syncing') set('idle'); };
@@ -34,7 +37,7 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
   async function doPush() {
     const uid = user, g = gen;
     store.ensureUuids();
-    const done = new Set(st.pushed), todo = store.events.filter((e) => !done.has(e.uuid));
+    const done = new Set(st.pushed), todo = store.events.filter((e) => !done.has(e.uuid) && sendable(e)); // one bad record must not block a batch
     if (!todo.length) return 'nothing';
     if (!isOnline()) { set('offline'); return 'offline'; }
     set('syncing'); const my = ++seq;
@@ -93,7 +96,7 @@ export function syncText(s, fmtAgo) {
   if (s.state === 'offline') return `Offline — ${s.queued} record(s) will sync when you reconnect`;
   if (s.state === 'paused-other-account') return 'Cloud sync paused: this device\'s training record belongs to a different account. Download a backup, then use "Erase…" under Data to start fresh for this account.';
   if (s.state === 'error') return s.retriesLeft > 0 ? `Sync failed — will retry (${s.retriesLeft} left this session)` : 'Sync failed — will retry next session';
-  return (s.lastSync ? `Synced ${fmtAgo(Date.parse(s.lastSync))}` : 'Not yet synced') + (s.queued > 0 ? ` · ${s.queued} waiting` : '');
+  return (s.lastSync ? `Synced ${fmtAgo(Date.parse(s.lastSync))}` : 'Not yet synced') + (s.queued > 0 ? ` · ${s.queued} waiting` : '') + (s.skipped > 0 ? ` · ${s.skipped} kept on this device only (cannot sync)` : '');
 }
 
 // Body copy for the Erase confirmation dialog (pure). Same account: Erase is a local clear, synced records come back on

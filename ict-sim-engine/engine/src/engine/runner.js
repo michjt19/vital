@@ -1,6 +1,6 @@
 // runner.js — the ICT runtime. One deterministic engine; packages supply data, scene, gestures and models.
 // State is mutated ONLY here and in package STEPS[].apply / regressState / tick / gesture handlers.
-import { $, $$, esc, clamp, TAU, mmss, mulberry32, shuffle, fmtDate } from './util.js';
+import { $, $$, esc, safeHttpsUrl, clamp, TAU, mmss, mulberry32, shuffle, fmtDate } from './util.js';
 import { disposeTree } from './render.js';
 import { toolImg } from './thumbs.js';
 
@@ -500,7 +500,7 @@ export function createRunner({ R, store, bus }) {
       show('s-done'); return;
     }
     store.append('ict.completed', { ict: pkg.id, version: pkg.version });
-    const p = prog(), ev = p0.lastEval, url = pkg.TASK.creditUrl || app.creditUrl || '';
+    const p = prog(), ev = p0.lastEval, url = safeHttpsUrl(pkg.TASK.creditUrl || app.creditUrl || ''); // re-checked at render: prefs may have been edited outside the app
     $('#doneBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · COMPLETION</p><h1>${esc(pkg.TASK.short)}</h1><div class="verdict go big">TASK COMPLETE · GO</div>
     <div class="stats"><div><small>Evaluation time</small><b>${ev ? mmss(ev.time) : '—'}</b></div><div><small>Errors</small><b>${ev ? ev.errors : '—'}</b></div><div><small>Knowledge check</small><b>${lastTest ? `${lastTest.correct}/${lastTest.total}` : 'PASS'}</b></div><div><small>Sustain by</small><b>${fmtDate(p.dueAt)}</b></div></div>
     <h3>Credit</h3><p>Recorded in your training record on this device${store.persistent ? '' : ' (this browser blocks storage — export before closing)'}. Export it from Records as xAPI statements.</p>

@@ -666,6 +666,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
         <div class="card"><h2 style="margin-bottom:10px">Purpose</h2><p class="small" style="font-size:14px">An offline, publication-traceable, deterministic simulator for Army Individual Critical Tasks — Virtual Individual Task Assessment &amp; Learning. Every step is validated by math (position, angle, sequence, state) — no click-through. Built for crawl–walk–run: instructional practice, evaluated GO / NO-GO, knowledge check, targeted remediation.</p></div>
         <div class="card"><h2 style="margin-bottom:10px">Safety statement</h2><p class="small" style="font-size:14px">Training aid only. It supplements, and never replaces, hands-on training and evaluation by qualified trainers. Real care follows current clinical guidelines and unit SOP. Content shows alignment to cited publications; it is not clinical instruction.</p></div>
         <div class="card"><h2 style="margin-bottom:10px">Deployment</h2><p class="small" style="font-size:14px">Single HTML file, no install. Training runs offline; sign-in and record sync use the network when available. Copy the folder and open it in a modern browser with WebGL.</p></div>
+        <div class="card" id="abPrivacy"><h2 style="margin-bottom:10px">Privacy</h2><p class="small" style="font-size:14px">VITAL stores your name, rank, MOS, unit, sign-in email and training results. On this device they live in the browser's storage. When you are signed in and online they sync to VITAL's database (Supabase, United States), protected by row-level security.</p><p class="small" style="font-size:14px">Who can see what: you see your own record. Trainers see Soldiers in sections they train. Leaders see totals for their units. Administrators approve accounts and manage roles. Your name appears on a section leaderboard only if you opt in under Settings.</p><p class="small" style="font-size:14px">Signing out removes your data from this device. To delete your account and the records stored online, ask your VITAL administrator. VITAL is a self-reported training aid, not an official record of ICT currency.</p></div>
         <div class="card"><h2 style="margin-bottom:10px">Third-party assets</h2><ul class="reflist"><li>3D human: MakeHuman / MPFB2 base mesh, rig and targets — CC0 1.0.</li><li>three.js r170 — MIT License.</li><li>Inter &amp; Inter Tight fonts — SIL OFL 1.1.</li><li>All devices are original procedural models; no brand trade dress.</li></ul></div>
       </div>
     </section>
@@ -684,7 +685,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
     <p class="landing-gate__pitch">Army Individual Critical Task training — offline, in any browser. Practice to standard, get scored, keep a record.</p>
     <div class="landing-gate__actions">
       <button class="primary" id="authToLogin">Log in</button>
-      <button id="authToRegister">Get access</button>
+      <button id="authToRegister">Request access</button>
     </div>
     <p class="landing-gate__disclaimer">Training aid only. Supplements hands-on training and evaluation by qualified trainers. Real care follows current guidelines and unit SOP.</p>
   </div>
@@ -758,7 +759,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
     <div class="auth-card">
       <p class="auth-card__kicker">Reset password</p>
       <h1>Choose a new password.</h1>
-      <p class="auth-subtitle">Use at least 8 characters.</p>
+      <p class="auth-subtitle">Use at least 12 characters. A short phrase of three or four words works well.</p>
       <div id="resetMsg" class="auth-error" hidden></div>
       <div class="form-group">
         <label for="resetPw">New password</label>
@@ -828,13 +829,14 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
       <div class="form-row">
         <div class="form-group">
           <label for="regPassword">Password</label>
-          <input id="regPassword" type="password" autocomplete="new-password" placeholder="Min. 8 characters" required/>
+          <input id="regPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters" minlength="12" maxlength="72" required/>
         </div>
         <div class="form-group">
           <label for="regConfirm">Confirm</label>
           <input id="regConfirm" type="password" autocomplete="new-password" required/>
         </div>
       </div>
+      <p class="small muted" id="regPrivacy">VITAL stores your name, rank, MOS, unit, email and training results, on this device and in VITAL's database when you sync. Trainers see Soldiers in their sections; leaders see unit totals. Details: About → Privacy.</p>
       <button class="primary" id="regSubmit" type="button">Request access</button>
       <p class="auth-footer-link">Already have an account? <button type="button" id="registerToLogin">Sign in</button></p>
     </div>
@@ -879,6 +881,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
   <label>Name or rank &amp; name<input id="pfName" autocomplete="off" maxlength="40" placeholder="e.g. SSG Casner"></label><label>Unit<input id="pfUnit" autocomplete="off" maxlength="40" placeholder="e.g. BACH HESD"></label>
   <p class="small">Saved on this device and synced to your VITAL account when online. Avoid SSN or DoD ID — the record uses a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save</button><button type="button" id="pfCancel">Cancel</button></div></form></div>
 <div id="resetDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="box"><p class="kicker">Confirm</p><h2 id="rsT">Erase all training records on this device?</h2><p class="small" id="rsBody">This clears every run, test and completion on this device. Records already synced to your VITAL account will download again on the next sync. Records not yet synced cannot be recovered — download a backup first.</p><div class="row"><button id="resetYes" class="primary">Erase records</button><button id="resetNo">Keep</button></div></div></div>
+<div id="soDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="soT"><div class="box"><p class="kicker">Sign out</p><h2 id="soT">Some records have not synced</h2><p class="small" id="soBody"></p><div class="row"><button id="soNo" class="primary">Stay signed in</button><button data-act="signout-backup">Download backup</button><button id="soYes" class="quiet">Sign out and remove them</button></div></div></div>
 <div id="issueDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="issT"><div class="box"><p class="kicker">Report an issue</p><h2 id="issT">What looks wrong?</h2>
   <p class="small">About: <b id="issueWhere"></b>. Reports go to the VITAL admin without your name. Do not include patient or personal information.</p>
   <label class="small" for="issueNote">Note (optional)</label><textarea id="issueNote" maxlength="500" rows="4" style="width:100%"></textarea><p class="small muted" id="issueCount" aria-live="polite"></p>
