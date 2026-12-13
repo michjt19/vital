@@ -1,0 +1,9 @@
+# Every change needs the owner's review once branch protection requires code-owner review (MANUAL_STEPS.md §2).
+*                       @michjt19
+# Security-sensitive paths, listed explicitly so they stay owned even if the default line changes.
+/.github/               @michjt19
+/supabase/              @michjt19
+/ict-sim-engine/engine/build.mjs     @michjt19
+/ict-sim-engine/engine/src/auth.js   @michjt19
+/ict-sim-engine/engine/.npmrc        @michjt19
+/SECURITY.md            @michjt19
