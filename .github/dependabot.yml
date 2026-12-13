@@ -1,0 +1,14 @@
+# Monthly, grouped update PRs. CI tests each one; nothing merges on its own.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ['*'] }
+  - package-ecosystem: npm
+    directory: /ict-sim-engine/engine
+    schedule: { interval: monthly }
+    groups:
+      build-deps: { patterns: ['*'] }
+    open-pull-requests-limit: 3

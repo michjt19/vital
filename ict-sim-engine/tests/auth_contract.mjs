@@ -15,7 +15,7 @@ for (const name of ['signIn', 'signUp', 'signOut', 'getSession', 'onAuthChange',
 }
 
 // 1b. migration must exist with RLS and the unique constraint
-const mig = 'supabase/migrations/20261211000000_training_events.sql';
+const mig = 'supabase/migrations/20261212052043_training_events.sql';
 if (!fs.existsSync(mig)) { console.error('MISSING migration: ' + mig); fail++; }
 else {
   const m = fs.readFileSync(mig, 'utf8');

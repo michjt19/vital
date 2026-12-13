@@ -1,36 +1,59 @@
-name: Deploy to GitHub Pages
+name: Test and deploy
+
+# Every push and pull request: unit tests, contract checks, build, smoke check.
+# Pushes to master: the same, then publish dist/ to GitHub Pages.
+# A failing test never deploys. Browser (Playwright) suites run locally; see docs/OPERATIONS.md.
 
 on:
   push:
     branches: [master]
     paths:
-      - 'ict-sim-engine/engine/**'
+      - 'ict-sim-engine/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/deploy.yml'
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: ict-sim-engine/engine/package-lock.json
 
       - name: Install dependencies
         run: npm ci
         working-directory: ict-sim-engine/engine
+
+      - name: Unit tests
+        run: |
+          set -e
+          for f in ict-sim-engine/tests/*_unit.mjs; do
+            echo "::group::$f"; node "$f"; echo "::endgroup::"
+          done
+
+      - name: Contract checks (auth exports, DOM IDs, contrast)
+        run: |
+          node ict-sim-engine/tests/auth_contract.mjs
+          node ict-sim-engine/tests/auth_dom.mjs
+          node ict-sim-engine/tests/contrast_check.mjs
+
+      - name: Migration versions are unique
+        run: |
+          dup=$(ls supabase/migrations | cut -d_ -f1 | sort | uniq -d)
+          if [ -n "$dup" ]; then echo "Duplicate migration versions: $dup"; exit 1; fi
 
       - name: Build
         run: node build.mjs
@@ -39,16 +62,30 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Smoke check the build
+        run: node ict-sim-engine/tests/deploy_smoke.mjs
+
+      - name: Offline check (no external URLs in the shipped file)
+        run: |
+          f=ict-sim-engine/engine/dist/ict_sim_engine.html
+          bad=$(grep -oE '<(script|link)[^>]+(src|href)="https?://[^"]+' "$f" || true)
+          if [ -n "$bad" ]; then echo "External resources found:"; echo "$bad"; exit 1; fi
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         with:
           path: ict-sim-engine/engine/dist
 
   deploy:
-    needs: build
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment
