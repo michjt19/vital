@@ -18,7 +18,7 @@ Product rules live in `CLAUDE.md`; the plan lives in `docs/superpowers/specs/202
 2. Before pushing, run locally (from the repo root):
    - Unit and contract tests: `for f in ict-sim-engine/tests/*_unit.mjs; do node $f || break; done; node ict-sim-engine/tests/auth_contract.mjs; node ict-sim-engine/tests/auth_dom.mjs`
    - Build: `cd ict-sim-engine/engine; set -a; . ../../.env.local; set +a; node build.mjs`
-   - Browser suites for the area you touched (Python + Playwright, need the build): `python ict-sim-engine/tests/<suite>.py`, e.g. `trainer_ui`, `plans_ui`, `roles_ui`, `confidence_ui`, `gamify_ui`, `leaderboard_ui`, `issues_ui`, `validation_ui`, `lanes_metrics_ui`, `auth_route`, `auth_reset`. The full 3D suite is `run_eng.py` (slow).
+   - Browser suites for the area you touched (Python + Playwright, need the build): `python ict-sim-engine/tests/<suite>.py`, e.g. `roles_ui`, `lanes_ui`, `account_ui`, `confidence_ui`, `gamify_ui`, `leaderboard_ui`, `issues_ui`, `validation_ui`, `lanes_metrics_ui`, `auth_route`, `auth_reset`. The full 3D suite is `run_eng.py` (slow).
 3. Push. GitHub Actions (`.github/workflows/deploy.yml`) runs unit tests, contract checks, a duplicate-migration check, the build, a smoke check and an offline check (no external `<script>`/`<link>`). On `master` it then deploys to Pages. **Any failure stops the deploy**; the live site keeps the last good build.
 4. Pull requests get the same checks without deploying.
 
@@ -56,7 +56,7 @@ GitHub disables scheduled workflows in a repo with no commits for 60 days. If th
 
 | Finding | Why it stays |
 |---|---|
-| `section_leaderboard`, `unit_metrics` are SECURITY DEFINER and callable by signed-in users | Intentional: each returns aggregates only, scoped inside the function to the caller's sections. |
+| `admin_list_accounts`, `admin_review_account`, `admin_audit_log` are SECURITY DEFINER and callable by signed-in users | Intentional: each checks `private.is_admin()` first and refuses everyone else (42501). |
 | Leaked password protection disabled | Requires the Supabase Pro plan. Turn it on (Auth → Passwords) if the project is upgraded. |
 | Multiple permissive policies (admin `FOR ALL` + member `SELECT`) | Performance-only note; negligible at this data size. Revisit if tables reach ~100k rows. |
 | "Unused" indexes on foreign-key columns | They cover foreign keys (removing them raises a different advisor) and the tables are new. |

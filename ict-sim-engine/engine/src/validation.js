@@ -1,6 +1,6 @@
 // validation.js — Phase 3.5 self-reported ICT validation tracker (pure). Reference only: these dates never change
 // sim progress, GO status, or official currency. Dates are 'YYYY-MM-DD' strings compared as local calendar days.
-import { addDays } from './plans.js';
+import { addDays } from './dates.js';
 
 export const VAL_SOON_DAYS = 30;     // "expiring soon" window (matches the 30-day reminder)
 export const VAL_HOME_DAYS = 60;     // Home card looks this far ahead
@@ -17,12 +17,6 @@ export function valStatus(e, today) {
 export const upcomingExpiries = (entries, today, days = VAL_HOME_DAYS) =>
   (entries || []).filter((e) => e.expiration_date && e.expiration_date <= addDays(today, days)).sort((a, b) => a.expiration_date.localeCompare(b.expiration_date));
 
-// Trainer roster: earliest expiration per Soldier (expired ones included — they are the most urgent).
-export function nextExpiryByUser(entries) {
-  const m = new Map();
-  for (const e of entries || []) if (e.expiration_date && (!m.has(e.user_id) || e.expiration_date < m.get(e.user_id).expiration_date)) m.set(e.user_id, e);
-  return m;
-}
 // Every catalog task (deduped by package id or title). Playable packages keep their id; planned ones get 'cat:<slug>'.
 export function taskOptions(mosList) {
   const seen = new Map();

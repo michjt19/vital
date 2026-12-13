@@ -30,7 +30,7 @@ def mock(ctx, state):
                 if a['user_id'] == b['p_user']: a['status'] = 'approved' if b['p_approve'] else 'denied'
             return route.fulfill(status=204, body='')
         if path == 'user_roles': return route.fulfill(status=200, content_type='application/json', body=json.dumps(state['roles']))
-        if path in ('org_units', 'role_requests', 'issue_reports', 'content_flags', 'validation_entries', 'training_lanes', 'training_plans', 'profiles', 'training_events'):
+        if path in ('issue_reports', 'content_flags', 'validation_entries', 'profiles', 'training_events'):
             return route.fulfill(status=200, content_type='application/json', body='[]')
         if m in ('POST', 'PATCH'): return route.fulfill(status=201, body='')
         return route.abort()

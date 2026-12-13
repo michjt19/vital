@@ -1,4 +1,4 @@
-# validation_ui.py — Phase 3.5 validation tracker: My training entries, Home card, trainer roster column.
+# validation_ui.py — Phase 3.5 validation tracker: My training entries and the Home card (owner-only).
 # Mocked Supabase REST (no network). Run from repo root after a build: python ict-sim-engine/tests/validation_ui.py
 import datetime as dt, json, os, sys, urllib.parse
 sys.stdout.reconfigure(encoding='utf-8')
@@ -26,17 +26,15 @@ def mock(ctx, st):
                 return route.fulfill(status=200, content_type='application/json', body=json.dumps([{'id': vid}]))
             st['vq'] = u.query; data = st['vals']
         elif m != 'GET': return route.fulfill(status=204, body='')
-        elif path == 'user_roles': data = st['roles'] if 'user_id=eq.' in u.query else st.get('members', [])
-        elif path == 'profiles': data = st.get('profiles', [])
-        elif path == 'rpc/section_leaderboard': data = []
-        elif path in ('org_units', 'role_requests', 'training_plans', 'training_events', 'section_settings', 'content_flags'): data = []
+        elif path == 'user_roles': data = st['roles']
+        elif path in ('training_events', 'content_flags', 'profiles'): data = []
         else: return route.abort()
         route.fulfill(status=200, content_type='application/json', body=json.dumps(data))
     ctx.route('**/rest/v1/**', h)
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    st = {'vals': [], 'log': [], 'n': 0, 'roles': [{'role': 'soldier', 'unit_id': 's1'}]}
+    st = {'vals': [], 'log': [], 'n': 0, 'roles': []}
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}); login_stub(ctx); mock(ctx, st)
     pg = ctx.new_page(); skip_onb(pg, 'light'); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL + '#records'); pg.wait_for_function("()=>!document.getElementById('vSave').disabled", timeout=60000)
@@ -64,23 +62,9 @@ with sync_playwright() as p:
     pg.click('[data-val-del="v2"]'); pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry deleted.'", timeout=5000)
     check('delete: removed', len(st['vals']) == 1 and pg.locator('[data-val-del]').count() == 1)
     pg.goto(URL + '#dashboard'); pg.wait_for_timeout(800); check('home: card hidden when nothing due', pg.locator('#dVal').is_hidden())
+    check('soldier: validation reads are own rows only', 'user_id=eq.' in st.get('vq', ''), st.get('vq'))
     check('soldier: no page errors', not errs, errs); ctx.close()
 
-    # trainer roster column
-    st = {'vals': [{'user_id': 'a', 'ict_id': 'cat:insert-a-nasopharyngeal-airway', 'expiration_date': D(-1)}, {'user_id': 'a', 'ict_id': 'tq-tfc', 'expiration_date': D(90)}],
-          'log': [], 'n': 0, 'roles': [{'role': 'trainer', 'unit_id': 's1'}], 'members': [{'user_id': 'a', 'unit_id': 's1'}, {'user_id': 'b', 'unit_id': 's1'}],
-          'profiles': [{'id': 'a', 'full_name': 'Able', 'rank': 'SPC', 'mos': '68W', 'unit': ''}, {'id': 'b', 'full_name': 'Baker', 'rank': 'SGT', 'mos': '68W', 'unit': ''}]}
-    ctx = b.new_context(viewport={'width': 1280, 'height': 900}); login_stub(ctx); mock(ctx, st)
-    pg = ctx.new_page(); skip_onb(pg, 'light'); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(URL + '#trainer'); pg.wait_for_selector('#trRoster td[data-l="Soldier-reported expiry"]', timeout=30000)
-    pg.wait_for_function("()=>![...document.querySelectorAll('#trRoster td[data-l=\"Soldier-reported expiry\"]')].some(td=>td.textContent==='…')", timeout=10000)
-    cells = {r.split('\t')[0]: r for r in pg.locator('#trRoster tbody tr').all_inner_texts()}
-    able = [v for k, v in cells.items() if 'Able' in k]
-    check('trainer: earliest (expired) expiry shown in red', able and D(-1) in able[0] and 'nasopharyngeal' in able[0] and pg.locator('#trRoster td[data-l="Soldier-reported expiry"] .bad').count() == 1, cells)
-    check('trainer: Soldier with no entry shows —', any('Baker' in k and v.rstrip().endswith('—') for k, v in cells.items()), cells)
-    check('trainer: footnote', 'Self-reported reference only. Not official validation status.' in pg.inner_text('#trRoster'))
-    check('trainer: query scoped to members with an expiry', 'user_id=in.' in st.get('vq', '') and 'expiration_date=not.is.null' in st.get('vq', ''), st.get('vq'))
-    check('trainer: no page errors', not errs, errs)
     b.close()
 
 print('FAILED: ' + ', '.join(fails) if fails else 'ALL PASS'); sys.exit(1 if fails else 0)

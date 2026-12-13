@@ -1,7 +1,7 @@
 // gamify.js — Phase 3.3 streaks, weekly goal and badges. Pure: computed from the event log on demand (no stored state
 // beyond the one-time achievement.earned events that stop a badge toast from repeating).
 import { progressFrom } from './engine/progress.js';
-import { isoDate, addDays } from './plans.js';
+import { isoDate, addDays } from './dates.js';
 
 export const WEEKLY_GOAL_DEFAULT = 3, WEEKLY_GOAL_MIN = 1, WEEKLY_GOAL_MAX = 7;
 // A "completed run" (spec 3.3): a finished sim run in any mode, or a finished targeted-practice session.

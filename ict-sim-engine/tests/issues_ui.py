@@ -27,8 +27,7 @@ def mock(ctx, st):
         if path == 'content_flags': data = [{'ict_id': k, 'under_review': v} for k, v in st['flags'].items()]
         elif path == 'issue_reports': st['adminQuery'] = u.query; data = st['queue']
         elif path == 'user_roles': data = st['roles']
-        elif path == 'rpc/section_leaderboard': data = []
-        elif path in ('org_units', 'role_requests', 'training_plans', 'training_events', 'profiles', 'section_settings'): data = []
+        elif path in ('training_events', 'profiles'): data = []
         else: return route.abort()
         route.fulfill(status=200, content_type='application/json', body=json.dumps(data))
     ctx.route('**/rest/v1/**', h)
