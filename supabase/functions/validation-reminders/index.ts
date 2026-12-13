@@ -16,10 +16,21 @@ const label = (id: string) => NAMES[id] ?? (id.startsWith('cat:') ? id.slice(4).
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+// Constant-time secret check (SECURITY_AUDIT.md VITAL-21): compare SHA-256 digests byte by byte without early exit,
+// so response timing reveals nothing about how much of the secret matched (or its length).
+async function sameSecret(given: string, expected: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([given, expected].map((v) => crypto.subtle.digest('SHA-256', enc.encode(v))));
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
   const secret = Deno.env.get('CRON_SECRET');
-  if (!secret || req.headers.get('x-cron-secret') !== secret) return new Response('Forbidden', { status: 403 });
+  if (!secret || !(await sameSecret(req.headers.get('x-cron-secret') ?? '', secret))) return new Response('Forbidden', { status: 403 });
   const key = Deno.env.get('RESEND_API_KEY'), from = Deno.env.get('REMINDER_FROM');
   // Not configured yet: report it plainly and send nothing (no silent partial behavior).
   if (!key || !from) return Response.json({ skipped: 'email not configured: set RESEND_API_KEY and REMINDER_FROM' });
