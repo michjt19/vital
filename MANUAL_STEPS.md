@@ -8,6 +8,19 @@ Finding IDs refer to `SECURITY_AUDIT.md`.
 
 ---
 
+## Status (2026-12-13)
+
+Done by Claude on the owner's instruction:
+- ✅ Four security migrations applied to live (versions `20261213071121`, `…071143`, `…071200`, `…071601`); `supabase/tests/security_rls.sql` run against live: **38/38 PASS**, rolled back, no test rows left. Your account: approved, admin.
+- ✅ Auth: minimum password length **12**, email OTP / reset-link expiry **900 s** (§1.3, §1.5).
+- ✅ Edge Function `validation-reminders` redeployed (v2, constant-time secret check; wrong secret → 403).
+- ✅ GitHub: secret scanning + push protection, Dependabot alerts + security updates, private vulnerability reporting enabled; ruleset "Protect master" now also requires a pull request and the `test` check (§2.1, §2.2).
+- ✅ Branch pushed, PR #3 opened, all CI checks green (test, CodeQL ×3, gitleaks, zizmor, dependency review). gitleaks' two history findings reviewed: both false positives (publishable key, a storage key name), recorded in `.gitleaksignore`.
+
+Still open:
+- ⏳ Merge PR #3 (deploys the new app). After the merge: "Allow actions created by GitHub" only + "Require SHA pinning" (§2.3), and add the CodeQL / gitleaks / zizmor checks to the ruleset (§2.1).
+- Optional, yours only (account security): MFA on your Supabase and GitHub accounts (§1.11, §2.6); JWT signing-key migration (§1.8); rate-limit review (§1.4).
+
 ## 0. Deploy the Phase 2 changes (do these together, in this order)
 
 Branch `security-hardening` is committed locally and **not pushed**. When you are ready:
