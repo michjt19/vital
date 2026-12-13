@@ -36,7 +36,7 @@ jobs:
           echo "${GL_SHA256}  gl.tgz" | sha256sum -c -
           tar -xzf gl.tgz gitleaks && rm gl.tgz
       - name: Scan full git history
-        run: ./gitleaks git --redact --no-banner --exit-code 1 .
+        run: ./gitleaks git --redact --verbose --no-banner --exit-code 1 .   # --verbose prints rule, file, line and commit; values stay redacted
 
   dependency-review:
     if: github.event_name == 'pull_request'

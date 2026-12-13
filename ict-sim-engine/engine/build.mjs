@@ -61,7 +61,7 @@ out = out.replace('/*__BUNDLE__*/', () => js);
 // style="" attributes; see the audit). connect-src: the Supabase project only.
 const supa = new URL(SUPABASE_URL);
 if (supa.protocol !== 'https:') { console.error('ERROR: SUPABASE_URL must be https://'); process.exit(1); }
-const scriptHashes = [...out.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+const scriptHashes = [...out.matchAll(/<script>([\s\S]*?)<\/script\s*>/gi)]
   .map((m) => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
 if (!scriptHashes.length || /<script[^>]+src=/i.test(out)) { console.error('ERROR: expected only inline <script> blocks'); process.exit(1); }
 const CSP = [

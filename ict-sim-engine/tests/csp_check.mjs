@@ -18,7 +18,7 @@ for (const k of ['default-src', 'script-src', 'connect-src', 'object-src', 'base
 if ((dir['default-src'] || []).join() !== "'none'") bad("default-src must be 'none'");
 const ss = dir['script-src'] || [];
 if (ss.some((s) => /unsafe-inline|unsafe-eval|\*|https?:|data:|blob:/.test(s))) bad('script-src must contain only hashes: ' + ss.join(' '));
-const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((x) => `'sha256-${crypto.createHash('sha256').update(x[1], 'utf8').digest('base64')}'`);
+const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script\s*>/gi)].map((x) => `'sha256-${crypto.createHash('sha256').update(x[1], 'utf8').digest('base64')}'`);
 for (const h of hashes) if (!ss.includes(h)) bad('inline script not covered by a hash ' + h.slice(0, 24));
 if (ss.length !== hashes.length) bad(`script-src has ${ss.length} hashes for ${hashes.length} scripts`);
 const cs = dir['connect-src'] || [];
