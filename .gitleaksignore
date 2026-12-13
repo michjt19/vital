@@ -1,0 +1,5 @@
+# Reviewed false positives (SECURITY_AUDIT.md §4 B). Add a line only after confirming the value is not a secret.
+# Supabase publishable key (sb_publishable_…): public by design, shipped in every client; RLS protects data.
+21bcf398d0b18fbfd9f552a5f54693bb4780064f:docs/superpowers/plans/2026-12-08-unified-site.md:generic-api-key:115
+# localStorage key name 'ictse.flags.v1', not a credential.
+b213afb721911f0592ae53ebe9eb9e664ce1a6bf:ict-sim-engine/engine/src/main.js:generic-api-key:397
