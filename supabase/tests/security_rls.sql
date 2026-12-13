@@ -1,6 +1,6 @@
 -- security_rls.sql — RLS / grant assertions for SECURITY_AUDIT.md (VITAL-01, 05, 06, 11, 15, 16).
 -- Self-contained: creates throwaway users, units and rows, checks what each role can and cannot do, and ALWAYS rolls
--- back (the last statement raises). Run in the Supabase SQL editor (or psql as postgres) AFTER the 2026121304xxxx
+-- back (the last statement raises). Run in the Supabase SQL editor (or psql as postgres) AFTER the 20261213071xxx
 -- migrations are applied. The error message at the end is the report: every line must start with "PASS".
 begin;
 

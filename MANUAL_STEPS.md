@@ -13,11 +13,11 @@ Finding IDs refer to `SECURITY_AUDIT.md`.
 Branch `security-hardening` is committed locally and **not pushed**. When you are ready:
 
 1. **Apply the four migrations** (Supabase → SQL Editor, or `supabase db push`), in file order:
-   `20261213040000_account_approval.sql` → `20261213040100_audit_log.sql` → `20261213040200_grants_hardening.sql` → `20261213040300_events_integrity.sql`.
+   `20261213071121_account_approval.sql` → `20261213071143_audit_log.sql` → `20261213071200_grants_hardening.sql` → `20261213071601_events_integrity.sql`.
    They were dry-run against the live database inside a rolled-back transaction (all statements succeeded, nothing persisted).
    Existing accounts (today: just you) are marked **approved**, so nobody is locked out.
    *If you apply them through the dashboard or the MCP tool*, Supabase stamps each with the apply time: rename the files to the recorded versions afterwards (`docs/OPERATIONS.md` §3).
-2. **Verify:** paste `supabase/tests/security_rls.sql` into the SQL editor and run it. It runs 39 checks as test users and **always ends with an error on purpose** (so nothing persists). The error text, `RLS REPORT (rolled back)`, lists every check: all 39 lines must start with `PASS`. Then **Advisors → Security Advisor**: expect only the known SECURITY DEFINER warnings.
+2. **Verify:** paste `supabase/tests/security_rls.sql` into the SQL editor and run it. It runs 38 checks as test users and **always ends with an error on purpose** (so nothing persists). The error text, `RLS REPORT (rolled back)`, lists every check: all 38 lines must start with `PASS`. Then **Advisors → Security Advisor**: expect only the known SECURITY DEFINER warnings.
 3. **Password minimum 12** (§1.3) — same sitting, so server and app agree.
 4. **Push the branch / merge** (when you say so) → the site redeploys with the new app.
 5. **Redeploy the Edge Function** `validation-reminders` (constant-time secret check, VITAL-21): `supabase functions deploy validation-reminders --no-verify-jwt`, or Dashboard → Edge Functions → validation-reminders → Deploy a new version from `supabase/functions/validation-reminders/index.ts`.

@@ -12,7 +12,7 @@ export { SUSTAIN_DAYS, DUE_SOON_DAYS };
 
 // ---------- event validation (SECURITY_AUDIT.md VITAL-12, VITAL-05) ----------
 // wellFormed: what a backup may bring onto this device. Structural only, so every genuine old backup still restores.
-// sendable: what the server accepts (mirrors the CHECK constraints in migration 20261213040300_events_integrity.sql);
+// sendable: what the server accepts (mirrors the CHECK constraints in migration 20261213071601_events_integrity.sql);
 // a record that is well-formed but not sendable stays on this device and is counted in the sync status, never dropped.
 export const EVENT_TYPE_RE = /^[a-z][a-z0-9_.-]{0,47}$/;
 export const EVENT_MAX_CHARS = 12000;          // server allows 16384 bytes of payload; margin for multi-byte text
