@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 // --- Supabase credentials (required at build time) ---
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
@@ -45,15 +46,44 @@ const r = await build({
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
   },
+  drop: ['debugger'],
+  pure: ['console.log', 'console.debug'], // stripped from the shipped file; console.warn/error kept for support (VITAL-29)
 });
 let js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 let tpl = fs.readFileSync('template.html', 'utf8');
 fs.mkdirSync('dist', { recursive: true });
 let out = tpl.replace('/*__FONTS__*/', () => fontCSS);
 out = out.replace('/*__BUNDLE__*/', () => js);
+
+// --- Content-Security-Policy (SECURITY_AUDIT.md VITAL-07, design §5) ---
+// Meta CSP, generated after the bundle is inlined: script-src allows exactly the inline scripts in this file, by
+// SHA-256 hash. No 'unsafe-inline' / 'unsafe-eval' for scripts. style-src needs 'unsafe-inline' (many computed
+// style="" attributes; see the audit). connect-src: the Supabase project only.
+const supa = new URL(SUPABASE_URL);
+if (supa.protocol !== 'https:') { console.error('ERROR: SUPABASE_URL must be https://'); process.exit(1); }
+const scriptHashes = [...out.matchAll(/<script>([\s\S]*?)<\/script\s*>/gi)]
+  .map((m) => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+if (!scriptHashes.length || /<script[^>]+src=/i.test(out)) { console.error('ERROR: expected only inline <script> blocks'); process.exit(1); }
+const CSP = [
+  "default-src 'none'",
+  `script-src ${scriptHashes.join(' ')}`,
+  "style-src 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  'font-src data:',
+  "media-src 'self' data: blob:",
+  `connect-src https://${supa.host} wss://${supa.host}`,
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  'upgrade-insecure-requests',
+].join('; ');
+if (!out.includes('content="__CSP__"')) { console.error('ERROR: CSP placeholder missing from template.html'); process.exit(1); }
+out = out.replace('content="__CSP__"', () => `content="${CSP}"`); // the meta sits outside every <script>: hashes stay valid
 fs.writeFileSync('dist/ict_sim_engine.html', out);
-console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`);
+console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`, `· CSP ${scriptHashes.length} script hash(es)`);
 
 // Write index.html redirect so GitHub Pages root resolves to the engine
-const redirect = `<!doctype html><meta http-equiv="refresh" content="0;url=ict_sim_engine.html">`;
+const redirect = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="refresh" content="0;url=ict_sim_engine.html">`;
 fs.writeFileSync('dist/index.html', redirect);

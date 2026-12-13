@@ -10,13 +10,33 @@ const SCHEMA = 1;
 export const legacyUuid = (ev) => `legacy:${ev.ts}:${ev.type}:${ev.ict ?? ''}`;
 export { SUSTAIN_DAYS, DUE_SOON_DAYS };
 
+// ---------- event validation (SECURITY_AUDIT.md VITAL-12, VITAL-05) ----------
+// wellFormed: what a backup may bring onto this device. Structural only, so every genuine old backup still restores.
+// sendable: what the server accepts (mirrors the CHECK constraints in migration 20261213071601_events_integrity.sql);
+// a record that is well-formed but not sendable stays on this device and is counted in the sync status, never dropped.
+export const EVENT_TYPE_RE = /^[a-z][a-z0-9_.-]{0,47}$/;
+export const EVENT_MAX_CHARS = 12000;          // server allows 16384 bytes of payload; margin for multi-byte text
+export const SERVER_MIN_TS = 1577836800000;    // 2020-01-01, matches the server constraint
+export const BACKUP_MAX_BYTES = 25 * 1024 * 1024, BACKUP_MAX_EVENTS = 100000;
+const str = (v, max) => v === undefined || v === null || (typeof v === 'string' && v.length <= max);
+export function wellFormed(e) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
+  if (typeof e.type !== 'string' || !EVENT_TYPE_RE.test(e.type)) return false;
+  if (typeof e.ts !== 'number' || !Number.isFinite(e.ts) || e.ts < 0) return false;
+  if (!str(e.uuid, 80) || !str(e.ict, 64)) return false;
+  try { return JSON.stringify(e).length <= EVENT_MAX_CHARS; } catch { return false; }
+}
+export const RECORD_NOTICE = 'Self-reported training-aid record (VITAL). Not an official record of ICT currency.';
+export const sendable = (e) => wellFormed(e) && e.ts >= SERVER_MIN_TS && typeof e.uuid === 'string' && e.uuid.length > 0;
+
 export function createStore(bus) {
   let mem = { schema: SCHEMA, learner: null, events: [] }, persistent = true;
   let recovered = null; // never silently discard an unreadable or other-version record: keep a copy aside and say so
   try { const raw = localStorage.getItem(KEY); if (raw) { let d = null; try { d = JSON.parse(raw); } catch { /* corrupt */ }
       if (d && d.schema === SCHEMA && Array.isArray(d.events)) mem = d;
       else { const bak = KEY + '.unreadable.' + Date.now(); localStorage.setItem(bak, raw); recovered = bak; } } } catch { persistent = false; }
-  if (!mem.learner) mem.learner = { id: 'L-' + Math.random().toString(36).slice(2, 8).toUpperCase(), name: '', unit: '', rank: '' };
+  // Device-local learner id (VITAL-31): from the CSPRNG, not Math.random. Existing ids are kept (stable IDs).
+  if (!mem.learner) mem.learner = { id: 'L-' + newUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), name: '', unit: '', rank: '' };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { persistent = false; } };
 
   function append(type, data = {}) {
@@ -64,7 +84,7 @@ export function createStore(bus) {
       if (e.type === 'test.submitted') { verb = e.pass ? 'passed' : 'failed'; result = { success: e.pass, score: { raw: e.correct, max: e.total, scaled: +(e.correct / e.total).toFixed(2) } }; }
       return { actor, verb: { id: `http://adlnet.gov/expapi/verbs/${verb}`, display: { 'en-US': verb } },
         object: { objectType: 'Activity', id: `urn:ictse:ict:${e.ict}${e.type === 'test.submitted' ? ':knowledge-check' : ''}`, definition: { name: { 'en-US': titles[e.ict] || e.ict } } },
-        ...(result ? { result } : {}), timestamp: new Date(e.ts).toISOString(), context: { extensions: { 'urn:ictse:event': e.type, 'urn:ictse:schema': SCHEMA } } };
+        ...(result ? { result } : {}), timestamp: new Date(e.ts).toISOString(), context: { extensions: { 'urn:ictse:event': e.type, 'urn:ictse:schema': SCHEMA, 'urn:ictse:notice': RECORD_NOTICE } } };
     });
   }
 
@@ -74,12 +94,18 @@ export function createStore(bus) {
     get events() { return mem.events; }, get persistent() { return persistent; },
     reset() { mem.events = []; save(); bus.emit('store:reset'); },
     get recovered() { return recovered; },
-    backup() { return { format: 'ictse-backup', schema: SCHEMA, exported: new Date().toISOString(), learner: mem.learner, events: mem.events }; },
+    // notice: added field (format is append-only; restore ignores it). VITAL-28.
+    backup() { return { format: 'ictse-backup', schema: SCHEMA, exported: new Date().toISOString(), notice: RECORD_NOTICE, learner: mem.learner, events: mem.events }; },
     // Merge a backup into this device: de-duplicates by uuid (legacy key for old events), keeps chronological order, renumbers ids.
-    restore(b) {
-      if (!b || b.format !== 'ictse-backup' || b.schema !== SCHEMA || !Array.isArray(b.events)) throw new Error('Not a VITAL backup (or from an incompatible version).');
-      const added = mergeEvents(b.events);
-      if (!mem.learner.name && b.learner?.name) mem.learner = { ...mem.learner, name: b.learner.name, unit: b.learner.unit || '' };
+    // report (optional) receives { rejected }: records that failed validation and were not imported (shown to the user).
+    restore(b, report = {}) {
+      if (!b || typeof b !== 'object' || b.format !== 'ictse-backup' || b.schema !== SCHEMA || !Array.isArray(b.events)) throw new Error('Not a VITAL backup (or from an incompatible version).');
+      if (b.events.length > BACKUP_MAX_EVENTS) throw new Error(`Backup has more than ${BACKUP_MAX_EVENTS} records; it was not restored.`);
+      const ok = b.events.filter(wellFormed);
+      report.rejected = b.events.length - ok.length;
+      const added = mergeEvents(ok.map((e) => ({ ...e })));
+      const text = (v) => (typeof v === 'string' ? v.slice(0, 80) : '');
+      if (!mem.learner.name && text(b.learner?.name)) mem.learner = { ...mem.learner, name: text(b.learner.name), unit: text(b.learner.unit) };
       save(); bus.emit('store:learner'); return added;
     },
   };

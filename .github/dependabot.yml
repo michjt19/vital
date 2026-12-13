@@ -1,18 +1,28 @@
-# Monthly, grouped update PRs. CI tests each one; nothing merges on its own.
+# Weekly, grouped update PRs. CI tests each one; nothing merges on its own.
+# cooldown: a new release must be a few days old before Dependabot proposes it (SECURITY_AUDIT.md VITAL-26),
+# matching min-release-age in ict-sim-engine/engine/.npmrc. Security updates are not delayed.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: monthly }
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups:
       actions: { patterns: ['*'] }
   - package-ecosystem: npm
     directory: /ict-sim-engine/engine
-    schedule: { interval: monthly }
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups:
       build-deps: { patterns: ['*'] }
     open-pull-requests-limit: 3
     # three.js ships in the app and changes behavior between minor versions:
-    # upgrade it deliberately, with the full 3D suite (run_eng.py), not monthly.
+    # upgrade it deliberately, with the full 3D suite (run_eng.py), not on a schedule.
     ignore:
       - dependency-name: three
+  - package-ecosystem: pip
+    directory: /ict-sim-engine/tests
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups:
+      test-deps: { patterns: ['*'] }

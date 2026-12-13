@@ -116,7 +116,7 @@ with sync_playwright() as p:
 
     # ---------- 4. leadership-only and soldier visibility; failure ----------
     ctx, pg, errs, calls = open_ctx(b, [{'role': 'leadership', 'unit_id': 'u1'}], metrics_fail=True)
-    pg.goto(URL + '#metrics'); pg.wait_for_selector('#navMetrics:not([hidden])', timeout=15000); pg.wait_for_function("document.querySelector('#mxMsg').textContent.includes('Could not')", timeout=10000)
+    pg.goto(URL + '#metrics'); pg.wait_for_selector('#navMetrics:not([hidden])', timeout=15000); pg.wait_for_function("()=>document.querySelector('#mxMsg').textContent.includes('Could not')", timeout=10000)
     check('leadership: metrics nav, no trainer nav', pg.locator('#navTrainer').is_hidden())
     check('leadership: scope lists unit and both sections', pg.locator('#mxUnit option').count() == 4, pg.locator('#mxUnit option').all_inner_texts())
     check('metrics: failure says so (never silent)', 'Could not load metrics' in pg.inner_text('#mxMsg') and pg.locator('#mxTiles .kpi').count() == 0)
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     ctx.close()
 
     ctx, pg, errs, calls = open_ctx(b, [{'role': 'soldier', 'unit_id': 's1'}], init_events=[{'id': 1, 'uuid': 'u1', 'type': 'run.completed', 'ict': 'tq-tfc', 'mode': 'instructional', 'go': False, 'time': 50, 'errors': 0, 'ts': NOW - 9 * DAY}])
-    pg.goto(URL + '#settings'); pg.wait_for_function("!document.querySelector('#reqLeader').disabled", timeout=15000)
+    pg.goto(URL + '#settings'); pg.wait_for_function("()=>!document.querySelector('#reqLeader').disabled", timeout=15000)
     check('soldier: no metrics nav', pg.locator('#navMetrics').is_hidden())
     pg.click('#reqLeader'); pg.wait_for_timeout(500)
     rq = [c for c in calls if c[0] == 'POST' and c[1] == 'role_requests']

@@ -1,7 +1,11 @@
-# env — never commit secrets
-.env.local
-.env.*.local
+# env — never commit secrets (SECURITY_AUDIT.md VITAL-27)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.env
+supabase/functions/.env
 
 # Supabase
 .supabase/

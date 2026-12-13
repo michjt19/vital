@@ -9,13 +9,13 @@
   },
   "license": "UNLICENSED",
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
-    "esbuild": "^0.28.2",
-    "three": "^0.170.0"
+    "@supabase/supabase-js": "2.120.0",
+    "three": "0.170.0"
   },
   "private": true,
   "devDependencies": {
-    "@fontsource/inter": "^5.3.1",
-    "@fontsource/inter-tight": "^5.3.1"
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/inter-tight": "5.3.1",
+    "esbuild": "0.28.2"
   }
 }

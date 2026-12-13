@@ -54,19 +54,19 @@ with sync_playwright() as p:
     # --- A. Soldier: join a section, request trainer access ---
     st = {'roles': [], 'reqs': [], 'pending': [], 'log': []}
     ctx, pg, errs = page_for(b, st)
-    pg.goto(URL + '#settings'); pg.wait_for_function("document.querySelectorAll('#sSection option').length >= 3", timeout=15000)
+    pg.goto(URL + '#settings'); pg.wait_for_function("()=>document.querySelectorAll('#sSection option').length >= 3", timeout=15000)
     check('soldier: admin nav hidden', pg.locator('#navAdmin').is_hidden())
     opts = pg.locator('#sSection option').all_inner_texts()
     check('soldier: sections listed with path', opts == ['— No section —', 'BACH › HESD › Section A', 'BACH › HESD › Section B'], opts)
     check('soldier: request enabled', pg.locator('#reqTrainer').is_enabled())
     pg.click('#reqTrainer'); pg.wait_for_timeout(300)
     check('soldier: request without section blocked locally', 'Choose your section first' in pg.inner_text('#reqMsg') and not any(l[1] == 'role_requests' for l in st['log']), pg.inner_text('#reqMsg'))
-    pg.select_option('#sSection', 's2'); pg.click('#sSectionSave'); pg.wait_for_function("document.querySelector('#sSectionMsg').textContent.includes('Section saved')", timeout=5000)
+    pg.select_option('#sSection', 's2'); pg.click('#sSectionSave'); pg.wait_for_function("()=>document.querySelector('#sSectionMsg').textContent.includes('Section saved')", timeout=5000)
     w = [(l[0], l[1]) for l in st['log']]
     check('soldier: save = one atomic set_my_section call', w == [('POST', 'rpc/set_my_section')], w)
     check('soldier: RPC carries the chosen section', json.loads(st['log'][0][3]) == {'p_unit': 's2'}, st['log'][0][3])
     check('soldier: roles line shows Soldier', pg.inner_text('#rolesNow') == 'Soldier', pg.inner_text('#rolesNow'))
-    pg.click('#reqTrainer'); pg.wait_for_function("document.querySelector('#reqMsg').textContent.includes('Request sent')", timeout=5000)
+    pg.click('#reqTrainer'); pg.wait_for_function("()=>document.querySelector('#reqMsg').textContent.includes('Request sent')", timeout=5000)
     rq = [json.loads(l[3]) for l in st['log'] if l[1] == 'role_requests']
     check('soldier: request posted for trainer @ s2', len(rq) == 1 and rq[0]['role'] == 'trainer' and rq[0]['unit_id'] == 's2' and rq[0]['user_id'] == UID, rq)
     check('soldier: button disabled while pending', pg.locator('#reqTrainer').is_disabled())
@@ -84,14 +84,14 @@ with sync_playwright() as p:
     t = pg.inner_text('#admReqs')
     check('admin: request row shows profile + note', 'SGT Jane Doe' in t and 'Sergeants time lead' in t, t)
     check('admin: section preselected from request', pg.eval_on_selector('[data-req-unit="q1"]', 'e=>e.value') == 's1')
-    pg.click('[data-req="q1"][data-do="approve"]'); pg.wait_for_function("document.querySelector('#admReqMsg').textContent.includes('Approved')", timeout=5000)
+    pg.click('[data-req="q1"][data-do="approve"]'); pg.wait_for_function("()=>document.querySelector('#admReqMsg').textContent.includes('Approved')", timeout=5000)
     rpc = [l for l in st['log'] if l[1] == 'rpc/review_role_request']
     check('admin: approve calls review_role_request once', len(rpc) == 1 and json.loads(rpc[0][3]) == {'p_request': 'q1', 'p_approve': True, 'p_unit': 's1', 'p_note': None}, rpc)
     check('admin: row removed after approve', 'No pending requests' in pg.inner_text('#admReqs'), pg.inner_text('#admReqs'))
     tree = pg.locator('#admUnits input').evaluate_all('es=>es.map(e=>e.value)')
     check('admin: org tree in order', tree == ['BACH', 'HESD', 'Section A', 'Section B'], tree)
     pg.select_option('#auKind', 'section'); pg.fill('#auName', 'Section C'); pg.click('#admUnitForm button[type=submit]')
-    pg.wait_for_function("document.querySelector('#auMsg').textContent.includes('Added')", timeout=5000)
+    pg.wait_for_function("()=>document.querySelector('#auMsg').textContent.includes('Added')", timeout=5000)
     ou = [json.loads(l[3]) for l in st['log'] if l[1] == 'org_units' and l[0] == 'POST']
     check('admin: section created under unit', ou == [{'name': 'Section C', 'kind': 'section', 'parent_id': 'u1'}], ou)
     pg.select_option('#auKind', 'unit'); pg.fill('#auName', '   '); pg.click('#admUnitForm button[type=submit]'); pg.wait_for_timeout(200)

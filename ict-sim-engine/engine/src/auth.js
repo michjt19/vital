@@ -122,12 +122,23 @@ export async function listPendingRequests() {
   if (!reqs || !reqs.length) return reqs;
   const profs = await rd(sb.from('profiles').select('id,full_name,rank,mos,unit').in('id', [...new Set(reqs.map((r) => r.user_id))]));
   const by = new Map((profs || []).map((p) => [p.id, p]));
-  return reqs.map((r) => ({ ...r, profile: by.get(r.user_id) || null }));
+  // Sign-in email + account status from the admin-only RPC, so the reviewer sees more than a self-typed name (VITAL-04).
+  const acc = new Map(((await listAccounts(null)) || []).map((a) => [a.user_id, a]));
+  return reqs.map((r) => ({ ...r, profile: by.get(r.user_id) || null, email: acc.get(r.user_id)?.email || null, accountStatus: acc.get(r.user_id)?.status || null }));
 }
 export const reviewRequest = (id, approve, unitId, note) =>
   wr(sb.rpc('review_role_request', { p_request: id, p_approve: approve, p_unit: unitId || null, p_note: note || null }));
 export const createUnit = ({ name, kind, parent_id }) => wr(sb.from('org_units').insert({ name: name.trim(), kind, parent_id: parent_id || null }));
 export const renameUnit = (id, name) => wr1(sb.from('org_units').update({ name: name.trim() }).eq('id', id), 'Unit');
+
+// ---------- account approval (SECURITY_AUDIT.md VITAL-01): new accounts are pending until an admin approves ----------
+// Own status: 'approved' | 'pending' | 'denied', or null when unknown (offline, error, approval not deployed). Never throws.
+export async function getMyAccountStatus(userId) {
+  try { const { data, error } = await sb.from('account_status').select('status').eq('user_id', userId).maybeSingle(); return error || !data ? null : data.status; } catch { return null; }
+}
+// Admin only (the RPCs refuse everyone else). listAccounts resolves null on failure.
+export const listAccounts = (status) => rd(sb.rpc('admin_list_accounts', { p_status: status || null }));
+export const reviewAccount = (userId, approve, note) => wr(sb.rpc('admin_review_account', { p_user: userId, p_approve: !!approve, p_note: note || null }));
 
 // ---------- Phase 2.2–2.4 trainer reads (RLS: only Soldiers in sections where the caller is a trainer) ----------
 // Resolves { members: [{ user_id, unit_id, profile }], rows: [{ user_id, payload }] }, or null when anything failed.

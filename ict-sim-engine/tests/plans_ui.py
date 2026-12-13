@@ -72,7 +72,7 @@ with sync_playwright() as p:
     sel = pg.eval_on_selector_all('#pfRoster [data-pf-sol]', 'es=>es.filter(e=>e.checked).map(e=>e.dataset.pfSol)')
     check('roster: manual choice kept when tasks change', sorted(sel) == ['a', 'b'], sel)
     eq = pg.locator('#pfEquip li').all_inner_texts(); check('equipment: union, no duplicate Gloves', eq.count('Gloves') == 1 and 'Sharps container' in eq, eq)
-    pg.click('#pfSubmit'); pg.wait_for_function("document.querySelector('#trPlanMsg').textContent.includes('Published')", timeout=5000)
+    pg.click('#pfSubmit'); pg.wait_for_function("()=>document.querySelector('#trPlanMsg').textContent.includes('Published')", timeout=5000)
     rpc = [json.loads(l[3]) for l in st['log'] if l[1] == 'rpc/save_training_plan']
     check('publish: one atomic RPC with fields, tasks, roster', len(rpc) == 1 and rpc[0]['p_id'] is None and rpc[0]['p_unit'] == 's1' and rpc[0]['p_date'] == D(5) and rpc[0]['p_time'] == '09:30' and rpc[0]['p_duration'] == 90 and rpc[0]['p_tasks'] == ['tq-tfc', 'io-0237'] and sorted(rpc[0]['p_attendees']) == ['a', 'b'], rpc)
     pg.wait_for_selector('#trPlanList .plancard')
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     check('edit: form prefilled', pg.input_value('#pfName') == 'Sergeants Time — TQ lane' and pg.input_value('#pfTime') == '09:30')
     sel = pg.eval_on_selector_all('#pfRoster [data-pf-sol]', 'es=>es.filter(e=>e.checked).map(e=>e.dataset.pfSol)')
     check('edit: saved roster restored (not re-suggested)', sorted(sel) == ['a', 'b'], sel)
-    pg.uncheck('[data-pf-sol="a"]'); pg.fill('#pfLoc', 'Range 4'); pg.click('#pfSubmit'); pg.wait_for_function("document.querySelector('#trPlanMsg').textContent.includes('Changes saved')", timeout=5000)
+    pg.uncheck('[data-pf-sol="a"]'); pg.fill('#pfLoc', 'Range 4'); pg.click('#pfSubmit'); pg.wait_for_function("()=>document.querySelector('#trPlanMsg').textContent.includes('Changes saved')", timeout=5000)
     rpc = [json.loads(l[3]) for l in st['log'] if l[1] == 'rpc/save_training_plan']
     check('edit: same id, roster updated', rpc[-1]['p_id'] == 'p1' and rpc[-1]['p_attendees'] == ['b'] and rpc[-1]['p_location'] == 'Range 4', rpc[-1])
     # I1 regression: opening plan B's editor after A's must show B's saved roster, not A's leftover checkboxes
@@ -95,7 +95,7 @@ with sync_playwright() as p:
     check('edit: second plan shows its own roster (no leftover from the first)', sel == ['a'], sel)
     pg.click('#pfCancel'); st['plans'] = [p for p in st['plans'] if p['id'] != 'pB']; pg.click('#trRefresh'); pg.click('#trTabs [data-v="plans"]'); pg.wait_for_selector('[data-plan-del="p1"]')
     pg.click('[data-plan-del]'); check('delete: first click arms confirm, nothing sent', 'Confirm delete' in pg.inner_text('#trPlanList') and not any(l[0] == 'DELETE' for l in st['log']))
-    pg.click('[data-plan-del]'); pg.wait_for_function("document.querySelector('#trPlanMsg').textContent.includes('deleted')", timeout=5000)
+    pg.click('[data-plan-del]'); pg.wait_for_function("()=>document.querySelector('#trPlanMsg').textContent.includes('deleted')", timeout=5000)
     check('delete: request sent, list empty', any(l[0] == 'DELETE' and l[1] == 'training_plans' for l in st['log']) and pg.locator('#trPlanList .plancard').count() == 0, pg.inner_text('#trPlanList'))
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.click('#trNewPlan'); pg.wait_for_timeout(200)
     ow = pg.evaluate('document.documentElement.scrollWidth - innerWidth'); check('mobile: form fits 390px', ow <= 1, ow)

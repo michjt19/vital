@@ -1,8 +1,12 @@
 // main.js — VITAL shell: boot, prefs, registry, router, pages (home, catalog, task detail, records,
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
+import './frameguard.js'; // must stay the first import: stops the app inside a cross-origin frame (VITAL-08)
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss, newUuid } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, listSectionValidations, getUnitMetrics, listLanes, saveLane, deleteLane } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, listSectionValidations, getUnitMetrics, listLanes, saveLane, deleteLane, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';
+import { passwordProblem, authErrorText, RESET_SENT } from './authmsg.js';
+import { wipeLocal, signOutText } from './signout.js';
+import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
 import { buildTimer, summarize, toCsv, fmtDur, monthLabel, PLAN_TARGET_SEC, MAU_TARGET } from './metrics.js';
 import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, laneStats, fromRow, limitFromMinutes, QUICK_LANE_ID, LANE_MAX_TASKS } from './lanes.js';
 import { nudge, isInactive } from './nudge.js';
@@ -16,7 +20,7 @@ import { rolesState, navVisibility, unitPath, sectionOptions, unitOptions, metri
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
 import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset } from './profile.js';
-import { createStore } from './engine/store.js';
+import { createStore, BACKUP_MAX_BYTES } from './engine/store.js';
 import { createRegistry } from './engine/registry.js';
 import { createRenderer, disposeTree } from './engine/render.js';
 import { createRunner } from './engine/runner.js';
@@ -32,7 +36,7 @@ const ENGINE_VERSION = '2.0.0-proto';
 const bus = createBus();
 const store = createStore(bus);
 const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pullEvents }, emit: bus.emit });
-const syncSoon = () => { retryProfile(); sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
+const syncSoon = () => { if (acctGate() !== 'allow') return; retryProfile(); sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
 const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); };
 bus.on('sync:status', renderSyncStatus);
 bus.on('store:append', (e) => { if (['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed', 'plan.built', 'lane.completed', 'lane.abandoned'].includes(e.type)) sync.push(); });
@@ -110,8 +114,36 @@ function pushProfile() {
   return updateProfile(uid, payload).then((ok) => { if (!ok) console.warn('profile push failed; will retry on next sync'); return done(ok); });
 }
 function retryProfile() { if (session && profileDirtyFor(prefs, session.user.id)) pushProfile(); }
+// ---------- account approval gate (SECURITY_AUDIT.md VITAL-01) ----------
+// The server (RLS) is the authority; this only decides whether the page shows the "awaiting approval" screen.
+let acctServer = null, acctCache = (() => { try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch { return null; } })(), acctSeq = 0;
+const acctGate = () => accountGate(session?.user?.id, acctServer, acctCache);
+function checkAccount() {
+  if (!session) return Promise.resolve();
+  const uid = session.user.id, seq = ++acctSeq, before = acctGate();
+  return getMyAccountStatus(uid).then((st) => {
+    if (seq !== acctSeq || !session || session.user.id !== uid) return;
+    acctServer = st; acctCache = nextCache(uid, st, acctCache);
+    try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(acctCache)); } catch { /* storage blocked */ }
+    const now = acctGate();
+    if (now !== before) { if (now === 'allow') { location.hash = '#dashboard'; hydrateProfile(); syncSoon(); } route(); }
+    else if (now !== 'allow') renderPending(now);
+  });
+}
+function renderPending(g) {
+  const denied = g === 'denied';
+  $('#pendKicker').textContent = denied ? 'Account not approved' : 'Account request';
+  $('#pendTitle').textContent = denied ? 'This account was not approved.' : 'Waiting for approval.';
+  $('#pendBody').textContent = denied ? 'An administrator did not approve this account for VITAL. If you think this is a mistake, contact your VITAL administrator.'
+    : 'Your request to use VITAL was received. An administrator reviews every new account before it can be used. Check back after it has been approved.';
+  $('#pendWho').textContent = session?.user?.email ? `Signed in as ${session.user.email}` : '';
+}
+$('#pendCheck').addEventListener('click', async () => { $('#pendCheck').disabled = true; await checkAccount(); $('#pendCheck').disabled = false; });
+
 function hydrateProfile() {
   if (!session) return;
+  checkAccount();
+  if (acctGate() !== 'allow') { pushProfile(); return; } // pending: only the profile (name for the admin) goes up
   loadRoles();
   const uid = session.user.id, act = () => hydrateAction({ paused: syncPaused(), dirty: profileDirtyFor(prefs, uid) });
   const a = act();
@@ -127,7 +159,7 @@ function setAuthMode(authView) {
   // authView: 'landing'|'login'|'register'|false
   const inAuth = !!authView;
   $('#shell').hidden = inAuth;
-  AUTH_VIEWS.forEach((id) => {
+  [...AUTH_VIEWS, 'pending'].forEach((id) => {
     const el = $(`#v-${id}`);
     if (el) el.hidden = authView !== id;
   });
@@ -154,6 +186,9 @@ function route() {
 
   // All other views require a session
   if (!session) { location.hash = '#landing'; return; }
+  // Pending or not-approved account: only the approval screen (the server already refuses all data).
+  const gate = acctGate();
+  if (gate !== 'allow') { if (runner?.active) runner.close(); setAuthMode('pending'); renderPending(gate); return; }
 
   setAuthMode(false);
 
@@ -458,7 +493,7 @@ function loadRoles() {
   listMyPlans(uid, isoDate(new Date())).then((mp) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myPlans = mp; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderMyPlans(); });
   return Promise.all([getMyRoles(uid), listUnits(), getMyRequests(uid)]).then(([r, u, q]) => {
     if (seq !== rolesSeq || !session || session.user.id !== uid) return;
-    const prevUnits = roles.trainerUnits.join(); roles = rolesState(r); units = u; myReqs = q; applyRoleNav();
+    const prevUnits = roles.trainerUnits.join(); roles = rolesState(r); units = u; myReqs = q; applyRoleNav(); refreshAdminCount();
     if (roles.trainerUnits.join() !== prevUnits) resetTrainer();
     if (lastView === 'settings' && !$('#v-settings').hidden) renderRoles();
     if (lastView === 'admin' && !$('#v-admin').hidden) renderAdmin();
@@ -468,8 +503,8 @@ function loadRoles() {
 }
 // Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
 function clearRoles() {
-  rolesSeq++; admSeq++; lnSeq++; mxSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = admIssues = myVals = trVals = valEdit = valDelArm = unitLanes = mxData = null; applyRoleNav(); resetTrainer(); renderMyPlans();
-  ['#mxTiles', '#mxTable', '#lnUnit', '#trLanes', '#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
+  rolesSeq++; admSeq++; lnSeq++; mxSeq++; roles = rolesState(null); setAdminCount(0); units = myReqs = myPlans = admReqs = admAccts = lbOpt = lbRows = lbSec = admIssues = myVals = trVals = valEdit = valDelArm = unitLanes = mxData = null; applyRoleNav(); resetTrainer(); renderMyPlans();
+  ['#mxTiles', '#mxTable', '#lnUnit', '#trLanes', '#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admAccts', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
 }
 function renderRoles() {
   const sel = $('#sSection'), ok = roles.loaded && units;
@@ -659,7 +694,7 @@ function pfRoster(suggestNew) {
 function printPlan(p) {
   const eq = equipmentFor(p.tasks.map((id) => registry.get(id)?.pkg));
   const rosterRow = (u) => { const m = trData?.members.find((x) => x.user_id === u); return `<tr><td>${esc(m?.profile?.rank || '')}</td><td>${esc(m?.profile?.full_name || 'No name on profile')}</td><td>${esc(m?.profile?.mos || '')}</td><td style="width:30%"></td></tr>`; };
-  $('#printRec').innerHTML = `<h1>${esc(p.title)}</h1><p class="pr-sub">${esc(when(p))}${p.duration_min ? ` · ${p.duration_min} min` : ''}${p.location ? ` · ${esc(p.location)}` : ''} · ${esc(unitPath(units || [], p.unit_id))} · printed ${fmtDate(Date.now())}</p>` +
+  $('#printRec').innerHTML = `<h1>${esc(p.title)}</h1><p class="pr-sub">${esc(when(p))}${p.duration_min ? ` · ${p.duration_min} min` : ''}${p.location ? ` · ${esc(p.location)}` : ''} · ${esc(unitPath(units || [], p.unit_id))} · generated ${esc(new Date().toISOString())}</p>` +
     `<h2>Tasks</h2><table><tr><th style="width:auto">ICT</th><th style="width:auto">Number</th><th style="width:auto">Steps</th></tr>${p.tasks.map((id) => { const pk = registry.get(id)?.pkg; return `<tr><td>${esc(pk?.TASK.title || id)}</td><td>${esc(pk?.TASK.number || '')}</td><td>${pk ? pk.STEPS.length : '—'}</td></tr>`; }).join('')}</table>` +
     `<h2>Roster (${p.attendees.length})</h2><table><tr><th style="width:auto">Rank</th><th style="width:auto">Name</th><th style="width:auto">MOS</th><th style="width:30%">Initials</th></tr>${p.attendees.map(rosterRow).join('')}</table>` +
     `<h2>Equipment</h2>${eq.length ? `<ul>${eq.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>—</p>'}${p.notes ? `<h2>Notes</h2><p>${esc(p.notes)}</p>` : ''}` +
@@ -723,6 +758,35 @@ $('#v-trainer').addEventListener('click', (e) => {
 });
 $('#v-trainer').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-uid], td.hc')) { e.preventDefault(); e.target.click(); } });
 
+// Account requests (SECURITY_AUDIT.md VITAL-01): every new account waits here for an admin decision.
+let admAccts = null, admAcctFilter = 'pending';
+function loadAdmAccts(seq = admSeq) {
+  $('#admAccts').innerHTML = '<p class="small">Loading…</p>';
+  return listAccounts(admAcctFilter).then((rows) => { if (seq !== admSeq || !roles.isAdmin) return; admAccts = rows; renderAdmAccts(); });
+}
+function renderAdmAccts() {
+  const host = $('#admAccts');
+  $$('#admAcctFilter button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === admAcctFilter)));
+  if (admAccts === null) { host.innerHTML = '<p class="small bad">Could not load accounts (offline?). Use Refresh.</p>'; return; }
+  if (admAcctFilter === 'pending') setAdminCount(admAccts.length);
+  if (!admAccts.length) { host.innerHTML = `<p class="small">${admAcctFilter === 'pending' ? 'No accounts waiting for approval.' : 'None.'}</p>`; return; }
+  const me = session?.user?.id, LBL = { approve: 'Approve', deny: 'Deny', suspend: 'Suspend' };
+  host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Person</th><th>Email</th><th>Requested</th><th>Status</th><th></th></tr></thead><tbody>${admAccts.map((a) =>
+    `<tr><td data-l="Person"><b>${esc([a.rank, a.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([a.mos, a.unit].filter(Boolean).join(' · ') || '—')}</small></td>` +
+    `<td data-l="Email">${esc(a.email || '—')}</td><td data-l="Requested">${esc(fmtDate(Date.parse(a.requested_at)))}</td><td data-l="Status">${esc(ACCOUNT_STATUS_LABEL[a.status] || a.status)}${a.user_id === me ? ' <small class="muted">(you)</small>' : ''}</td>` +
+    `<td><div class="row">${accountActions(a, me).map((act) => `<button class="btn sm${act === 'approve' ? ' primary' : ''}" data-acct="${esc(a.user_id)}" data-do="${act}">${LBL[act]}</button>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`;
+}
+function setAdminCount(n) { const el = $('#navAdminCount'); el.hidden = !(n > 0); el.textContent = n > 0 ? String(n) : ''; el.setAttribute('aria-label', `${n} account${n === 1 ? '' : 's'} waiting for approval`); }
+function refreshAdminCount() { if (roles.isAdmin) listAccounts('pending').then((rows) => { if (rows && roles.isAdmin) setAdminCount(rows.length); }); else setAdminCount(0); }
+$('#admAcctFilter').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === admAcctFilter) return; admAcctFilter = b.dataset.v; loadAdmAccts(); });
+$('#admAccts').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-acct]'); if (!b) return;
+  b.closest('.row').querySelectorAll('button').forEach((x) => (x.disabled = true));
+  const r = await reviewAccount(b.dataset.acct, b.dataset.do === 'approve');
+  roleMsg('#admAcctMsg', r.error, b.dataset.do === 'approve' ? 'Approved — they can use VITAL the next time they sign in or check again.' : b.dataset.do === 'suspend' ? 'Suspended — their access stops now.' : 'Not approved.');
+  await loadAdmAccts(); if (admAcctFilter !== 'pending') refreshAdminCount();
+});
+
 // Admin queue (2.6 — requests and org structure; the issue queue arrives with Phase 3.4).
 let admReqs = null, admSeq = 0;
 function renderAdmin() {
@@ -731,6 +795,7 @@ function renderAdmin() {
   $('#admUnitForm').hidden = false; renderAdmUnits();
   $('#admReqs').innerHTML = '<p class="small">Loading…</p>';
   const seq = ++admSeq; listPendingRequests().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admReqs = q; renderAdmReqs(); });
+  loadAdmAccts(seq);
   $('#admIssues').innerHTML = '<p class="small">Loading…</p>';
   listIssues().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admIssues = q; renderAdmIssues(); });
   listContentFlags().then((rows) => { if (seq !== admSeq || !roles.isAdmin || !rows) return; flags = Object.fromEntries(rows.map((r) => [r.ict_id, !!r.under_review])); renderAdmIssues(); });
@@ -792,7 +857,7 @@ function renderAdmReqs() {
   if (!admReqs.length) { host.innerHTML = '<p class="small">No pending requests.</p>'; return; }
   const secs = sectionOptions(units || []), allUnits = unitOptions(units || []);
   host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Soldier</th><th>Role</th><th>Requested</th><th>Section</th><th></th></tr></thead><tbody>${admReqs.map((r) => { const p = r.profile || {};
-    return `<tr><td data-l="Soldier"><b>${esc([p.rank, p.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([p.mos, p.unit].filter(Boolean).join(' · ') || '—')}</small>${r.note ? `<br><small>“${esc(r.note)}”</small>` : ''}</td><td data-l="Role">${esc(ROLE_LABEL[r.role] || r.role)}</td><td data-l="Requested">${fmtDate(Date.parse(r.created_at))}</td>` +
+    return `<tr><td data-l="Soldier"><b>${esc([p.rank, p.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([p.mos, p.unit].filter(Boolean).join(' · ') || '—')}</small><br><small>${esc(r.email || 'Email unavailable')}</small>${r.accountStatus && r.accountStatus !== 'approved' ? ' <span class="badge warn">Account not approved</span>' : ''}${r.note ? `<br><small>“${esc(r.note)}”</small>` : ''}</td><td data-l="Role">${esc(ROLE_LABEL[r.role] || r.role)}</td><td data-l="Requested">${fmtDate(Date.parse(r.created_at))}</td>` +
       `<td data-l="Section"><select data-req-unit="${r.id}" aria-label="Section to grant"><option value="">Choose…</option>${(r.role === 'leadership' ? allUnits : secs).map((o) => `<option value="${o.id}"${o.id === r.unit_id ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td>` +
       `<td><div class="row"><button class="btn sm primary" data-req="${r.id}" data-do="approve">Approve</button><button class="btn sm" data-req="${r.id}" data-do="deny">Deny</button></div></td></tr>`; }).join('')}</tbody></table></div>`;
 }
@@ -1010,15 +1075,15 @@ function renderAbout() { crumbs(['About']); $('#abVer').textContent = `Engine ${
 function showText(afterSel, text, note) { const host = $(afterSel); host.textContent = note; let ta = host.nextElementSibling; if (!ta || ta.tagName !== 'TEXTAREA') { ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 8; ta.style.cssText = 'width:100%;font:12px var(--mono);background:var(--bg-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px'; host.after(ta); } ta.value = text; ta.focus(); ta.select(); }
 $('#restoreFile').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return; const msg = $('#restoreMsg');
-  try { const n = store.restore(JSON.parse(await f.text())); msg.className = 'small ok'; msg.textContent = `Restored ${n} new event${n === 1 ? '' : 's'} from ${f.name}.`; }
+  try { if (f.size > BACKUP_MAX_BYTES) throw new Error('That file is too large to be a VITAL backup.'); const rep = {}; const n = store.restore(JSON.parse(await f.text()), rep); msg.className = 'small ok'; msg.textContent = `Restored ${n} new event${n === 1 ? '' : 's'} from ${f.name}.` + (rep.rejected ? ` ${rep.rejected} damaged or unrecognized record${rep.rejected === 1 ? ' was' : 's were'} skipped.` : ''); }
   catch (err) { msg.className = 'small bad'; msg.textContent = 'Restore failed: ' + err.message; }
   e.target.value = '';
 });
 function printTranscript() {
   const L = store.learner, rows = playable().map((id) => { const pk = registry.get(id).pkg, p = store.progress(id); return `<tr><td>${esc(pk.TASK.title)}<br><small>${esc(pk.TASK.number)}</small></td><td>${STATUS[p.status]}</td><td>${p.evalGo}/${p.evalRuns}</td><td>${p.testsPassed}/${p.tests}</td><td>${p.completedAt ? fmtDate(p.completedAt) : '—'}</td><td>${p.dueAt ? fmtDate(p.dueAt) : '—'}</td></tr>`; }).join('');
-  $('#printRec').innerHTML = `<h1>ICT Training Transcript</h1><p class="pr-sub">${esc(L.name || '________________')} · ${esc(L.unit || '________________')} · Learner ${esc(L.id)} · printed ${fmtDate(Date.now())}</p>
+  $('#printRec').innerHTML = `<h1>ICT Training Transcript</h1><p class="pr-sub">${esc(L.name || '________________')} · ${esc(L.unit || '________________')} · Learner ${esc(L.id)} · generated ${esc(new Date().toISOString())}</p>
     <table><tr><th style="width:auto">ICT</th><th style="width:auto">Status</th><th style="width:auto">Eval GO</th><th style="width:auto">Tests passed</th><th style="width:auto">Completed</th><th style="width:auto">Sustain by</th></tr>${rows}</table>
-    <p class="pr-note">Simulator and knowledge-check record only. ICT credit requires hands-on validation by a qualified trainer IAW unit SOP.</p>`;
+    <p class="pr-note">Self-reported training-aid record — not an official record of ICT currency. Simulator and knowledge-check results only. ICT credit requires hands-on validation by a qualified trainer IAW unit SOP.</p>`;
   window.print();
 }
 
@@ -1031,6 +1096,11 @@ function showExportText() {
     const n = document.createElement('p'); n.className = 'small'; n.textContent = 'Downloads and clipboard are blocked here. Select all text below and copy it, or open the offline file to download.'; box.appendChild(n); }
   ta.value = JSON.stringify(store.toXapi(titles()), null, 1); ta.focus(); ta.select();
 }
+function downloadBackup() {
+  const json = JSON.stringify(store.backup(), null, 1);
+  if (FRAMED) { showText('#restoreMsg', json, 'Downloads are blocked here — select all and copy, then save as a .json file.'); return; }
+  const u = URL.createObjectURL(new Blob([json], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `ict-backup-${store.learner.id}-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
 document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
   if (a === 'profile') { $('#pfName').value = store.learner.name; $('#pfUnit').value = store.learner.unit; $('#profileDlg').hidden = false; $('#pfName').focus(); }
@@ -1039,20 +1109,40 @@ document.addEventListener('click', async (e) => {
   if (a === 'dlx') { const blob = new Blob([JSON.stringify(store.toXapi(titles()), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = `ict-record-${store.learner.id}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   if (a === 'reset') { $('#rsBody').textContent = resetText(sync.status); $('#resetDlg').hidden = false; $('#resetNo').focus(); }
   if (a === 'onboard') openOnboarding(0);
-  if (a === 'backup') { const json = JSON.stringify(store.backup(), null, 1); if (FRAMED) { showText('#restoreMsg', json, 'Downloads are blocked here — select all and copy, then save as a .json file.'); return; }
-    const u = URL.createObjectURL(new Blob([json], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `ict-backup-${store.learner.id}-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+  if (a === 'backup') downloadBackup();
   if (a === 'printtx') printTranscript();
-  if (a === 'signout') { await signOut(); session = null; clearRoles(); location.hash = '#landing'; }
+  if (a === 'signout') startSignOut();
+  if (a === 'signout-backup') downloadBackup(); // the dialog stays open: sign out after saving the file
 });
 $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; markProfileEdited(); route(); });
 $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));
 $('#resetNo').addEventListener('click', () => ($('#resetDlg').hidden = true));
+// Sign-out = sync, then wipe this device (SECURITY_AUDIT.md VITAL-14). Records that could not be sent are never
+// discarded without asking. The page reloads afterwards so no personal data survives in memory either.
+let signingOut = false;
+const within = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+async function startSignOut() {
+  if (signingOut) return; signingOut = true;
+  try { if (session && acctGate() === 'allow' && navigator.onLine) await within(sync.push(), 8000); } catch { /* counted below */ }
+  signingOut = false;
+  const n = (sync.status.queued || 0) + (sync.status.skipped || 0) + readQueue().length;
+  if (n > 0) { $('#soBody').textContent = signOutText(n, navigator.onLine); $('#soDlg').hidden = false; $('#soNo').focus(); return; }
+  finishSignOut();
+}
+async function finishSignOut() {
+  $('#soDlg').hidden = true; signingOut = true;
+  try { await within(signOut(), 5000); } catch { /* offline: the local session is removed below regardless */ }
+  session = null; clearRoles(); wipeLocal(localStorage);
+  location.hash = '#landing'; location.reload();
+}
+$('#soYes').addEventListener('click', finishSignOut);
+$('#soNo').addEventListener('click', () => ($('#soDlg').hidden = true));
 // Erase: local clear + rebind to the current user (synced records download again on the next pull). A pending profile edit
 // made under another account is dropped so it can never be pushed to this account; then this account's profile loads.
 $('#resetYes').addEventListener('click', () => { const er = eraseProfileReset(syncPaused()); store.reset(); if (er.clearLearner) store.setLearner({ name: '', unit: '', rank: '' }); if (er.clearMos) prefs.mos = ''; if (er.clearDirty && prefs.profileDirty) { prefs.profileDirty = ''; } savePrefs(); sync.rebind(); $('#resetDlg').hidden = true; route(); hydrateProfile(); });
 $('#syncNow').addEventListener('click', syncSoon);
 bus.on('store:learner', () => { const L = store.learner, n = L.name; $('#whoInit').textContent = n ? n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '··'; $('#meName').textContent = n || 'Set up your profile'; $('#meSub').textContent = n ? (L.unit || 'Learner ' + L.id) : 'Name and unit'; });
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg'].forEach((s) => ($(s).hidden = true)); } });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg', '#soDlg'].forEach((s) => ($(s).hidden = true)); } });
 
 // ---------- first-run onboarding ----------
 let onbStep = 0;
@@ -1091,8 +1181,11 @@ function surfaceError(msg) {
   f.innerHTML = `<b>Something went wrong.</b> ${esc(msg).slice(0, 300)} <button class="btn sm" id="fatalReload">Reload</button> <button class="btn sm quiet" id="fatalHide">Dismiss</button>`;
   $('#fatalReload').onclick = () => location.reload(); $('#fatalHide').onclick = () => (f.hidden = true);
 }
-window.addEventListener('error', (e) => { if (e.message) surfaceError(e.message); });
-window.addEventListener('unhandledrejection', (e) => surfaceError(String(e.reason?.message || e.reason)));
+// Uncaught errors (VITAL-29): the user sees a generic line with a short reference; the detail goes to the console only,
+// where support can match it by the same reference. Messages the app writes itself (below) are still shown in full.
+const unexpected = (detail) => { const ref = newUuid().slice(0, 8); console.error(`[VITAL ${ref}]`, detail); surfaceError(`An unexpected error occurred (ref ${ref}). Reload to continue — completed runs are already saved.`); };
+window.addEventListener('error', (e) => { if (e.message) unexpected(e.error || e.message); });
+window.addEventListener('unhandledrejection', (e) => unexpected(e.reason));
 $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); surfaceError('The 3D view was lost (graphics driver reset or memory pressure). Reload to continue — completed runs are already saved.'); });
 if (store.recovered) surfaceError(`Your saved record was unreadable (other version or damaged). It was set aside as "${store.recovered}" in this browser's storage, not deleted.`);
 if (!store.persistent) { const p = $('#offPill'); p.innerHTML = '<i style="background:var(--warn)"></i>Not saving — export records'; p.title = 'This browser blocks local storage. Records last until you close the tab.'; }
@@ -1124,7 +1217,7 @@ $('#authSubmit').addEventListener('click', async () => {
   $('#authSubmit').disabled = true;
   const { session: s, error } = await signIn(email, password);
   $('#authSubmit').disabled = false;
-  if (error) { showAuthError('#authError', error.message); return; }
+  if (error) { showAuthError('#authError', authErrorText('signin', error)); return; }
   session = s;
   if (s) { sync.setUser(s.user.id); hydrateProfile(); syncSoon(); }
   location.hash = '#dashboard';
@@ -1141,11 +1234,11 @@ $('#regSubmit').addEventListener('click', async () => {
   const confirm = $('#regConfirm').value;
   if (!name || !rank || !mos || !unit || !email || !password) { showAuthError('#regError', 'All fields are required.'); return; }
   if (password !== confirm) { showAuthError('#regError', 'Passwords do not match.'); return; }
-  if (password.length < 8) { showAuthError('#regError', 'Password must be at least 8 characters.'); return; }
+  const pwBad = passwordProblem(password, email); if (pwBad) { showAuthError('#regError', pwBad); return; }
   $('#regSubmit').disabled = true;
   const { session: s, error } = await signUp(email, password, { full_name: name, rank, mos, unit });
   $('#regSubmit').disabled = false;
-  if (error) { showAuthError('#regError', error.message); return; }
+  if (error) { showAuthError('#regError', authErrorText('signup', error)); return; }
   session = s;
   if (s) { sync.setUser(s.user.id); hydrateProfile(); syncSoon(); }
   location.hash = '#dashboard';
@@ -1175,17 +1268,17 @@ $('#forgotSubmit').addEventListener('click', async () => {
   $('#forgotSubmit').disabled = true;
   const { error } = await sendPasswordReset(email, location.origin + location.pathname);
   $('#forgotSubmit').disabled = !navigator.onLine;
-  m.textContent = error ? error.message : 'Check your email for a reset link.'; m.hidden = false;
+  m.textContent = error && /reach the server|Too many/.test(authErrorText('reset-request-net', error)) ? authErrorText('reset-request-net', error) : RESET_SENT; m.hidden = false; // never says whether the email has an account
 });
 $('#resetSubmit').addEventListener('click', async () => {
   showAuthError('#resetMsg', '');
   const pw = $('#resetPw').value, pc = $('#resetPwConfirm').value;
   if (pw !== pc) { showAuthError('#resetMsg', 'Passwords do not match.'); return; }
-  if (pw.length < 8) { showAuthError('#resetMsg', 'Password must be at least 8 characters.'); return; }
+  const pwBad = passwordProblem(pw, session?.user?.email || ''); if (pwBad) { showAuthError('#resetMsg', pwBad); return; }
   $('#resetSubmit').disabled = true;
   const { error } = await updatePassword(pw);
   $('#resetSubmit').disabled = false;
-  if (error) { showAuthError('#resetMsg', error.message); return; }
+  if (error) { showAuthError('#resetMsg', authErrorText('reset-update', error)); return; }
   $('#resetPw').value = ''; $('#resetPwConfirm').value = ''; recoveryActive = false;
   if (session) { sync.setUser(session.user.id); syncSoon(); hydrateProfile(); }
   location.hash = '#dashboard';

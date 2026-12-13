@@ -98,13 +98,13 @@ with sync_playwright() as p:
 
     # events request fails → error state, no stale data
     ctx, pg, errs, calls = open_ctx(b, [{'role': 'trainer', 'unit_id': 's1'}], MEMBERS, fail_events=True)
-    pg.goto(URL + '#trainer'); pg.wait_for_function("document.querySelector('#trMsg').textContent.includes('Could not load')", timeout=15000)
+    pg.goto(URL + '#trainer'); pg.wait_for_function("()=>document.querySelector('#trMsg').textContent.includes('Could not load')", timeout=15000)
     check('error: roster hidden on failure', pg.locator('#trRosterCard').is_hidden())
     check('error: no page errors', not errs, errs); ctx.close()
 
     # Soldier: no trainer nav; #trainer says role required
     ctx, pg, errs, calls = open_ctx(b, [{'role': 'soldier', 'unit_id': 's1'}], [])
-    pg.goto(URL + '#trainer'); pg.wait_for_function("document.querySelector('#trMsg').textContent.includes('Trainer role required')", timeout=15000)
+    pg.goto(URL + '#trainer'); pg.wait_for_function("()=>document.querySelector('#trMsg').textContent.includes('Trainer role required')", timeout=15000)
     check('soldier: trainer nav hidden', pg.locator('#navTrainer').is_hidden())
     check('soldier: no section records requested', not any(c[1] == 'training_events' and 'user_id=in.' in c[2] for c in calls))
     check('soldier: no page errors', not errs, errs); ctx.close()
