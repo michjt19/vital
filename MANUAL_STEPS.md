@@ -17,8 +17,10 @@ Done by Claude on the owner's instruction:
 - ✅ GitHub: secret scanning + push protection, Dependabot alerts + security updates, private vulnerability reporting enabled; ruleset "Protect master" now also requires a pull request and the `test` check (§2.1, §2.2).
 - ✅ Branch pushed, PR #3 opened, all CI checks green (test, CodeQL ×3, gitleaks, zizmor, dependency review). gitleaks' two history findings reviewed: both false positives (publishable key, a storage key name), recorded in `.gitleaksignore`.
 
+- ✅ PR #3 merged (`7944593`) and deployed; live site verified (CSP, frame guard, approval screen, Account requests).
+- ✅ Actions limited to GitHub-made actions, SHA pinning required (§2.3); ruleset requires `test`, `gitleaks`, `zizmor`, `dependency-review` and the three CodeQL `analyze` checks (§2.1).
+
 Still open:
-- ⏳ Merge PR #3 (deploys the new app). After the merge: "Allow actions created by GitHub" only + "Require SHA pinning" (§2.3), and add the CodeQL / gitleaks / zizmor checks to the ruleset (§2.1).
 - Optional, yours only (account security): MFA on your Supabase and GitHub accounts (§1.11, §2.6); JWT signing-key migration (§1.8); rate-limit review (§1.4).
 
 ## 0. Deploy the Phase 2 changes (do these together, in this order)
