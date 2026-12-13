@@ -194,6 +194,8 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .nav a .ico{color:var(--text-2);transition:color .12s}
 .nav a:hover{background:var(--hover);color:var(--text)}
 .nav a:hover .ico{color:var(--text)}
+.nav a .navcount{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:var(--r-pill);background:var(--primary);color:var(--primary-ink);font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.nav a .navcount[hidden]{display:none}
 .nav a[aria-current=page]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
 .nav a[aria-current=page] .ico{color:var(--accent)}
 .nav a[aria-current=page]::before{content:"";position:absolute;left:-4px;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--accent)}
@@ -252,7 +254,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
     <nav class="nav" aria-label="Support">
       <a href="#help" data-nav="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Help &amp; tutorials</a>
       <a href="#instructor" data-nav="instructor"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6.5V12c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6.5z"/><path d="M9 12l2 2 4-4"/></svg>Instructor</a>
-      <a href="#admin" data-nav="admin" id="navAdmin" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6"/><path d="M17 11.5h5M19.5 9v5"/></svg>Admin</a>
+      <a href="#admin" data-nav="admin" id="navAdmin" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6"/><path d="M17 11.5h5M19.5 9v5"/></svg>Admin<span class="navcount" id="navAdminCount" hidden></span></a>
     </nav>
     <div class="grow"></div>
     <nav class="nav" aria-label="Account">
@@ -638,6 +640,9 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
     <section id="v-admin" class="view" hidden aria-labelledby="admTitle">
       <div class="pagehead"><div><p class="kicker">Admin</p><h1 id="admTitle" tabindex="-1">Admin queue</h1><p class="sub">Approve trainer access and keep the MTF › Unit › Section structure current. Every grant records who approved it.</p></div></div>
       <div class="rgrid">
+        <div class="card" id="admAcctCard"><div class="cardhead"><h2>Account requests</h2><div class="seg" id="admAcctFilter" role="group" aria-label="Show accounts"><button data-v="pending" aria-pressed="true">Pending</button><button data-v="approved" aria-pressed="false">Approved</button><button data-v="denied" aria-pressed="false">Not approved</button></div></div>
+          <p class="small">Every new account waits here until you approve it. Until then it can sign in but sees nothing and syncs nothing. Check the email and name against who you expect before approving.</p>
+          <div id="admAccts"></div><p class="small" id="admAcctMsg" role="status"></p></div>
         <div class="card"><div class="cardhead"><h2>Pending role requests</h2><button class="btn sm" id="admRefresh">Refresh</button></div><div id="admReqs"></div><p class="small" id="admReqMsg" role="status"></p></div>
         <div class="card" id="admIssuesCard"><div class="cardhead"><h2>Content issue reports</h2></div><div id="admIssues"></div><p class="small" id="admIssueMsg" role="status"></p>
           <h3 style="margin-top:16px">Under-review flags</h3><p class="small">Shows “⚠ Under review” on the task in the catalog and task page.</p><div id="admFlags"></div></div>
@@ -775,7 +780,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
     <div class="auth-aside__mid">
       <p class="auth-aside__kicker">Free for Army Personnel</p>
       <h2 class="auth-aside__headline">Your record, <em>yours to keep.</em></h2>
-      <p class="auth-aside__body">No unit approval required. Training history and sustainment windows follow your account between units.</p>
+      <p class="auth-aside__body">Every new account is approved by a VITAL administrator before first use. Training history and sustainment windows then follow your account between units.</p>
     </div>
     <div class="auth-aside__foot">
       <span>DHA Innovation Fellowship</span>
@@ -785,8 +790,8 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
   <main class="auth-main">
     <div class="auth-card">
       <p class="auth-card__kicker">Get access</p>
-      <h1>Create your account.</h1>
-      <p class="auth-subtitle">Takes about 30 seconds. Free for Army personnel.</p>
+      <h1>Request an account.</h1>
+      <p class="auth-subtitle">An administrator reviews each request before the account can be used. Free for Army personnel.</p>
       <div id="regError" class="auth-error" hidden></div>
       <div class="form-group">
         <label for="regName">Full name</label>
@@ -827,8 +832,23 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <input id="regConfirm" type="password" autocomplete="new-password" required/>
         </div>
       </div>
-      <button class="primary" id="regSubmit" type="button">Get access</button>
+      <button class="primary" id="regSubmit" type="button">Request access</button>
       <p class="auth-footer-link">Already have an account? <button type="button" id="registerToLogin">Sign in</button></p>
+    </div>
+  </main>
+</section>
+
+<!-- ===== ACCOUNT AWAITING APPROVAL (SECURITY_AUDIT.md VITAL-01) ===== -->
+<section id="v-pending" class="auth-view" hidden>
+  <main class="auth-main">
+    <div class="auth-card" role="status" aria-live="polite">
+      <p class="auth-card__kicker" id="pendKicker">Account request</p>
+      <h1 id="pendTitle" tabindex="-1">Waiting for approval.</h1>
+      <p class="auth-subtitle" id="pendBody">Your request to use VITAL was received. An administrator reviews every new account before it can be used. Check back after it has been approved.</p>
+      <p class="small muted" id="pendWho"></p>
+      <button class="primary" id="pendCheck" type="button">Check again</button>
+      <p class="auth-footer-link"><button type="button" data-act="signout">Sign out</button></p>
+      <p class="small muted">VITAL is a training aid that supplements hands-on training.</p>
     </div>
   </main>
 </section>

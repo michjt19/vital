@@ -2,7 +2,8 @@
 // instructor, help, settings, about), first-run onboarding, and the 3D body map. The runner owns everything in-task.
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss, newUuid } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, listSectionValidations, getUnitMetrics, listLanes, saveLane, deleteLane } from './auth.js';
+import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, listUnits, getMyRequests, setMySection, requestRole, listPendingRequests, reviewRequest, createUnit, renameUnit, getSectionRecords, listUnitPlans, listMyPlans, savePlan, deletePlan, getLeaderboardOptIn, setLeaderboardOptIn, getSectionLeaderboard, getSectionSettings, setSectionLeaderboard, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, listSectionValidations, getUnitMetrics, listLanes, saveLane, deleteLane, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';
+import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
 import { buildTimer, summarize, toCsv, fmtDur, monthLabel, PLAN_TARGET_SEC, MAU_TARGET } from './metrics.js';
 import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, laneStats, fromRow, limitFromMinutes, QUICK_LANE_ID, LANE_MAX_TASKS } from './lanes.js';
 import { nudge, isInactive } from './nudge.js';
@@ -32,7 +33,7 @@ const ENGINE_VERSION = '2.0.0-proto';
 const bus = createBus();
 const store = createStore(bus);
 const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pullEvents }, emit: bus.emit });
-const syncSoon = () => { retryProfile(); sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
+const syncSoon = () => { if (acctGate() !== 'allow') return; retryProfile(); sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
 const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); };
 bus.on('sync:status', renderSyncStatus);
 bus.on('store:append', (e) => { if (['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed', 'plan.built', 'lane.completed', 'lane.abandoned'].includes(e.type)) sync.push(); });
@@ -110,8 +111,36 @@ function pushProfile() {
   return updateProfile(uid, payload).then((ok) => { if (!ok) console.warn('profile push failed; will retry on next sync'); return done(ok); });
 }
 function retryProfile() { if (session && profileDirtyFor(prefs, session.user.id)) pushProfile(); }
+// ---------- account approval gate (SECURITY_AUDIT.md VITAL-01) ----------
+// The server (RLS) is the authority; this only decides whether the page shows the "awaiting approval" screen.
+let acctServer = null, acctCache = (() => { try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch { return null; } })(), acctSeq = 0;
+const acctGate = () => accountGate(session?.user?.id, acctServer, acctCache);
+function checkAccount() {
+  if (!session) return Promise.resolve();
+  const uid = session.user.id, seq = ++acctSeq, before = acctGate();
+  return getMyAccountStatus(uid).then((st) => {
+    if (seq !== acctSeq || !session || session.user.id !== uid) return;
+    acctServer = st; acctCache = nextCache(uid, st, acctCache);
+    try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(acctCache)); } catch { /* storage blocked */ }
+    const now = acctGate();
+    if (now !== before) { if (now === 'allow') { location.hash = '#dashboard'; hydrateProfile(); syncSoon(); } route(); }
+    else if (now !== 'allow') renderPending(now);
+  });
+}
+function renderPending(g) {
+  const denied = g === 'denied';
+  $('#pendKicker').textContent = denied ? 'Account not approved' : 'Account request';
+  $('#pendTitle').textContent = denied ? 'This account was not approved.' : 'Waiting for approval.';
+  $('#pendBody').textContent = denied ? 'An administrator did not approve this account for VITAL. If you think this is a mistake, contact your VITAL administrator.'
+    : 'Your request to use VITAL was received. An administrator reviews every new account before it can be used. Check back after it has been approved.';
+  $('#pendWho').textContent = session?.user?.email ? `Signed in as ${session.user.email}` : '';
+}
+$('#pendCheck').addEventListener('click', async () => { $('#pendCheck').disabled = true; await checkAccount(); $('#pendCheck').disabled = false; });
+
 function hydrateProfile() {
   if (!session) return;
+  checkAccount();
+  if (acctGate() !== 'allow') { pushProfile(); return; } // pending: only the profile (name for the admin) goes up
   loadRoles();
   const uid = session.user.id, act = () => hydrateAction({ paused: syncPaused(), dirty: profileDirtyFor(prefs, uid) });
   const a = act();
@@ -127,7 +156,7 @@ function setAuthMode(authView) {
   // authView: 'landing'|'login'|'register'|false
   const inAuth = !!authView;
   $('#shell').hidden = inAuth;
-  AUTH_VIEWS.forEach((id) => {
+  [...AUTH_VIEWS, 'pending'].forEach((id) => {
     const el = $(`#v-${id}`);
     if (el) el.hidden = authView !== id;
   });
@@ -154,6 +183,9 @@ function route() {
 
   // All other views require a session
   if (!session) { location.hash = '#landing'; return; }
+  // Pending or not-approved account: only the approval screen (the server already refuses all data).
+  const gate = acctGate();
+  if (gate !== 'allow') { if (runner?.active) runner.close(); setAuthMode('pending'); renderPending(gate); return; }
 
   setAuthMode(false);
 
@@ -458,7 +490,7 @@ function loadRoles() {
   listMyPlans(uid, isoDate(new Date())).then((mp) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myPlans = mp; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderMyPlans(); });
   return Promise.all([getMyRoles(uid), listUnits(), getMyRequests(uid)]).then(([r, u, q]) => {
     if (seq !== rolesSeq || !session || session.user.id !== uid) return;
-    const prevUnits = roles.trainerUnits.join(); roles = rolesState(r); units = u; myReqs = q; applyRoleNav();
+    const prevUnits = roles.trainerUnits.join(); roles = rolesState(r); units = u; myReqs = q; applyRoleNav(); refreshAdminCount();
     if (roles.trainerUnits.join() !== prevUnits) resetTrainer();
     if (lastView === 'settings' && !$('#v-settings').hidden) renderRoles();
     if (lastView === 'admin' && !$('#v-admin').hidden) renderAdmin();
@@ -468,8 +500,8 @@ function loadRoles() {
 }
 // Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
 function clearRoles() {
-  rolesSeq++; admSeq++; lnSeq++; mxSeq++; roles = rolesState(null); units = myReqs = myPlans = admReqs = lbOpt = lbRows = lbSec = admIssues = myVals = trVals = valEdit = valDelArm = unitLanes = mxData = null; applyRoleNav(); resetTrainer(); renderMyPlans();
-  ['#mxTiles', '#mxTable', '#lnUnit', '#trLanes', '#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
+  rolesSeq++; admSeq++; lnSeq++; mxSeq++; roles = rolesState(null); setAdminCount(0); units = myReqs = myPlans = admReqs = admAccts = lbOpt = lbRows = lbSec = admIssues = myVals = trVals = valEdit = valDelArm = unitLanes = mxData = null; applyRoleNav(); resetTrainer(); renderMyPlans();
+  ['#mxTiles', '#mxTable', '#lnUnit', '#trLanes', '#trRoster', '#trHeat', '#trCell', '#trDetail', '#trPlanList', '#trCal', '#trWeak', '#admReqs', '#admAccts', '#admUnits', '#printRec', '#trLb', '#admIssues', '#admFlags', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
 }
 function renderRoles() {
   const sel = $('#sSection'), ok = roles.loaded && units;
@@ -723,6 +755,35 @@ $('#v-trainer').addEventListener('click', (e) => {
 });
 $('#v-trainer').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-uid], td.hc')) { e.preventDefault(); e.target.click(); } });
 
+// Account requests (SECURITY_AUDIT.md VITAL-01): every new account waits here for an admin decision.
+let admAccts = null, admAcctFilter = 'pending';
+function loadAdmAccts(seq = admSeq) {
+  $('#admAccts').innerHTML = '<p class="small">Loading…</p>';
+  return listAccounts(admAcctFilter).then((rows) => { if (seq !== admSeq || !roles.isAdmin) return; admAccts = rows; renderAdmAccts(); });
+}
+function renderAdmAccts() {
+  const host = $('#admAccts');
+  $$('#admAcctFilter button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === admAcctFilter)));
+  if (admAccts === null) { host.innerHTML = '<p class="small bad">Could not load accounts (offline?). Use Refresh.</p>'; return; }
+  if (admAcctFilter === 'pending') setAdminCount(admAccts.length);
+  if (!admAccts.length) { host.innerHTML = `<p class="small">${admAcctFilter === 'pending' ? 'No accounts waiting for approval.' : 'None.'}</p>`; return; }
+  const me = session?.user?.id, LBL = { approve: 'Approve', deny: 'Deny', suspend: 'Suspend' };
+  host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Person</th><th>Email</th><th>Requested</th><th>Status</th><th></th></tr></thead><tbody>${admAccts.map((a) =>
+    `<tr><td data-l="Person"><b>${esc([a.rank, a.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([a.mos, a.unit].filter(Boolean).join(' · ') || '—')}</small></td>` +
+    `<td data-l="Email">${esc(a.email || '—')}</td><td data-l="Requested">${esc(fmtDate(Date.parse(a.requested_at)))}</td><td data-l="Status">${esc(ACCOUNT_STATUS_LABEL[a.status] || a.status)}${a.user_id === me ? ' <small class="muted">(you)</small>' : ''}</td>` +
+    `<td><div class="row">${accountActions(a, me).map((act) => `<button class="btn sm${act === 'approve' ? ' primary' : ''}" data-acct="${esc(a.user_id)}" data-do="${act}">${LBL[act]}</button>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`;
+}
+function setAdminCount(n) { const el = $('#navAdminCount'); el.hidden = !(n > 0); el.textContent = n > 0 ? String(n) : ''; el.setAttribute('aria-label', `${n} account${n === 1 ? '' : 's'} waiting for approval`); }
+function refreshAdminCount() { if (roles.isAdmin) listAccounts('pending').then((rows) => { if (rows && roles.isAdmin) setAdminCount(rows.length); }); else setAdminCount(0); }
+$('#admAcctFilter').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === admAcctFilter) return; admAcctFilter = b.dataset.v; loadAdmAccts(); });
+$('#admAccts').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-acct]'); if (!b) return;
+  b.closest('.row').querySelectorAll('button').forEach((x) => (x.disabled = true));
+  const r = await reviewAccount(b.dataset.acct, b.dataset.do === 'approve');
+  roleMsg('#admAcctMsg', r.error, b.dataset.do === 'approve' ? 'Approved — they can use VITAL the next time they sign in or check again.' : b.dataset.do === 'suspend' ? 'Suspended — their access stops now.' : 'Not approved.');
+  await loadAdmAccts(); if (admAcctFilter !== 'pending') refreshAdminCount();
+});
+
 // Admin queue (2.6 — requests and org structure; the issue queue arrives with Phase 3.4).
 let admReqs = null, admSeq = 0;
 function renderAdmin() {
@@ -731,6 +792,7 @@ function renderAdmin() {
   $('#admUnitForm').hidden = false; renderAdmUnits();
   $('#admReqs').innerHTML = '<p class="small">Loading…</p>';
   const seq = ++admSeq; listPendingRequests().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admReqs = q; renderAdmReqs(); });
+  loadAdmAccts(seq);
   $('#admIssues').innerHTML = '<p class="small">Loading…</p>';
   listIssues().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admIssues = q; renderAdmIssues(); });
   listContentFlags().then((rows) => { if (seq !== admSeq || !roles.isAdmin || !rows) return; flags = Object.fromEntries(rows.map((r) => [r.ict_id, !!r.under_review])); renderAdmIssues(); });
@@ -792,7 +854,7 @@ function renderAdmReqs() {
   if (!admReqs.length) { host.innerHTML = '<p class="small">No pending requests.</p>'; return; }
   const secs = sectionOptions(units || []), allUnits = unitOptions(units || []);
   host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Soldier</th><th>Role</th><th>Requested</th><th>Section</th><th></th></tr></thead><tbody>${admReqs.map((r) => { const p = r.profile || {};
-    return `<tr><td data-l="Soldier"><b>${esc([p.rank, p.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([p.mos, p.unit].filter(Boolean).join(' · ') || '—')}</small>${r.note ? `<br><small>“${esc(r.note)}”</small>` : ''}</td><td data-l="Role">${esc(ROLE_LABEL[r.role] || r.role)}</td><td data-l="Requested">${fmtDate(Date.parse(r.created_at))}</td>` +
+    return `<tr><td data-l="Soldier"><b>${esc([p.rank, p.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([p.mos, p.unit].filter(Boolean).join(' · ') || '—')}</small><br><small>${esc(r.email || 'Email unavailable')}</small>${r.accountStatus && r.accountStatus !== 'approved' ? ' <span class="badge warn">Account not approved</span>' : ''}${r.note ? `<br><small>“${esc(r.note)}”</small>` : ''}</td><td data-l="Role">${esc(ROLE_LABEL[r.role] || r.role)}</td><td data-l="Requested">${fmtDate(Date.parse(r.created_at))}</td>` +
       `<td data-l="Section"><select data-req-unit="${r.id}" aria-label="Section to grant"><option value="">Choose…</option>${(r.role === 'leadership' ? allUnits : secs).map((o) => `<option value="${o.id}"${o.id === r.unit_id ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td>` +
       `<td><div class="row"><button class="btn sm primary" data-req="${r.id}" data-do="approve">Approve</button><button class="btn sm" data-req="${r.id}" data-do="deny">Deny</button></div></td></tr>`; }).join('')}</tbody></table></div>`;
 }
