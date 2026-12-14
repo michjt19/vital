@@ -1,11 +1,8 @@
-// catalog.js — by-MOS ICT catalog. `pkg` = id of a registered, playable package.
+// catalog.js — ICT catalog. `pkg` = id of a registered, playable package.
 // Planned entries carry NO task numbers until the source publication is in hand (Doctrine SME rule).
+// The task catalog page shows only delivered entries (those with a registered `pkg`) for the learner's MOS.
+// VITAL currently supports 68W only. Planned 68W entries stay listed so they can be logged on the Records page.
 export const MOS = [
-  { code: 'ALL', name: 'All Soldiers', branch: 'Common tasks · TCCC', items: [
-    { title: 'Apply a limb tourniquet (two-handed windlass, TFC)', pkg: 'tq-tfc', region: 'thigh' },
-    { title: 'Apply a pressure dressing to an extremity', region: 'arm' },
-    { title: 'Place a casualty in the recovery position', region: 'torso' },
-  ] },
   { code: '68W', name: 'Combat Medic Specialist', branch: 'Enlisted · Medical', items: [
     { title: 'Place an intraosseous device', pkg: 'io-0237', region: 'shoulder' },
     { title: 'Apply a limb tourniquet (two-handed windlass, TFC)', pkg: 'tq-tfc', region: 'thigh' },
@@ -13,6 +10,16 @@ export const MOS = [
     { title: 'Insert a nasopharyngeal airway', region: 'head' },
     { title: 'Initiate a peripheral intravenous infusion', region: 'forearm' },
     { title: 'Apply a pelvic binder', region: 'pelvis' },
+  ] },
+];
+
+// Shelved MOS groups: not offered anywhere in the UI. Kept so validation records saved against these tasks
+// (ids 'cat:<slug>') still show their task name, and so the groups can be restored later.
+export const SHELVED_MOS = [
+  { code: 'ALL', name: 'All Soldiers', branch: 'Common tasks · TCCC', items: [
+    { title: 'Apply a limb tourniquet (two-handed windlass, TFC)', pkg: 'tq-tfc', region: 'thigh' },
+    { title: 'Apply a pressure dressing to an extremity', region: 'arm' },
+    { title: 'Place a casualty in the recovery position', region: 'torso' },
   ] },
   { code: '68C', name: 'Practical Nursing Specialist', branch: 'Enlisted · Medical', items: [
     { title: 'Administer an intramuscular injection', region: 'shoulder' }, { title: 'Perform a sterile dressing change', region: 'arm' }, { title: 'Insert a urinary catheter', region: 'pelvis' },

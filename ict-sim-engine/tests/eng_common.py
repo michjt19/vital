@@ -25,6 +25,8 @@ def quiz_all_correct(pg):
         pg.click('.choice[data-c="%d"]'%qa); pg.click('[data-q=%s]'%('submit' if i==9 else 'next'))
 
 def skip_onb(pg, theme='dark'): pg.add_init_script("try{const k='ictse.prefs.v1';const p=JSON.parse(localStorage.getItem(k)||'{}');p.onboarded=true;p.theme='%s';localStorage.setItem(k,JSON.stringify(p))}catch(e){}" % theme)
+# The task catalog lists only the profile MOS's delivered tasks (none without an MOS); tests that browse it set one.
+def set_mos(pg, mos='68W'): pg.add_init_script("try{const k='ictse.prefs.v1';const p=JSON.parse(localStorage.getItem(k)||'{}');p.mos='%s';localStorage.setItem(k,JSON.stringify(p))}catch(e){}" % mos)
 
 OUT_DIR=str(pathlib.Path(__file__).resolve().parent/'out')+os.sep
 os.makedirs(OUT_DIR, exist_ok=True)

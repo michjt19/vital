@@ -40,7 +40,7 @@ STEPS.forEach((s) => delete s.n);
 const pkg = {
   ...tq,
   id: 'orient-101', version: '1.0.0', kind: 'orientation',
-  TASK: { ...tq.TASK, title: 'Simulator orientation', short: 'Orientation', number: 'ORIENTATION', mos: ['ALL'], verified: true,
+  TASK: { ...tq.TASK, title: 'Simulator orientation', short: 'Orientation', number: 'ORIENTATION', mos: ['68W'], verified: true,
     summary: 'A short guided run on a real 3D casualty that teaches every control the ICT simulations grade — before your first evaluated task.',
     controls: ['<b>Orbit:</b> drag empty space. <b>Zoom:</b> scroll or pinch. <b>Recenter:</b> R or the View button.', '<b>Kit:</b> drag items from the tray onto the body or onto a drop zone.', '<b>Handles:</b> drag the highlighted part of a device. <b>Hold:</b> press and hold the round button or Space.'] },
   MODES: { evaluation: GUIDED, instructional: GUIDED },
