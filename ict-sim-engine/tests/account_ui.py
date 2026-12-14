@@ -3,7 +3,7 @@
 import json, sys, urllib.parse
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, __import__('os').path.dirname(__file__))
-from eng_common import URL, login_stub, skip_onb
+from eng_common import URL, login_stub, skip_onb, ONBOARDED_ROWS
 
 UID = '00000000-0000-4000-8000-000000000001'
 XSS = '<img src=x onerror="window.__pwned=1">'
@@ -30,6 +30,7 @@ def mock(ctx, state):
                 if a['user_id'] == b['p_user']: a['status'] = 'approved' if b['p_approve'] else 'denied'
             return route.fulfill(status=204, body='')
         if path == 'user_roles': return route.fulfill(status=200, content_type='application/json', body=json.dumps(state['roles']))
+        if path == 'training_events' and m == 'GET': return route.fulfill(status=200, content_type='application/json', body=ONBOARDED_ROWS)
         if path in ('issue_reports', 'content_flags', 'validation_entries', 'profiles', 'training_events'):
             return route.fulfill(status=200, content_type='application/json', body='[]')
         if m in ('POST', 'PATCH'): return route.fulfill(status=201, body='')

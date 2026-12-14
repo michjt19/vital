@@ -7,7 +7,7 @@
 - **No hidden behavior**: every validator, tolerance, timer, and step logic must be auditable in source. No silent fallbacks that change outcomes.
 - **Stable IDs**: element `id`, `data-nav`, `data-act`, `data-launch`, `data-f`, `data-mos`, `data-k`, `data-v`, `data-text` attributes, event names, and stored-record formats never change without a migration.
 - **Training-aid framing**: UI copy always says "training aid" / "supplements hands-on". Never claim clinical authority.
-- **Backup format**: the `ictse-backup` JSON format is append-only. Old backups must always restore without data loss.
+- **Training records live in the account**: every action syncs to the user's VITAL account. Backup download / restore was retired (Dec 2026); do not reintroduce a file-based record path without asking. Synced event formats stay append-only so older records always load.
 
 ## Report format
 

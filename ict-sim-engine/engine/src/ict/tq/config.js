@@ -16,7 +16,6 @@ export const CONFIG = {
       { id: 'CLS-SC', text: 'TCCC-CLS Skill Card — Two-Handed (Windlass) Tourniquet Application, Tactical Field Care (25 Jan 2020).' },
       { id: 'EFMB', text: 'EFMB TCCC task — Control Bleeding Using a Tourniquet (performance steps / GO–NO-GO measures).' },
     ],
-    creditUrl: '', // set to your LMS/credit link; empty = demo
   },
   SCENARIO: { clockStart: { h: 14, m: 20 }, initialLossMl: 250, bleedMlPerSec: 18, heartRate: 124, site: 'R thigh' },
   ANATOMY: { woundX: -0.20, abrasionX: 0.235, joints: [{ name: 'knee', x: 0.0, half: 0.06 }], tqMinX: -0.55 },

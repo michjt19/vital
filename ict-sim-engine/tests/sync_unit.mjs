@@ -215,18 +215,18 @@ test('parseRecovery query error', () => assert.equal(parseRecovery('https://x/vi
 
 // ---------- final-review fixes ----------
 const syncMod = await import('../engine/src/sync.js');
-test('syncText paused names the Erase control and backup', () => {
+test('syncText paused names the Start fresh control', () => {
   const t = syncText({ state: 'paused-other-account', queued: 2, lastSync: null, retriesLeft: 3 }, fmtAgo);
-  assert.equal(t, 'Cloud sync paused: this device\'s training record belongs to a different account. Download a backup, then use "Erase…" under Data to start fresh for this account.');
+  assert.equal(t, 'Cloud sync paused: this device\'s training record belongs to a different account. Use "Start fresh for this account" below to sync with your account.');
 });
 test('resetText same account: synced records come back', () => {
   const t = syncMod.resetText({ state: 'idle', queued: 3 });
-  assert.match(t, /download again on the next sync/); assert.match(t, /3 record\(s\) not yet synced/); assert.match(t, /backup/);
+  assert.match(t, /download again on the next sync/); assert.match(t, /3 record\(s\) not yet synced/); assert.doesNotMatch(t, /backup/);
 });
 test('resetText same account nothing queued', () => { const t = syncMod.resetText({ state: 'idle', queued: 0 }); assert.match(t, /download again/); assert.doesNotMatch(t, /not yet synced/); });
 test('resetText paused: queued records belong to another account', () => {
   const t = syncMod.resetText({ state: 'paused-other-account', queued: 4 });
-  assert.match(t, /4 record\(s\)/); assert.match(t, /another account/); assert.match(t, /never synced/); assert.match(t, /backup first/i);
+  assert.match(t, /4 record\(s\)/); assert.match(t, /another account/); assert.match(t, /never synced/); assert.doesNotMatch(t, /backup/i);
 });
 test('erase then rebind then pull brings synced records back (same account)', async () => {
   const s = fresh(); two(s); const server = [];

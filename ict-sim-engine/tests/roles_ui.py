@@ -4,7 +4,7 @@
 import json, sys, urllib.parse
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, __import__('os').path.dirname(__file__))
-from eng_common import URL, login_stub, skip_onb
+from eng_common import URL, login_stub, skip_onb, ONBOARDED_ROWS
 
 UID = '00000000-0000-4000-8000-000000000001'
 # Tables and functions dropped by migration remove_trainer_features: no request may reach them.
@@ -22,6 +22,7 @@ def mock(ctx, state):
         state['seen'].append((req.method, path, urllib.parse.unquote(u.query)))
         if path == 'user_roles': return route.fulfill(status=200, content_type='application/json', body=json.dumps(state['roles']))
         if path == 'rpc/admin_list_accounts': return route.fulfill(status=200, content_type='application/json', body=json.dumps(state['accounts']))
+        if path == 'training_events' and req.method == 'GET': return route.fulfill(status=200, content_type='application/json', body=ONBOARDED_ROWS)
         if path in ('issue_reports', 'content_flags', 'validation_entries', 'training_events', 'profiles'): return route.fulfill(status=200, content_type='application/json', body='[]')
         route.abort()
     ctx.route('**/rest/v1/**', h)

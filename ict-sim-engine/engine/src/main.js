@@ -18,7 +18,9 @@ import { rolesState, navVisibility } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
 import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset } from './profile.js';
-import { createStore, BACKUP_MAX_BYTES } from './engine/store.js';
+import { createStore } from './engine/store.js';
+import { onboardDue, ONBOARD_EVENT } from './onboarding.js';
+import { createTour } from './tour.js';
 import { createRegistry } from './engine/registry.js';
 import { createRenderer, disposeTree } from './engine/render.js';
 import { createRunner } from './engine/runner.js';
@@ -34,10 +36,16 @@ const ENGINE_VERSION = '2.0.0-proto';
 const bus = createBus();
 const store = createStore(bus);
 const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pullEvents }, emit: bus.emit });
-const syncSoon = () => { if (acctGate() !== 'allow') return; retryProfile(); sync.pull().then(() => sync.push()).catch(() => {}); }; // never awaited: sync must not block boot
-const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); };
+// Sync is automatic (there is no manual "Sync now"): pull + push on sign-in, boot, reconnect and when the app comes back
+// into view; every recorded action is pushed to the account right after it is written (see store:append below).
+const syncSoon = () => { if (acctGate() !== 'allow') return; retryProfile(); sync.pull().then(() => { maybeOnboard(); return sync.push(); }).catch(() => {}); }; // never awaited: sync must not block boot
+const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textContent = syncText(sync.status, fmtAgo); const fix = $('#syncFix'); if (fix) fix.hidden = !syncPaused(); };
 bus.on('sync:status', renderSyncStatus);
-bus.on('store:append', (e) => { if (['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed', 'lane.completed', 'lane.abandoned'].includes(e.type)) sync.push(); });
+// Every action is saved to the account: completions push at once; in-run events (run.started, ict.opened, ...) are
+// batched by a 1 s debounce so a run does not send one request per event. push() already coalesces concurrent calls.
+const PUSH_NOW = ['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed', ONBOARD_EVENT, 'lane.completed', 'lane.abandoned'];
+let pushTimer = 0;
+bus.on('store:append', (e) => { clearTimeout(pushTimer); if (PUSH_NOW.includes(e.type)) sync.push().then(() => sync.push()); else pushTimer = setTimeout(() => sync.push(), 1000); });
 // Phase 3.3 badges: checked only when this device records training (never on a sync pull), so a badge announces once,
 // here, and the achievement.earned event it writes stops it repeating on any device that syncs the record.
 bus.on('store:append', (e) => { if (!['run.completed', 'practice.completed', 'ict.completed', 'orientation.completed'].includes(e.type)) return;
@@ -47,13 +55,19 @@ bus.on('store:append', (e) => { if (!['run.completed', 'practice.completed', 'ic
   sync.push().then(() => sync.push()); // a push already in flight did not include these; send them right after it
   announce(`Badge earned: ${fresh.map((b) => b.label).join(', ')}`);
 });
-window.addEventListener('online', () => { retryProfile(); sync.push(); });
+window.addEventListener('online', () => syncSoon());
+// Back in view (tab switch, phone unlock): pick up records made on other devices. At most once a minute.
+let lastFocusSync = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { if (session && acctGate() === 'allow') sync.push(); return; } // leaving: send anything still queued
+  if (session && Date.now() - lastFocusSync > 60000) { lastFocusSync = Date.now(); syncSoon(); }
+});
 const registry = createRegistry();
 [tq, io, nd, orient].forEach((p) => registry.register(p));
 
 // ---------- preferences (device-local) ----------
 const PREF_KEY = 'ictse.prefs.v1';
-const DEFAULT_PREFS = { viewAs: 'admin', theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', onboarded: false, mos: '', creditUrl: '', profileDirty: '', goal: String(WEEKLY_GOAL_DEFAULT), nudgeX: {} };
+const DEFAULT_PREFS = { viewAs: 'admin', theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', mos: '', profileDirty: '', goal: String(WEEKLY_GOAL_DEFAULT), nudgeX: {} };
 let prefs = { ...DEFAULT_PREFS };
 try { prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { /* storage blocked: defaults, in-memory */ }
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* in-memory only */ } };
@@ -74,7 +88,7 @@ let applied3D = {};
 function applyPrefs() {
   const d = document.documentElement, t = themeNow();
   d.dataset.theme = t; d.dataset.text = prefs.text; d.dataset.motion = prefs.motion;
-  if (applied3D.t !== t) R?.setTheme(t); if (applied3D.q !== prefs.quality) R?.setQuality(prefs.quality); applied3D = { t, q: prefs.quality }; runner?.setPrefs({ sound: prefs.sound === 'on', creditUrl: prefs.creditUrl });
+  if (applied3D.t !== t) R?.setTheme(t); if (applied3D.q !== prefs.quality) R?.setQuality(prefs.quality); applied3D = { t, q: prefs.quality }; runner?.setPrefs({ sound: prefs.sound === 'on' });
   $$('#v-settings .seg').forEach((g) => { const k = SEG_PREFS[g.id]; if (!k) return; $$('button', g).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === prefs[k])); });
 }
 mq.addEventListener?.('change', applyPrefs);
@@ -148,7 +162,7 @@ function hydrateProfile() {
   const a = act();
   if (a === 'skip') return;
   if (a === 'push') { pushProfile().then((ok) => { if (ok && session && session.user.id === uid && act() === 'merge') hydrateProfile(); }); return; }
-  getProfile(uid).then((p) => { if (!session || session.user.id !== uid || act() !== 'merge') return; const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); if (!$('#onb').hidden) { const seed = (id, v) => { const el = $(id); if (el && !el.value && v) el.value = v; }; seed('#oName', m.learner.name); seed('#oUnit', m.learner.unit); seed('#oMos', m.mos); } } }).catch(() => {});
+  getProfile(uid).then((p) => { if (!session || session.user.id !== uid || act() !== 'merge') return; const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); } }).catch(() => {});
 }
 let recoveryFailed = false, recoveryActive = false, recoveryTokensOk = false; // recoveryActive: this page load holds a live password-recovery session
 const LINK_ERROR_MSG = 'That link is invalid or has expired. Sign in or request a new link.';
@@ -209,8 +223,10 @@ function route() {
   ({ dashboard: renderDashboard, catalog: () => renderCatalog(), task: () => renderTask(arg), records: renderRecords, lanes: () => renderLanes(arg), instructor: renderInstructor, admin: renderAdmin, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
   $('#shellMain').scrollTop = 0;
   if (routedOnce) $(`#v-${v} h1`)?.focus({ preventScroll: true }); routedOnce = true;
+  tour?.refocus(); // a tour step navigates here: keep focus on its coach card, not the page heading
 }
 let routedOnce = false;
+let tour = null; // the guided tour (created with the onboarding section below)
 window.addEventListener('hashchange', route);
 bus.on('runner:exit', (o) => {
   if (lane) { abandonLane(); location.hash = '#lanes'; return; }
@@ -402,7 +418,7 @@ function renderRecords() {
   $('#recAct').innerHTML = acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No activity yet.</p>';
   const x = store.toXapi(titles());
   $('#recXapi').innerHTML = `<p class="small" style="font-size:14px">${store.events.length} events → <b>${x.length}</b> xAPI statements (ADL verbs). Stored ${store.persistent ? 'on this device and synced to your VITAL account when online' : '<b class="warn">in memory only — this browser blocks storage; export before closing</b>'}.</p>
-    <div class="row"><button class="primary" data-act="dlx">Download xAPI (.json)</button><button data-act="copyx">Copy to clipboard</button><button class="ghostbtn" data-act="reset">Erase records…</button></div>
+    <div class="row"><button class="primary" data-act="dlx">Download xAPI (.json)</button><button data-act="copyx">Copy to clipboard</button></div>
     ${x.length ? `<details><summary>Preview latest statement</summary><pre>${esc(JSON.stringify(x[x.length - 1], null, 2))}</pre></details>` : ''}`;
 }
 
@@ -623,7 +639,6 @@ $('#lnQuick').addEventListener('submit', (e) => {
 // ---------- SETTINGS / ABOUT ----------
 function renderSettings() {
   crumbs(['Settings']); renderSyncStatus();
-  $('#sCredit').value = prefs.creditUrl || ''; $('#sCreditMsg').textContent = '';
   const L = store.learner; $('#sName').value = L.name || ''; $('#sUnit').value = L.unit || ''; $('#setLid').textContent = 'Learner ID ' + L.id;
   $('#sMos').innerHTML = `<option value="">—</option>${MOS.map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}`;
   applyPrefs();
@@ -633,21 +648,9 @@ $('#v-settings').addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const k = SEG_PREFS[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); if (k === 'viewAs') applyRoleNav();
 });
-$('#setUnit').addEventListener('submit', (e) => {
-  e.preventDefault(); const v = $('#sCredit').value.trim();
-  if (v && !/^https:\/\/[^\s]+$/i.test(v)) { $('#sCreditMsg').textContent = 'Link must start with https:// and contain no spaces.'; $('#sCreditMsg').className = 'small bad'; return; }
-  prefs.creditUrl = v; savePrefs(); applyPrefs(); $('#sCreditMsg').className = 'small ok'; $('#sCreditMsg').textContent = v ? 'Saved — shown on completion screens.' : 'Cleared.';
-});
 function renderAbout() { crumbs(['About']); $('#abVer').textContent = `Engine ${ENGINE_VERSION} · ${registry.all().length} packages · ${R ? '3D ready' : '3D unavailable'} · runs offline`; }
 
-// ---------- records backup / restore / print ----------
-function showText(afterSel, text, note) { const host = $(afterSel); host.textContent = note; let ta = host.nextElementSibling; if (!ta || ta.tagName !== 'TEXTAREA') { ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 8; ta.style.cssText = 'width:100%;font:12px var(--mono);background:var(--bg-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px'; host.after(ta); } ta.value = text; ta.focus(); ta.select(); }
-$('#restoreFile').addEventListener('change', async (e) => {
-  const f = e.target.files[0]; if (!f) return; const msg = $('#restoreMsg');
-  try { if (f.size > BACKUP_MAX_BYTES) throw new Error('That file is too large to be a VITAL backup.'); const rep = {}; const n = store.restore(JSON.parse(await f.text()), rep); msg.className = 'small ok'; msg.textContent = `Restored ${n} new event${n === 1 ? '' : 's'} from ${f.name}.` + (rep.rejected ? ` ${rep.rejected} damaged or unrecognized record${rep.rejected === 1 ? ' was' : 's were'} skipped.` : ''); }
-  catch (err) { msg.className = 'small bad'; msg.textContent = 'Restore failed: ' + err.message; }
-  e.target.value = '';
-});
+// ---------- records print ----------
 function printTranscript() {
   const L = store.learner, rows = playable().map((id) => { const pk = registry.get(id).pkg, p = store.progress(id); return `<tr><td>${esc(pk.TASK.title)}<br><small>${esc(pk.TASK.number)}</small></td><td>${STATUS[p.status]}</td><td>${p.evalGo}/${p.evalRuns}</td><td>${p.testsPassed}/${p.tests}</td><td>${p.completedAt ? fmtDate(p.completedAt) : '—'}</td><td>${p.dueAt ? fmtDate(p.dueAt) : '—'}</td></tr>`; }).join('');
   $('#printRec').innerHTML = `<h1>ICT Training Transcript</h1><p class="pr-sub">${esc(L.name || '________________')} · ${esc(L.unit || '________________')} · Learner ${esc(L.id)} · generated ${esc(new Date().toISOString())}</p>
@@ -665,11 +668,6 @@ function showExportText() {
     const n = document.createElement('p'); n.className = 'small'; n.textContent = 'Downloads and clipboard are blocked here. Select all text below and copy it, or open the offline file to download.'; box.appendChild(n); }
   ta.value = JSON.stringify(store.toXapi(titles()), null, 1); ta.focus(); ta.select();
 }
-function downloadBackup() {
-  const json = JSON.stringify(store.backup(), null, 1);
-  if (FRAMED) { showText('#restoreMsg', json, 'Downloads are blocked here — select all and copy, then save as a .json file.'); return; }
-  const u = URL.createObjectURL(new Blob([json], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `ict-backup-${store.learner.id}-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
-}
 document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
   if (a === 'profile') { $('#pfName').value = store.learner.name; $('#pfUnit').value = store.learner.unit; $('#profileDlg').hidden = false; $('#pfName').focus(); }
@@ -677,11 +675,9 @@ document.addEventListener('click', async (e) => {
   if (a === 'dlx' && FRAMED) { showExportText(); return; }
   if (a === 'dlx') { const blob = new Blob([JSON.stringify(store.toXapi(titles()), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = `ict-record-${store.learner.id}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   if (a === 'reset') { $('#rsBody').textContent = resetText(sync.status); $('#resetDlg').hidden = false; $('#resetNo').focus(); }
-  if (a === 'onboard') openOnboarding(0);
-  if (a === 'backup') downloadBackup();
   if (a === 'printtx') printTranscript();
+  if (a === 'tour') openOnboarding();
   if (a === 'signout') startSignOut();
-  if (a === 'signout-backup') downloadBackup(); // the dialog stays open: sign out after saving the file
 });
 $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; markProfileEdited(); route(); });
 $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));
@@ -706,43 +702,39 @@ async function finishSignOut() {
 }
 $('#soYes').addEventListener('click', finishSignOut);
 $('#soNo').addEventListener('click', () => ($('#soDlg').hidden = true));
-// Erase: local clear + rebind to the current user (synced records download again on the next pull). A pending profile edit
+// Start fresh: only offered while sync is paused because this device's record belongs to another account (#syncFix).
+// Local clear + rebind to the current user, whose cloud record then downloads on the next pull. A pending profile edit
 // made under another account is dropped so it can never be pushed to this account; then this account's profile loads.
-$('#resetYes').addEventListener('click', () => { const er = eraseProfileReset(syncPaused()); store.reset(); if (er.clearLearner) store.setLearner({ name: '', unit: '', rank: '' }); if (er.clearMos) prefs.mos = ''; if (er.clearDirty && prefs.profileDirty) { prefs.profileDirty = ''; } savePrefs(); sync.rebind(); $('#resetDlg').hidden = true; route(); hydrateProfile(); });
-$('#syncNow').addEventListener('click', syncSoon);
+$('#resetYes').addEventListener('click', () => { const er = eraseProfileReset(syncPaused()); store.reset(); if (er.clearLearner) store.setLearner({ name: '', unit: '', rank: '' }); if (er.clearMos) prefs.mos = ''; if (er.clearDirty && prefs.profileDirty) { prefs.profileDirty = ''; } savePrefs(); sync.rebind(); $('#resetDlg').hidden = true; route(); hydrateProfile(); syncSoon(); });
 bus.on('store:learner', () => { const L = store.learner, n = L.name; $('#whoInit').textContent = n ? n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '··'; $('#meName').textContent = n || 'Set up your profile'; $('#meSub').textContent = n ? (L.unit || 'Learner ' + L.id) : 'Name and unit'; });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg', '#soDlg'].forEach((s) => ($(s).hidden = true)); } });
 
 // ---------- first-run onboarding ----------
-let onbStep = 0;
-const ONB = [
-  { art: () => heroImg(tq, 260), body: () => `<p class="kicker">Welcome</p><h2 id="onbT">Train critical tasks on a 3D casualty</h2><p>VITAL lets you practice and self-evaluate Individual Critical Tasks with validated hands-on interaction — then proves knowledge with a check you must pass at 100%.</p>
-      <ul class="feat"><li><span class="fi">1</span><span><b>Real anatomy, real devices.</b> Every action is checked by position, angle and sequence — no click-through.</span></li><li><span class="fi">2</span><span><b>Practice, then evaluate.</b> Guided mode coaches you; evaluation mode is GO / NO-GO.</span></li><li><span class="fi">3</span><span><b>Works offline, syncs to your account.</b> Your record is saved on this device and syncs to your VITAL account when online. Export it any time.</span></li></ul>` },
-  { art: () => '<svg viewBox="0 0 24 24" width="84" height="84" class="ico" style="width:84px;height:84px;stroke:var(--accent-text)"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
-    body: () => `<p class="kicker">Profile</p><h2 id="onbT">Who is training?</h2><p>Used on your record and export. Saved on this device and synced to your VITAL account — never enter SSN or DoD ID.</p>
-      <div class="formgrid"><label>Name or rank &amp; name<input id="oName" maxlength="40" value="${esc(store.learner.name)}" placeholder="e.g. SSG Casner" autocomplete="off"></label><label>Unit<input id="oUnit" maxlength="40" value="${esc(store.learner.unit)}" placeholder="e.g. BACH HESD" autocomplete="off"></label>
-      <label>Primary MOS<select id="oMos"><option value="">—</option>${MOS.filter((m) => m.code !== 'ALL').map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}</select></label></div>`,
-    leave() { store.setLearner({ name: $('#oName').value.trim().slice(0, 40), unit: $('#oUnit').value.trim().slice(0, 40) }); prefs.mos = $('#oMos').value; savePrefs(); markProfileEdited(); } },
-  { art: () => '<svg viewBox="0 0 24 24" class="ico" style="width:84px;height:84px;stroke:var(--accent-text)"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-    body: () => `<p class="kicker">Display</p><h2 id="onbT">Set up your view</h2><p>Change these any time in Settings.</p>
-      <p class="small" style="margin:14px 0 0"><b>Theme</b></p><div class="chooser" data-k="theme">${[['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${prefs.theme === v}">${l}</button>`).join('')}</div>
-      <p class="small" style="margin:14px 0 0"><b>Graphics</b></p><div class="chooser" data-k="quality" style="grid-template-columns:1fr 1fr">${[['high', 'High quality'], ['low', 'Battery saver']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${prefs.quality === v}">${l}</button>`).join('')}</div>` },
-  { art: () => heroImg(tq, 260), body: () => `<p class="kicker">Orientation</p><h2 id="onbT">Learn the controls in 3 minutes</h2><p>A short guided run on a 3D casualty teaches every control the simulator grades: orbit and zoom, dragging kit onto the body, drop zones, handles and holds. Nothing is scored.</p>
-      <div class="callout info">Recommended before your first ICT. You can replay it from Help any time.</div>`, next: 'Start orientation', skip: true },
-];
-function openOnboarding(i) { onbStep = i; $('#onb').hidden = false; renderOnb(); }
-function renderOnb() {
-  const s = ONB[onbStep];
-  $('#onbArt').innerHTML = s.art() || ''; $('#onbBody').innerHTML = s.body();
-  $('#onbDots').innerHTML = ONB.map((_, i) => `<i class="${i === onbStep ? 'on' : ''}"></i>`).join('');
-  $('#onbBack').textContent = onbStep === 0 ? 'Skip' : s.skip ? 'Skip for now' : 'Back';
-  $('#onbNext').textContent = s.next || 'Continue';
-  ($('#onbBody input') || $('#onbNext')).focus();
+// Shown once per account, on its first sign-in: the rule is onboardDue (onboarding.js). Checked once per page load,
+// after the first successful pull; if that pull fails it is checked again on the next sync.
+let onbChecked = false;
+function maybeOnboard() {
+  if (onbChecked || !session) return;
+  const st = sync.status;
+  if (st.state !== 'idle' || !st.lastSync || acctGate() !== 'allow') return; // record not read yet: try again next sync
+  onbChecked = true;
+  if (onboardDue({ signedIn: true, gate: acctGate(), syncState: st.state, lastSync: st.lastSync, events: store.events, hash: location.hash, recovery: recoveryActive, open: tour.open })) openOnboarding();
 }
-function finishOnb(go) { prefs.onboarded = true; savePrefs(); $('#onb').hidden = true; if (go) location.hash = '#ict-orient-101'; else route(); }
-$('#onbNext').addEventListener('click', () => { ONB[onbStep].leave?.(); if (onbStep === ONB.length - 1) finishOnb(true); else { onbStep++; renderOnb(); } });
-$('#onbBack').addEventListener('click', () => { if (onbStep === 0 || ONB[onbStep].skip) return finishOnb(false); ONB[onbStep].leave?.(); onbStep--; renderOnb(); });
-$('#onbBody').addEventListener('click', (e) => { const b = e.target.closest('.chooser button'); if (!b) return; const k = b.parentElement.dataset.k; prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); $$('button', b.parentElement).forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+// The tour itself (welcome → overview → live walkthrough of the real pages → Settings profile) lives in tour.js.
+tour = createTour({
+  $, esc, go: (h) => { location.hash = h; }, closeDrawer, reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches,
+  navIcon: (nav) => $(`.side [data-nav="${nav}"] svg`)?.outerHTML || '',
+  ctx: () => { const L = store.learner, mine = myMos(), tq = registry.get('tq-tfc')?.pkg;
+    return { name: L.name || '', unit: L.unit || '', mos: prefs.mos, hasMos: !!mine, mosCodes: MOS.map((m) => m.code), profileFilled: !!(L.name && L.unit && mine),
+      firstTask: (mine && catalogEntries(mine)[0]?.pkg) || playable()[0] || 'tq-tfc', hero: tq ? heroImg(tq, 260) : '' }; },
+  profile: () => ({ name: $('#sName').value, unit: $('#sUnit').value, mos: $('#sMos').value }),
+  saveProfile: () => $('#setProfile').requestSubmit(),
+  done(result, stepId) {
+    if (!store.events.some((e) => e.type === ONBOARD_EVENT)) store.append(ONBOARD_EVENT, { skipped: result === 'skip', step: stepId });
+    location.hash = result === 'orient' ? '#ict-orient-101' : '#dashboard';
+  },
+});
+function openOnboarding() { if (!tour.open) tour.start(0); }
 
 // ---------- robustness: fail loudly, never silently ----------
 function surfaceError(msg) {
@@ -884,7 +876,6 @@ $('#resetSubmit').addEventListener('click', async () => {
   if (linkError) { if (session) surfaceError(LINK_ERROR_MSG); else showAuthError('#authError', LINK_ERROR_MSG); }
   renderSyncStatus();
   $('#boot').remove();
-  if (session && !recBoot && !prefs.onboarded && !(location.hash || '').startsWith('#ict-') && !AUTH_VIEWS.includes((location.hash || '').slice(1))) openOnboarding(0);
   onAuthChange((event, s) => {
     session = s;
     if (event === 'PASSWORD_RECOVERY') { recoveryActive = true; if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }

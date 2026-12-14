@@ -9,7 +9,7 @@ const ids = [
   'regName', 'regRank', 'regMos', 'regUnit', 'regEmail',
   'regPassword', 'regConfirm', 'regError', 'regSubmit',
   'authToLogin', 'authToRegister', 'loginToRegister', 'registerToLogin',
-  'syncStatus', 'syncNow',
+  'syncStatus', 'syncFix',
   'v-forgot', 'forgotLink', 'forgotEmail', 'forgotSubmit', 'forgotMsg', 'forgotBack',
   'v-reset-password', 'resetPw', 'resetPwConfirm', 'resetSubmit', 'resetMsg', 'rsBody',
 ];

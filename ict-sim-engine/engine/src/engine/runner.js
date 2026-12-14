@@ -1,6 +1,6 @@
 // runner.js — the ICT runtime. One deterministic engine; packages supply data, scene, gestures and models.
 // State is mutated ONLY here and in package STEPS[].apply / regressState / tick / gesture handlers.
-import { $, $$, esc, safeHttpsUrl, clamp, TAU, mmss, mulberry32, shuffle, fmtDate } from './util.js';
+import { $, $$, esc, clamp, TAU, mmss, mulberry32, shuffle, fmtDate } from './util.js';
 import { disposeTree } from './render.js';
 import { toolImg } from './thumbs.js';
 
@@ -500,13 +500,12 @@ export function createRunner({ R, store, bus }) {
       show('s-done'); return;
     }
     store.append('ict.completed', { ict: pkg.id, version: pkg.version });
-    const p = prog(), ev = p0.lastEval, url = safeHttpsUrl(pkg.TASK.creditUrl || app.creditUrl || ''); // re-checked at render: prefs may have been edited outside the app
+    const p = prog(), ev = p0.lastEval;
     $('#doneBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · COMPLETION</p><h1>${esc(pkg.TASK.short)}</h1><div class="verdict go big">TASK COMPLETE · GO</div>
     <div class="stats"><div><small>Evaluation time</small><b>${ev ? mmss(ev.time) : '—'}</b></div><div><small>Errors</small><b>${ev ? ev.errors : '—'}</b></div><div><small>Knowledge check</small><b>${lastTest ? `${lastTest.correct}/${lastTest.total}` : 'PASS'}</b></div><div><small>Sustain by</small><b>${fmtDate(p.dueAt)}</b></div></div>
-    <h3>Credit</h3><p>Recorded in your training record on this device${store.persistent ? '' : ' (this browser blocks storage — export before closing)'}. Export it from Records as xAPI statements.</p>
-    ${url ? `<p><a class="btnlink" href="${esc(url)}" target="_blank" rel="noopener">Record credit (unit link)</a> <span class="small">Opens your unit's credit page — needs network.</span></p>` : '<p class="small">No unit credit link set. An instructor can add one in Settings → Unit credit link.</p>'}
+    <h3>Record</h3><p>Saved to your training record and synced to your VITAL account${store.persistent ? '' : ' (this browser blocks storage — export before closing)'}. Export it from Records as xAPI statements.</p>
     <div class="callout info"><b>Hands-on validation still required.</b> Print the completion record and have a qualified trainer observe and sign the hands-on performance.</div>
-    <div class="row"><button${url ? '' : ' class="primary"'} data-d="print">Print completion record</button><button data-d="dash">Return to dashboard</button><button data-d="aar">Copy AAR (JSON)</button></div>`;
+    <div class="row"><button class="primary" data-d="print">Print completion record</button><button data-d="dash">Return to dashboard</button><button data-d="aar">Copy AAR (JSON)</button></div>`;
     printData = { ev, test: lastTest, dueAt: p.dueAt };
     show('s-done');
   }

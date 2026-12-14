@@ -13,7 +13,6 @@ export const CONFIG = {
       { text: 'TCCC skill sheet — Needle Decompression (DHA/NAEMT TCCC-MP curriculum): BSI, landmarks on the injured side, 90° to the chest wall, secure hub, document on the TCCC Casualty Card (DD Form 1380).' },
       { text: 'STP 8-68W13-SM-TG — needle chest decompression task (task number and performance measures pending SME verification against the current edition).' },
     ],
-    creditUrl: '',
   },
   SCENARIO: { clockStart: { h: 14, m: 12 }, side: 'R', vitals0: { rr: 34, spo2: 86, hr: 128 }, vitalsGood: { rr: 22, spo2: 94, hr: 108 } },
   NEEDLES: { n14: { gauge: 14, len: 0.0826, label: '14 G × 3.25 in', hub: 0xe07a2a, ok: true }, n10: { gauge: 10, len: 0.0826, label: '10 G × 3.25 in', hub: 0x6b6f45, ok: true }, iv18: { gauge: 18, len: 0.032, label: '18 G × 1.25 in IV', hub: 0x3aa35a, ok: false } },

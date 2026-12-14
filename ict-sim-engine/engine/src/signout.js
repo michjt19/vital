@@ -8,7 +8,7 @@ import { ACCOUNT_KEY } from './account.js';
 export const PII_KEYS = ['ictse.events.v1', 'ictse.sync.v1', 'ictse.issues.v1', ACCOUNT_KEY];
 const PII_PREFIXES = ['ictse.events.v1.unreadable.'];             // set-aside copies of an unreadable record
 const isAuthKey = (k) => /^sb-[a-z0-9]+-auth-token/.test(k);      // supabase-js session (+ code verifier)
-export const KEEP_PREFS = ['theme', 'text', 'motion', 'sound', 'quality', 'onboarded', 'creditUrl']; // creditUrl: the unit's link, set by an instructor for the device
+export const KEEP_PREFS = ['theme', 'text', 'motion', 'sound', 'quality'];
 export const PREF_KEY = 'ictse.prefs.v1';
 
 // Keys to delete, given every key currently in storage.
@@ -32,5 +32,5 @@ export function wipeLocal(storage) {
 // Dialog copy when records could not be synced before sign-out.
 export function signOutText(n, online) {
   const what = `${n} record${n === 1 ? '' : 's'} on this device ${n === 1 ? 'has' : 'have'} not reached your VITAL account${online ? '' : ' (you are offline)'}.`;
-  return `${what} Signing out removes all training data from this device, so ${n === 1 ? 'it' : 'they'} would be lost. Stay signed in and sync later, or download a backup first.`;
+  return `${what} Signing out removes all training data from this device, so ${n === 1 ? 'it' : 'they'} would be lost. Stay signed in until they sync to your account.`;
 }

@@ -24,6 +24,9 @@ def quiz_all_correct(pg):
         qa=pg.evaluate("""()=>{const t=document.querySelector('#qh').textContent;const q=__ICT.pkg.QUESTION_BANK.find(x=>x.q===t);return q.a}""")
         pg.click('.choice[data-c="%d"]'%qa); pg.click('[data-q=%s]'%('submit' if i==9 else 'next'))
 
+# Cloud pull reply for an account that has already seen the welcome tour (it is shown once per account; see
+# engine/src/onboarding.js). Mocks that answer training_events with [] model a brand-new account, which gets the tour.
+ONBOARDED_ROWS=json.dumps([{'payload':{'ts':1765000000000,'type':'onboarding.completed','uuid':'test-onboarded-0001','skipped':True},'created_at':'2026-12-01T00:00:00Z'}])
 def skip_onb(pg, theme='dark'): pg.add_init_script("try{const k='ictse.prefs.v1';const p=JSON.parse(localStorage.getItem(k)||'{}');p.onboarded=true;p.theme='%s';localStorage.setItem(k,JSON.stringify(p))}catch(e){}" % theme)
 # The task catalog lists only the profile MOS's delivered tasks (none without an MOS); tests that browse it set one.
 def set_mos(pg, mos='68W'): pg.add_init_script("try{const k='ictse.prefs.v1';const p=JSON.parse(localStorage.getItem(k)||'{}');p.mos='%s';localStorage.setItem(k,JSON.stringify(p))}catch(e){}" % mos)
