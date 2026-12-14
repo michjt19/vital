@@ -21,4 +21,4 @@ Default theme is Clinical (warm off-white, Inter fonts, Pulse V logo); see `ict-
 
 - **One branch: `master`.** It is the only long-lived branch. Work locally on `master`.
 - **Ship when finished:** once work is finalized and verified (build + relevant tests pass), commit it and ship it to the live site. Do not leave finished work uncommitted or unpushed.
-- **How to ship:** `master` is protected (PR + 7 required checks, 0 approvals), so direct pushes are rejected. Push the commit to a temporary branch, open a PR, and enable auto-merge with branch deletion (`gh pr merge --auto --merge --delete-branch`). Once it merges, return local `master` to `origin/master`. Never leave the temporary branch around.
+- **How to ship:** `master` is protected (PR + 7 required checks, 0 approvals), so direct pushes are rejected. Commit on a temporary branch, push it, open a PR, wait for the checks (`gh pr checks <n> --watch`), then `gh pr merge <n> --merge --delete-branch`. Switch back to `master` and fast-forward to `origin/master`. Never leave the temporary branch around.
