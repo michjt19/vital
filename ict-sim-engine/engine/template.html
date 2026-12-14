@@ -258,7 +258,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
     <header class="topbar">
       <button id="menuBtn" class="ghostbtn" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="crumbs" id="crumbs"></div>
-      <label class="topsearch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="topSearch" type="search" placeholder="Search tasks, MOS, task numbers" aria-label="Search tasks"></label>
+      <label class="topsearch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="topSearch" type="search" placeholder="Search tasks or task numbers" aria-label="Search tasks"></label>
       <span class="pill" id="offPill" title="Training runs on this device — no network needed. Records sync to your VITAL account when online."><i></i>Offline ready</span>
     </header>
     <div class="viewbar" id="viewAsBar" role="status" hidden><span><b>Soldier view.</b> Admin tools are hidden on this device; your admin access is unchanged.</span><button type="button" class="btn sm" id="viewAsBack">Back to admin view</button></div>
@@ -283,26 +283,12 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .kpi b{display:block;font:700 28px/1.15 var(--font-display);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}.kpi b i{font-style:normal;font-size:15px;color:var(--text-3);margin-left:3px;font-weight:600}
 .kpi span{font-size:13px;color:var(--text-3)}
 .kpi.alert b{color:var(--warn)}
-.bodymap{grid-column:span 5;grid-row:span 2;display:flex;flex-direction:column}
-.bm{position:relative;height:470px;overflow:hidden;display:flex;justify-content:center;align-items:center;background:var(--surface-2);border-radius:var(--r-lg)}
-.bm .fig{position:relative;height:450px;width:257px;flex:none}
-.bm img{width:100%;height:100%;object-fit:contain;display:block}
-.spot{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:var(--c,#7f8a97);box-shadow:0 0 0 3px color-mix(in srgb,var(--c,#7f8a97) 25%,transparent),0 2px 8px rgba(20,20,19,.2);display:grid;place-items:center;color:#fff;font:700 11px var(--font);cursor:pointer;padding:0;min-height:0}
-.spot:hover,.spot:focus-visible{transform:translate(-50%,-50%) scale(1.15)}
-.spot[data-s=complete]{--c:var(--go)}.spot[data-s=in-progress]{--c:var(--info)}.spot[data-s=due]{--c:var(--warn)}.spot[data-s=overdue]{--c:var(--nogo)}.spot[data-s=not-started]{--c:#8b95a2}.spot[data-s=planned]{--c:transparent;border-style:dashed;border-color:var(--text-3);box-shadow:none;color:var(--text-3)}
-.bmtip{position:absolute;z-index:2;pointer-events:none;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:8px 12px;font-size:13px;box-shadow:var(--shadow-lg);max-width:240px}
-.legend{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-2)}
-.legend li{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:50%}
-.d-mos{grid-column:span 7}.d-act{grid-column:span 7}.d-orient{grid-column:span 12}.d-game{grid-column:span 12}.d-val{grid-column:span 12}.vlist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.vlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}.vlist li small{display:block;color:var(--text-2)}.vlist li>span{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent,var(--info));text-decoration:underline;font:inherit;cursor:pointer}.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}.issues li{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}.issues p{margin:0 0 4px}.inote{white-space:pre-wrap;overflow-wrap:anywhere}.trlb{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
+.d-act{grid-column:span 12}.d-orient{grid-column:span 12}.d-game{grid-column:span 12}.d-val{grid-column:span 12}.vlist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.vlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}.vlist li small{display:block;color:var(--text-2)}.vlist li>span{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent,var(--info));text-decoration:underline;font:inherit;cursor:pointer}.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}.issues li{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}.issues p{margin:0 0 4px}.inote{white-space:pre-wrap;overflow-wrap:anywhere}.trlb{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
 .gamerow{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center;margin-bottom:8px}.streak{display:flex;align-items:baseline;gap:8px}.streak .flame{font-size:26px}.streak b{font-size:34px;font-weight:700;line-height:1}.streak small,.week small{color:var(--text-2);font-size:13px}
 .week{display:flex;gap:14px;align-items:center}.week svg{width:64px;height:64px}.week .trk{fill:none;stroke:var(--surface-2);stroke-width:8}.week .val{fill:none;stroke:var(--go);stroke-width:8;stroke-linecap:round}.week b{display:block;font-size:18px}
 .badgeshelf{list-style:none;padding:0;margin:8px 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.badgeshelf li{justify-self:stretch;width:auto;display:grid;grid-template-columns:22px 1fr;gap:0 8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);color:var(--text-3)}
 .badgeshelf li span{grid-row:span 2;font-size:18px}.badgeshelf li b{font-size:14px;color:var(--text-2)}.badgeshelf li small{font-size:12px}.badgeshelf li.got{border-color:color-mix(in srgb,var(--go) 45%,var(--border));background:color-mix(in srgb,var(--go) 7%,transparent);color:var(--text-2)}.badgeshelf li.got span{color:var(--go)}.badgeshelf li.got b{color:var(--text)}
-.mosbars{list-style:none;padding:0;margin:0;display:grid;gap:2px}
-.mosbars a{display:grid;grid-template-columns:54px minmax(0,1fr) 28% 64px;gap:14px;align-items:center;padding:9px 10px;border-radius:var(--r);color:var(--text);text-decoration:none}
-.mosbars a:hover{background:var(--hover)}
 .code{font:600 13px var(--mono);color:var(--text);background:var(--surface-2);border:1px solid var(--border);padding:5px 0;text-align:center;border-radius:var(--r-sm)}
-.mosbars .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:8px;background:var(--surface-2);border-radius:var(--r-pill);overflow:hidden;border:1px solid var(--border)}.bar i{display:block;height:100%;background:var(--accent);border-radius:var(--r-pill)}
 .cnt{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.cnt small{display:block;font-size:12px;color:var(--text-3)}
 .timeline{list-style:none;margin:0;padding:0}
@@ -313,8 +299,8 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .orient{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--surface)}
 .orient .oi{width:48px;height:48px;border-radius:var(--r-lg);background:var(--info-soft);color:var(--info);display:grid;place-items:center;flex:none}
 .orient div{flex:1 1 280px}.orient h2{font-size:16px}.orient p{margin:4px 0 0;color:var(--text-2);font-size:14px}
-@media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}.bodymap{grid-column:span 12;grid-row:auto}.d-mos,.d-act{grid-column:span 12}#dKpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}#dKpis.six .kpi:last-child{grid-column:auto}}
-@media(max-width:620px){.hero{grid-template-columns:1fr}.hero .heroimg{width:100%;height:150px;order:-1}.mosbars a{grid-template-columns:48px minmax(0,1fr) 56px}.mosbars .bar{display:none}.bm{height:400px}.bm .fig{height:380px;width:217px}}
+@media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}#dKpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}#dKpis.six .kpi:last-child{grid-column:auto}}
+@media(max-width:620px){.hero{grid-template-columns:1fr}.hero .heroimg{width:100%;height:150px;order:-1}}
 /* ── Auth views ── */
 .auth-view{display:flex;min-height:100dvh;background:var(--bg)}
 .auth-aside{width:320px;flex-shrink:0;background:var(--bg-2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:2.5rem;gap:2rem}
@@ -367,9 +353,6 @@ body.in-ict #shell,body.in-ict .skip{display:none}
         <div class="card hero" id="dNext"></div>
         <div class="card readiness"><div id="dRing"></div><div><h2>ICT readiness</h2><p id="dReadyTxt"></p></div></div>
         <div id="dKpis"></div>
-        <div class="card bodymap"><div class="cardhead"><h2>Task map</h2><span class="small">Tap a marker</span></div><div class="bm" id="bodyMap"><p class="empty">Rendering body map…</p></div>
-          <ul class="legend"><li><i style="background:var(--go)"></i>GO · current</li><li><i style="background:var(--info)"></i>In progress</li><li><i style="background:var(--warn)"></i>Sustain soon</li><li><i style="background:#8b95a2"></i>Not started</li><li><i style="border:1.5px dashed var(--text-3)"></i>In development</li></ul></div>
-        <div class="card d-mos" id="dMos"></div>
         <div class="card d-act" id="dAct"></div>
         <div class="card orient d-orient" id="dOrient" hidden></div>
         <div class="card d-game" id="dGame"></div>
@@ -379,18 +362,10 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 
 <!-- ===== CATALOG ===== -->
 <style>
-.catlay{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
-.mosnav{position:sticky;top:0;display:grid;gap:4px}
-.mosnav button{justify-content:space-between;background:transparent;border-color:transparent;font-weight:500;color:var(--text-2);min-height:40px;padding:8px 12px;width:100%;border-radius:var(--r-pill)}
-.mosnav button:hover{background:var(--hover)}.mosnav button{text-align:left}.mosnav button span:first-child{flex:1}
-.mosnav button[aria-pressed=true]{background:var(--surface);border:1px solid var(--border);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
-.mosnav button span:last-child{font:600 12px var(--font);color:var(--text-3)}
 .catctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
 .seg{display:inline-flex;border:1px solid var(--border-2);border-radius:var(--r-pill);overflow:hidden;background:var(--surface-2);padding:3px}
 .seg button{border:0;border-radius:var(--r-pill);background:transparent;min-height:36px;font-size:14px;color:var(--text-2);padding:6px 16px}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
-#catGroupTitle{margin:0 0 4px;font-size:20px;font-family:var(--font-display);font-weight:700;letter-spacing:-.01em}
-#catGroupSub{margin:0 0 20px;color:var(--text-2);font-size:14px}
 #catList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .tcard{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--shadow);transition:border-color .15s,transform .15s,box-shadow .15s}
 .tcard.live:hover{border-color:var(--border-2);transform:translateY(-2px);box-shadow:var(--shadow-lg)}
@@ -402,17 +377,11 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .tcard .ttl{margin:0;font:700 15px/1.35 var(--font-display)}
 .tcard .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tcard .tf{margin-top:auto;display:flex;gap:8px;align-items:center;justify-content:space-between;padding-top:8px}
-.tcard.planned{opacity:.82}.tcard.planned .tim{background:repeating-linear-gradient(135deg,var(--bg-2) 0 10px,var(--surface-2) 10px 20px)}
-@media(max-width:860px){.catlay{grid-template-columns:1fr}.mosnav{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}.mosnav button{width:auto;flex:none;white-space:nowrap}}
 </style>
     <section id="v-catalog" class="view" hidden aria-labelledby="catTitle">
-      <div class="pagehead"><div><p class="kicker">Catalog</p><h1 id="catTitle" tabindex="-1">Tasks by MOS</h1><p class="sub" id="catSummary"></p></div>
-        <div class="seg" id="catFilters" role="group" aria-label="Show"><button data-f="all" aria-pressed="true">All</button><button data-f="available" aria-pressed="false">Available</button><button data-f="planned" aria-pressed="false">In development</button></div></div>
-      <div class="catlay">
-        <nav class="mosnav" id="mosNav" aria-label="MOS"></nav>
-        <div><h2 id="catGroupTitle"></h2><p id="catGroupSub"></p><ul id="catList"></ul>
-          <p class="small" style="margin-top:18px">Tasks in development show no task number until the source STP / CAR publication is in hand and verified. Available packages pass the engine contract check at load.</p></div>
-      </div>
+      <div class="pagehead"><div><p class="kicker">Catalog</p><h1 id="catTitle" tabindex="-1">Individual Critical Tasks</h1><p class="sub" id="catSummary"></p></div></div>
+      <div><ul id="catList"></ul>
+        <p class="small" style="margin-top:18px">Shows the delivered ICTs for the MOS in your profile. Each package passes the engine contract check at load. A training aid that supplements hands-on instruction.</p></div>
     </section>
 
 <!-- ===== TASK DETAIL ===== -->
@@ -518,7 +487,6 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
         <div class="card faq"><h2 style="margin-bottom:8px">FAQ</h2>
           <details><summary>Does this replace hands-on training?</summary><p>No. It is a training aid that supplements hands-on instruction and sign-off by a qualified trainer. Real patient care follows current guidelines and your unit SOP.</p></details>
           <details><summary>Where is my data stored?</summary><p>On this device and in your VITAL account. When you are online, your training records and profile (name, rank, MOS, unit) sync to your account so they follow you to other devices. Training still works offline; records sync when you reconnect. Never enter SSN or DoD ID. Export your record as xAPI from My training.</p></details>
-          <details><summary>Why do some tasks have no task number?</summary><p>Tasks in development show a number only after the source publication is in hand and verified by an SME.</p></details>
           <details><summary>The 3D view is slow.</summary><p>Set Graphics to "Battery saver" in Settings. Close other heavy tabs. A WebGL-capable browser is required.</p></details>
           <details><summary>Is the casualty a real person?</summary><p>No. The body is a CC0 parametric human model (MakeHuman). Devices are generic trainer models with no brand trade dress.</p></details></div>
       </div>

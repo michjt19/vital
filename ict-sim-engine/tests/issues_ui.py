@@ -4,7 +4,7 @@ import json, os, sys, urllib.parse
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
-from eng_common import URL, ARGS, login_stub, skip_onb
+from eng_common import URL, ARGS, login_stub, skip_onb, set_mos
 
 fails = []
 def check(name, cond, extra=''):
@@ -34,7 +34,7 @@ def mock(ctx, st):
 
 def page(b, st):
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}); login_stub(ctx); mock(ctx, st)
-    pg = ctx.new_page(); skip_onb(pg, 'light'); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg = ctx.new_page(); skip_onb(pg, 'light'); set_mos(pg); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     return ctx, pg, errs
 
 with sync_playwright() as p:

@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); skip_onb(pg, 'light'); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL + '#records'); pg.wait_for_function("()=>!document.getElementById('vSave').disabled", timeout=60000)
     check('records: empty state + reference-only copy', 'No entries yet' in pg.inner_text('#recVal') and 'not official validation records' in pg.inner_text('#recValCard'))
-    check('records: planned catalog tasks offered', pg.locator('#vIct option[value^="cat:"]').count() > 5)
+    check('records: planned 68W catalog tasks offered', pg.locator('#vIct option[value^="cat:"]').count() == 3)
     pg.click('#vSave'); check('validate: task required', pg.inner_text('#vMsg') == 'Choose a task.')
     pg.select_option('#vIct', 'tq-tfc'); pg.click('#vSave'); check('validate: a date required', 'expiration date' in pg.inner_text('#vMsg'))
     pg.fill('#vDate', D(-340)); pg.fill('#vExp', D(20)); pg.fill('#vNote', 'Validated at BACH'); pg.click('#vSave')

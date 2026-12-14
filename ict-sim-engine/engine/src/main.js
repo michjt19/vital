@@ -24,7 +24,7 @@ import { createRenderer, disposeTree } from './engine/render.js';
 import { createRunner } from './engine/runner.js';
 import { createCasualty } from './engine/casualty.js';
 import { kitThumb, toolImg } from './engine/thumbs.js';
-import { MOS } from './catalog.js';
+import { MOS, SHELVED_MOS } from './catalog.js';
 import tq from './ict/tq/index.js';
 import io from './ict/io/index.js';
 import orient from './ict/orient/index.js';
@@ -205,7 +205,8 @@ function route() {
   $$('.view').forEach((el) => (el.hidden = el.id !== `v-${v}`));
   const navKey = v === 'task' ? 'catalog' : v;
   $$('[data-nav]').forEach((a) => a.setAttribute('aria-current', a.dataset.nav === navKey ? 'page' : 'false'));
-  ({ dashboard: renderDashboard, catalog: () => renderCatalog(arg), task: () => renderTask(arg), records: renderRecords, lanes: () => renderLanes(arg), instructor: renderInstructor, admin: renderAdmin, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
+  $('#navCount').textContent = catalogEntries(myMos()).length; // sidebar badge follows the profile MOS
+  ({ dashboard: renderDashboard, catalog: () => renderCatalog(), task: () => renderTask(arg), records: renderRecords, lanes: () => renderLanes(arg), instructor: renderInstructor, admin: renderAdmin, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
   $('#shellMain').scrollTop = 0;
   if (routedOnce) $(`#v-${v} h1`)?.focus({ preventScroll: true }); routedOnce = true;
 }
@@ -225,7 +226,7 @@ $('#scrim').addEventListener('click', closeDrawer);
 $('#side').addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) closeDrawer(); });
 
 // ---------- search (top bar → catalog) ----------
-let catQuery = '', catFilter = 'all', catMos = null;
+let catQuery = '';
 $('#topSearch').addEventListener('input', (e) => { catQuery = e.target.value; if (lastView !== 'catalog') location.hash = '#catalog'; else renderCatalog(); });
 
 // ---------- HOME ----------
@@ -273,17 +274,12 @@ function renderDashboard() {
       <div class="row">${fresh ? `<button class="primary" data-launch="${pk.id}" data-mode="instructional">Practice (guided)</button><button data-launch="${pk.id}" data-mode="evaluation">Evaluate</button>` : `<button class="primary" data-launch="${pk.id}" data-mode="evaluation">Evaluate (GO / NO-GO)</button><button data-launch="${pk.id}" data-mode="instructional">Practice</button>`}<a class="btn quiet" href="#task-${pk.id}">Details</a></div></div>
       ${heroImg(pk, 240).replace('<img', '<img class="heroimg"')}`;
   } else $('#dNext').innerHTML = '<div><p class="kicker">All current</p><h2>Every available ICT is GO and current.</h2><div class="row"><a class="btn" href="#catalog">Browse catalog</a></div></div>';
-  $('#dMos').innerHTML = `<div class="cardhead"><h2>Progress by MOS</h2><a href="#catalog" class="lnk">Open catalog</a></div><ul class="mosbars">${MOS.map((m) => {
-    const av = m.items.filter((i) => i.pkg && registry.get(i.pkg)?.validation.ok), done = av.filter((i) => ['complete', 'due'].includes(store.progress(i.pkg).status)).length, w = av.length ? (done / av.length) * 100 : 0;
-    return `<li><a href="#catalog-${m.code.toLowerCase()}"><span class="code">${m.code}</span><span class="nm">${esc(m.name)}</span><span class="bar"><i style="width:${w}%"></i></span><span class="cnt">${av.length ? `${done}/${av.length}` : '—'}<small>${m.items.length - av.length} in dev.</small></span></a></li>`;
-  }).join('')}</ul>`;
   const acts = store.activity(6);
   $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start with the orientation, then your first ICT.</p>'}`;
   const od = orientDone();
   renderNudge(); renderGame(); renderValHome();
   $('#dOrient').hidden = od;
   if (!od) $('#dOrient').innerHTML = `<span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>New here? Take the 3-minute orientation</h2><p>Learn every control the simulator grades — orbit, kit drag-and-drop, handles and holds — on a real 3D casualty. Not scored.</p></div><a class="btn primary" href="#ict-orient-101">Start orientation</a>`;
-  renderBodyMap();
 }
 function actRow(e) {
   const t = registry.get(e.ict)?.pkg.TASK.short || e.ict;
@@ -296,69 +292,31 @@ function actRow(e) {
   return `<li class="tl-${m[0]}"><span class="tdot">${m[1]}</span><span><b>${esc(m[2])}</b><span>${esc(m[3])}</span></span><time>${fmtAgo(e.ts)}</time></li>`;
 }
 
-// ---------- 3D body map: the real casualty mesh, rendered once top-down; task markers projected from joints ----------
-const REGION_BONES = { head: ['head'], chest: ['spine_03'], torso: ['spine_01'], pelvis: ['pelvis'], shoulder: ['upperarm_r'], arm: ['upperarm_r', 'lowerarm_r'], forearm: ['lowerarm_r', 'hand_r'], hand: ['hand_r'], thigh: ['thigh_r', 'calf_r'] };
-let bodyMap = null;
-function buildBodyMap() {
-  if (bodyMap || !R) return bodyMap;
-  try {
-    const cas = createCasualty(R, {}), pos = {};
-    Object.entries(REGION_BONES).forEach(([k, b]) => { const v = b.map((n) => cas.jointWorld(n)); const c = v.reduce((a, x) => a.add(x), v[0].clone().multiplyScalar(0)).multiplyScalar(1 / v.length); pos[k] = [c.x, c.y, c.z]; });
-    const shot = R.snapshot(cas.root, { w: 320, h: 560, ortho: true, dir: [0, 1, 0], up: [-1, 0, 0], pad: 1.0 });
-    bodyMap = { url: shot.url, spots: Object.fromEntries(Object.entries(pos).map(([k, p]) => [k, shot.project(p)])) };
-    cas.dispose();
-  } catch (e) { console.error('Body map render failed', e); bodyMap = { url: null, spots: {} }; }
-  return bodyMap;
-}
-function renderBodyMap() {
-  const el = $('#bodyMap'), bm = buildBodyMap();
-  if (!bm || !bm.url) { el.innerHTML = '<p class="empty">3D body map unavailable (WebGL off).</p>'; return; }
-  const byRegion = {}, seen = new Set(), ORDER = ['overdue', 'due', 'in-progress', 'not-started', 'complete', 'planned'];
-  MOS.forEach((m) => m.items.forEach((it) => { const key = it.pkg || it.title; if (seen.has(key)) return; seen.add(key); (byRegion[it.region] ||= []).push({ ...it, status: entryStatus(it) }); }));
-  const spots = Object.entries(byRegion).filter(([r]) => bm.spots[r]).map(([r, items]) => {
-    const live = items.filter((i) => i.pkg), s = (live.length ? live : items).map((i) => i.status).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0];
-    const [u, v] = bm.spots[r], tip = items.map((i) => `${i.title} — ${STATUS[i.status]}`).join('\n');
-    return `<button class="spot" data-s="${s}" data-region="${r}" style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%" aria-label="${esc(r)}: ${esc(tip)}" title="${esc(tip)}">${items.length}</button>`;
-  }).join('');
-  el.innerHTML = `<div class="fig"><img src="${bm.url}" alt="3D casualty figure with task locations">${spots}</div>`;
-}
-$('#bodyMap').addEventListener('click', (e) => {
-  const b = e.target.closest('.spot'); if (!b) return; const r = b.dataset.region;
-  const live = MOS.flatMap((m) => m.items).find((i) => i.region === r && i.pkg && registry.get(i.pkg));
-  if (live) location.hash = '#task-' + live.pkg; else { catQuery = ''; $('#topSearch').value = ''; catMos = null; location.hash = '#catalog'; }
-});
-
 // ---------- CATALOG ----------
-function catalogEntries() {
-  const map = new Map();
-  MOS.forEach((m) => m.items.forEach((it) => { const key = it.pkg || it.title; if (!map.has(key)) map.set(key, { ...it, mos: [] }); map.get(key).mos.push(m.code); }));
-  return [...map.values()].map((it) => ({ ...it, pk: it.pkg && registry.get(it.pkg), status: entryStatus(it) }));
+// Individual critical tasks: only delivered ICTs (registered package) for the learner's profile MOS.
+// No MOS set, or an MOS VITAL does not cover yet → a prompt to set it in Settings, no tasks.
+function myMos() { return MOS.find((m) => m.code === prefs.mos) || null; }
+function catalogEntries(grp) {
+  const seen = new Set();
+  return (grp ? grp.items : []).filter((it) => it.pkg && registry.get(it.pkg) && !seen.has(it.pkg) && seen.add(it.pkg))
+    .map((it) => ({ ...it, pk: registry.get(it.pkg), status: entryStatus(it) }));
 }
-function renderCatalog(arg) {
+function renderCatalog() {
   crumbs(['Task catalog']);
-  if (arg) catMos = arg.toUpperCase(); if (catMos == null) catMos = 'ALLMOS';
-  const all = catalogEntries(), q = catQuery.trim().toLowerCase();
-  $('#mosNav').innerHTML = [['ALLMOS', 'All MOS', all.length], ...MOS.map((m) => [m.code, `${m.code} · ${m.name}`, m.items.length])].map(([c, n, k]) => `<button data-mos="${c}" aria-pressed="${c === catMos}"><span>${esc(n)}</span><span>${k}</span></button>`).join('');
-  const grp = MOS.find((m) => m.code === catMos);
-  let items = grp ? all.filter((i) => i.mos.includes(grp.code)) : all;
-  if (catFilter === 'available') items = items.filter((i) => i.pk); if (catFilter === 'planned') items = items.filter((i) => !i.pk);
-  if (q) items = items.filter((i) => `${i.mos.join(' ')} ${i.title} ${i.region} ${i.pk?.pkg.TASK.number || ''}`.toLowerCase().includes(q));
-  items.sort((a, b) => (b.pk ? 1 : 0) - (a.pk ? 1 : 0));
-  $('#catGroupTitle').textContent = grp ? `${grp.code} — ${grp.name}` : 'All tasks';
-  $('#catGroupSub').textContent = `${grp ? grp.branch + ' · ' : ''}${items.filter((i) => i.pk).length} available · ${items.filter((i) => !i.pk).length} in development${q ? ` · matching “${catQuery.trim()}”` : ''}`;
-  $('#catList').innerHTML = items.length ? items.map((it) => {
-    if (it.pk) { const pk = it.pk.pkg, v = it.pk.validation;
-      return `<li class="tcard live"><div class="tim">${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(pk.TASK.number)}</p><p class="ttl">${esc(it.title)}</p>
-        <div class="tags">${chip(it.status)}${reviewBadge(pk.id)}${it.mos.map((c) => `<span class="tag">${c}</span>`).join('')}</div>
-        <div class="tf"><span class="small">3D · ${pk.STEPS.length} steps${v.ok ? '' : ' · <b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`; }
-    return `<li class="tcard planned"><div class="tim">${ICON_PLANNED}</div><div class="tb"><p class="num">Task # pending source document</p><p class="ttl">${esc(it.title)}</p><div class="tags">${chip('planned')}${it.mos.map((c) => `<span class="tag">${c}</span>`).join('')}</div><div class="tf"><span class="small">Body region: ${esc(it.region)}</span></div></div></li>`;
+  const grp = myMos(), all = catalogEntries(grp), q = catQuery.trim().toLowerCase();
+  if (!grp) {
+    $('#catSummary').textContent = '';
+    $('#catList').innerHTML = `<li class="empty" id="catNoMos">${prefs.mos ? `VITAL does not cover ${esc(prefs.mos)} yet. It currently supports 68W only.` : 'Choose your MOS to see your individual critical tasks.'} <a href="#settings" class="lnk">Set your MOS in Settings</a></li>`;
+    return;
+  }
+  const items = q ? all.filter((i) => `${grp.code} ${i.title} ${i.region} ${i.pk.pkg.TASK.number}`.toLowerCase().includes(q)) : all;
+  $('#catSummary').textContent = `${grp.code} · ${grp.name} · ${all.length} task${all.length === 1 ? '' : 's'}${q ? ` · ${items.length} matching “${catQuery.trim()}”` : ''}`;
+  $('#catList').innerHTML = items.length ? items.map((it) => { const pk = it.pk.pkg, v = it.pk.validation;
+    return `<li class="tcard live"><div class="tim">${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(pk.TASK.number)}</p><p class="ttl">${esc(it.title)}</p>
+      <div class="tags">${chip(it.status)}${reviewBadge(pk.id)}<span class="tag">${grp.code}</span></div>
+      <div class="tf"><span class="small">3D · ${pk.STEPS.length} steps${v.ok ? '' : ' · <b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`;
   }).join('') : '<li class="empty">No tasks match.</li>';
-  const live = new Set(all.filter((i) => i.pk).map((i) => i.pkg)).size;
-  $('#catSummary').textContent = `${MOS.length} MOS groups · ${live} available ICT packages · ${all.filter((i) => !i.pk).length} in development`;
-  $('#navCount').textContent = live;
 }
-$('#mosNav').addEventListener('click', (e) => { const b = e.target.closest('[data-mos]'); if (!b) return; catMos = b.dataset.mos; renderCatalog(); });
-$('#catFilters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; catFilter = b.dataset.f; $$('#catFilters [data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b)); renderCatalog(); });
 
 // ---------- TASK DETAIL ----------
 function renderTask(id) {
@@ -403,14 +361,14 @@ const VAL_LABEL = { expired: 'Expired', soon: 'Expires ≤30 days', ok: 'Current
 const valChip = (st) => `<span class="badge${st === 'expired' ? ' bad' : st === 'soon' ? ' warn' : st === 'ok' ? ' ok' : ''}">${VAL_LABEL[st]}</span>`;
 function renderValHome() {
   const host = $('#dVal'), list = upcomingExpiries(myVals, today()); host.hidden = !list.length; if (!list.length) { host.innerHTML = ''; return; }
-  host.innerHTML = `<div class="cardhead"><h2>Validation expirations</h2><a href="#records" class="lnk">Manage</a></div><ul class="vlist">${list.map((e) => `<li><b>${esc(taskLabel(VAL_TASKS, e.ict_id))}</b><span>${valChip(valStatus(e, today()))} <span class="mono">${esc(e.expiration_date)}</span></span></li>`).join('')}</ul><p class="small muted">Self-reported reference only. Not official validation status.</p>`;
+  host.innerHTML = `<div class="cardhead"><h2>Validation expirations</h2><a href="#records" class="lnk">Manage</a></div><ul class="vlist">${list.map((e) => `<li><b>${esc(taskLabel(VAL_LABELS, e.ict_id))}</b><span>${valChip(valStatus(e, today()))} <span class="mono">${esc(e.expiration_date)}</span></span></li>`).join('')}</ul><p class="small muted">Self-reported reference only. Not official validation status.</p>`;
 }
 function renderVals() {
   const host = $('#recVal'); if (!host) return;
   const sel = $('#vIct'); if (!sel.options.length) sel.innerHTML = `<option value="">— Choose task —</option>${VAL_TASKS.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('')}`;
   const off = !session || myVals === null; $$('#valForm input, #valForm select, #vSave').forEach((el) => (el.disabled = off));
   if (off) { host.innerHTML = `<p class="small">${session ? 'Unavailable offline — connect to view or add entries.' : 'Sign in to keep validation dates.'}</p>`; return; }
-  host.innerHTML = myVals.length ? `<ul class="vlist">${myVals.map((e) => `<li><div><b>${esc(taskLabel(VAL_TASKS, e.ict_id))}</b><small>Validated ${esc(e.validated_date || '—')} · Expires ${esc(e.expiration_date || '—')}${e.note ? ' · ' + esc(e.note) : ''}</small></div>
+  host.innerHTML = myVals.length ? `<ul class="vlist">${myVals.map((e) => `<li><div><b>${esc(taskLabel(VAL_LABELS, e.ict_id))}</b><small>Validated ${esc(e.validated_date || '—')} · Expires ${esc(e.expiration_date || '—')}${e.note ? ' · ' + esc(e.note) : ''}</small></div>
     <span>${valChip(valStatus(e, today()))} <button class="btn sm" data-val-edit="${esc(e.id)}">Edit</button><button class="btn sm" data-val-del="${esc(e.id)}">${valDelArm === e.id ? 'Confirm delete' : 'Delete'}</button></span></li>`).join('')}</ul>` : '<p class="small">No entries yet.</p>';
   $('#vSave').textContent = valEdit ? 'Save changes' : 'Add entry'; $('#vCancel').hidden = !valEdit;
 }
@@ -469,7 +427,7 @@ $('#insPkg').addEventListener('change', (e) => { insPkg = e.target.value; render
 let roles = rolesState(null), rolesSeq = 0, admIssues = null;
 // Phase 3.5: myVals = own validation entries (null = not loaded/offline).
 let myVals = null, valEdit = null, valDelArm = null;
-const VAL_TASKS = taskOptions(MOS);
+const VAL_TASKS = taskOptions(MOS), VAL_LABELS = taskOptions([...MOS, ...SHELVED_MOS]); // labels also cover shelved MOS tasks in older records
 // Phase 3.4 content flags (ict_id -> under review), cached on the device so the badge also shows offline.
 const FLAG_KEY = 'ictse.flags.v1';
 let flags = (() => { try { return JSON.parse(localStorage.getItem(FLAG_KEY) || '{}') || {}; } catch { return {}; } })();
@@ -921,7 +879,6 @@ $('#resetSubmit').addEventListener('click', async () => {
   if (rec.isRecovery) history.replaceState({}, '', location.pathname + '#reset-password');
   applyPrefs();
   bus.emit('store:learner');
-  renderCatalog();
   route();
   if (session && !recBoot) { sync.setUser(session.user.id); hydrateProfile(); syncSoon(); }
   if (linkError) { if (session) surfaceError(LINK_ERROR_MSG); else showAuthError('#authError', LINK_ERROR_MSG); }
