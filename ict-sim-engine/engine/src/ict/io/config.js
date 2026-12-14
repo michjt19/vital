@@ -16,7 +16,6 @@ export const CONFIG = {
       { text: 'Powered IO driver / needle set manufacturer Instructions for Use (site location, 45° humeral angle, 5 mm mark check, 10 mL flush, 24-h dwell).' },
       { text: 'Step sequence mirrors the existing 2D ICT-VS 081-68W-0237 module (10 steps), expanded where 3D can validate the action.' },
     ],
-    creditUrl: '',
   },
   SCENARIO: { clockStart: { h: 9, m: 40 }, side: 'R proximal humerus', patient: 'Adult, unresponsive, no peripheral IV access' },
   DRILL: { cortexMinMm: 5, cortexMaxMm: 8, rateCortexMmS: 3.2, ratePostMmS: 8 },

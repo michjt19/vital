@@ -23,7 +23,6 @@ const TASK = {
   summary: 'Needle decompression for suspected tension pneumothorax in Tactical Field Care: burp the chest seal, recognize the indication and side, choose and prep the 5th ICS AAL or 2nd ICS MCL, insert a 10/14 G × 3.25 in unit perpendicular to the chest wall over the lower rib to the hub, hold 5–10 s, remove the needle into sharps, secure the catheter, reassess for success and document.',
   safety: ['Burp or remove the seal first; if distress persists, decompress — do not wait for shock.', 'Injured side only (both sides in traumatic arrest).', 'Never medial to the nipple line; never toward the heart.', 'Over the top of the lower rib; 90° to the chest wall; all the way to the hub; hold 5–10 s.', 'Needle straight to sharps; leave and secure the catheter; reassess and repeat with a new needle if distress returns.'],
   modelNote: 'Landmarks are located from the 3D body by a documented proportion model (LANDMARK_MODEL), and vitals recovery is compressed in time — teaching models, not patient-specific anatomy or physiology.',
-  creditUrl: CONFIG.TASK.creditUrl,
 };
 
 const axisCtx = (api, e, a, b) => { const pa = api.R.project(a), pb = api.R.project(b), [lx, ly] = api.R.toLocal(e.clientX, e.clientY); return { v: [pb.x - pa.x, pb.y - pa.y], s0: [lx, ly] }; };

@@ -5,7 +5,7 @@ import json, os, sys
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
-from eng_common import URL, ARGS, login_stub, skip_onb, set_mos
+from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS
 
 fails = []
 def check(name, cond, extra=''):
@@ -15,6 +15,7 @@ def check(name, cond, extra=''):
 def mock(ctx):
     def h(route):
         if route.request.method != 'GET': return route.fulfill(status=204, body='')
+        if '/rest/v1/training_events' in route.request.url: return route.fulfill(status=200, content_type='application/json', body=ONBOARDED_ROWS)  # tour already seen
         route.fulfill(status=200, content_type='application/json', body='[]')
     ctx.route('**/rest/v1/**', h)
 

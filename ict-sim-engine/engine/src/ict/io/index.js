@@ -15,7 +15,7 @@ const TASK = {
   refs: CONFIG.TASK.refs.map((r) => r.text),
   summary: 'Powered intraosseous access at the proximal humerus: BSI, internal rotation, locating and cleaning the greater tubercle, selecting the 45 mm needle set, aiming 45° posteromedially, drilling to loss of resistance, removing driver and stylet into sharps, securing, connecting a primed line, a 10 mL flush, assessing for infiltration and documenting.',
   safety: ['Gloves and eye protection before drilling.', 'Hand on the umbilicus (internal rotation) before locating the greater tubercle.', 'Confirm a 5 mm mark is visible at bone before drilling; 45° posteromedial for the humerus.', 'Stop at loss of resistance. Stylet straight into sharps.', 'No flush = no flow. Swelling or firmness = infiltration: stop, remove, change bones.', 'Training aid only — follow current guidelines, the device IFU and unit SOP.'],
-  modelNote: 'Cortex thickness, drill rates and the overdrill window are a teaching model, not a publication standard.', creditUrl: '',
+  modelNote: 'Cortex thickness, drill rates and the overdrill window are a teaching model, not a publication standard.',
 };
 ['drv15', 'drv25', 'extU'].forEach((id) => (TOOLS.find((t) => t.id === id).distractor = true));
 STEPS.find((s) => s.id === 'S1').zoneCue = ['hands', 'eyes'];

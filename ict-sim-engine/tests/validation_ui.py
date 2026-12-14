@@ -4,7 +4,7 @@ import datetime as dt, json, os, sys, urllib.parse
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
-from eng_common import URL, login_stub, skip_onb
+from eng_common import URL, login_stub, skip_onb, ONBOARDED_ROWS
 
 fails = []
 def check(name, cond, extra=''):
@@ -27,7 +27,8 @@ def mock(ctx, st):
             st['vq'] = u.query; data = st['vals']
         elif m != 'GET': return route.fulfill(status=204, body='')
         elif path == 'user_roles': data = st['roles']
-        elif path in ('training_events', 'content_flags', 'profiles'): data = []
+        elif path == 'training_events': return route.fulfill(status=200, content_type='application/json', body=ONBOARDED_ROWS)  # tour already seen
+        elif path in ('content_flags', 'profiles'): data = []
         else: return route.abort()
         route.fulfill(status=200, content_type='application/json', body=json.dumps(data))
     ctx.route('**/rest/v1/**', h)

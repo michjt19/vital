@@ -44,7 +44,7 @@ with sync_playwright() as p:
     check('training record + sync binding + account cache removed', not any(k in st['keys'] for k in ['ictse.events.v1', 'ictse.sync.v1', 'ictse.account.v1']) or
           'SPC Private Person' not in (pg.evaluate("()=>localStorage.getItem('ictse.events.v1')") or ''), st['keys'])
     check('name no longer on the device', 'Private Person' not in pg.evaluate("()=>JSON.stringify(localStorage)"))
-    check('display prefs kept', st['prefs'].get('theme') == 'dark' and st['prefs'].get('onboarded') is True, st['prefs'])
+    check('display prefs kept', st['prefs'].get('theme') == 'dark', st['prefs'])
     check('back on the sign-in gate', st['landing'])
     ctx.close()
 

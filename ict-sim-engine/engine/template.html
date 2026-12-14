@@ -466,14 +466,14 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 </style>
     <section id="v-help" class="view" hidden aria-labelledby="helpTitle">
       <div class="pagehead"><div><p class="kicker">Help</p><h1 id="helpTitle" tabindex="-1">Help &amp; tutorials</h1><p class="sub">How the simulator works, how you are graded, and every control.</p></div></div>
-      <div class="card orient" style="margin-bottom:16px"><span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>Simulator orientation</h2><p>A 3-minute guided run on a 3D casualty that teaches every graded control. Not scored.</p></div><a class="btn primary" href="#ict-orient-101">Start orientation</a><button class="btn" data-act="onboard">Replay welcome tour</button></div>
+      <div class="card orient" style="margin-bottom:16px"><span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>Simulator orientation</h2><p>A 3-minute guided run on a 3D casualty that teaches every graded control. Not scored.</p></div><div class="row" style="margin:0"><button type="button" data-act="tour">Take the tour</button><a class="btn primary" href="#ict-orient-101">Start orientation</a></div></div>
       <div class="card" style="margin-bottom:16px"><h2 style="margin-bottom:12px">Instructor quick-start: running a session</h2><ol class="steps-doc">
         <li><b>Orientation</b> (3 min, not scored) — every Soldier, first time only.</li>
         <li><b>Instructional run</b> — hints and coaching; repeat until the sequence is clean.</li>
         <li><b>Evaluation run</b> — GO / NO-GO under standard tolerances. Safety-critical errors end the run.</li>
         <li><b>Knowledge check</b> — 10 random items, 100% to pass; misses route to targeted practice and a fresh test.</li>
         <li><b>Print the completion record</b> and validate hands-on on a trainer/manikin. Sign GO / NO-GO.</li>
-        <li><b>Record credit</b> via the unit credit link (Settings) and collect backups if needed.</li></ol></div>
+        <li><b>Record credit</b> in your unit's training system IAW unit SOP. Records are saved to each Soldier's VITAL account automatically.</li></ol></div>
       <div class="helpgrid">
         <div class="card"><h2 style="margin-bottom:14px">Controls</h2><dl class="ctl">
           <dt>Orbit</dt><dd>Drag on empty space (one finger on touch).</dd><dt>Zoom</dt><dd>Scroll wheel, trackpad, or pinch.</dd><dt>Recenter</dt><dd><kbd>R</kbd> or the View button.</dd>
@@ -507,7 +507,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="formgrid"><label>Name or rank &amp; name<input id="sName" maxlength="40" autocomplete="off" placeholder="e.g. SSG Casner"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. BACH HESD"></label>
           <label>Primary MOS<select id="sMos"></select></label></div>
           <p class="small">Saved on this device and synced to your VITAL account when online. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div>
-          <div class="row" style="margin-top:12px"><button type="button" id="syncNow">Sync now</button></div><p class="small" id="syncStatus" aria-live="polite"></p></form>
+          <p class="small" id="syncStatus" aria-live="polite" style="margin-top:12px"></p><div class="row" id="syncFix" hidden><button type="button" data-act="reset">Start fresh for this account…</button></div></form>
         <div class="card"><h2 style="margin-bottom:12px">Appearance &amp; accessibility</h2>
           <div class="setrow"><div><b>Theme</b><small>Dark is easier in low light; Clinical suits bright rooms and projectors.</small></div><div class="seg" id="sTheme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Clinical (default)</button></div></div>
           <div class="setrow"><div><b>Text size</b><small>Applies across the app and in-task text.</small></div><div class="seg" id="sText"><button data-v="md">Default</button><button data-v="lg">Large</button></div></div>
@@ -515,16 +515,9 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
           <div class="setrow"><div><b>Weekly goal</b><small>Sims per week (Mon–Sun) shown on Home. A habit target, not a requirement.</small></div><div class="seg" id="sGoal"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button></div></div>
           <div class="setrow"><div><b>Sound</b><small>Device audio (e.g. powered driver load).</small></div><div class="seg" id="sSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
           <div class="setrow"><div><b>Graphics</b><small>Battery saver lowers resolution and shadow detail.</small></div><div class="seg" id="sQuality"><button data-v="high">High</button><button data-v="low">Battery saver</button></div></div></div>
-        <form class="card" id="setUnit"><h2 style="margin-bottom:6px">Unit credit link</h2><p class="small" style="margin:0 0 12px">Shown on every completion screen so Soldiers can record credit (e.g. your unit's training tracker or form). Instructor setting. Must start with https://.</p>
-          <div class="formgrid" style="grid-template-columns:1fr auto;align-items:end"><label>Credit URL<input id="sCredit" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label><button type="submit">Save link</button></div><p class="small" id="sCreditMsg" role="status"></p></form>
-        <div class="card"><h2 style="margin-bottom:12px">Data</h2>
-          <div class="setrow"><div><b>Welcome tour</b><small>Show the first-run tour again.</small></div><button data-act="onboard">Replay tour</button></div>
-          <div class="setrow"><div><b>Back up records</b><small>Save every run, test and completion to a file — move to a new device or hand to an instructor.</small></div><button data-act="backup">Download backup</button></div>
-          <div class="setrow"><div><b>Restore from backup</b><small>Merges a backup file into this device. Nothing is overwritten; duplicates are skipped.</small></div><label class="btn" style="cursor:pointer">Choose file…<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div>
-          <p class="small" id="restoreMsg" role="status"></p>
-          <div class="setrow"><div><b>Erase records</b><small>Clears every run, test and completion on this device. Records already synced to your account download again on the next sync.</small></div><button data-act="reset">Erase…</button></div>
+        <div class="card"><h2 style="margin-bottom:12px">Account</h2>
           <div class="setrow" id="sViewAsRow" hidden><div><b>View as</b><small>Admins only. Soldier view hides admin tools on this device so you see VITAL the way a Soldier does. Your admin access does not change.</small></div><div class="seg" id="sViewAs"><button data-v="admin">Admin</button><button data-v="soldier">Soldier</button></div></div>
-          <div class="setrow" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px"><div><b>Account</b><small>Sign out of VITAL on this device.</small></div><button data-act="signout">Sign out</button></div></div>
+          <div class="setrow"><div><b>Sign out</b><small>Sign out of VITAL on this device. Your training record stays in your VITAL account.</small></div><button data-act="signout">Sign out</button></div></div>
       </div>
     </section>
 
@@ -765,24 +758,45 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 .dlg .box{width:min(480px,100%);background:var(--raised);border:1px solid var(--border);border-radius:var(--r-xl);padding:28px 32px;box-shadow:var(--shadow-lg)}
 .dlg h2{font-size:22px;font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;margin:6px 0 12px}
 .dlg label{display:grid;gap:6px;margin:12px 0;font-size:13px;font-weight:600;color:var(--text-2)}
-/* onboarding */
-#onb .box{width:min(640px,100%);padding:0;overflow:hidden}
-.onbart{height:180px;background:var(--bg-2);display:grid;place-items:center;border-bottom:1px solid var(--border);position:relative}
-.onbart img{max-height:160px;max-width:70%;filter:drop-shadow(0 12px 16px rgba(20,20,19,.15))}
-.onbbody{padding:26px 28px}
-.onbbody h2{font-size:22px;font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;margin:4px 0 8px}.onbbody p{color:var(--text-2);margin:0 0 10px}
-.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--border-2)}.dots i.on{background:var(--accent);width:22px;border-radius:var(--r-pill)}
-.onbfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 28px;border-top:1px solid var(--border);background:var(--surface-2)}
-.feat{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px}.feat li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;font-size:14px;color:var(--text-2)}.feat b{color:var(--text)}
-.feat .fi{width:32px;height:32px;border-radius:var(--r-lg);background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font:700 13px var(--font)}
-.chooser{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.chooser button{flex-direction:column;min-height:72px;font-weight:600;border-radius:var(--r-lg)}.chooser button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+/* guided tour (src/tour.js): spotlight hole + coach card */
+#tour{position:fixed;inset:0;z-index:60}
+.tour-shield{position:absolute;inset:0}
+#tour.modal .tour-shield{background:var(--scrim);backdrop-filter:blur(3px)}
+#tourHole{position:absolute;border-radius:16px;pointer-events:none;box-shadow:0 0 0 200vmax var(--scrim),0 0 0 2px var(--accent),0 0 0 8px color-mix(in srgb,var(--accent) 22%,transparent);transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1)}
+#tourHole::after{content:"";position:absolute;inset:-2px;border-radius:inherit;border:2px solid var(--accent);animation:tourPulse 2.2s ease-out infinite}
+@keyframes tourPulse{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.035)}}
+#tourCard{position:absolute;display:flex;flex-direction:column;max-height:calc(100dvh - 24px);width:min(380px,calc(100vw - 24px));background:var(--raised);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow-lg);padding:20px 22px 18px;transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1)}
+#tour.wide #tourCard{width:min(560px,calc(100vw - 24px));padding:28px 30px 22px}
+.tc-body{animation:tcIn .35s ease-out;overflow-y:auto;min-height:0;flex:1 1 auto;margin:0 -6px;padding:0 6px}@keyframes tcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tc-body h2{font:700 21px/1.25 var(--font-display);letter-spacing:-.01em;margin:6px 0 8px;outline:none}#tour.wide .tc-body h2{font-size:26px}
+.tc-body p{color:var(--text-2);margin:0 0 10px;font-size:14.5px;line-height:1.55}
+.tc-body .kicker{display:flex;align-items:center;gap:6px;margin:0}
+.tc-ico svg{width:16px;height:16px;display:block}
+.tc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-right:72px}
+.tc-count{font:600 12px var(--font);color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tc-bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:10px 0 4px}.tc-bar i{height:4px;border-radius:var(--r-pill);background:var(--border-2)}.tc-bar i.on{background:var(--accent)}
+.tc-skip{position:absolute;top:16px;right:18px;font-size:13px;color:var(--text-3)}
+.tc-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex:none}
+.tc-note{font-size:13px!important;color:var(--text-3)!important}
+.tc-hero{height:150px;margin:-6px 0 18px;border-radius:var(--r-lg);display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,var(--accent-soft),transparent 70%),var(--bg-2);border:1px solid var(--border)}
+.tc-hero img{max-height:132px;max-width:70%;filter:drop-shadow(0 12px 16px rgba(20,20,19,.18))}
+.tc-route{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0}
+.tc-route li{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:4px 0}
+.tc-route li:not(:last-child)::before{content:"";position:absolute;left:15px;top:34px;bottom:-6px;width:2px;background:var(--border-2)}
+.tc-node{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);position:relative;z-index:1}
+.tc-node svg{width:16px;height:16px}
+.tc-route b{display:block;font-size:14px;line-height:1.3}.tc-route small{display:block;font-size:12.5px;line-height:1.35;color:var(--text-3)}
+.tc-done{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--go-soft);color:var(--go);margin-bottom:14px}.tc-done svg{width:30px;height:30px;stroke-width:2.4}
+.tc-gate{font-size:13px!important;font-weight:600;color:var(--warn)!important;margin:4px 0 0!important}.tc-gate.ok{color:var(--go)!important}
+@media(max-height:720px){#tour.wide #tourCard{padding:20px 24px 16px}#tour.wide .tc-body h2{font-size:22px}.tc-hero{height:100px;margin-bottom:12px}.tc-hero img{max-height:88px}}
+@media(max-width:719px){#tour.wide #tourCard{padding:22px 20px 18px}#tour.wide .tc-body h2{font-size:22px}.tc-hero{height:110px}}
 </style>
-<div id="onb" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="onbT"><div class="box"><div class="onbart" id="onbArt"></div><div class="onbbody" id="onbBody"></div><div class="onbfoot"><div class="dots" id="onbDots"></div><div class="row" style="margin:0"><button id="onbBack" class="ghostbtn">Back</button><button id="onbNext" class="primary">Next</button></div></div></div></div>
+<div id="tour" hidden><div class="tour-shield" id="tourShield"></div><div id="tourHole" hidden></div><div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourT"></div></div>
 <div id="profileDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="pfT"><form class="box" id="profileForm"><p class="kicker">Profile</p><h2 id="pfT">Who is training?</h2>
   <label>Name or rank &amp; name<input id="pfName" autocomplete="off" maxlength="40" placeholder="e.g. SSG Casner"></label><label>Unit<input id="pfUnit" autocomplete="off" maxlength="40" placeholder="e.g. BACH HESD"></label>
   <p class="small">Saved on this device and synced to your VITAL account when online. Avoid SSN or DoD ID — the record uses a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save</button><button type="button" id="pfCancel">Cancel</button></div></form></div>
-<div id="resetDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="box"><p class="kicker">Confirm</p><h2 id="rsT">Erase all training records on this device?</h2><p class="small" id="rsBody">This clears every run, test and completion on this device. Records already synced to your VITAL account will download again on the next sync. Records not yet synced cannot be recovered — download a backup first.</p><div class="row"><button id="resetYes" class="primary">Erase records</button><button id="resetNo">Keep</button></div></div></div>
-<div id="soDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="soT"><div class="box"><p class="kicker">Sign out</p><h2 id="soT">Some records have not synced</h2><p class="small" id="soBody"></p><div class="row"><button id="soNo" class="primary">Stay signed in</button><button data-act="signout-backup">Download backup</button><button id="soYes" class="quiet">Sign out and remove them</button></div></div></div>
+<div id="resetDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="box"><p class="kicker">Confirm</p><h2 id="rsT">Start fresh for this account?</h2><p class="small" id="rsBody">This device's training record belongs to another account. Starting fresh clears it from this device so it can sync with your account.</p><div class="row"><button id="resetYes" class="primary">Start fresh</button><button id="resetNo">Cancel</button></div></div></div>
+<div id="soDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="soT"><div class="box"><p class="kicker">Sign out</p><h2 id="soT">Some records have not synced</h2><p class="small" id="soBody"></p><div class="row"><button id="soNo" class="primary">Stay signed in</button><button id="soYes" class="quiet">Sign out and remove them</button></div></div></div>
 <div id="issueDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="issT"><div class="box"><p class="kicker">Report an issue</p><h2 id="issT">What looks wrong?</h2>
   <p class="small">About: <b id="issueWhere"></b>. Reports go to the VITAL admin without your name. Do not include patient or personal information.</p>
   <label class="small" for="issueNote">Note (optional)</label><textarea id="issueNote" maxlength="500" rows="4" style="width:100%"></textarea><p class="small muted" id="issueCount" aria-live="polite"></p>
