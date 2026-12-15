@@ -12,7 +12,7 @@ t('every walkthrough step has a route, target, title, body and a valid stop', WA
 t('walkthrough visits stops in route order', WALK.every((s, k) => k === 0 || s.stop >= WALK[k - 1].stop));
 t('every stop on the overview is visited', TOUR_STOPS.every((_, k) => WALK.some((s) => s.stop === k)));
 t('only the profile step lets the user interact', WALK.filter((s) => s.interactive).map((s) => s.id).join() === 'settings');
-t('task step routes to the first task', TOUR_STEPS.find((s) => s.id === 'task').route({ firstTask: 'io-0237' }) === '#task-io-0237');
+t('task step routes to the first task', TOUR_STEPS.find((s) => s.id === 'task').route({ firstTask: 'io-0238' }) === '#task-io-0238');
 t('catalog copy without an MOS points to the last stop', /last stop/.test(TOUR_STEPS.find((s) => s.id === 'catalog').body({ hasMos: false })));
 t('catalog copy with an MOS names it', /68W/.test(TOUR_STEPS.find((s) => s.id === 'catalog').body({ hasMos: true, mos: '68W' })));
 

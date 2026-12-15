@@ -1,4 +1,4 @@
-// config.js — CONFIG, MODES, ERRORS, TOOLS, STEPS, QUESTION_BANK for 081-68W-0237 (3D demo).
+// config.js — CONFIG, MODES, ERRORS, TOOLS, STEPS, QUESTION_BANK for ICT 081-000-0238 Place an Intraosseous Device (3D demo).
 // Validators are pure: (ev, s, tol, A, tool) → {ok,set}|{progress,set}|{error}|{coach,neutral}|{panel}|null.
 import * as AN from './anatomy.js';
 const { siteWorld, handPos, HAND_REST_ON, TARGET_DIR, angleDeg, dist } = AN;
@@ -9,12 +9,14 @@ const TAU = Math.PI * 2;
 export const CONFIG = {
   VERSION: '0.9.0-demo',
   TASK: {
-    title: 'Place an Intraosseous Device — Powered Driver, Proximal Humerus',
-    number: '081-68W-0237',
+    // Title exactly as in the ICTL 68W SL1 (08 Apr 2026). The method simulated (powered driver, proximal humerus) is in the short label and scope.
+    title: 'Place an Intraosseous Device',
+    number: '081-000-0238',
     refs: [
-      { text: 'STP 8-68W10-SM-TG — Task 081-68W-0237, Place an Intraosseous Device (verify performance measures against the current edition).' },
-      { text: 'Powered IO driver / needle set manufacturer Instructions for Use (site location, 45° humeral angle, 5 mm mark check, 10 mL flush, 24-h dwell).' },
-      { text: 'Step sequence mirrors the existing 2D ICT-VS 081-68W-0237 module (10 steps), expanded where 3D can validate the action.' },
+      { text: 'ICTL 68W SL1 (08 Apr 2026) — Task 081-000-0238, Place an Intraosseous Device; ICT task outline (Mar 2026).' },
+      // D14 0238-2 / 0238-5: humerus steps cite the CMC Module 10 Skill Instructions and checklist; no manufacturer IFU is registered.
+      { text: 'TCCC-CMC Module 10 Shock Recognition and Management, Skill Instructions — EZ-IO (Humerus) Intraosseous (IO) Device Instruction (#TCCC-CMC-09-01, 09 FEB 22).' },
+      { text: 'TCCC-CMC Skills Assessment Checklist, Module 10 — EZ-IO (Humerus) Intraosseous (IO) Device (#TCCC-CMC-12-01, MAR 2022).' },
     ],
   },
   SCENARIO: { clockStart: { h: 9, m: 40 }, side: 'R proximal humerus', patient: 'Adult, unresponsive, no peripheral IV access' },
@@ -53,7 +55,7 @@ export const ERRORS = {
   WRONG_TOOL: { title: 'Wrong item / out of sequence', coach: 'That item is not used at this step. Re-read the step instruction.', critical: false },
   WRONG_ZONE: { title: 'PPE placed on the wrong area', coach: 'Gloves go on your hands; eye protection goes over your eyes.', critical: false },
   ARM_POSITION: { title: 'Arm not positioned', coach: 'Place the hand on the umbilicus with the elbow at the side — this internally rotates the humerus.', critical: false },
-  WRONG_SITE: { title: 'Not the humeral insertion site', coach: 'Use the most prominent part of the greater tubercle, about 1–2 cm above the surgical neck.', critical: false },
+  WRONG_SITE: { title: 'Not the humeral insertion site', coach: 'Palpate the greater tubercle, then the surgical neck below it; the insertion site is 1 cm above the surgical neck.', critical: false },
   NOT_CLEANED: { title: 'Insertion point outside the cleaned area', coach: 'Insert only through skin you have just cleaned.', critical: false },
   WRONG_NEEDLE: { title: 'Wrong needle set for this site', coach: 'Adult proximal humerus: 45 mm (yellow) needle set.', critical: false },
   OVERDRILL: { title: 'Drilled past loss of resistance', coach: 'Stop the moment you feel the “give” — continued drilling risks the posterior cortex and a misplaced needle.', critical: true },
@@ -80,7 +82,10 @@ export const TOOLS = [
   { id: 'sf600', label: 'SF 600', consumable: 'documented', icon: svg('<rect x="10" y="5" width="28" height="38" rx="2" fill="#f2efe6" stroke="#8a8676" stroke-width="2"/><path d="M15 13h18M15 19h18M15 25h12M15 31h16" stroke="#7a7666" stroke-width="2"/><text x="24" y="41" font-size="7" text-anchor="middle" font-family="monospace" fill="#3a3a33">SF600</text>') },
 ];
 
-const ref = (n, extra) => `081-68W-0237 · 2D step ${n}${extra ? ' · ' + extra : ''}`;
+// Step citation. `n` was the step number of the retired 2D ICT-VS module; it is kept in the calls for traceability but not
+// printed, because no verified mapping to the 081-000-0238 outline / CMC Module 10 step numbers exists yet (D4).
+// Source per D14 0238-2: CMC Module 10 Skill Instructions (#TCCC-CMC-09-01) and checklist (#TCCC-CMC-12-01), EZ-IO (Humerus).
+const ref = (n, extra) => `081-000-0238 outline (Mar 2026) / CMC Mod 10 Skill Instructions + checklist, EZ-IO (Humerus)${extra ? ' · ' + extra : ''}`;
 export const STEPS = [
   {
     id: 'S1', title: 'Don BSI', camera: 'full', tools: ['gloves', 'eyepro'],
@@ -100,14 +105,14 @@ export const STEPS = [
   },
   {
     id: 'S2', title: 'Position the arm', camera: 'arm', handle: 'hand',
-    instruction: 'Drag the casualty’s HAND onto the umbilicus, elbow at the side.', ref: 'Device IFU — humeral site positioning', stateChanges: ['armPose → 1 (internal rotation)'],
+    instruction: 'Drag the casualty’s HAND onto the umbilicus, elbow at the side.', ref: ref(2, 'hand over the umbilicus, arm adducted'), stateChanges: ['armPose → 1 (internal rotation)'],
     onHandleEnd: (ev, s, tol, A) => (A.handErr(s.armPose) <= tol.armTolM ? { ok: true } : { neutral: 'Arm not in position.', coach: 'Bring the palm to rest on the belly button.' }),
     apply(s) { s.armPose = 1; s.armPositioned = true; },
     remediation: { title: 'Hand on the belly button', desc: 'Adduct the elbow and rest the hand on the umbilicus. Internal rotation brings the greater tubercle forward and moves the biceps tendon out of the path.', hints: ['Grab the hand, not the arm.', 'Let go when the palm sits on the abdomen.'] },
   },
   {
     id: 'S3', title: 'Locate & cleanse the site', camera: 'site', tools: ['alcohol'],
-    instruction: 'Drag the ALCOHOL PAD onto the insertion site: the greater tubercle of the proximal humerus.', ref: ref(2, 'IFU site: greater tubercle, 1–2 cm above surgical neck'), stateChanges: ['siteCleaned = true', 'cleanPos = drop point'],
+    instruction: 'Drag the ALCOHOL PAD onto the insertion site: the greater tubercle of the proximal humerus.', ref: ref(2, 'greater tubercle, then surgical neck; site 1 cm above the surgical neck'), stateChanges: ['siteCleaned = true', 'cleanPos = drop point'],
     onDrop(ev, s, tol, A) {
       const site = A.sitePos(), d = ev.point ? dist(ev.point, site) : Infinity, near = d <= tol.cleanRadiusM || ev.px(site) <= tol.snapPx;
       if (near) return { ok: true, set: { cleanPos: site }, snapCm: Number.isFinite(d) ? d * 100 : null };
@@ -115,11 +120,11 @@ export const STEPS = [
       return { error: 'WRONG_SITE' };
     },
     apply(s, A, res) { s.siteCleaned = true; s.cleanPos = res?.set ? res.set.cleanPos : A.sitePos(); },
-    remediation: { title: 'Find the greater tubercle', desc: 'With the arm internally rotated, the greater tubercle is the most prominent point at the front of the shoulder, 1–2 cm above the surgical neck.', hints: ['It is high on the arm, near the shoulder — not the deltoid belly.', 'Clean the spot you will drill through.'] },
+    remediation: { title: 'Find the greater tubercle', desc: 'With the arm internally rotated, palpate the greater tubercle, then the surgical neck below it. The insertion site is 1 cm above the surgical neck.', hints: ['It is high on the arm, near the shoulder — not the deltoid belly.', 'Clean the spot you will drill through.'] },
   },
   {
     id: 'S4', title: 'Select needle & seat the driver', camera: 'site', tools: ['drv15', 'drv25', 'drv45'],
-    instruction: 'Pick the correct needle set and drag the DRIVER onto the cleaned site. The needle passes through soft tissue to bone.', ref: ref(3, 'IFU: adult humerus 45 mm; ≥1 black 5 mm line visible at bone'), stateChanges: ['needle = size', 'seatPos = drop point', 'driverOn = true'],
+    instruction: 'Pick the correct needle set and drag the DRIVER onto the cleaned site. The needle passes through soft tissue to bone.', ref: ref(3, 'proper EZ-IO cartridge, typically yellow'), stateChanges: ['needle = size', 'seatPos = drop point', 'driverOn = true'],
     onDrop(ev, s, tol, A, tool) {
       const site = A.sitePos(), d = ev.point ? dist(ev.point, site) : Infinity, near = d <= tol.siteRadiusM || ev.px(site) <= tol.snapPx;
       if (!near) return ev.target === 'body' ? { error: 'WRONG_SITE' } : null;
@@ -127,18 +132,18 @@ export const STEPS = [
       return { ok: true, set: { needle: tool, seatPos: s.cleanPos || site }, snapCm: Number.isFinite(d) ? d * 100 : null };
     },
     apply(s, A, res) { s.needle = res?.set ? res.set.needle : CONFIG.CORRECT_NEEDLE; s.seatPos = res?.set ? res.set.seatPos : A.sitePos(); s.driverOn = true; s.aimDir = [0, -1, 0]; },
-    remediation: { title: '45 mm, on the cleaned tubercle', desc: 'Adult proximal humerus takes the 45 mm (yellow) needle set. At bone, at least one black 5 mm line must still be visible.', hints: ['Pink = 15, blue = 25, yellow = 45 mm.', 'Drop it on the spot you cleaned.'] },
+    remediation: { title: '45 mm, on the cleaned tubercle', desc: 'Adult proximal humerus takes the 45 mm (yellow) needle set.', hints: ['Pink = 15, blue = 25, yellow = 45 mm.', 'Drop it on the spot you cleaned.'] },
   },
   {
     id: 'S5', title: 'Aim 45° posteromedial', camera: 'aim', handle: 'driverTop',
-    instruction: 'Drag the top of the DRIVER to tilt the needle 45° to the anterior plane, tip aimed posteromedially (toward the body).', ref: 'Device IFU — humeral angle', stateChanges: ['aimDir = drag', 'aimed = true'],
+    instruction: 'Drag the top of the DRIVER to tilt the needle 45° to the anterior plane, tip aimed posteromedially (toward the body).', ref: ref(3, '45° to the plane of the arm'), stateChanges: ['aimDir = drag', 'aimed = true'],
     onHandleEnd: (ev, s, tol, A) => (A.aimErrDeg(s.aimDir) <= tol.aimDeg ? { ok: true, set: { aimDir: A.TARGET_DIR.slice() } } : { neutral: 'Angle not within standard.', coach: `Off by ${A.aimErrDeg(s.aimDir).toFixed(0)}°. Tip down and toward the chest, halfway between vertical and flat.` }),
     apply(s, A, res) { s.aimDir = res?.set?.aimDir || A.TARGET_DIR.slice(); s.aimed = true; },
     remediation: { title: 'Forty-five, toward the body', desc: 'Aim the needle tip 45° to the anterior plane, posteromedially — downward and toward the midline.', hints: ['Halfway between straight down and flat.', 'The driver handle leans away from the chest.'] },
   },
   {
     id: 'S6', title: 'Drill to loss of resistance', camera: 'aim', hold: 'drill',
-    instruction: 'HOLD to drill with steady pressure. RELEASE the instant you feel the “give.”', ref: ref(3, 'IFU: stop at loss of resistance'), stateChanges: ['depthMm advances while held', 'inserted = true'],
+    instruction: 'HOLD to drill with steady pressure. RELEASE the instant you feel the “give.”', ref: ref(3, 'steady pressure until the cortex is penetrated; a give or pop at depth'), stateChanges: ['depthMm advances while held', 'inserted = true'],
     onHoldEnd(ev, s, tol, A) {
       if (!A.inMedullary(s)) return { neutral: 'Still in cortex.', coach: 'No “give” yet — keep steady pressure and keep drilling.' };
       return { ok: true };
@@ -155,7 +160,7 @@ export const STEPS = [
   },
   {
     id: 'S8', title: 'Unscrew the stylet', camera: 'site', handle: 'stylet',
-    instruction: 'Turn the STYLET cap COUNTERCLOCKWISE until it releases.', ref: ref(4, 'IFU: rotate stylet counterclockwise'), stateChanges: ['styletTurns', 'styletFree = true'],
+    instruction: 'Turn the STYLET cap COUNTERCLOCKWISE until it releases.', ref: ref(4, 'unscrew stylet counterclockwise'), stateChanges: ['styletTurns', 'styletFree = true'],
     onHandleEnd: (ev, s) => (s.styletTurns >= CONFIG.STYLET_TURNS ? { ok: true } : { neutral: 'Stylet still seated.', coach: s.styletTurns < 0 ? 'That is clockwise (tightening). Turn the other way.' : 'Keep turning counterclockwise.' }),
     apply(s) { s.styletTurns = CONFIG.STYLET_TURNS; s.styletFree = true; },
     remediation: { title: 'Lefty-loosey', desc: 'Hold the hub; rotate the stylet counterclockwise and lift it out.', hints: ['Circle the cap the opposite way to a clock.'] },
@@ -186,7 +191,7 @@ export const STEPS = [
   },
   {
     id: 'S12', title: 'Flush 10 mL saline', camera: 'port', tools: ['syringe'], handle: 'plunger',
-    instruction: 'Attach the SYRINGE to the extension port, then PUSH the plunger for a rapid 10 mL flush.', ref: ref('7–8', 'IFU: no flush = no flow'), stateChanges: ['syringeOn', 'flushMl', 'flushDone'],
+    instruction: 'Attach the SYRINGE to the extension port, then PUSH the plunger for a rapid 10 mL flush.', ref: ref('7–8', 'aspirate, then flush'), stateChanges: ['syringeOn', 'flushMl', 'flushDone'],
     onDrop: (ev, s, tol) => (ev.dPort != null && ev.dPort <= tol.snapPx ? { progress: true, set: { syringeOn: true }, msg: 'Syringe attached — push the plunger.' } : (ev.target === 'body' ? { neutral: 'Not on the port.', coach: 'Attach it to the port at the end of the extension set.' } : null)),
     handleEnabled: (s) => s.syringeOn,
     onHandleEnd: (ev, s) => (s.flushMl >= CONFIG.FLUSH_ACCEPT_ML ? { ok: true } : { neutral: `Flush incomplete (${s.flushMl.toFixed(1)} mL).`, coach: 'Push the whole 10 mL — rapid bolus.' }),
@@ -207,7 +212,7 @@ export const STEPS = [
     onDrop: (ev) => (ev.target === 'record' ? { panel: 'form' } : null),
     onForm: (f, s) => (f.site === CONFIG.SCENARIO.side && f.needle === s.needle ? { ok: true } : { error: 'DOC_ERROR' }),
     apply(s, A) { s.documented = A.clockString(s.simTime); },
-    remediation: { title: 'Site, size, time', desc: 'Record the insertion site, needle size and time. IO dwell time is limited (24 h per device IFU).', hints: ['You used the right proximal humerus and a 45 mm needle.'] },
+    remediation: { title: 'Site, size, time', desc: 'Record the insertion site, needle size and time.', hints: ['You used the right proximal humerus and a 45 mm needle.'] },
   },
 ];
 
@@ -225,12 +230,11 @@ export const QUESTION_BANK = [
   { id: 'Q01', step: 'S1', q: 'Which BSI is required before placing an IO with a powered driver?', c: ['Gloves and eye protection', 'Gloves only', 'Gown only', 'None if the casualty is unresponsive'], a: 0, why: 'Drilling and flushing can spray blood and marrow — gloves and eye protection.' },
   { id: 'Q02', step: 'S2', q: 'How is the arm positioned for a proximal humerus IO?', c: ['Elbow adducted at the side, hand resting on the umbilicus', 'Arm abducted 90°, palm up', 'Hand behind the head', 'Arm at the side, palm up (external rotation)'], a: 0, why: 'Hand on the umbilicus internally rotates the humerus and presents the greater tubercle.' },
   { id: 'Q03', step: 'S2', q: 'Why internally rotate the humerus before insertion?', c: ['Brings the greater tubercle anterior and moves the biceps tendon out of the path', 'Reduces pain from the flush', 'Lets fluids drain by gravity', 'Required only for pediatric patients'], a: 0, why: 'Internal rotation exposes the tubercle and protects the bicipital groove.' },
-  { id: 'Q04', step: 'S3', q: 'Where is the proximal humerus insertion site?', c: ['Most prominent aspect of the greater tubercle, ~1–2 cm above the surgical neck', 'Middle of the deltoid muscle', 'The acromion process', 'Mid-shaft of the humerus'], a: 0, why: 'The greater tubercle above the surgical neck is the target; mid-shaft and acromion are wrong.' },
+  { id: 'Q04', step: 'S3', q: 'Where is the proximal humerus insertion site?', c: ['1 cm above the surgical neck, found by palpating the greater tubercle and then the surgical neck below it', 'Middle of the deltoid muscle', 'The acromion process', 'Mid-shaft of the humerus'], a: 0, why: 'CMC Module 10 Skill Instructions (EZ-IO humerus, step 05): the ideal site is 1 cm above the surgical neck; mid-shaft and acromion are wrong.' },
   { id: 'Q05', step: 'S3', q: 'Which is a contraindication to IO placement in that bone?', c: ['Fracture of the target bone', 'Hypotension', 'No peripheral IV access', 'Cardiac arrest'], a: 0, why: 'Fluid would extravasate through the fracture. The others are reasons TO use IO access.' },
   { id: 'Q06', step: 'S3', q: 'True or False: You may place an IO in a bone that had an IO attempt within the past 48 hours.', c: TF, tf: true, a: 1, why: 'False. A recent IO (within ~48 h) in the same bone is a contraindication — fluid can leak from the prior hole.' },
   { id: 'Q07', step: 'S4', q: 'Which needle set is used for an adult proximal humerus IO?', c: ['45 mm (yellow)', '25 mm (blue)', '15 mm (pink)', 'Any size — depth is set by the driver'], a: 0, why: 'The humerus has more overlying tissue; the 45 mm set is indicated for adults.' },
-  { id: 'Q08', step: 'S4', q: 'After pushing the needle through soft tissue to the bone, before drilling, you must see:', c: ['At least one black 5 mm line on the needle above the skin', 'The hub touching the skin', 'Blood at the hub', 'No needle showing above the skin'], a: 0, why: 'If no 5 mm line is visible, the needle may be too short to reach the medullary space.' },
-  { id: 'Q09', step: 'S5', q: 'At what angle is the humeral IO needle inserted?', c: ['45° to the anterior plane, aimed posteromedially', '90° — perpendicular to the skin', '15°, aimed toward the elbow', '45°, aimed toward the head'], a: 0, why: 'Device IFU: 45° to the anterior plane, tip posteromedial.' },
+  { id: 'Q09', step: 'S5', q: 'At what angle is the humeral IO needle inserted?', c: ['45° to the anterior plane, aimed posteromedially', '90° — perpendicular to the skin', '15°, aimed toward the elbow', '45°, aimed toward the head'], a: 0, why: 'CMC Module 10 Skill Instructions (EZ-IO humerus, step 10): 45° to the plane of the arm.' },
   { id: 'Q10', step: 'S6', q: 'When do you stop drilling?', c: ['At the sudden loss of resistance as the needle enters the medullary space', 'When the hub touches the skin', 'After 10 seconds of drilling', 'When blood appears at the hub'], a: 0, why: 'The “give” means you are in the medullary space; continuing risks the far cortex.' },
   { id: 'Q11', step: 'S6', q: 'How much pressure do you apply while drilling?', c: ['Gentle, steady pressure — let the driver do the work', 'Maximum force to get through quickly', 'Pressure only after the give', 'None — hold the driver away from the bone'], a: 0, why: 'Excess force can bend the needle or overshoot into the far cortex.' },
   { id: 'Q12', step: 'S8', q: 'After removing the driver, how is the stylet removed?', c: ['Hold the hub and rotate the stylet counterclockwise', 'Pull it straight out without stabilizing', 'Rotate it clockwise', 'Leave it in until the line is connected'], a: 0, why: 'Stabilize the hub and unscrew the stylet counterclockwise.' },
@@ -240,6 +244,5 @@ export const QUESTION_BANK = [
   { id: 'Q16', step: 'S12', q: '“No flush = no flow.” What does that mean for an adult?', c: ['Give a rapid 10 mL normal saline flush before infusing', 'Do not flush; start the infusion slowly', 'Flush only if the infusion stops', 'Flush with 1 mL to test patency'], a: 0, why: 'Without the initial flush, flow through the marrow is poor or absent.' },
   { id: 'Q17', step: 'S13', q: 'Which finding indicates infiltration?', c: ['Swelling or firmness around the site, or fluid leaking', 'Needle standing firm without support', 'Flush moves freely', 'Blood visible at the hub'], a: 0, why: 'Swelling/firmness/leak = fluid outside the marrow space.' },
   { id: 'Q18', step: 'S13', q: 'You find infiltration at the site. What do you do?', c: ['Stop the infusion, remove the IO, and use a different bone', 'Flush harder to clear it', 'Advance the needle deeper', 'Reinsert 1 cm away in the same bone'], a: 0, why: 'The bone is compromised — fluid will leak from the first hole. Change bones.' },
-  { id: 'Q19', step: 'S14', q: 'Per the device IFU, maximum IO dwell time is:', c: ['24 hours', '72 hours', '7 days', 'No limit while it flows'], a: 0, why: 'Remove within 24 hours to limit infection risk.' },
   { id: 'Q20', step: 'S14', q: 'What must be documented after IO placement?', c: ['Site, needle size, and time of insertion', 'Only the time', 'Only the fluids given', 'Nothing until removal'], a: 0, why: 'Downstream providers need site, size and time to manage and remove it.' },
 ];

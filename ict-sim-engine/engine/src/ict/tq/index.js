@@ -1,12 +1,13 @@
-// ict/tq — package: Apply a Limb Tourniquet (two-handed windlass, TFC).
+// ict/tq — Additional skill (Non-ICT, decisions.md D4): Limb Tourniquet (Two-Handed Windlass), Tactical Field Care.
+// No task number. Id was 'tq-tfc' before D4; old records resolve through engine/aliases.js.
 import { CONFIG, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK, IN } from './config.js';
 import { createScene } from './scene.js';
 import { DEVICE_MODELS } from '../../engine/devices.js';
 import { clamp, TAU, DEG, mmss, esc } from '../../engine/util.js';
 
 const TASK = {
-  title: 'Apply a Limb Tourniquet — Two-Handed Windlass (Tactical Field Care)', short: 'Limb tourniquet (TFC)',
-  number: 'TCCC-TQ-TFC', mos: ['68W'], verified: false,
+  title: CONFIG.TASK.title, short: 'Limb tourniquet (TFC)',
+  mos: ['68W'], verified: false,
   equipment: ['Gloves', 'Tourniquet', 'Marker'],
   cautions: ['BSI: gloves before contact with blood or body fluids.', 'Never place a tourniquet over a joint or distal to the wound.', 'A correctly applied tourniquet is painful — do not loosen it for comfort.'],
   conditions: 'Tactical Field Care (no active threat). Casualty with life-threatening bleeding from the right thigh, wound exposed. You have gloves, a two-handed windlass tourniquet, a pressure dressing and a marker.',
@@ -15,12 +16,12 @@ const TASK = {
   scopeIn: ['Two-handed windlass TQ, thigh, TFC', 'Distal pulse reassessment', 'Time documentation'], scopeOut: ['Care Under Fire application', 'Second-TQ application, conversion, removal', 'Wound packing, DD 1380, analgesia'],
   refs: CONFIG.TASK.refs.map((r) => r.text),
   summary: 'Controlling life-threatening extremity hemorrhage with a two-handed windlass tourniquet in Tactical Field Care: identify the bleed, place on skin 2–3 in proximal to the wound, remove all slack, twist until bleeding stops and the distal pulse is gone, lock and strap the windlass, record the time.',
-  safety: ['Never place a TQ distal to the wound or over a joint.', 'Endpoint is no bleeding AND no distal pulse. Pain is expected.', 'Do not periodically loosen a TQ. If bleeding continues, tighten further and/or add a 2nd TQ side-by-side, proximal.', 'Leave the TQ visible; record time on the TQ and DD Form 1380.', 'Training aid only — follow current TCCC guidelines and unit SOP.'],
+  safety: ['Never place a TQ distal to the wound or over a joint.', 'Endpoint is no bleeding AND no distal pulse. Pain is expected.', 'Do not periodically loosen a TQ. If bleeding continues, tighten further and/or add a 2nd TQ side-by-side with the first (TCCC 2026).', 'Leave the TQ visible; record time on the TQ and DD Form 1380.', 'Training aid only — follow current TCCC guidelines and unit SOP.'],
   modelNote: `Blood-loss rate and the ${CONFIG.MODES.evaluation.bloodLossFailMl} mL evaluation limit are a teaching model, not a publication standard.`,
 };
 
 const pkg = {
-  id: 'tq-tfc', version: '1.0.0', TASK, MODES: CONFIG.MODES, QUIZ: CONFIG.QUIZ, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK,
+  id: 'skill-tourniquet', kind: 'skill', version: '1.0.0', TASK, MODES: CONFIG.MODES, QUIZ: CONFIG.QUIZ, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK,
   zones: ['hands'], zoneDone: (S, z) => z === 'hands' && S.glovesOn,
   skinMap: [{ label: 'Tourniquet · thigh', part: 'rthigh' }],
   createScene, heroTool: 'tq',

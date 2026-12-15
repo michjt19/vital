@@ -1,12 +1,27 @@
-// catalog.js — ICT catalog. `pkg` = id of a registered, playable package.
-// Planned entries carry NO task numbers until the source publication is in hand (Doctrine SME rule).
-// The task catalog page shows only delivered entries (those with a registered `pkg`) for the learner's MOS.
-// VITAL currently supports 68W only. Planned 68W entries stay listed so they can be logged on the Records page.
+// catalog.js — task catalog. `pkg` = id of a registered, playable package.
+// Scope (decisions.md D4, 2026-12-14): only SL1 ICTs from the ICTL 68W (08 Apr 2026) that have a package are listed as
+// ICTs. Tourniquet and needle decompression are "Additional skills (Non-ICTs)": a separate group, no task numbers.
+// Entries carry NO task numbers here; an ICT's number lives in its package (TASK.number, from the ICTL — D5).
+// The task catalog page shows the learner's MOS ICTs, then the Additional skills section.
+// VITAL currently supports 68W only.
 export const MOS = [
   { code: '68W', name: 'Combat Medic Specialist', branch: 'Enlisted · Medical', items: [
-    { title: 'Place an intraosseous device', pkg: 'io-0237', region: 'shoulder' },
-    { title: 'Apply a limb tourniquet (two-handed windlass, TFC)', pkg: 'tq-tfc', region: 'thigh' },
-    { title: 'Perform needle chest decompression', pkg: 'nd-ncd', region: 'chest' },
+    { title: 'Place an Intraosseous Device', pkg: 'io-0238', region: 'shoulder' },
+  ] },
+];
+
+// Additional skills (Non-ICTs), D4. Never counted as ICTs: shown in their own clearly labelled section in the catalog,
+// records and lanes, and kept out of ICT readiness / sustainment metrics.
+export const ADDITIONAL_SKILLS = { code: 'SKILLS', name: 'Additional skills (Non-ICTs)', items: [
+  { title: 'Limb Tourniquet (Two-Handed Windlass)', pkg: 'skill-tourniquet', region: 'thigh' },
+  { title: 'Needle Chest Decompression', pkg: 'skill-ncd', region: 'chest' },
+] };
+
+// Retired 68W catalog entries (D4 removed the planned non-ICT entries). Not offered anywhere in the UI. Kept ONLY so
+// validation records saved against them (ids 'cat:<slug>', slug of the title below — do not edit these titles) still
+// show their task name, the same way SHELVED_MOS works.
+export const RETIRED = [
+  { code: '68W', name: 'Retired 68W entries (name lookup only)', items: [
     { title: 'Insert a nasopharyngeal airway', region: 'head' },
     { title: 'Initiate a peripheral intravenous infusion', region: 'forearm' },
     { title: 'Apply a pelvic binder', region: 'pelvis' },
@@ -17,7 +32,7 @@ export const MOS = [
 // (ids 'cat:<slug>') still show their task name, and so the groups can be restored later.
 export const SHELVED_MOS = [
   { code: 'ALL', name: 'All Soldiers', branch: 'Common tasks · TCCC', items: [
-    { title: 'Apply a limb tourniquet (two-handed windlass, TFC)', pkg: 'tq-tfc', region: 'thigh' },
+    { title: 'Limb Tourniquet (Two-Handed Windlass)', pkg: 'skill-tourniquet', region: 'thigh' },
     { title: 'Apply a pressure dressing to an extremity', region: 'arm' },
     { title: 'Place a casualty in the recovery position', region: 'torso' },
   ] },

@@ -6,12 +6,12 @@ errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':1280,'height':800}); skip_onb(pg,'dark'); login_stub(pg)
     pg.on('pageerror', lambda e: errs.append('PE '+str(e)))
-    pg.goto(URL+'#ict-tq-tfc'); pg.wait_for_timeout(2500)
+    pg.goto(URL+'#ict-skill-tourniquet'); pg.wait_for_timeout(2500)
     for i in range(3):
         pg.evaluate("()=>__ICT.runner.startSim('evaluation',[2])"); pg.wait_for_timeout(500)
         pg.evaluate("()=>{location.hash='#about'}"); pg.wait_for_timeout(600)
         a=pg.evaluate("()=>({active:__ICT.runner.active, S:!!__ICT.S, inIct:document.body.classList.contains('in-ict')})")
-        pg.evaluate("()=>{location.hash='#ict-tq-tfc'}"); pg.wait_for_timeout(1500)
+        pg.evaluate("()=>{location.hash='#ict-skill-tourniquet'}"); pg.wait_for_timeout(1500)
         c=pg.evaluate("()=>({active:__ICT.runner.active, S:!!__ICT.S, intro:!document.querySelector('#s-intro').hidden})")
         print(i,'after about',a,'after reenter',c)
     b.close()

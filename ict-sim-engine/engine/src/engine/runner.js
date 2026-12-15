@@ -3,6 +3,8 @@
 import { $, $$, esc, clamp, TAU, mmss, mulberry32, shuffle, fmtDate } from './util.js';
 import { disposeTree } from './render.js';
 import { toolImg } from './thumbs.js';
+import { kindOf, taskNumberLabel, shownStatus } from './registry.js';
+import { controlsHtml, createPauseClock, pausedRec, pausedText } from './guide.js';
 
 export function createRunner({ R, store, bus }) {
   let pkg = null, scene = null, S = null, quiz = null, practicedFor = null;
@@ -40,6 +42,7 @@ export function createRunner({ R, store, bus }) {
     runTok++; $('#banner').hidden = true; if (!pkg) return;
     if (S && S.running && !silent) store.append('run.abandoned', { ict: pkg.id, mode: S.mode, time: S.simTime, step: step()?.id });
     stopAudio(); scene?.dispose?.(); if (scene?.root) { R.scene.remove(scene.root); disposeTree(scene.root); }
+    closeGuide(false);
     scene = null; pkg = null; S = null; laneCtx = null; R.setActive(false); R.setViewShift(0); document.body.classList.remove('in-ict'); show('none');
     toggleDebug(false);
   }
@@ -76,6 +79,7 @@ export function createRunner({ R, store, bus }) {
     runTok++; $('#banner').hidden = true;
     S = { mode, stepIdx: 0, stepId: null, running: true, simTime: 0, errors: {}, totalErrors: 0, errorLog: [], completed: {}, failed: null, finished: false, overrides: 0, hintUsed: {}, practice: null, seed: Date.now() >>> 0, tol: { ...pkg.MODES[mode].tol } };
     Object.assign(S, pkg.newState(S.seed));
+    closeGuide(false); guideClock.reset(); // Simulation Guide time is counted per run
     scene.reset?.(S);
     if (targets && targets.length) { S.practice = { targets, cur: 0 }; fastForward(targets[0]); }
     S.confPre = mode === 'evaluation' && !S.practice ? opts.pre : undefined; S.runUuid = null; S.confPost = undefined;
@@ -102,9 +106,12 @@ export function createRunner({ R, store, bus }) {
   const errorLogRec = () => S.errorLog.map(({ step, code }) => ({ step, code }));
   const confRec = () => (S.confPre === undefined ? {} : { confidence_pre: S.confPre });
   const laneRec = () => (laneCtx ? { lane: laneCtx.session } : {});
+  // Graded runs (evaluation mode, which includes every lane task) record the Simulation Guide paused time (D4).
+  // Optional, append-only field: older run.completed records lack it and read as 0.
+  const guideRec = () => (S.mode === 'evaluation' ? { guidePausedSec: pausedRec(guideClock.total) } : {});
   function fail(code, st) {
     S.failed = { code, step: st.id }; S.running = false; S.finished = true; S.holding = null; stopAudio(); log('critical_fail', { code });
-    if (!S.practice) S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go: false, time: S.simTime, errors: S.totalErrors, reason: code, errorLog: errorLogRec(), ...confRec(), ...laneRec() }).uuid;
+    if (!S.practice) S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go: false, time: S.simTime, errors: S.totalErrors, reason: code, errorLog: errorLogRec(), ...confRec(), ...laneRec(), ...guideRec() }).uuid;
     const b = $('#banner'); b.innerHTML = `<b>NO-GO</b><span>${esc(pkg.ERRORS[code].title)}</span>`; b.hidden = false;
     later(() => { b.hidden = true; renderDebrief(); show('s-debrief'); }, 1900);
   }
@@ -137,7 +144,7 @@ export function createRunner({ R, store, bus }) {
       later(() => { renderOrientDone(); show('s-done'); }, 900); return; }
     S.finished = true; S.running = false; S.stepIdx = pkg.STEPS.length - 1;
     const go = S.mode === 'evaluation' && !S.failed && S.overrides === 0;
-    S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec(), ...confRec(), ...laneRec() }).uuid;
+    S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec(), ...confRec(), ...laneRec(), ...guideRec() }).uuid;
     log('sim_complete', { go }); updateHUD(); $('#inst').hidden = true; closePanel();
     later(() => { renderDebrief(); show('s-debrief'); }, 1300);
   }
@@ -149,6 +156,7 @@ export function createRunner({ R, store, bus }) {
 
   R.setFixed((dt) => {
     if (!pkg || !scene) return;
+    if (guideOpen) return; // PAUSE (Simulation Guide open, guide.js): no sim clock, no pkg.tick physiology/bleeding/holds, no scene.step
     if (S && S.running) { S.simTime += dt; pkg.tick?.(api, dt); cameraGoal(); }
     scene.step?.(dt, api);
   });
@@ -172,7 +180,7 @@ export function createRunner({ R, store, bus }) {
     $('#hSeg').innerHTML = pkg.STEPS.map((x, i) => `<i class="${S.completed[x.id] ? 'd' : i === S.stepIdx ? 'c' : ''}"></i>`).join('');
     $('#hTitle').textContent = st.title; $('#hMode').textContent = M().label.toUpperCase(); $('#hMode').className = 'chip ' + S.mode;
     $('#hErr').textContent = S.totalErrors; $('#prog').style.width = `${(done / pkg.STEPS.length) * 100}%`;
-    $('#hTask').textContent = pkg.TASK.number;
+    $('#hTask').textContent = taskNumberLabel(pkg); // ICT number; "Additional skill" / "Orientation" for other kinds (D4)
   }
   let hudTick = 0;
   function updateLive(dt) {
@@ -289,6 +297,7 @@ export function createRunner({ R, store, bus }) {
   hb.addEventListener('pointerup', holdEnd); hb.addEventListener('pointercancel', holdEnd); hb.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('keydown', (e) => {
     if (!pkg || e.target.matches?.('input,textarea,select')) return;
+    if (guideOpen) return; // paused: simulator shortcuts are off until the Simulation Guide closes
     if (e.key === 'd' || e.key === 'D') return toggleDebug();
     if (!S || !S.running || $('#hud').hidden) return;
     if (e.key === ' ' && step().hold) { e.preventDefault(); if (!e.repeat) holdStart(); return; }
@@ -338,7 +347,7 @@ export function createRunner({ R, store, bus }) {
   }
   let clock = 0, dbgTick = 0;
   R.setFrame((dt) => {
-    if (!pkg || !scene) return; clock += dt;
+    if (!pkg || !scene) return; if (!guideOpen) clock += dt; // scene animation clock also stops while paused
     scene.sync(api, clock); updateLive(dt); drawOverlay(clock);
     if (app.debug && (dbgTick += dt) > 0.2) { dbgTick = 0; $('#dbgState').textContent = S ? JSON.stringify({ step: step()?.id, ...(pkg.debugState?.(api) || {}), overrides: S.overrides }, null, 1) : 'No active run.'; }
   });
@@ -351,6 +360,34 @@ export function createRunner({ R, store, bus }) {
   function renderDebugTol() { if (!pkg) return; const live = !!(S && S.running), m = pkg.MODES[S ? S.mode : 'evaluation'], tol = S ? S.tol : m.tol; $('#dbgTol').innerHTML = `<p class="small">Tolerances · ${esc(m.label)} ${live ? '(this run only, logged — run not eligible for GO)' : '(start a run to override)'}</p>` + Object.entries(tol).map(([k, v]) => `<label>${esc(k)}<input type="number" step="any" data-k="${esc(k)}" value="${esc(v)}"${live ? '' : ' disabled'}></label>`).join(''); }
   $('#dbgTol').addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k || !pkg || !S || !S.running || !(k in S.tol)) { renderDebugTol(); return; } const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; log('override_tolerance', { key: k, from: S.tol[k], to: v }); S.tol[k] = v; S.overrides++; });
   $('#dbgSkip').addEventListener('click', () => { if (!S || !S.running) return; S.overrides++; S.holding = null; log('override_skip'); closePanel(); complete(step(), null); });
+
+  // ---------- Simulation Guide (D4; pause rules in guide.js) ----------
+  // guideOpen is the single pause flag read by the fixed-step and frame loops and the keyboard handler above.
+  let guideOpen = false;
+  const guideClock = createPauseClock();
+  function openGuide() {
+    if (!pkg || guideOpen) return;
+    if (S?.holding) { feedback('neutral', 'Finish the hold first.'); return; } // never mid-hold: releasing is graded, so the guide waits for the release (visible, not silent)
+    guideOpen = true; stopAudio();
+    const counting = !!(S && S.running); if (counting) guideClock.open();
+    const graded = counting && S.mode === 'evaluation';
+    $('#sgKicker').textContent = counting ? 'Run paused' : 'Simulation Guide';
+    $('#sgNote').textContent = counting ? `The run is paused: the clock, timers and the casualty are stopped until you close this guide.${graded ? ' Time with the guide open is shown in your after-action review.' : ''}` : 'Controls used in every simulation.';
+    $('#sgList').innerHTML = controlsHtml(esc);
+    $('#sgTask').innerHTML = pkg.TASK.controls?.length ? `<h3>This ${kindOf(pkg) === 'skill' ? 'skill' : kindOf(pkg) === 'orientation' ? 'orientation' : 'task'}</h3><ul>${pkg.TASK.controls.map((c) => `<li>${c}</li>`).join('')}</ul>` : ''; // package-authored HTML, same as the intro
+    if (S) log('guide_open', { paused: counting });
+    $('#simGuideDlg').hidden = false; $('#sgClose').focus();
+  }
+  function closeGuide(refocus = true) {
+    if (!guideOpen) return;
+    const d = guideClock.isOpen ? guideClock.close() : 0; guideOpen = false;
+    $('#simGuideDlg').hidden = true;
+    if (S) log('guide_close', { pausedSec: pausedRec(d), totalPausedSec: pausedRec(guideClock.total) });
+    if (refocus) { const b = $('#simGuideBtn'); if (b && !$('#hud').hidden) b.focus(); }
+  }
+  $('#simGuideBtn').addEventListener('click', openGuide);
+  $('#sgClose').addEventListener('click', () => closeGuide());
+  $('#simGuideDlg').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeGuide(); } });
 
   // ---------- exit ----------
   $('#hExit').addEventListener('click', () => { $('#exitDlg').hidden = false; $('#exitStay').focus(); });
@@ -365,16 +402,17 @@ export function createRunner({ R, store, bus }) {
       $('#introBody').innerHTML = `<p class="kicker">Orientation · about 3 minutes</p><h1>${esc(t.title)}</h1><p class="lead">${esc(t.summary)}</p>
         <h3>You will practice</h3><ol class="steps">${pkg.STEPS.map((st) => `<li><b>${esc(st.control)}</b><span>${esc(st.title)}</span></li>`).join('')}</ol>
         <h3>Controls</h3><ul>${t.controls.map((c) => `<li>${c}</li>`).join('')}</ul>
-        <div class="ifoot"><div class="row"><button class="primary" id="iStart">Start orientation</button><button data-a="back">Not now</button></div>
-        <p class="note">Guided — nothing here is graded or recorded as a GO/NO-GO.</p><input type="radio" name="mode" value="instructional" checked hidden></div>`;
+        <div class="ifoot"><div class="row"><button class="primary" id="iStart">Start orientation</button><button data-a="back">Skip orientation</button></div>
+        <p class="note">Guided — nothing here is graded or recorded as a GO/NO-GO. Offered once; in every run the Simulation Guide button lists these controls.</p><input type="radio" name="mode" value="instructional" checked hidden></div>`;
       return;
     }
     if (laneCtx) preferMode = 'evaluation';
     const laneStrip = laneCtx ? `<div class="lanestrip" role="note"><b>Practice lane · task ${laneCtx.pos + 1} of ${laneCtx.n}</b><span>${esc(laneCtx.title)} — evaluation mode, one attempt per task. Not an official Medic Table.</span></div>` : '';
     const modes = laneCtx ? ['evaluation'] : ['evaluation', 'instructional'];
-    const rec = p.touched ? `<div class="recstrip"><span class="st st-${p.status}">${statusLabel(p.status)}</span><span>Eval runs <b>${p.evalRuns}</b> · GO <b>${p.evalGo}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.completedAt ? `<span>Sustain by <b>${fmtDate(p.dueAt)}</b></span>` : ''}</div>` : '';
+    const skill = kindOf(pkg) === 'skill', st = shownStatus(pkg, p.status); // Additional skills: no "Sustain by" / due status (D4 addendum)
+    const rec = p.touched ? `<div class="recstrip"><span class="st st-${st}">${statusLabel(st)}</span><span>Eval runs <b>${p.evalRuns}</b> · GO <b>${p.evalGo}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.completedAt && !skill ? `<span>Sustain by <b>${fmtDate(p.dueAt)}</b></span>` : ''}</div>` : '';
     $('#introBody').innerHTML = `
-      ${laneStrip}<p class="kicker">${esc((t.mos || []).join(' · '))} · ${esc(t.number)}</p><h1>${esc(t.title)}</h1>
+      ${laneStrip}<p class="kicker">${esc((t.mos || []).join(' · '))} · ${esc(taskNumberLabel(pkg))}</p><h1>${esc(t.title)}</h1>
       <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Concept · pending SME verification</span>'}</p>
       <div class="glance"><div><small>Steps</small><b>${pkg.STEPS.length}</b></div><div><small>Kit</small><b>${pkg.TOOLS.length} items</b></div><div><small>Knowledge check</small><b>${pkg.QUIZ.perAttempt} Q · ${pkg.QUIZ.passPct}%</b></div><div><small>Bank</small><b>${pkg.QUESTION_BANK.length} items</b></div></div>
       ${rec}
@@ -403,7 +441,8 @@ export function createRunner({ R, store, bus }) {
       <p class="lead">You used every control the simulator grades: orbit and zoom, drop zones, tapping the casualty, dragging kit onto the body, holding, pulling and rotating handles.</p>
       <ul class="checks">${pkg.STEPS.map((st) => `<li class="ok"><span>✓</span>${esc(st.title)} <small>${esc(st.control || '')}</small></li>`).join('')}</ul>
       <div class="callout"><b>Next:</b> run your first ICT in <b>Instructional</b> mode (hints on, no failure), then take it in <b>Evaluation</b> mode for GO / NO-GO.</div>
-      <div class="row"><a class="cta" href="#task-tq-tfc" data-d="first">Open the tourniquet ICT</a><button data-d="cat">Browse catalog</button><button data-d="dash">Home</button></div>`;
+      <p class="small">Need a reminder later? Every run has a <b>Simulation Guide</b> button that lists these controls and pauses the clock.</p>
+      <div class="row"><button class="primary" data-d="cat">Open the task catalog</button><button data-d="dash">Home</button></div>`;
   }
 
   // ---------- debrief ----------
@@ -426,8 +465,9 @@ export function createRunner({ R, store, bus }) {
     else btns = '<button class="primary" data-a="eval">Start evaluation</button><button data-a="quiz">Knowledge check</button>';
     const extra = (pkg.debriefStats?.(api) || []).map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
     const post = ev && S.runUuid && !laneCtx ? (S.confPost !== undefined ? '<p class="small ok" id="confPost">Confidence recorded — thank you.</p>' : confRow('confPost', 'How confident do you feel now?')) : '';
-    $('#debriefBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · AFTER-ACTION REVIEW</p><h1>${esc(pkg.TASK.short)}</h1>${head}${reason}${ovr}${post}
+    $('#debriefBody').innerHTML = `<p class="kicker">${esc(taskNumberLabel(pkg))} · AFTER-ACTION REVIEW</p><h1>${esc(pkg.TASK.short)}</h1>${head}${reason}${ovr}${post}
     <div class="stats"><div><small>Time on task</small><b>${mmss(S.simTime)}</b></div><div><small>Errors</small><b>${S.totalErrors}</b></div>${extra}</div>
+    ${ev ? `<p class="note" id="guidePaused">${esc(pausedText(guideClock.total, mmss))}. Time on task does not include it.</p>` : ''}
     <h3>Steps</h3><div class="scroll"><table><thead><tr><th>#</th><th>Step</th><th>Status</th><th class="num">Errors</th></tr></thead><tbody>${rows}</tbody></table></div>
     <h3>Error log</h3><ul class="elog">${errs}</ul><h3>Objectives</h3><ul class="checks">${objs}</ul>
     <h3>What you just practiced</h3><p>${esc(pkg.TASK.summary)}</p>
@@ -447,7 +487,7 @@ export function createRunner({ R, store, bus }) {
   }
   function renderQuiz() {
     const it = quiz.items[quiz.cur], n = quiz.items.length, last = quiz.cur === n - 1, all = quiz.items.every((i) => i.sel != null);
-    $('#quizBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · KNOWLEDGE CHECK</p><div class="qprog"><span>Question ${quiz.cur + 1} of ${n}</span><span>${quiz.items.filter((i) => i.sel != null).length} answered</span></div><div class="bar"><i style="width:${((quiz.cur + 1) / n) * 100}%"></i></div>
+    $('#quizBody').innerHTML = `<p class="kicker">${esc(taskNumberLabel(pkg))} · KNOWLEDGE CHECK</p><div class="qprog"><span>Question ${quiz.cur + 1} of ${n}</span><span>${quiz.items.filter((i) => i.sel != null).length} answered</span></div><div class="bar"><i style="width:${((quiz.cur + 1) / n) * 100}%"></i></div>
     <h2 id="qh">${esc(it.q.q)}</h2><div class="choices" role="radiogroup" aria-labelledby="qh">${it.order.map((ci, k) => `<button role="radio" aria-checked="${it.sel === ci}" class="choice${it.sel === ci ? ' sel' : ''}" data-c="${ci}"><kbd class="ck">${'ABCD'[k]}</kbd><span>${esc(it.q.c[ci])}</span></button>`).join('')}</div>
     <div class="row"><button data-q="back"${quiz.cur === 0 ? ' disabled' : ''}>← Back</button>${last ? `<button class="primary" data-q="submit"${all ? '' : ' disabled'}>Submit test</button>` : `<button class="primary" data-q="next"${it.sel == null ? ' disabled' : ''}>Next →</button>`}</div>
     <p class="small"><button type="button" class="linkbtn" data-issue>Report an issue with this question</button></p>
@@ -478,13 +518,13 @@ export function createRunner({ R, store, bus }) {
     const { correct, total, pass } = lastTest, p = prog();
     const list = quiz.items.map((it, n) => { const ok = it.sel === it.q.a, st = pkg.STEPS[sIdx(it.q.step)]; return `<li class="${ok ? 'ok' : 'bad'}"><p class="qq"><span>${ok ? '✓' : '✕'}</span> ${n + 1}. ${esc(it.q.q)}</p><p>Your answer: <b>${esc(it.q.c[it.sel])}</b></p>${ok ? '' : `<p>Correct: <b>${esc(it.q.c[it.q.a])}</b></p><p class="why">${esc(it.q.why)}</p>`}<p class="small">Linked to Step ${sIdx(it.q.step) + 1}: ${esc(st.title)}</p></li>`; }).join('');
     const btn = pass ? (p.simGoPending ? '<button class="primary" data-r="done">Complete task →</button>' : '<p class="reason">Knowledge check passed. A GO also requires a clean Evaluation run.</p><button class="primary" data-r="eval">Start evaluation →</button>') : '<button class="primary" data-r="remed">Remedial training →</button>';
-    $('#resultsBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · RESULTS</p><h1>Knowledge check</h1><div class="verdict ${pass ? 'go' : 'nogo'}">${pass ? 'PASS' : 'FAIL'}</div><p class="score">${correct} / ${total} correct · ${pkg.QUIZ.passPct}% required</p><ol class="review">${list}</ol><div class="row">${btn}</div>`;
+    $('#resultsBody').innerHTML = `<p class="kicker">${esc(taskNumberLabel(pkg))} · RESULTS</p><h1>Knowledge check</h1><div class="verdict ${pass ? 'go' : 'nogo'}">${pass ? 'PASS' : 'FAIL'}</div><p class="score">${correct} / ${total} correct · ${pkg.QUIZ.passPct}% required</p><ol class="review">${list}</ol><div class="row">${btn}</div>`;
   }
   $('#s-results').addEventListener('click', (e) => { const a = e.target.closest('[data-r]')?.dataset.r; if (a === 'done') renderDone(); if (a === 'eval') startSim('evaluation'); if (a === 'remed') { renderRemed(); show('s-remed'); } });
   function renderRemed() {
     const ok = practicedFor != null;
     const cards = missed.map((id) => { const st = pkg.STEPS[sIdx(id)]; return `<li class="rcard"><p class="small">Step ${sIdx(id) + 1}</p><h3>${esc(st.remediation.title)}</h3><p>${esc(st.remediation.desc)}</p><div class="hints">${st.remediation.hints.map((h, i) => `<button class="hint" data-h="${esc(h)}">Hint ${i + 1}</button>`).join('')}</div></li>`; }).join('');
-    $('#remedBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · REMEDIAL TRAINING</p><h1>Targeted practice</h1><p>Your missed questions map to ${missed.length} step${missed.length > 1 ? 's' : ''}. Practice only those steps in guided 3D, then retake a fresh randomized test.</p><ul class="rlist">${cards}</ul>
+    $('#remedBody').innerHTML = `<p class="kicker">${esc(taskNumberLabel(pkg))} · REMEDIAL TRAINING</p><h1>Targeted practice</h1><p>Your missed questions map to ${missed.length} step${missed.length > 1 ? 's' : ''}. Practice only those steps in guided 3D, then retake a fresh randomized test.</p><ul class="rlist">${cards}</ul>
     <div class="row"><button class="${ok ? '' : 'primary'}" data-m="practice">${ok ? 'Practice again' : 'Practice these steps (guided 3D)'}</button><button class="${ok ? 'primary' : ''}" data-m="retake"${ok ? '' : ' disabled'}>Retake test (new set)</button></div>${ok ? '' : '<p class="note">Retake unlocks after targeted practice.</p>'}`;
   }
   $('#s-remed').addEventListener('click', (e) => { const h = e.target.closest('.hint'); if (h) { h.outerHTML = `<span class="hintTxt">${esc(h.dataset.h)}</span>`; return; } const a = e.target.closest('[data-m]')?.dataset.m; if (a === 'practice') startSim('instructional', missed.map(sIdx)); if (a === 'retake') startQuiz(); });
@@ -495,36 +535,42 @@ export function createRunner({ R, store, bus }) {
     if (!p0.eligible) { // never a silent dead end: say what is missing and offer the next action
       const need = [!p0.simGoPending && 'a GO in Evaluation mode', !p0.testPassPending && 'a passed knowledge check'].filter(Boolean).join(' and ');
       log('completion_blocked', { simGo: p0.simGoPending, test: p0.testPassPending });
-      $('#doneBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · Completion</p><h1>Not yet complete</h1><p class="lead">Task completion needs ${need} since your last completion.</p>
+      $('#doneBody').innerHTML = `<p class="kicker">${esc(taskNumberLabel(pkg))} · Completion</p><h1>Not yet complete</h1><p class="lead">Task completion needs ${need} since your last completion.</p>
         <div class="row">${!p0.simGoPending ? '<button class="primary" data-d="eval">Start evaluation</button>' : '<button class="primary" data-d="quiz">Knowledge check</button>'}<button data-d="dash">Return to dashboard</button></div>`;
       show('s-done'); return;
     }
     store.append('ict.completed', { ict: pkg.id, version: pkg.version });
     const p = prog(), ev = p0.lastEval;
-    $('#doneBody').innerHTML = `<p class="kicker">${esc(pkg.TASK.number)} · COMPLETION</p><h1>${esc(pkg.TASK.short)}</h1><div class="verdict go big">TASK COMPLETE · GO</div>
-    <div class="stats"><div><small>Evaluation time</small><b>${ev ? mmss(ev.time) : '—'}</b></div><div><small>Errors</small><b>${ev ? ev.errors : '—'}</b></div><div><small>Knowledge check</small><b>${lastTest ? `${lastTest.correct}/${lastTest.total}` : 'PASS'}</b></div><div><small>Sustain by</small><b>${fmtDate(p.dueAt)}</b></div></div>
+    // Additional skill (Non-ICT, D4 addendum): a practice record only — no sustainment date, no trainer sign-off, no ICT credit wording.
+    const skill = kindOf(pkg) === 'skill';
+    $('#doneBody').innerHTML = `<p class="kicker">${esc(taskNumberLabel(pkg))} · COMPLETION</p><h1>${esc(pkg.TASK.short)}</h1><div class="verdict go big">${skill ? 'SKILL PRACTICE COMPLETE · GO' : 'TASK COMPLETE · GO'}</div>
+    <div class="stats"><div><small>Evaluation time</small><b>${ev ? mmss(ev.time) : '—'}</b></div><div><small>Errors</small><b>${ev ? ev.errors : '—'}</b></div><div><small>Knowledge check</small><b>${lastTest ? `${lastTest.correct}/${lastTest.total}` : 'PASS'}</b></div>${skill ? '' : `<div><small>Sustain by</small><b>${fmtDate(p.dueAt)}</b></div>`}</div>
     <h3>Record</h3><p>Saved to your training record and synced to your VITAL account${store.persistent ? '' : ' (this browser blocks storage — export before closing)'}. Export it from Records as xAPI statements.</p>
-    <div class="callout info"><b>Hands-on validation still required.</b> Print the completion record and have a qualified trainer observe and sign the hands-on performance.</div>
-    <div class="row"><button class="primary" data-d="print">Print completion record</button><button data-d="dash">Return to dashboard</button><button data-d="aar">Copy AAR (JSON)</button></div>`;
+    ${skill ? '<div class="callout info"><b>Supplements hands-on training; practise with a qualified trainer.</b></div>' : '<div class="callout info"><b>Hands-on validation still required.</b> Print the completion record and have a qualified trainer observe and sign the hands-on performance.</div>'}
+    <div class="row"><button class="primary" data-d="print">${skill ? 'Print practice record' : 'Print completion record'}</button><button data-d="dash">Return to dashboard</button><button data-d="aar">Copy AAR (JSON)</button></div>`;
     printData = { ev, test: lastTest, dueAt: p.dueAt };
     show('s-done');
   }
-  $('#s-done').addEventListener('click', (e) => { const a = e.target.closest('[data-d]')?.dataset.d; if (a === 'aar') copyAAR(e.target); if (a === 'print') printRecord(); if (a === 'dash') bus.emit('runner:exit', { to: 'dashboard' }); if (a === 'cat') bus.emit('runner:exit', { to: 'catalog' }); if (a === 'eval') startSim('evaluation'); if (a === 'quiz') startQuiz(); if (a === 'first') { e.preventDefault(); bus.emit('runner:exit', { to: 'task-tq-tfc' }); } });
+  $('#s-done').addEventListener('click', (e) => { const a = e.target.closest('[data-d]')?.dataset.d; if (a === 'aar') copyAAR(e.target); if (a === 'print') printRecord(); if (a === 'dash') bus.emit('runner:exit', { to: 'dashboard' }); if (a === 'cat') bus.emit('runner:exit', { to: 'catalog' }); if (a === 'eval') startSim('evaluation'); if (a === 'quiz') startQuiz(); });
   let printData = null;
   function printRecord() {
     const t = pkg.TASK, L = store.learner, d = printData || {}, now = new Date();
-    $('#printRec').innerHTML = `<h1>ICT Completion Record</h1><p class="pr-sub">VITAL · training aid — supplements hands-on training</p>
-      <table><tr><th>Task</th><td>${esc(t.title)}</td></tr><tr><th>Task number</th><td>${esc(t.number)}${t.verified ? '' : ' (pending SME verification)'}</td></tr>
+    const skill = kindOf(pkg) === 'skill'; // Additional skill (Non-ICT, D4 addendum): practice record — no number, no sustainment, no trainer block
+    const head = `<table><tr><th>${skill ? 'Skill' : 'Task'}</th><td>${esc(t.title)}</td></tr><tr><th>${skill ? 'Type' : 'Task number'}</th><td>${skill ? 'Additional skill (Non-ICT) — no ICT task number' : esc(t.number)}${t.verified ? '' : ' (pending SME verification)'}</td></tr>
       <tr><th>Soldier</th><td>${esc(L.name || '________________________')}</td></tr><tr><th>Unit</th><td>${esc(L.unit || '________________________')}</td></tr><tr><th>Learner ID</th><td>${esc(L.id)}</td></tr>
       <tr><th>Simulation (evaluation)</th><td>GO · ${d.ev ? mmss(d.ev.time) : '—'} · ${d.ev ? d.ev.errors : '—'} errors</td></tr><tr><th>Knowledge check</th><td>${d.test ? `${d.test.correct}/${d.test.total}` : 'PASS'} (100% required)</td></tr>
-      <tr><th>Completed</th><td>${fmtDate(now.getTime())}</td></tr><tr><th>Sustain by</th><td>${d.dueAt ? fmtDate(d.dueAt) : '—'}</td></tr><tr><th>Package</th><td>${esc(pkg.id)}@${esc(pkg.version)}</td></tr></table>
+      <tr><th>Completed</th><td>${fmtDate(now.getTime())}</td></tr>${skill ? '' : `<tr><th>Sustain by</th><td>${d.dueAt ? fmtDate(d.dueAt) : '—'}</td></tr>`}<tr><th>Package</th><td>${esc(pkg.id)}@${esc(pkg.version)}</td></tr></table>`;
+    $('#printRec').innerHTML = skill
+      ? `<h1>Additional Skill Practice Record</h1><p class="pr-sub">VITAL · training aid — supplements hands-on training</p>${head}
+      <p class="pr-note">Additional skill (Non-ICT) practice record — training aid. Not an ICT, not Table credit, not an official training record. Simulator and knowledge-check results only.</p>`
+      : `<h1>ICT Completion Record</h1><p class="pr-sub">VITAL · training aid — supplements hands-on training</p>${head}
       <h2>Hands-on validation (trainer)</h2><p>Performed the task to standard on a trainer/manikin under observation:  ☐ GO   ☐ NO-GO</p>
       <div class="sig"><div>Trainer name / rank</div><div>Signature</div><div>Date</div></div>
       <p class="pr-note">This record documents simulator and knowledge-check completion only. Credit for the ICT requires hands-on validation by a qualified trainer IAW unit SOP. Real patient care follows current clinical guidelines and unit SOP.</p>`;
     log('print_record'); window.print();
   }
   async function copyAAR(btn) {
-    const aar = { engine: 'VITAL', package: `${pkg.id}@${pkg.version}`, task: pkg.TASK.number, learner: store.learner.id, generated: new Date().toISOString(), events: runLog };
+    const aar = { engine: 'VITAL', package: `${pkg.id}@${pkg.version}`, kind: kindOf(pkg), task: kindOf(pkg) === 'ict' ? pkg.TASK.number : null, learner: store.learner.id, generated: new Date().toISOString(), events: runLog };
     try { await navigator.clipboard.writeText(JSON.stringify(aar, null, 1)); btn.textContent = 'Copied ✓'; }
     catch { btn.textContent = 'Clipboard blocked — text shown below'; const row = btn.closest('.row'); if (!row.nextElementSibling?.matches('pre.code')) { const pre = document.createElement('pre'); pre.className = 'code'; pre.tabIndex = 0; pre.textContent = JSON.stringify(aar, null, 1); row.after(pre); } }
   }

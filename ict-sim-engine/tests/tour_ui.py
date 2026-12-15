@@ -50,7 +50,7 @@ with sync_playwright() as p:
     pg.screenshot(path=OUT_DIR + 'tour_1overview.png')
     walk = [('#dashboard', '#dNext', 'Your next task'), ('#dashboard', '.readiness', 'Readiness'), ('#catalog', '#catList', 'Individual Critical Tasks'),
             ('#task-', '#taskBody .launch', 'Practice, then evaluate'), ('#records', '#recTable', 'training record'), ('#records', '#recValCard', 'validation dates'),
-            ('#lanes', '#lnQuick', 'Practice lanes'), ('#help', '#v-help .orient', 'Help'), ('#settings', '#setProfile', 'your profile')]
+            ('#lanes', '#lnQuick', 'Practice lanes'), ('#help', '#helpTour', 'Help'), ('#settings', '#setProfile', 'your profile')]
     nxt(pg, 1400)
     for k, (h, sel, ttl) in enumerate(walk):
         if k: nxt(pg, 1400)
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     check('profile saved to the device', pg.evaluate("()=>{const p=JSON.parse(localStorage.getItem('ictse.prefs.v1'));return p.mos}") == '68W' and 'SPC Rivera' in pg.inner_text('#meName'))
     pg.screenshot(path=OUT_DIR + 'tour_finish.png')
     nxt(pg, 2500)
-    check('finish: Start orientation opens it', pg.evaluate('location.hash') == '#ict-orient-101')
+    check('finish: Start orientation opens it on its own route (one-time, D4)', pg.evaluate('location.hash') == '#orientation' and pg.evaluate("()=>__ICT.runner.pkg&&__ICT.runner.pkg.id") == 'orient-101')
     pg.wait_for_timeout(1500)
     o = pushed_onb(st)
     check('onboarding.completed pushed once, not skipped', len(o) == 1 and (o[0].get('payload') or o[0]).get('skipped') is False, o)
@@ -89,10 +89,13 @@ with sync_playwright() as p:
     check('Help: Take the tour replays it', pg.locator('#tour').is_visible() and 'Train the tasks' in title(pg))
     pg.click('[data-tour="skip"]'); pg.wait_for_timeout(1200)
     check('replay does not write a second record', len(pushed_onb(st)) == 1)
+    pg.goto(URL + '#orientation'); pg.wait_for_timeout(1500)
+    check('orientation route without the first-run tour goes Home (D4)', pg.evaluate('location.hash') == '#dashboard' and not pg.evaluate("()=>__ICT.runner.active"))
+    check('Help has no orientation link (D4)', pg.locator('#v-help a[href*="orient"]').count() == 0)
     check('no page errors (skip/replay)', not errs, '; '.join(errs)); ctx.close()
 
     # --- C. existing account (has records): no tour ---
-    st = {'rows': [{'payload': {'ts': 1765000000000, 'type': 'run.completed', 'uuid': 'r-1', 'ict': 'tq-tfc', 'mode': 'instructional', 'go': False, 'time': 30, 'errors': 0}, 'created_at': '2026-12-01T00:00:00Z'}], 'pushed': []}
+    st = {'rows': [{'payload': {'ts': 1765000000000, 'type': 'run.completed', 'uuid': 'r-1', 'ict': 'skill-tourniquet', 'mode': 'instructional', 'go': False, 'time': 30, 'errors': 0}, 'created_at': '2026-12-01T00:00:00Z'}], 'pushed': []}
     ctx, pg, errs = page(b, st, {'width': 1280, 'height': 860})
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dGreeting', timeout=60000); pg.wait_for_timeout(2500)
     check('existing account: no tour', pg.locator('#tour').is_hidden()); ctx.close()

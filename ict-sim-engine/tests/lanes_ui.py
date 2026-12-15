@@ -31,11 +31,14 @@ def open_ctx(b, init_events=None):
     return ctx, pg, errs, calls
 
 # A lane run from a section lane before section lanes were removed (source 'unit'), plus one idle practice run.
+# Pre-D4 ids on purpose (legacy id: alias test): old1 holds two tasks that are now Additional skills; old2 an old IO id.
 LEGACY = [{'id': 1, 'uuid': 'u1', 'type': 'run.completed', 'ict': 'tq-tfc', 'mode': 'instructional', 'go': False, 'time': 50, 'errors': 0, 'ts': NOW - 9 * DAY},
           {'id': 2, 'uuid': 'u2', 'type': 'lane.started', 'session': 'old1', 'lane': 'L1', 'title': 'Bleed + airway lane', 'order': ['tq-tfc', 'nd-ncd'], 'limit': 600, 'randomize': False, 'seed': 1, 'source': 'unit', 'ts': NOW - 10 * DAY},
           {'id': 3, 'uuid': 'u3', 'type': 'run.completed', 'ict': 'tq-tfc', 'mode': 'evaluation', 'go': True, 'time': 60, 'errors': 0, 'lane': 'old1', 'ts': NOW - 10 * DAY + 1000},
           {'id': 4, 'uuid': 'u4', 'type': 'run.completed', 'ict': 'nd-ncd', 'mode': 'evaluation', 'go': True, 'time': 70, 'errors': 0, 'lane': 'old1', 'ts': NOW - 10 * DAY + 2000},
-          {'id': 5, 'uuid': 'u5', 'type': 'lane.completed', 'session': 'old1', 'lane': 'L1', 'title': 'Bleed + airway lane', 'source': 'unit', 'go': True, 'time': 130, 'limit': 600, 'tasks': [], 'ts': NOW - 10 * DAY + 3000}]
+          {'id': 5, 'uuid': 'u5', 'type': 'lane.completed', 'session': 'old1', 'lane': 'L1', 'title': 'Bleed + airway lane', 'source': 'unit', 'go': True, 'time': 130, 'limit': 600, 'tasks': [], 'ts': NOW - 10 * DAY + 3000},
+          {'id': 6, 'uuid': 'u6', 'type': 'lane.started', 'session': 'old2', 'lane': 'L2', 'title': 'IO lane', 'order': ['io-0237'], 'limit': 600, 'randomize': False, 'seed': 1, 'source': 'unit', 'ts': NOW - 11 * DAY},
+          {'id': 7, 'uuid': 'u7', 'type': 'run.completed', 'ict': 'io-0237', 'mode': 'evaluation', 'go': True, 'time': 80, 'errors': 0, 'lane': 'old2', 'ts': NOW - 11 * DAY + 1000}]
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS)
@@ -53,11 +56,14 @@ with sync_playwright() as p:
     check('legacy lane: listed in history as GO with Review link', 'Bleed + airway lane' in pg.inner_text('#lnHist') and pg.locator('#lnHist a[href="#lanes-old1"]').count() == 1, pg.inner_text('#lnHist'))
     pg.click('#lnHist a[href="#lanes-old1"]'); pg.wait_for_selector('#lnAar:not([hidden])', timeout=10000)
     check('legacy lane: AAR renders both tasks, lane GO', 'Lane GO' in pg.inner_text('#lnAar') and pg.locator('#lnAar tbody tr').count() == 2, pg.inner_text('#lnAar')[:300])
+    check('legacy lane with skills: tasks labelled "(Additional skill)"', pg.inner_text('#lnAar').count('(Additional skill)') == 2, pg.inner_text('#lnAar')[:300])
+    check('legacy lane with skills: cannot be run again (ICTs only), says why', pg.locator('#lnAar [data-lane-again]').count() == 0 and 'ICTs only' in pg.inner_text('#lnNoAgain'))
 
     # ---------- 3. quick lane end to end ----------
     pg.goto(URL + '#lanes'); pg.wait_for_selector('#lqTasks label', timeout=10000)
+    check('lanes: picker offers ICTs only (no Additional skills)', pg.locator('#lqTasks [data-lq="io-0238"]').count() == 1 and pg.locator('#lqTasks [data-lq^="skill-"]').count() == 0 and 'Additional skills' not in pg.inner_text('#lqTasks'), pg.inner_text('#lqTasks'))
     pg.click('#lqStart'); check('lanes: quick lane needs a task', 'at least one task' in pg.inner_text('#lqMsg'))
-    pg.check('[data-lq="tq-tfc"]'); pg.click('#lqStart')
+    pg.check('[data-lq="io-0238"]'); pg.click('#lqStart')
     pg.wait_for_selector('#s-intro:not([hidden]) .lanestrip', timeout=60000)
     check('lane intro: strip, evaluation only, no confidence question', 'task 1 of 1' in pg.inner_text('.lanestrip') and pg.locator('input[name=mode]').count() == 1 and pg.locator('#confPre').count() == 0)
     st = pg.evaluate("__ICT.store.events.filter(e=>e.type==='lane.started').pop()")
@@ -74,17 +80,17 @@ with sync_playwright() as p:
     check('lane: run tagged with lane session, no confidence field', run.get('lane') == sess and 'confidence_pre' not in run, run)
     pg.click('#debriefBody [data-a="lanenext"]'); pg.wait_for_selector('#lnAar:not([hidden])', timeout=10000)
     aar = pg.inner_text('#lnAar')
-    check('lane AAR: verdict NO-GO (instructor overrides), table, practice action, disclaimer', 'Lane NO-GO' in aar and 'not an official medic table' in aar.lower() and pg.locator('#lnAar [data-launch="tq-tfc"]').count() == 1, aar[:400])
+    check('lane AAR: verdict NO-GO (instructor overrides), table, practice action, disclaimer', 'Lane NO-GO' in aar and 'not an official medic table' in aar.lower() and pg.locator('#lnAar [data-launch="io-0238"]').count() == 1, aar[:400])
     lc = pg.evaluate("__ICT.store.events.filter(e=>e.type==='lane.completed' && e.session !== 'old1')")
     check('lane: lane.completed recorded once with summary only', len(lc) == 1 and lc[0]['session'] == sess and lc[0]['go'] is False and 'errorLog' not in lc[0]['tasks'][0], lc)
     pg.click('#lnAar a[href="#lanes"]'); pg.wait_for_selector('#lnHist .vlist')
     check('lane history: shows the run with Review link', 'Quick lane' in pg.inner_text('#lnHist') and pg.locator(f'#lnHist a[href="#lanes-{sess}"]').count() == 1)
 
     # ---------- 4. re-running the legacy section lane starts it as a self-built lane; leaving records lane.abandoned ----------
-    pg.goto(URL + '#lanes-old1'); pg.wait_for_selector('#lnAar [data-lane-again]', timeout=10000)
+    pg.goto(URL + '#lanes-old2'); pg.wait_for_selector('#lnAar [data-lane-again]', timeout=10000)
     pg.click('#lnAar [data-lane-again]'); pg.wait_for_selector('#s-intro:not([hidden]) .lanestrip', timeout=60000)
     again = pg.evaluate("__ICT.store.events.filter(e=>e.type==='lane.started').pop()")
-    check('legacy lane re-run: same tasks in order, recorded as self', 'task 1 of 2' in pg.inner_text('.lanestrip') and again.get('order') == ['tq-tfc', 'nd-ncd'] and again.get('source') == 'self' and again.get('limit') == 600, again)
+    check('legacy lane re-run: same tasks in order (current ids), recorded as self', 'task 1 of 1' in pg.inner_text('.lanestrip') and again.get('order') == ['io-0238'] and again.get('source') == 'self' and again.get('limit') == 600, again)
     pg.click('#introBody [data-a="back"]'); pg.wait_for_selector('#v-lanes:not([hidden])', timeout=10000)
     check('lane: leaving records lane.abandoned and returns to lanes', pg.evaluate("__ICT.store.events.filter(e=>e.type==='lane.abandoned').length") == 1 and 'Left early' in pg.inner_text('#lnHist'))
 

@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':1280,'height':800}); skip_onb(pg,'dark'); login_stub(pg); pg.goto(URL+'#dashboard'); pg.wait_for_timeout(2000)
     pg.on('pageerror', lambda e: errs.append('PE '+str(e)))
     def tq_at(label, ptfn):
-        pg.evaluate("()=>{location.hash='#about'}"); pg.wait_for_timeout(500); pg.evaluate("()=>{location.hash='#ict-tq-tfc'}"); pg.wait_for_timeout(2000)
+        pg.evaluate("()=>{location.hash='#about'}"); pg.wait_for_timeout(500); pg.evaluate("()=>{location.hash='#ict-skill-tourniquet'}"); pg.wait_for_timeout(2000)
         pg.evaluate("()=>__ICT.runner.startSim('evaluation',[2])"); wt(pg)
         tool(pg,'tq',lambda: proj(pg,ptfn())); print(label, pg.evaluate("()=>({err:__ICT.S.totalErrors, last:(__ICT.S.errorLog||[]).slice(-1)[0]?.code, placed:__ICT.S.tqPlaced})"))
     leg=lambda x: [x, pg.evaluate("x=>__ICT.A.axisY(x)+__ICT.A.ryAt(x)",x), pg.evaluate("x=>__ICT.A.zcAt(x)",x)]

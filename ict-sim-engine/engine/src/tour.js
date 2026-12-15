@@ -4,6 +4,11 @@
 // profile check: unit-tested in tests/tour_unit.mjs) or the DOM controller created by createTour(), which main.js wires
 // to routing, the profile form and the onboarding.completed record. Training aid copy throughout.
 
+// Finish-card copy. The orientation is offered once, on the first-run tour only (D4); it is never promised for later.
+export const finishCopy = (offer) => (offer
+  ? '<p>Next up: the 3-minute simulator orientation, offered once, now. It teaches every control the simulator grades (orbit and zoom, dragging kit onto the casualty, handles and holds) on a 3D casualty. Nothing is scored. Later, every run has a Simulation Guide button that lists the controls.</p>'
+  : '<p>You can take this tour again from Help &amp; tutorials. Inside any run, the Simulation Guide button lists every control and pauses the clock.</p>');
+
 // The route the overview maps out. `nav` = the sidebar link whose icon is shown (data-nav value); `icon` overrides it.
 const PLAY = '<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 export const TOUR_STOPS = [
@@ -12,7 +17,7 @@ export const TOUR_STOPS = [
   { nav: 'catalog', icon: PLAY, label: 'Task page', blurb: 'Practice, then evaluate' },
   { nav: 'records', label: 'My training', blurb: 'Your record and validation dates' },
   { nav: 'lanes', label: 'Practice lanes', blurb: 'Several tasks on one clock' },
-  { nav: 'help', label: 'Help & tutorials', blurb: 'Controls, grading, orientation' },
+  { nav: 'help', label: 'Help & tutorials', blurb: 'Controls, grading, this tour' },
   { nav: 'settings', label: 'Settings', blurb: 'Your profile (last stop)' },
 ];
 
@@ -28,7 +33,7 @@ export const TOUR_STEPS = [
     body: () => 'The ring shows how many of your ICTs are GO and current. The tiles below track your GO rate, knowledge checks, sustainment due in the next 30 days, and time in the simulator.' },
   { id: 'catalog', stop: 1, route: '#catalog', target: '#catList', title: 'Your Individual Critical Tasks',
     body: (c) => c.hasMos
-      ? `Every delivered ${c.mos} task lives here with its task number and your status. Open one to see its conditions, standards, steps and kit.`
+      ? `Every delivered ${c.mos} ICT lives here with its task number and your status, followed by Additional skills (Non-ICTs). Open one to see its conditions, standards, steps and kit.`
       : 'Your delivered tasks appear here once your MOS is set. You will do that at the last stop of this tour.' },
   { id: 'task', stop: 2, route: (c) => `#task-${c.firstTask}`, target: '#taskBody .launch', up: '.card', title: 'Practice, then evaluate',
     body: () => 'Practice coaches you with hints and wider tolerances, and never fails you. Evaluate is GO / NO-GO: no hints, timer on, and a safety-critical error ends the run. After a GO, a 10-question knowledge check: 100% to pass.' },
@@ -38,8 +43,8 @@ export const TOUR_STEPS = [
     body: () => 'Log when you were validated hands-on and when it expires; VITAL reminds you 30 days out. These are your own reference notes, not official validation records.' },
   { id: 'lanes', stop: 4, route: '#lanes', target: '#lnQuick', title: 'Practice lanes',
     body: () => 'Chain several tasks back to back in evaluation mode on one clock, then review one combined after-action review. Practice only: lanes do not award Medic Tables credit.' },
-  { id: 'help', stop: 5, route: '#help', target: '#v-help .orient', title: 'Help & tutorials',
-    body: () => 'How grading works, every control, and the 3-minute simulator orientation. Come back here any time, including to take this tour again.' },
+  { id: 'help', stop: 5, route: '#help', target: '#helpTour', title: 'Help & tutorials',
+    body: () => 'How grading works and every simulator control. Come back here any time to read them or take this tour again. Inside any run, the Simulation Guide button lists the controls and pauses the clock.' },
   { id: 'settings', stop: 6, route: '#settings', target: '#setProfile', interactive: true, gate: 'profile', next: 'Save and finish', title: 'Last stop: your profile',
     body: (c) => `${c.profileFilled ? 'Check your details.' : 'Fill in your details.'} Your name, unit and MOS go on your training record and decide which tasks you see. Save to finish the tour. Never enter an SSN or DoD ID.` },
   { id: 'finish', kind: 'modal' },
@@ -81,7 +86,8 @@ export const holeClip = (r) => `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%,
 // ---------- DOM controller ----------
 // deps: $, esc; go(hash); ctx() → {name, unit, mos, hasMos, mosCodes, firstTask, hero, profileFilled};
 // navIcon(nav) → svg html; profile() → {name, unit, mos} as typed; saveProfile(); closeDrawer(); reduced() → bool;
-// done(result, stepId) with result 'orient' | 'home' | 'skip'.
+// done(result, stepId) with result 'orient' | 'home' | 'skip'. ctx().offerOrientation: true only on an account's first-run
+// tour (decisions.md D4: the orientation is a one-time part of onboarding); a replay never offers it.
 export function createTour(d) {
   const { $, esc } = d, root = $('#tour'), shield = $('#tourShield'), hole = $('#tourHole'), card = $('#tourCard');
   let i = 0, open = false, raf = 0, seq = 0, el = null, last = '';
@@ -125,9 +131,9 @@ export function createTour(d) {
       next = 'Start the tour';
     } else if (s.id === 'finish') {
       html = `<div class="tc-done" aria-hidden="true"><svg viewBox="0 0 24 24" class="ico"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><p class="kicker">Tour complete</p>
-        <h2 id="tourT" tabindex="-1">You are set${c.name ? ', ' + esc(c.name) : ''}</h2>
-        <p>Next up: the 3-minute simulator orientation. It teaches every control the simulator grades (orbit and zoom, dragging kit onto the casualty, handles and holds) on a real 3D casualty. Nothing is scored.</p>`;
-      back = 'Go to Home'; next = 'Start orientation'; skip = false;
+        <h2 id="tourT" tabindex="-1">You are set${c.name ? ', ' + esc(c.name) : ''}</h2>` + finishCopy(c.offerOrientation);
+      if (c.offerOrientation) { back = 'Go to Home'; next = 'Start orientation'; } else { back = ''; next = 'Go to Home'; }
+      skip = false;
     } else {
       const gaps = s.gate === 'profile' ? profileGaps(d.profile(), c.mosCodes) : [];
       html = header(s) + `<h2 id="tourT" tabindex="-1">${esc(s.title)}</h2><p>${esc(s.body(c))}</p>` +
@@ -166,7 +172,7 @@ export function createTour(d) {
   function next() {
     const s = step();
     if (s.gate === 'profile') { if (profileGaps(d.profile(), d.ctx().mosCodes).length) return gate(); return d.saveProfile(); } // the submit listener below advances
-    if (s.id === 'finish') return finish('orient');
+    if (s.id === 'finish') return finish(d.ctx().offerOrientation ? 'orient' : 'home');
     show(i + 1);
   }
   function back() { const s = step(); if (s.id === 'finish') return finish('home'); if (i > 0) show(i - 1); }

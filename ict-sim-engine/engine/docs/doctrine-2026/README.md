@@ -16,9 +16,10 @@ Files in this folder:
 |---|---|
 | `ictl-68w-2026-04.json` | All 43 ICTs (SL1–SL4): skill level, subject area, training domain, sustainment frequency, conditions, standards, verbatim performance measures, the JTS TCCC-CMC skills each one meets (JTS memo Tab C), and the FY27 calendar date |
 | `grade-sheets.json` | Item-by-item structure of DA Form 7741 (Medical Scenario Grade Sheet) and DA Form 7742 (Trauma Scenario Grade Sheet), plus the TC 8-800 Table IV scoring rules |
-| `decisions.md` | Every decision Sam made (D0–D10…), the order of authority, and open items. All roles read it first |
+| `decisions.md` | Every decision (D0 onward, plus addenda), the order of authority, and open items. All roles read it first |
 | `sources.md` | Source registry: edition in hand, currency check, licence, local path |
 | `README.md` | This digest |
+| `ictl:<task number>` | Stored id for a validation-tracker entry on an SL1 ICT that has no 3D package yet (see `src/validation.js`); ICTs with a package use the package id |
 | `sources-local/` | Local copies of all source PDFs and text extracts. **Git-ignored**: licensed material is never committed |
 
 The source PDFs are kept out of the repo. They were extracted with
@@ -169,30 +170,46 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 16 | 0231 | Cites the "Combat Medic Specialist Fieldcraft Book" for shock; the Shock chapter (Ch. 20) is in Part 2, which is unpublished | 0231 runs on TCCC 2026 + CMC Modules 10–11 |
 | 17 | Existing `nd` package | Cites TCCC Change 17-02 (2018) and "Task # pending" | **D4**: becomes the "Needle Chest Decompression" Additional Skill; citation updated to TCCC 2026 + CMC Module 8 NDC card |
 | 18 | DA 7742 9h vs ATP 4-02.2 | Unit practice requests whole blood on Line 4; ATP 4-02.2 Line 4 codes are A–D only | **D2**: whole blood on Line 4 per unit practice |
+| 19 | 0125, 0037 outlines | Supporting references cite "TCCC Guidelines 2024" | D0: TCCC 01 May 2026 |
+| 20 | 0125 measure 3 | "Reassessed inventions" (typo) | Display "interventions"; measure otherwise unchanged |
+| 21 | CMC M6 windlass and ratchet TFC | Windlass card (SC-08 15 MAY 2025): steps 1–8 under 1 min; ratchet card (SC-09 15 MAY 2025): steps 1–7 (card numbering, through tightening); checklist (16 NOV 20) §1 step 10 / §2 step 9: steps 1–7 within 1 min | **D14** 0125-1: checklist steps 1–7 scored (windlass and ratchet) |
+| 22 | CMC M6 XSTAT vs TCCC 2026 §3b | Card/checklist: 3 min pressure (critical); TCCC: pressure optional for XStat | **D14** 0125-2: not critical; coached in the AAR |
+| 23 | CMC M6 neck junctional | Card step 14: swathe uninjured-side arm; checklist step 17: injured side | **D14** 0125-3: either side is a GO; report to source owner |
+| 24 | 0037 evaluation guidance | Mentions training in MOPP4; conditions say MOPP 4 Never | Conditions govern |
+| 25 | TCCC 2026 TACEVAC §16a | Says NDC procedure is in "Section (4a)"; it is TFC §5a | Cite §5a |
+| 26 | CMC card IDs | NDC card (M8, 30 MAY 2026) and JETT card (M6, 15 MAY 2025) both `TCCC-CMC-SC-29`; M6 Wound Closure Device (15 MAY 2025) and M15 Analgesic Medications (30 MAY 2026) both `TCCC-CMC-SC-26`; M8 chest seal card footed `TCCC-CPP-SC-28`; M23 checklist CPP-labelled | Cite by module + card name + date |
+| 27 | CMC M10 IO instructions (09 FEB 22), DA 7742 9f(2) | IO after two failed IV attempts | **D2** / TCCC §6c: IO if IV not quickly obtainable |
+| 28 | CMC M10 EZ-IO flush | Card/checklist 10 mL; Skill Instructions 5–10 mL | **D14** 0238-3: 10 mL scored |
+| 29 | VITAL `src/ict/io` | Coaching "1–2 cm above surgical neck" (IFU, unregistered); CMC says 1 cm; cites unreachable humerus card | **D14** 0238-2/0238-5: cite CMC M10 Skill Instructions + checklist; IFU-only content removed |
+| 30 | DA 7742 11d vs TCCC 2026 §12 | Antibiotics only if evacuation delayed >3 h vs all open combat wounds | **D14** 0049-3: TCCC §12a, all open combat wounds and invasive procedures |
+| 31 | CMC TTA checklist (30 MAY 26) | Conversion criterion printed "wound could not be closely monitored" | TCCC §6g(2) (can be monitored) |
+| 32 | Task numbers | `081-000-0125` and `081-68W-0125` share the last four digits | Always use the full number in ids, copy and records |
+| 33 | Tourniquet skill (`src/ict/tq`) | TCCC 2026 §3 / §6g: second limb TQ goes **side-by-side** with the first; CMC Module 6 Two-Handed Windlass TQ (TFC) card, step 9 note: second TQ **above** the original | **D0** (TCCC rank 1): the app shows the TCCC wording only; the card note is logged here for report to the source owner (D15). A second TQ placed distal to the first is NO-GO (D16 0125-6) |
+| 34 | ICTL titles | "Neuropsychatric", "Cricothyriodotomy" (typos in the ICTL) | Data keeps ICTL spelling; UI displays "Neuropsychiatric", "Cricothyroidotomy" (D15) |
+| 35 | 081-000-0125 C-9: CMC M6 SAM JT (SC-15), CRoC (SC-17), JETT (SC-29) header note | Cards: junctional TQ applied after proper wound packing; TCCC 2026 §3b: apply the junctional TQ without delay once ready (hemostatic dressing + pressure while it is readied) | **D16** 0125-5: TCCC §3b wins (D0); packing first not required; card note logged, not displayed |
+| 36 | 081-000-0125 C-4: outline step 2b(5) / standards | Outline and standards include the inguinal combat clamp (CRoC); ICTL Tab C skills list omits it | Not contradictory; CRoC card + checklist exist (D0 row 2). **D14** 0125-4: CRoC is in the wound-type rotation |
+| 37 | 081-000-0125 C-8: CMC Module 6 | Module 6 includes a Wound Closure Device card (`SC-26 15 MAY 2025`); it is not in the 081-000-0125 measures, standards or Tab C | Out of the ICT measures (D12); not built unless Sam asks. Card ID collides with M15 (row 26) |
+| 38 | 081-000-0049 C-3: DA 7742 10e(4)/10f(4) | Sheet: consider TQ conversion if evacuation delayed >2 h; TCCC 2026 §6g(2): convert as soon as possible when the three criteria are met, effort within 2 h | **D1**: TCCC §6g(2) wording; 0-point item, no scoring impact |
+| 39 | 081-000-0049 C-7: CMC M5 TTA checklist (30 MAY 26) | C item "Verbalized the meaning of MARCH PAWS"; TC 8-800 2-44: no verbalization | **D11**: knowledge item is selected/typed in VITAL, never a substitute for performing a skill |
 
 ## 7. What we still don't have
 
-Now in hand (see `sources.md`): TCCC Guidelines 01 May 2026, TCCC-CMC skill
-sheets for Modules 3–24, ADTMC, Fieldcraft II, current JTS CPGs, ATP 4-02.2
-and DD 1380. Still missing:
+`sources.md` ("Not yet in hand") is the single list of missing sources. Also not
+to be obtained:
 
-- **TCCC-CPP Finger Thoracostomy** skill sheet (081-000-0120).
-- **EZ-IO distal tibia** and **Cric-Key** cards are not posted as separate cards.
-- **Exertional Heat Illness CPG** (June 2024) and the **K9 TCCC Guidelines** (081-000-1653).
-- **CMSD-approved Table IV scenarios** (Appendices B–G on the 68W CoP). These are controlled testing material. VITAL should write *original* practice scenarios in the sheet format and must never copy test scenarios.
-- **The CMSD Form 801** layout, if a per-ICT tracker is wanted.
+- **CMSD-approved Table IV scenarios** (Appendices B–G on the 68W CoP). These are controlled testing material. VITAL writes *original* practice scenarios in the sheet format and never copies test scenarios.
 
 ## 8. Proposed build order (for discussion)
 
 > Not yet approved. Row 7 is out of scope (SL2–SL4, D4) except 0055 triage,
-> which is SL1. "TQ, ND" in row 1 are now Additional Skills (D4), not ICTs.
+> which is SL1. Superseded in part by D12 (every ICT standalone first) and D14.
 
 | # | What | Why |
 |---|---|---|
-| 1 | **Trauma lane mode** on the DA 7742 structure: CUF → TFC → detailed exam → TACEVAC, with the 7- and 30-minute timers, critical-criteria auto-fail, and an 85% pass line with rating bands. Reuse the TQ, ND and IO packages as embedded skills | The trauma sheet is the Table IV event E1–E5 medics are tested on. The 3D skills already exist |
+| 1 | **Trauma lane mode** on the DA 7742 structure: CUF → TFC → detailed exam → TACEVAC, with the 7- and 30-minute timers, critical-criteria auto-fail, and an 85% pass line with rating bands. Built from the standalone ICT scenarios only (D12, D4 addendum); Additional skills are not used in lanes | The trauma sheet is the Table IV event E1–E5 medics are tested on. The 3D skills already exist |
 | 2 | **Hemorrhage set** (0125): windlass and ratchet TQ, conversion, wound packing and pressure bandage, junctional (neck, axilla, inguinal, junctional TQ) | Oct calendar slot; the most JTS skills in one task |
 | 3 | **Chest** (0037): chest seal with an exit-wound check, NCD at the current site; then 0120 finger thoracostomy | Oct calendar slot; ND package exists |
 | 4 | **Medical lane mode** on the DA 7741 structure, driven by original sick-call cases, with OPQRST/SAMPLE choices and vitals that follow the 2-45c consistency rule | Required DNBI scenario for every skill level |
 | 5 | Shock (0231), head (0040), burns (0044, TBSA and Rule of Ten calculator), abdominal (0127), then airway (0122 cric) | Follows the calendar order |
 | 6 | Low-light / NVG rendering option for any lane | TC 8-800 2-34 |
-| 7 | Leader tasks (MASCAL LDR-2014, triage 0055, CBRN PDS layout LDR-3002) as tabletop or 2D drills | Table II allows TTX; poor fit for single-patient 3D |
+| 7 | Leader tasks (MASCAL LDR-2014, CBRN PDS layout LDR-3002) as tabletop or 2D drills. Triage 081-000-0055 is an SL1 ICT, not a leader task: standalone scenario (D12), scored in multi-casualty lanes as a separate pre-treatment block (D16 0049-8) | Table II allows TTX; poor fit for single-patient 3D |

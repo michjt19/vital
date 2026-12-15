@@ -10,20 +10,20 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':1280,'height':800}); skip_onb(pg,'dark'); login_stub(pg)
     pg.on('pageerror', lambda e: errs.append('PE '+str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
     # ---- TQ (evaluation) ----
-    pg.goto(URL+'#ict-tq-tfc'); pg.wait_for_timeout(2500); pg.click('#iStart'); pg.wait_for_timeout(500); wt(pg)
+    pg.goto(URL+'#ict-skill-tourniquet'); pg.wait_for_timeout(2500); pg.click('#iStart'); pg.wait_for_timeout(500); wt(pg)
     tool(pg,'gloves',lambda: off(ctr(pg,'.zone[data-zone=hands]'),20,-14)); print('TQ S1',st(pg))
     wt(pg); wp=pg.evaluate("()=>__ICT.A.woundPos"); x,y=proj(pg,wp); pg.mouse.click(x+38,y-22); pg.wait_for_timeout(400); print('TQ S2 tap 44px off',st(pg))
     tx=wp[0]-4.3*0.0254; ty=pg.evaluate("x=>__ICT.A.axisY(x)+__ICT.A.ryAt(x)",tx); tz=pg.evaluate("x=>__ICT.A.zcAt(x)",tx)
     tool(pg,'tq',lambda: off(proj(pg,[tx,ty,tz]),0,-30)); print('TQ S3 at 4.3in, 30px off', st(pg), 'seated in:', round(pg.evaluate("()=>(__ICT.A.woundX-__ICT.S.tqX)/0.0254"),2))
     wt(pg); t=H(pg,'tail'); drag(pg,proj(pg,t),proj(pg,[t[0],t[1],t[2]+0.07]),18); pg.wait_for_timeout(400); print('TQ S4 short pull', st(pg), 'tension', pg.evaluate("()=>__ICT.S.tension"))
     # ---- IO (evaluation, fast-forward to S3) ----
-    pg.goto(URL+'#about'); pg.wait_for_timeout(500); pg.goto(URL+'#ict-io-0237'); pg.wait_for_timeout(2500)
+    pg.goto(URL+'#about'); pg.wait_for_timeout(500); pg.goto(URL+'#ict-io-0238'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>__ICT.runner.startSim('evaluation',[2,3])"); wt(pg)
     site=pg.evaluate("()=>__ICT.A.sitePos()")
     tool(pg,'alcohol',lambda: off(proj(pg,site),48,20)); print('IO S3 52px off', st(pg))
     tool(pg,'drv45',lambda: off(proj(pg,site),-40,30)); print('IO S4 50px off', st(pg), 'seated on site:', pg.evaluate("s=>{const p=__ICT.S.seatPos;return Math.hypot(p[0]-s[0],p[1]-s[1],p[2]-s[2])<1e-6}",site))
     # ---- ND (evaluation, fast-forward to S4) ----
-    pg.goto(URL+'#about'); pg.wait_for_timeout(500); pg.goto(URL+'#ict-nd-ncd'); pg.wait_for_timeout(2500)
+    pg.goto(URL+'#about'); pg.wait_for_timeout(500); pg.goto(URL+'#ict-skill-ncd'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>__ICT.runner.startSim('evaluation',[3,4,5])"); wt(pg)
     lat=pg.evaluate("()=>__ICT.A.AN.sites.lat")
     tool(pg,'alcohol',lambda: off(proj(pg,lat['pos']),42,-36)); print('ND S4 55px off', st(pg), pg.evaluate("()=>__ICT.S.site"))

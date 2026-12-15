@@ -15,11 +15,11 @@ DAY = 86400000
 now = int(time.time() * 1000)
 # runs today, yesterday, 2 days ago → 3-day streak; one GO evaluation; first-run already announced
 seed = [
-    {'id': 1, 'ts': now - 2 * DAY, 'type': 'run.completed', 'ict': 'tq-tfc', 'mode': 'instructional', 'go': False, 'time': 60, 'errors': 0, 'uuid': 'u1'},
+    {'id': 1, 'ts': now - 2 * DAY, 'type': 'run.completed', 'ict': 'io-0238', 'mode': 'instructional', 'go': False, 'time': 60, 'errors': 0, 'uuid': 'u1'},
     {'id': 2, 'ts': now - 2 * DAY + 1000, 'type': 'achievement.earned', 'badge': 'first-run', 'uuid': 'u2'},
-    {'id': 3, 'ts': now - DAY, 'type': 'run.completed', 'ict': 'tq-tfc', 'mode': 'evaluation', 'go': True, 'time': 60, 'errors': 0, 'uuid': 'u3'},
+    {'id': 3, 'ts': now - DAY, 'type': 'run.completed', 'ict': 'io-0238', 'mode': 'evaluation', 'go': True, 'time': 60, 'errors': 0, 'uuid': 'u3'},
     {'id': 4, 'ts': now - DAY + 1000, 'type': 'achievement.earned', 'badge': 'first-go', 'uuid': 'u4'},
-    {'id': 5, 'ts': now, 'type': 'run.completed', 'ict': 'tq-tfc', 'mode': 'instructional', 'go': False, 'time': 60, 'errors': 0, 'uuid': 'u5'},
+    {'id': 5, 'ts': now, 'type': 'run.completed', 'ict': 'io-0238', 'mode': 'instructional', 'go': False, 'time': 60, 'errors': 0, 'uuid': 'u5'},
 ]
 
 with sync_playwright() as p:
@@ -42,17 +42,19 @@ with sync_playwright() as p:
     pg.click('#sGoal [data-v="5"]')
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dGame .week')
     check('home: goal change reflected', ' of 5' in pg.inner_text('#dGame .week'), pg.inner_text('#dGame .week'))
-    # new badge announced once: two more GO evals on tq-tfc → Sharpshooter (3 in a row)
+    # new badge announced once: two more GO evals on io-0238 (an ICT: Sharpshooter counts ICTs only) → Sharpshooter (3 in a row)
     n0 = pg.evaluate("()=>__ICT.store.events.filter(e=>e.type==='achievement.earned').length")
-    pg.evaluate("()=>{__ICT.store.append('run.completed',{ict:'tq-tfc',mode:'evaluation',go:true,time:50,errors:0});}")
+    pg.evaluate("()=>{__ICT.store.append('run.completed',{ict:'io-0238',mode:'evaluation',go:true,time:50,errors:0});}")
     check('no toast before the badge condition is met', pg.locator('#toast').is_hidden() or 'Badge' not in pg.inner_text('#toast'))
-    pg.evaluate("()=>{__ICT.store.append('run.completed',{ict:'tq-tfc',mode:'evaluation',go:true,time:50,errors:0});}")
+    pg.evaluate("()=>{__ICT.store.append('run.completed',{ict:'io-0238',mode:'evaluation',go:true,time:50,errors:0});}")
     check('toast announces Sharpshooter', 'Badge earned: Sharpshooter' in pg.inner_text('#toast'), pg.inner_text('#toast'))
     got = pg.evaluate("()=>__ICT.store.events.filter(e=>e.type==='achievement.earned').map(e=>e.badge)")
     check('achievement.earned written once', got.count('sharpshooter') == 1 and len(got) == n0 + 1, got)
-    pg.evaluate("()=>{__ICT.store.append('run.completed',{ict:'tq-tfc',mode:'evaluation',go:true,time:50,errors:0});}")
+    pg.evaluate("()=>{__ICT.store.append('run.completed',{ict:'io-0238',mode:'evaluation',go:true,time:50,errors:0});}")
     got2 = pg.evaluate("()=>__ICT.store.events.filter(e=>e.type==='achievement.earned').map(e=>e.badge)")
     check('no repeat on the next run', got2 == got, got2)
+    # D4 addendum: the Orientation Complete badge is shown only to accounts that earned it
+    check('orientation badge hidden when not earned', 'Orientation Complete' not in pg.inner_text('#dGame'))
     check('achievements stay out of Recent activity', 'achievement' not in pg.inner_text('#dAct').lower())
     # phone layout: card fits
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dGame .badgeshelf')

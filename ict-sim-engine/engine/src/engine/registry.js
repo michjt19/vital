@@ -1,5 +1,20 @@
 // registry.js — ICT package registry. Every package is validated against the engine contract at load.
 // A package that fails validation is quarantined (shown, but cannot launch) — it fails loudly, never silently.
+import { canonId } from './aliases.js';
+import { sustainDaysFor } from './progress.js';
+
+// Package kinds (decisions.md D4). A package without `kind` is an ICT (older packages predate the field).
+//   'ict'         — an SL1 Individual Critical Task from the ICTL: TASK.number (the ICTL task number) is required.
+//   'skill'       — an "Additional skill (Non-ICT)": carries NO task number (D4 removed them); shown separately.
+//   'orientation' — the one-time onboarding run: not an ICT, never registered in the app registry (D4).
+export const KINDS = ['ict', 'skill', 'orientation'];
+export const kindOf = (p) => p?.kind || 'ict';
+export const KIND_LABEL = { ict: 'ICT', skill: 'Additional skill', orientation: 'Orientation' };
+// What every screen prints where an ICT shows its task number: the number for an ICT, the kind label otherwise.
+export const taskNumberLabel = (p) => (kindOf(p) === 'ict' ? String(p?.TASK?.number ?? '') : KIND_LABEL[kindOf(p)] || '');
+// Status shown for a package (D4 addendum): Additional skills have no sustainment cycle, so a completed skill is shown as
+// complete — never 'due' / 'overdue'. ICT statuses pass through unchanged. `status` comes from progress.js.
+export const shownStatus = (p, status) => (kindOf(p) === 'skill' && (status === 'due' || status === 'overdue') ? 'complete' : status);
 
 const STEP_REQ = ['id', 'title', 'instruction', 'camera', 'ref', 'stateChanges', 'apply', 'remediation'];
 const RESULT_HOOKS = ['onDrop', 'onTap', 'onHandleEnd', 'onHoldEnd', 'onDecision', 'onForm', 'onCamera'];
@@ -7,7 +22,12 @@ const RESULT_HOOKS = ['onDrop', 'onTap', 'onHandleEnd', 'onHoldEnd', 'onDecision
 export function validatePackage(p) {
   const issues = [], warn = [];
   const need = (c, msg) => { if (!c) issues.push(msg); };
-  need(p.id && p.TASK && p.TASK.title && p.TASK.number, 'TASK id/title/number missing');
+  const kind = kindOf(p);
+  need(KINDS.includes(kind), `Unknown package kind ${kind}`);
+  need(p.id && p.TASK && p.TASK.title && (kind !== 'ict' || p.TASK.number), kind === 'ict' ? 'TASK id/title/number missing' : 'TASK id/title missing');
+  if (kind === 'skill') need(p.TASK?.number == null, 'Additional skills carry no task number (D4)');
+  // D15: an ICT's sustainment cycle comes from its ICTL SL1 entry; an ICT without one fails loudly (no default cycle).
+  if (kind === 'ict' && p.TASK?.number) need(sustainDaysFor(p.TASK.number) != null, `ICT ${p.TASK.number} has no ICTL SL1 sustainment frequency`);
   need(p.MODES?.evaluation && p.MODES?.instructional, 'Both evaluation and instructional modes required');
   if (p.kind !== 'orientation') need(Array.isArray(p.TASK?.equipment) && p.TASK.equipment.length > 0, 'TASK.equipment missing');
   need(Array.isArray(p.STEPS) && p.STEPS.length > 0, 'No steps');
@@ -41,7 +61,7 @@ export function createRegistry() {
   const pkgs = new Map();
   return {
     register(p) { const v = validatePackage(p); pkgs.set(p.id, { pkg: p, validation: v }); if (!v.ok) console.error(`[registry] ${p.id} quarantined:`, v.issues); return v; },
-    get: (id) => pkgs.get(id),
+    get: (id) => pkgs.get(canonId(id)), // old ids (D4 migration, aliases.js) resolve to the renamed package
     ids: () => [...pkgs.keys()],
     all: () => [...pkgs.values()],
   };
