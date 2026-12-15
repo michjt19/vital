@@ -1,0 +1,199 @@
+{
+ "_about": "Item structure of the two TC 8-800 Table IV scenario grade sheets, transcribed from the forms' embedded XFA definitions (text verbatim; numbering as printed). Reference data for VITAL practice-lane authoring only: not loaded by the app. VITAL is a training aid and does not reproduce or replace these forms.",
+ "scoringRulesTC8800": {
+  "source": "TC 8-800 (07 Dec 2026) paras 2-44 to 2-51",
+  "minimumPassPercent": 85,
+  "retest": "One additional attempt on an alternate scenario in the same subject area after a first failure; a second failure in a subject area is a No-Go requiring formal retraining and later testing.",
+  "proficiencyRatings": [
+   {"rating": "Expert", "minPercent": 95, "maxPercent": 100},
+   {"rating": "Proficient", "minPercent": 90, "maxPercent": 94},
+   {"rating": "Intermediate", "minPercent": 85, "maxPercent": 89},
+   {"rating": "Qualified", "note": "Required multiple attempts to satisfy qualification"}
+  ],
+  "verbalization": "Not allowed during Table IV skills qualification: all procedures, interventions and assessments are physically performed (para 2-34a, 2-44).",
+  "evaluatorVitalsRule": "Evaluator supplies vitals the TADSS cannot; must not deteriorate a correctly treated casualty or improve an incorrectly treated one (para 2-45c).",
+  "scenariosBySkillLevel": {
+   "E1-E5": ["DNBI", "En route care", "Point of injury TCCC"],
+   "E6-E7": ["DNBI", "Aid station"],
+   "3P": ["DNBI", "En route care", "Aid station"],
+   "F2": ["En route care", "Point of injury TCCC"]
+  },
+  "lowLight": "One assigned testing scenario should be run in low light (alternate light colors or night vision) (para 2-34)."
+ },
+ "sheets": [
+  {
+   "form": "DA FORM 7741, DEC 2021",
+   "title": "MEDICAL SCENARIO GRADE SHEET",
+   "proponent": "TC 8-800; TRADOC",
+   "headerFields": ["1. Soldier name", "2. Date", "3. Scenario number used", "4. Start time", "5. Stop time"],
+   "condition": "While in a garrison environment, you encounter a sick call patient in the battalion aid station after sick call hours. No higher medical authority is present. You have access to a blood pressure cuff, stethoscope, otoscope, ophthalmoscope, reflex hammer, thermometer, oxygen, and pulse oxygen monitor.",
+   "standard": "Complete a medical assessment; perform scene size-up through initial transportation decision in first 5 minutes. Complete entire assessment in 15 minutes. Reassessment will be done en route to medical facility, reassessment must be verbalized.",
+   "timeLimits": [{"label": "Scene size-up through initial transport decision", "minutes": 5}, {"label": "Entire assessment", "minutes": 15}],
+   "scoring": "GO / NO GO per line item",
+   "sections": [
+    {"id": "6", "title": "PERFORM SCENE SIZE-UP", "items": [
+     {"id": "6a", "text": "Take body substance isolation (BSI) precautions."},
+     {"id": "6b", "text": "Determine if the scene is safe."},
+     {"id": "6c", "text": "Determine the nature of the illness."},
+     {"id": "6d", "text": "Determine the number of patients."},
+     {"id": "6e", "text": "Request additional assistance, if necessary."}]},
+    {"id": "7", "title": "PRIMARY ASSESSMENT", "items": [
+     {"id": "7a", "text": "Form a general impression of the patient."},
+     {"id": "7b", "text": "Determine responsiveness/assessed the patient's mental status.", "sub": [
+      {"id": "7b(1)", "text": "Alert / Verbal / Pain / Unresponsive."},
+      {"id": "7b(2)", "text": "Assess the airway (look, listen, feel)."}]},
+     {"id": "7c", "text": "Assess the breathing (rate, rhythm, quality).", "sub": [
+      {"id": "7c(1)", "text": "Rate."}, {"id": "7c(2)", "text": "Rhythm."}, {"id": "7c(3)", "text": "Quality."},
+      {"id": "7c(4)", "text": "Initiate appropriate oxygen therapy."}]},
+     {"id": "7d", "text": "Assess the skin (color, temperature, condition).", "sub": [
+      {"id": "7d(1)", "text": "Color."}, {"id": "7d(2)", "text": "Temperature."}, {"id": "7d(3)", "text": "Condition."}]},
+     {"id": "7e", "text": "Assess the pulse (rate, rhythm, strength).", "sub": [
+      {"id": "7e(1)", "text": "Rate."}, {"id": "7e(2)", "text": "Rhythm."}, {"id": "7e(3)", "text": "Strength."}]},
+     {"id": "7f", "text": "Assess for and control significant bleeding."},
+     {"id": "7g", "text": "Treat the patient for shock."},
+     {"id": "7h", "text": "Determine the priority of the patient and transport decision."},
+     {"id": "7i", "text": "Call to medical direction, or use additional protocols."}]},
+    {"id": "8", "title": "GATHER HISTORY AND PERFORM A SECONDARY ASSESSMENT", "items": [
+     {"id": "8a", "text": "Signs and symptoms."},
+     {"id": "8b", "text": "Onset of the events."},
+     {"id": "8c", "text": "Provocation or palliation."},
+     {"id": "8d", "text": "Quality of the pain."},
+     {"id": "8e", "text": "Region and radiation."},
+     {"id": "8f", "text": "Severity 1-10."},
+     {"id": "8g", "text": "Time (history)."},
+     {"id": "8h", "text": "Interventions."},
+     {"id": "8i", "text": "Allergies."},
+     {"id": "8j", "text": "Medications."},
+     {"id": "8k", "text": "Past medical history."},
+     {"id": "8l", "text": "Last oral intake."},
+     {"id": "8m", "text": "Events leading up to injury/illness."}]},
+    {"id": "9", "title": "PERFORM A FOCUSED PHYSICAL EXAMINATION", "note": "EVALUATOR: The Soldier Medic performs the focused physical examination.", "items": [
+     {"id": "9a", "text": "Obtain vital signs."},
+     {"id": "9b", "text": "Blood pressure."},
+     {"id": "9c", "text": "Pulse."},
+     {"id": "9d", "text": "Oxygen saturation."},
+     {"id": "9e", "text": "Respirations."},
+     {"id": "9f", "text": "Temperature."}]},
+    {"id": "10", "title": "REASSESSMENT", "items": [
+     {"id": "10a", "text": "Repeat the primary assessment."},
+     {"id": "10b", "text": "Reassess chief complaint."},
+     {"id": "10c", "text": "Check interventions."},
+     {"id": "10d", "text": "Repeat vital signs."},
+     {"id": "10e", "text": "Document the primary and secondary assessments."},
+     {"id": "10f", "text": "Do not cause further injury to the patient."},
+     {"id": "10g", "text": "Medical report received by (appropriate level healthcare provider stated)."}]}
+   ],
+   "criticalCriteria": [
+    {"id": "11a", "text": "Initiate or call for transport of the patient within 15-minute time limit."},
+    {"id": "11b", "text": "Take or verbalize appropriate BSI precautions."},
+    {"id": "11c", "text": "Determine scene safety before approaching patient."},
+    {"id": "11d", "text": "Voice and ultimately provide appropriate oxygen therapy."},
+    {"id": "11e", "text": "Assess/provide adequate ventilation."},
+    {"id": "11f", "text": "Find or appropriately manage problems associated with airway, breathing, hemorrhage, or shock."},
+    {"id": "11g", "text": "Perform secondary examination before assessing and treating threats to airway, breathing, and circulation."},
+    {"id": "11h", "text": "Uses or orders a dangerous or inappropriate intervention."}
+   ],
+   "criticalCriteriaNote": "Items 11g and 11h are phrased as the failure condition; the form records a GO/NO GO against each critical criterion and a 'reason' text field.",
+   "comments": "12. Evaluator's comments"
+  },
+  {
+   "form": "DA FORM 7742, DEC 2021",
+   "title": "TRAUMA SCENARIO GRADE SHEET",
+   "proponent": "TC 8-800; TRADOC",
+   "headerFields": ["1. Soldier name", "2. Date", "3. Scenario number used", "4. Start time", "5. Stop time", "6. Team", "7. Evaluator"],
+   "condition": "While in the tactical area of operations, you encounter a combat casualty. You have a medical aid-bag, weapon, ballistic helmet, individual body armor, and the patient's individual first aid kit (IFAK).",
+   "standard": "Complete a combat casualty assessment.",
+   "timeLimits": [
+    {"label": "Identify and properly treat life-threatening injuries (item 8b of CUF to bilateral radial pulse check of item 9f(2))", "minutes": 7},
+    {"label": "Complete assessment (time begins at item 8b of CUF)", "minutes": 30}
+   ],
+   "scoring": "GO / NO GO per line item; section 10 is points-scored (20 possible, 14 required)",
+   "sections": [
+    {"id": "8", "title": "CARE UNDER FIRE (CUF)", "items": [
+     {"id": "8a", "text": "Return fire to gain fire superiority."},
+     {"id": "8b", "text": "Direct the patient to return fire, move to cover, and apply self aid, if possible.", "timerStart": true},
+     {"id": "8c", "text": "Direct security team to provide security for patient, move to patient once security team is in place, and signal for Soldier Medic to move forward."},
+     {"id": "8d", "text": "Major life-threatening extremity hemorrhage."},
+     {"id": "8e", "text": "Apply HASTY tourniquet(s) high on limb over uniform to control obvious extremity hemorrhage, and move patient to cover."}]},
+    {"id": "9", "title": "TACTICAL FIELD CARE PHASE (PRIMARY ASSESSMENT)", "items": [
+     {"id": "9a", "text": "If tactical situation permits, take body substance isolation precautions."},
+     {"id": "9b", "text": "If not completed previously, assess responsiveness and chief complaint. Unresponsive / Responsive (If unresponsive, assess for presence of carotid pulse and respirations. If absent, respond in accordance with tactical environment.)", "options": ["Unresponsive", "Responsive"]},
+     {"id": "9c", "text": "Perform blood sweep of neck, axillary, inguinal, and extremity areas. Assess effectiveness of previously placed tourniquets.", "checks": ["Rapidly apply DELIBERATE tourniquet(s) to any new wounds discovered on extremities.", "Rapidly apply hemostatic agent (hold pressure for 3 minutes) to neck, axillary and/or inguinal wounds discovered."]},
+     {"id": "9d", "text": "Airway.", "sub": [
+      {"id": "9d(1)", "text": "Open (head tilt) and assess airway (look, listen, and feel)."},
+      {"id": "9d(2)", "text": "Insert appropriate adjunct, as indicated.", "options": ["NA", "Surgical Cricothyroidotomy"]},
+      {"id": "9d(3)", "text": "Position patient to maintain an open airway."}]},
+     {"id": "9e", "text": "Breathing.", "sub": [
+      {"id": "9e(1)", "text": "Expose and assess torso. Remove patient's equipment if injuries are present."},
+      {"id": "9e(2)", "text": "Manage penetrating torso wounds, if present.", "options": ["Occlusive Dressing", "NCD", "Check for exit wound."]},
+      {"id": "9e(3)", "text": "Assess breathing for equal rise and fall of chest, spontaneous respiratory effort.", "options": ["Adequate spontaneous respirations.", "Manual ventilations necessary."]},
+      {"id": "9e(4)", "text": "Inspect and palpate for DCAP-BLS and TIC in chest, shoulder girdle, sternum and rib cage, and axilla."},
+      {"id": "9e(5)", "text": "Monitor patient's respiratory effort. Progressive respiratory distress plus torso trauma equal needle chest compression. (Identify second ICS MCL. Insert 14 gauge, 3.25 inch needle catheter over third rib to the hub. Remove needle. Secure catheter to chest wall. Reassess respiratory effort.)", "doctrineFlag": "Sheet dated DEC 2021: site/gauge text predates current CoTCCC NDC guidance; confirm against the current JTS NDC skill sheet that task 081-000-0037 cites."},
+      {"id": "9e(6)", "text": "If other injuries permit, position patient to facilitate respiratory effort."}]},
+     {"id": "9f", "text": "Circulation.", "sub": [
+      {"id": "9f(1)", "text": "Treat significant nonpulsatile hemorrhage with packing (as necessary) and pressure bandage. For wounds treated with a HASTY tourniquet during CUF: expose injury and assess for continued tourniquet need; if needed, convert the HASTY tourniquet to a DELIBERATE tourniquet.", "checks": ["Apply and tighten DELIBERATE tourniquet 2 to 3 inches above the wound.", "Loosen HASTY tourniquet after DELIBERATE tourniquet has been applied.", "Check distal pulse.", "If distal pulse present, attempt to further tighten DELIBERATE tourniquet.", "If ineffective, place and tighten additional tourniquet directly above DELIBERATE tourniquet until pulse is absent.", "Reassess packing of junctional wounds, if present (neck, axillary, or inguinal)."]},
+      {"id": "9f(2)", "text": "Need for vascular access (patient with significant trauma). Check radial pulses. If absent, check for carotid pulse.", "timerStop7min": true, "options": ["Yes", "No"], "checks": ["Bilateral radial pulse absent.", "Significant injuries, present radial pulses, normal mental status equal saline lock.", "Significant injuries, absent radial pulses, and altered mental status equal direct intravenous cannulation and fluid resuscitation.", "Intraosseous placed after second intravenous attempt was unsuccessful or not possible, if requiring fluid resuscitation.", "Initiate 500 ml Hextend wide open. Continue combat casualty assessment."], "doctrineFlag": "Sheet dated DEC 2021: Hextend-first resuscitation predates current guidance; task 081-000-0231 (Mar 2026) states whole blood is preferred IAW 081-000-1025."}]},
+     {"id": "9g", "text": "Wrap any junctional wounds, if present (neck, axillary, or inguinal wounds)."},
+     {"id": "9h", "text": "Notify the tactical leader for patient evacuation.", "checks": ["Lines 3, 4, and 5 minimum."]},
+     {"id": "9i", "text": "Reassess interventions."},
+     {"id": "9j", "text": "Check for specific drug allergy before administration. Administer appropriate pain management.", "checks": ["Check for specific drug allergy before administration.", "Administer appropriate pain management."]}]},
+    {"id": "10", "title": "DETAILED PHYSICAL EXAMINATION (SECONDARY ASSESSMENT)", "pointsPossible": 20, "pointsRequired": 14, "items": [
+     {"id": "10a", "text": "Head.", "points": [
+      {"id": "10a(1)", "text": "Inspect and palpate for DCAP-BLS.", "pts": 1},
+      {"id": "10a(2)", "text": "Inspect eyes for PERRL.", "pts": 1},
+      {"id": "10a(3)", "text": "Inspect mouth, nose, and ears.", "pts": 1},
+      {"id": "10a(4)", "text": "Manage any injuries appropriately.", "pts": 0}]},
+     {"id": "10b", "text": "Neck.", "points": [
+      {"id": "10b(1)", "text": "Inspect for DCAP.", "pts": 1},
+      {"id": "10b(2)", "text": "Palpate cervical spine for TIC.", "pts": 1},
+      {"id": "10b(3)", "text": "Check position of trachea.", "pts": 1},
+      {"id": "10b(4)", "text": "Check jugular veins.", "pts": 1},
+      {"id": "10b(5)", "text": "Manage any injuries appropriately.", "pts": 0}]},
+     {"id": "10c", "text": "Chest.", "points": [
+      {"id": "10c(1)", "text": "Inspect and palpate for DCAP-BLS and TIC in chest, shoulder girdle, sternum and rib cage, and axilla.", "pts": 1},
+      {"id": "10c(2)", "text": "Auscultate bilaterally for presence or absence of lung sounds.", "pts": 1},
+      {"id": "10c(3)", "text": "Manage any injuries appropriately.", "pts": 0}]},
+     {"id": "10d", "text": "Abdomen/Pelvis.", "points": [
+      {"id": "10d(1)", "text": "Inspect and palpate abdomen for DCAP-BLS.", "pts": 1},
+      {"id": "10d(2)", "text": "Assess pelvis for TIC.", "pts": 1},
+      {"id": "10d(3)", "text": "Inspect genitalia and perineum.", "pts": 1},
+      {"id": "10d(4)", "text": "Manage any injuries appropriately.", "pts": 0}]},
+     {"id": "10e", "text": "Lower Extremities.", "points": [
+      {"id": "10e(1)", "text": "Inspect for DCAP-BLS.", "pts": 1},
+      {"id": "10e(2)", "text": "Palpate for TIC.", "pts": 1},
+      {"id": "10e(3)", "text": "Assess motor, sensory and circulatory function.", "pts": 1},
+      {"id": "10e(4)", "text": "Consider splinting extremity. Consider alternate hemorrhage control measures and tourniquet conversion if evacuation time is delayed more than 2 hours.", "pts": 0},
+      {"id": "10e(5)", "text": "Manage any injuries appropriately.", "pts": 0}]},
+     {"id": "10f", "text": "Upper Extremities.", "points": [
+      {"id": "10f(1)", "text": "Inspect for DCAP-BLS.", "pts": 1},
+      {"id": "10f(2)", "text": "Palpate for TIC.", "pts": 1},
+      {"id": "10f(3)", "text": "Assess motor, sensory and circulatory function.", "pts": 1},
+      {"id": "10f(4)", "text": "Consider splinting extremity. Consider alternate hemorrhage control measures and tourniquet conversion if evacuation time is delayed more than 2 hours.", "pts": 0},
+      {"id": "10f(5)", "text": "Manage any injuries appropriately.", "pts": 0}]},
+     {"id": "10g", "text": "Posterior Thorax, Lumbar, and Buttocks.", "points": [
+      {"id": "10g(1)", "text": "Inspect for DCAP-BLS.", "pts": 1},
+      {"id": "10g(2)", "text": "Palpate for TIC.", "pts": 1},
+      {"id": "10g(3)", "text": "Manage any injuries appropriately.", "pts": 0}]},
+     {"id": "10h", "text": "Total Points Scored for Detailed Physical Examination"}]},
+    {"id": "11", "title": "TACTICAL EVACUATION CARE", "items": [
+     {"id": "11a", "text": "Prepare patient to prevent hypothermia and place on evacuation device."},
+     {"id": "11b", "text": "Reassess patient."},
+     {"id": "11c", "text": "Elicit AMPLE history, baseline vital signs, and complete patient care documentation.", "options": ["Standard", "Nonstandard"]},
+     {"id": "11d", "text": "If evacuation to higher role of surgical care is delayed over 3 hours, administer appropriate antibiotic for penetrating trauma."},
+     {"id": "11e", "text": "Secure patient to evacuation device and prepare for transport."},
+     {"id": "11f", "text": "Continue reassuring and reassessing patient until medical evacuation arrives."}]}
+   ],
+   "criticalCriteria": [
+    {"id": "12a", "text": "Identify and properly treat life threatening injuries within 7 minutes. (item 8b of CUF to bilateral radial pulse check of item 9f(2))."},
+    {"id": "12b", "text": "Perform bilateral radial pulse check in item 9f(2)."},
+    {"id": "12c", "text": "Complete H-ABC in order."},
+    {"id": "12d", "text": "Notify the tactical leader for patient evacuation."},
+    {"id": "12e", "text": "Score 14 of 20 points on the detailed physical examination."},
+    {"id": "12f", "text": "Prepare patient to prevent hypothermia."},
+    {"id": "12g", "text": "Complete assessment in 30 minutes. (Time begins at item 8b of CUF.)"},
+    {"id": "12h", "text": "Bilateral radial pulse check (item 9f(2)). Complete time ____ Overall stop time ____"}
+   ],
+   "comments": "13. Evaluator's comments"
+  }
+ ]
+}
