@@ -98,8 +98,17 @@ supplements hands-on training; not a certification record." Not a file-based bac
   only: cited, never reproduced in the app or repo. Source files live in the git-ignored
   `docs/doctrine-2026/sources-local/`.
 
+## D11 — Verbalization (2026-12-14)
+TC 8-800 Table IV allows no verbalization. In VITAL:
+- **Physical skills are performed as actions, never stated** (apply the tourniquet, palpate the radial
+  pulse, insert the needle). No "I would…" shortcuts.
+- **Findings are revealed only after the matching assessment action** (e.g. pulse rate only after
+  fingers are on the pulse point).
+- **Decisions and communication are selected or typed**: ADTMC protocol selection, disposition, 9-line
+  lines, MIST, reports to the tactical leader — what a medic would say or write in real life.
+- The AAR reminds the learner that on Table IV everything is physically performed.
+
 ## Open
-- **D11 — Verbalization** (Table IV forbids it): how VITAL treats "verbalize" steps. Pending.
 - Finger thoracostomy skill sheet (CPP Tier 4 collection) not yet retrieved.
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.
