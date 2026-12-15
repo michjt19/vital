@@ -9,6 +9,13 @@
 - **Training-aid framing**: UI copy always says "training aid" / "supplements hands-on". Never claim clinical authority.
 - **Training records live in the account**: every action syncs to the user's VITAL account. Backup download / restore was retired (Dec 2026); do not reintroduce a file-based record path without asking. Synced event formats stay append-only so older records always load.
 
+## Doctrine, roles and approval
+
+- **Ground truth:** `ict-sim-engine/engine/docs/doctrine-2026/decisions.md` (what was decided; never contradict it) and `sources.md` (governing sources, editions, order of authority). Scope is the 32 SL1 ICTs.
+- **Every piece of work runs through its specialized role** in `.claude/agents/` following the pipeline in `.claude/agents/README.md`. Content passes `compliance-reviewer` and `consistency-auditor` before it goes to Sam.
+- **Sam is the final approver** for all content and workflows. Nothing ships `verified: true`, and no decision changes, without Sam's sign-off.
+- **Never invent** task numbers, steps, doses, thresholds, timers or dates; no source in hand means `NEED SOURCE`. Licensed sources (Deployed Medicine, Fieldcraft) are reference only: cite, never reproduce. `docs/doctrine-2026/sources-local/` is never committed.
+
 ## Report format
 
 For each change: **Intent · Implementation (files changed) · Risks / edge cases · How to test · What must not break**
