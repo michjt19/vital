@@ -2,13 +2,14 @@
 // Append-only events are the source of truth; progress, KPIs and activity are pure projections.
 // Persisted to this device only (localStorage, with in-memory fallback). Exportable as xAPI statements.
 import { isoDuration, newUuid } from './util.js';
-import { progressFrom, SUSTAIN_DAYS, DUE_SOON_DAYS } from './progress.js';
+import { progressFrom, DUE_SOON_DAYS } from './progress.js';
+import { canonEvents } from './aliases.js';
 
 const KEY = 'ictse.events.v1';
 const SCHEMA = 1;
 // Identity for events recorded before uuids existed; stable so every device derives the same key.
 export const legacyUuid = (ev) => `legacy:${ev.ts}:${ev.type}:${ev.ict ?? ''}`;
-export { SUSTAIN_DAYS, DUE_SOON_DAYS };
+export { DUE_SOON_DAYS };
 
 // ---------- event validation (SECURITY_AUDIT.md VITAL-12, VITAL-05) ----------
 // wellFormed: what a backup may bring onto this device. Structural only, so every genuine old backup still restores.
@@ -29,7 +30,9 @@ export function wellFormed(e) {
 export const RECORD_NOTICE = 'Self-reported training-aid record (VITAL). Not an official record of ICT currency.';
 export const sendable = (e) => wellFormed(e) && e.ts >= SERVER_MIN_TS && typeof e.uuid === 'string' && e.uuid.length > 0;
 
-export function createStore(bus) {
+// opts.cycleDays(id): sustainment cycle in days for a package id, or null (Additional skills). main.js supplies it from the
+// registry + ICTL SL1 data (progress.js sustainDaysFor); without it no task has a cycle.
+export function createStore(bus, { cycleDays = () => null } = {}) {
   let mem = { schema: SCHEMA, learner: null, events: [] }, persistent = true;
   let recovered = null; // never silently discard an unreadable or other-version record: keep a copy aside and say so
   try { const raw = localStorage.getItem(KEY); if (raw) { let d = null; try { d = JSON.parse(raw); } catch { /* corrupt */ }
@@ -38,29 +41,36 @@ export function createStore(bus) {
   // Device-local learner id (VITAL-31): from the CSPRNG, not Math.random. Existing ids are kept (stable IDs).
   if (!mem.learner) mem.learner = { id: 'L-' + newUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), name: '', unit: '', rank: '' };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { persistent = false; } };
+  // Read view (D4 id migration): the stored log (`events`, what syncs and backs up) is never rewritten; projections read
+  // `view`, the same events with pre-D4 package ids mapped to current ones (aliases.js). Rebuilt after any change.
+  let rev = 0, viewRev = -1, viewCache = [];
+  const touch = () => { rev++; };
+  const view = () => { if (viewRev !== rev) { viewCache = canonEvents(mem.events); viewRev = rev; } return viewCache; };
 
   function append(type, data = {}) {
     const ev = { id: mem.events.length + 1, ts: Date.now(), type, ...data, uuid: newUuid() };
-    mem.events.push(ev); save(); bus.emit('store:append', ev); return ev;
+    mem.events.push(ev); touch(); save(); bus.emit('store:append', ev); return ev;
   }
 
   const ident = (e) => e.uuid ?? legacyUuid(e);
-  function ensureUuids() { let n = 0; for (const e of mem.events) if (!e.uuid) { e.uuid = legacyUuid(e); n++; } if (n) save(); return n; }
+  function ensureUuids() { let n = 0; for (const e of mem.events) if (!e.uuid) { e.uuid = legacyUuid(e); n++; } if (n) { touch(); save(); } return n; }
   // Add events not already present (by uuid, or legacy key for uuid-less); chronological order, ids renumbered.
   function mergeEvents(incoming) {
     const have = new Set(mem.events.map(ident));
     const add = (incoming || []).filter((e) => e && typeof e.ts === 'number' && typeof e.type === 'string' && !have.has(ident(e)) && have.add(ident(e)));
     mem.events = [...mem.events, ...add].sort((x, y) => x.ts - y.ts).map((e, i) => ({ ...e, id: i + 1 }));
-    save(); bus.emit('store:reset'); return add.length;
+    touch(); save(); bus.emit('store:reset'); return add.length;
   }
 
   // ---------- projections ----------
-  const progress = (ictId) => progressFrom(mem.events, ictId);
+  const progress = (ictId) => progressFrom(view(), ictId, Date.now(), cycleDays(ictId));
 
+  // ictIds: the ICT packages to report on. Every tile counts only events of those packages, so Additional skills
+  // (D4) and the orientation never mix into ICT readiness, GO rate, knowledge-check rate or hands-on time.
   function kpis(ictIds) {
-    const ps = ictIds.map(progress);
-    const runs = mem.events.filter((e) => e.type === 'run.completed' && e.mode === 'evaluation');
-    const tests = mem.events.filter((e) => e.type === 'test.submitted');
+    const ps = ictIds.map(progress), mine = (e) => ictIds.includes(e.ict), ev = view().filter(mine);
+    const runs = ev.filter((e) => e.type === 'run.completed' && e.mode === 'evaluation');
+    const tests = ev.filter((e) => e.type === 'test.submitted');
     return {
       available: ictIds.length,
       complete: ps.filter((p) => ['complete', 'due'].includes(p.status)).length,
@@ -69,16 +79,17 @@ export function createStore(bus) {
       goRate: runs.length ? Math.round((runs.filter((e) => e.go).length / runs.length) * 100) : null,
       evalRuns: runs.length,
       testPassRate: tests.length ? Math.round((tests.filter((e) => e.pass).length / tests.length) * 100) : null,
-      minutes: Math.round(mem.events.filter((e) => e.type === 'run.completed').reduce((a, e) => a + (e.time || 0), 0) / 60),
+      minutes: Math.round(ev.filter((e) => e.type === 'run.completed').reduce((a, e) => a + (e.time || 0), 0) / 60),
     };
   }
-  const activity = (n = 10) => mem.events.filter((e) => ['run.completed', 'test.submitted', 'ict.completed', 'run.abandoned', 'practice.completed', 'orientation.completed'].includes(e.type)).slice(-n).reverse();
+  // Activity feeds (#dAct, #recAct): orientation.completed is not shown (D4 addendum); it stays stored and in the xAPI export.
+  const activity = (n = 10) => view().filter((e) => ['run.completed', 'test.submitted', 'ict.completed', 'run.abandoned', 'practice.completed'].includes(e.type)).slice(-n).reverse();
 
   // ---------- xAPI export (ADL verbs) ----------
   const VERB = { 'run.started': 'initialized', 'run.abandoned': 'terminated', 'practice.completed': 'completed', 'ict.completed': 'completed', 'orientation.completed': 'completed' };
   function toXapi(titles) {
     const actor = { objectType: 'Agent', name: mem.learner.name || mem.learner.id, account: { homePage: 'urn:vital', name: mem.learner.id } };
-    return mem.events.filter((e) => e.ict && e.type !== 'run.confidence').map((e) => { // confidence answers are survey data, not xAPI statements
+    return view().filter((e) => e.ict && e.type !== 'run.confidence').map((e) => { // confidence answers are survey data, not xAPI statements
       let verb = VERB[e.type] || 'experienced', result;
       if (e.type === 'run.completed') { verb = e.go ? 'passed' : e.mode === 'evaluation' ? 'failed' : 'completed'; result = { success: !!e.go, duration: isoDuration(e.time || 0), extensions: { 'urn:ictse:mode': e.mode, 'urn:ictse:errors': e.errors, 'urn:ictse:reason': e.reason || null } }; }
       if (e.type === 'test.submitted') { verb = e.pass ? 'passed' : 'failed'; result = { success: e.pass, score: { raw: e.correct, max: e.total, scaled: +(e.correct / e.total).toFixed(2) } }; }
@@ -91,8 +102,8 @@ export function createStore(bus) {
   return {
     append, ensureUuids, mergeEvents, progress, kpis, activity, toXapi,
     get learner() { return mem.learner; }, setLearner(l) { mem.learner = { ...mem.learner, ...l }; save(); bus.emit('store:learner', mem.learner); },
-    get events() { return mem.events; }, get persistent() { return persistent; },
-    reset() { mem.events = []; save(); bus.emit('store:reset'); },
+    get events() { return mem.events; }, get view() { return view(); }, get persistent() { return persistent; },
+    reset() { mem.events = []; touch(); save(); bus.emit('store:reset'); },
     get recovered() { return recovered; },
     // notice: added field (format is append-only; restore ignores it). VITAL-28.
     backup() { return { format: 'ictse-backup', schema: SCHEMA, exported: new Date().toISOString(), notice: RECORD_NOTICE, learner: mem.learner, events: mem.events }; },

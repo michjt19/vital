@@ -5,13 +5,11 @@ const { dist, perpErrDeg, medialTiltDeg, siteAt, nearestSite, onRightChest, medi
 
 export const CONFIG = {
   TASK: {
-    title: 'Perform a Needle Chest Decompression (Tactical Field Care)',
-    number: 'Task # pending — verify in STP',
+    // Additional skill (Non-ICT), decisions.md D4: no task number.
+    title: 'Needle Chest Decompression',
     refs: [
-      { text: 'TCCC Guidelines (current edition), Tactical Field Care — Respiration/Breathing: tension pneumothorax.' },
-      { text: 'TCCC Guidelines Change 17-02, Management of Suspected Tension Pneumothorax (J Spec Oper Med, 2018): sites, 10/14 G × 3.25 in, perpendicular over the top of the lower rib, to the hub, hold 5–10 s, remove needle / leave catheter, success criteria, repeat rules.' },
-      { text: 'TCCC skill sheet — Needle Decompression (DHA/NAEMT TCCC-MP curriculum): BSI, landmarks on the injured side, 90° to the chest wall, secure hub, document on the TCCC Casualty Card (DD Form 1380).' },
-      { text: 'STP 8-68W13-SM-TG — needle chest decompression task (task number and performance measures pending SME verification against the current edition).' },
+      { text: 'TCCC Guidelines (CoTCCC/JTS, 01 May 2026) §5a Respiration/Breathing — suspected tension pneumothorax: sites, 10/14 G × 3.25 in, perpendicular over the top of the lower rib, to the hub, hold 5–10 s, remove needle / leave catheter, success criteria, repeat rules.' },
+      { text: 'TCCC-CMC Module 8 skill card — Needle Decompression of the Chest (NDC) (Deployed Medicine, as posted Dec 2026).' },
     ],
   },
   SCENARIO: { clockStart: { h: 14, m: 12 }, side: 'R', vitals0: { rr: 34, spo2: 86, hr: 128 }, vitalsGood: { rr: 22, spo2: 94, hr: 108 } },
@@ -54,7 +52,6 @@ export const ERRORS = {
   MEDIAL_TO_NIPPLE: { title: 'Medial to the nipple line', coach: 'At the anterior site stay at or lateral to the nipple line — medial placement risks the heart and great vessels.', critical: true },
   TOWARD_HEART: { title: 'Needle directed toward the heart', coach: 'Insert perpendicular to the chest wall, never angled medially toward the heart.', critical: true },
   SHARPS: { title: 'Needle not placed in sharps', coach: 'The needle goes directly into the sharps container — never set it down.', critical: false },
-  NOT_SECURED: { title: 'Catheter hub not secured', coach: 'Tape the catheter hub to the chest wall so it cannot kink or dislodge.', critical: false },
   MISREAD: { title: 'Reassessment decision incorrect', coach: 'Improved distress, a hiss of air, rising SpO2 = success: leave the catheter, monitor, repeat with a new needle if distress returns.', critical: false },
   DOC_ERROR: { title: 'Documentation does not match the procedure', coach: 'Record the side, site, needle and time you actually used on the TCCC Casualty Card.', critical: false },
 };
@@ -68,15 +65,18 @@ export const TOOLS = [
   { id: 'n14', label: CONFIG.NEEDLES.n14.label, consumable: 'needleOn', icon: ndl('#e07a2a') },
   { id: 'n10', label: CONFIG.NEEDLES.n10.label, consumable: 'needleOn', icon: ndl('#6b6f45') },
   { id: 'iv18', label: CONFIG.NEEDLES.iv18.label, consumable: 'needleOn', distractor: true, icon: svg('<rect x="21" y="8" width="6" height="12" rx="2" fill="#dfe7ea" stroke="#7a8a91"/><rect x="20" y="19" width="8" height="7" rx="2" fill="#3aa35a"/><path d="M24 26v10" stroke="#b9c2c7" stroke-width="2.4"/>') },
-  { id: 'tape', label: 'Tape', consumable: 'secured', icon: svg('<circle cx="24" cy="24" r="15" fill="#e8e4d8" stroke="#8a8676" stroke-width="2"/><circle cx="24" cy="24" r="7" fill="#fff" stroke="#8a8676" stroke-width="2"/>') },
   { id: 'dd1380', label: 'TCCC card (DD 1380)', consumable: 'documented', icon: svg('<rect x="10" y="5" width="28" height="38" rx="2" fill="#f2efe6" stroke="#8a8676" stroke-width="1.5"/><rect x="10" y="5" width="28" height="7" fill="#c0392b"/><path d="M15 18h18M15 24h18M15 30h12" stroke="#8a8676" stroke-width="2"/>') },
 ];
 
-const ref = (n, extra) => `TCCC 17-02 / skill sheet step ${n}${extra ? ' — ' + extra : ''}`;
+// Step citation. `n` was the step number of the retired generic skill sheet; kept in the calls for traceability but not
+// printed, because no verified mapping to the CMC Module 8 NDC card step numbers exists yet (D4).
+const ref = (n, extra) => `TCCC GL 2026 §5a / CMC Mod 8 NDC card${extra ? ' — ' + extra : ''}`;
+// D15: the former S11 "Secure the catheter hub" (tape) step had no source (not on TCCC 2026 §5a or the CMC Module 8
+// card) and was removed from scoring. Later step ids (S12, S13) are kept unchanged: stored records carry step ids.
 export const STEPS = [
   {
     id: 'S1', title: 'Take BSI precautions', camera: 'full', tools: ['gloves'], zoneCue: ['hands'],
-    instruction: 'Drag the GLOVES onto YOUR HANDS.', ref: 'TCCC skill sheet — BSI', stateChanges: ['glovesOn = true'],
+    instruction: 'Drag the GLOVES onto YOUR HANDS.', ref: 'CMC Mod 8 NDC card — BSI', stateChanges: ['glovesOn = true'],
     onDrop: (ev, s, tol, A, tool) => (ev.target === 'hands' ? { ok: true } : ev.target === 'record' ? { error: 'WRONG_ZONE' } : null),
     apply(s) { s.glovesOn = true; },
     remediation: { title: 'Gloves first', desc: 'Body substance isolation before any contact with the casualty or the wound.', hints: ['Drop the gloves on the YOUR HANDS tile at the left.'] },
@@ -164,13 +164,6 @@ export const STEPS = [
     remediation: { title: 'Straight to sharps', desc: 'The needle is a contaminated sharp. It goes directly into the sharps container.', hints: ['Red box beside the casualty’s head.'] },
   },
   {
-    id: 'S11', title: 'Secure the catheter hub', camera: 'aim', tools: ['tape'],
-    instruction: 'Drag the TAPE onto the catheter hub to secure it to the chest wall.', ref: ref(9, 'secure the hub'), stateChanges: ['secured = true'],
-    onDrop: (ev, s, tol) => (ev.dHub != null && ev.dHub <= tol.snapPx ? { ok: true } : ev.target === 'body' ? { neutral: 'Not on the hub.', coach: 'Drop the tape right on the colored catheter hub.' } : null),
-    apply(s) { s.secured = true; },
-    remediation: { title: 'Tape the hub', desc: 'Secure the catheter hub so it cannot kink, dislodge or be pulled out during movement.', hints: ['Drop the tape right on the colored hub.'] },
-  },
-  {
     id: 'S12', title: 'Reassess', camera: 'chest', tools: ['steth'],
     instruction: 'Drag the STETHOSCOPE onto the chest and reassess the casualty.', ref: ref(10, 'success criteria / repeat rules'), stateChanges: ['reassessed = true'],
     onDrop: (ev, s, tol, A) => ((ev.target === 'body' && ev.part === 'torso') || ev.px(A.AN.nipple) <= tol.snapPx * 1.5 ? { panel: 'reassess' } : ev.target === 'body' ? { neutral: 'Listen over the chest.', coach: 'Place the stethoscope on the chest wall.' } : null),
@@ -192,7 +185,7 @@ export const OBJECTIVES = [
   { text: 'Recognize suspected tension pneumothorax and act on the injured side without delay', steps: ['S2', 'S3'] },
   { text: 'Locate a TCCC decompression site and prep it', steps: ['S4'] },
   { text: 'Insert a 10/14 G × 3.25 in needle/catheter perpendicular to the chest wall, over the top of the lower rib, to the hub', steps: ['S5', 'S6', 'S7'] },
-  { text: 'Hold 5–10 s, remove the needle, leave and secure the catheter; dispose of the sharp', steps: ['S8', 'S9', 'S10', 'S11'] },
+  { text: 'Hold 5–10 s, remove the needle, leave the catheter; dispose of the sharp', steps: ['S8', 'S9', 'S10'] },
   { text: 'Reassess for success and document on the TCCC Casualty Card', steps: ['S12', 'S13'] },
 ];
 
@@ -214,7 +207,6 @@ export const QUESTION_BANK = [
   { id: 'Q15', step: 'S8', q: 'After inserting to the hub, how long do you hold the unit before removing the needle?', c: ['5–10 seconds', 'Remove it immediately', '1 minute', 'Until SpO2 reaches 100%'], a: 0, why: 'Hold 5–10 seconds to allow decompression, then remove the needle.' },
   { id: 'Q16', step: 'S9', q: 'What happens to the needle and the catheter?', c: ['Remove the needle, leave the catheter in place', 'Remove both', 'Leave both in place', 'Remove the catheter, leave the needle'], a: 0, why: 'The catheter stays to keep the chest vented; the needle is withdrawn.' },
   { id: 'Q17', step: 'S10', q: 'Where does the withdrawn needle go?', c: ['Directly into a sharps container', 'On the casualty’s chest until later', 'Back into its package', 'On the ground beside you'], a: 0, why: 'Contaminated sharps go straight into a sharps container.' },
-  { id: 'Q18', step: 'S11', q: 'Why secure the catheter hub to the chest wall?', c: ['So it cannot kink, dislodge or be pulled out during movement', 'To stop bleeding', 'To seal the chest airtight', 'It is optional decoration'], a: 0, why: 'A dislodged or kinked catheter stops venting.' },
   { id: 'Q19', step: 'S12', q: 'Which finding indicates a successful needle decompression?', c: ['Improved respiratory distress and a hiss of air', 'The casualty reports pain at the site', 'Heart rate rises', 'Breath sounds remain absent and distress worsens'], a: 0, why: 'Success = any of: improved distress, hiss of air, SpO2 rising to ≥ 90%, or return of consciousness/radial pulse in arrest.' },
   { id: 'Q20', step: 'S12', q: 'Your first NDC does not relieve distress. What is next?', c: ['Second NDC on the same side at the other site, with a new needle', 'Repeat at the same hole with the same needle', 'Decompress the opposite side only', 'Stop — NDC has failed'], a: 0, why: 'If the first NDC fails, perform a second NDC on the same side at the alternate site with a new needle/catheter.' },
   { id: 'Q21', step: 'S12', q: 'The first NDC worked, but distress returns 15 minutes later. What do you do?', c: ['Repeat NDC at the same site with a new needle and keep reassessing', 'Remove the catheter', 'Wait for shock', 'Decompress the left side'], a: 0, why: 'Recurrence after initial success: repeat NDC with a new needle/catheter and keep reassessing.' },

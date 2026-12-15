@@ -23,6 +23,19 @@ test('validateLane: accepts a good lane; rejects each bad field', () => {
   assert.match(L.validateLane({ ...ok, source: 'official' }), /citation/);
   assert.equal(L.validateLane({ ...ok, source: 'official', ref: 'Lane sheet X (Distribution A)' }), null);
 });
+test('validateLane: new lanes take ICTs only; Additional skills rejected with their own message (D4 addendum, D12)', () => {
+  assert.equal(L.validateLane({ ...ok, tasks: ['io'] }, ['io'], ['skill-tourniquet']), null);
+  assert.equal(L.validateLane({ ...ok, tasks: ['io', 'skill-tourniquet'] }, ['io'], ['skill-tourniquet']), L.LANE_SKILL_MSG);
+  assert.equal(L.validateLane({ ...ok, tasks: ['tq-tfc'] }, ['io-0238'], ['skill-tourniquet']), L.LANE_SKILL_MSG); // legacy id: alias test
+  assert.equal(L.validateLane({ ...ok, tasks: ['io-0237'] }, ['io-0238'], ['skill-tourniquet']), null); // legacy id: alias test
+});
+test('stored lanes that include skills still load: result and history are read as recorded', () => {
+  const ev = [{ type: 'lane.started', session: 'old', order: ['skill-tourniquet', 'io-0238'], limit: null, ts: 1 },
+    { type: 'run.completed', ict: 'skill-tourniquet', mode: 'evaluation', lane: 'old', go: true, time: 60, errors: 0, ts: 2 },
+    { type: 'run.completed', ict: 'io-0238', mode: 'evaluation', lane: 'old', go: true, time: 90, errors: 0, ts: 3 }];
+  const r = L.laneResult(ev, 'old'); assert.ok(r.complete && r.go); assert.deepEqual(r.order, ['skill-tourniquet', 'io-0238']);
+  assert.equal(L.laneHistory(ev)[0].session, 'old');
+});
 test('no official lanes ship without source documents', () => assert.deepEqual(L.OFFICIAL_LANES, []));
 test('limitFromMinutes', () => assert.deepEqual([L.limitFromMinutes(''), L.limitFromMinutes(null), L.limitFromMinutes('10'), L.limitFromMinutes(1.5)], [null, null, 600, 90]));
 test('laneOrder: as listed, or a reproducible shuffle of the same tasks', () => {

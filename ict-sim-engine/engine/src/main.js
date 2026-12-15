@@ -7,12 +7,13 @@ import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updatePr
 import { passwordProblem, authErrorText, RESET_SENT } from './authmsg.js';
 import { wipeLocal, signOutText } from './signout.js';
 import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
-import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, limitFromMinutes, QUICK_LANE_ID } from './lanes.js';
+import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, limitFromMinutes, QUICK_LANE_ID, LANE_SKILL_MSG } from './lanes.js';
 import { nudge } from './nudge.js';
-import { valStatus, upcomingExpiries, taskOptions, taskLabel, validateEntry, VAL_NOTE_MAX } from './validation.js';
+import { valStatus, upcomingExpiries, taskOptions, taskLabel, validateEntry, VAL_NOTE_MAX, valTaskGroups, valLabels, keptOption, isSkillEntry } from './validation.js';
+import { ICTL_SL1 } from './ictl-sl1.js';
 import { ISSUE_NOTE_MAX, ISSUE_STATUS, newReport, reportRow, issueWhere, partitionQueue } from './issues.js';
 import { isoDate } from './dates.js';
-import { confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH } from './engine/progress.js';
+import { confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH, sustainDaysFor } from './engine/progress.js';
 import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAULT } from './gamify.js';
 import { rolesState, navVisibility } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
@@ -21,12 +22,14 @@ import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMar
 import { createStore } from './engine/store.js';
 import { onboardDue, ONBOARD_EVENT } from './onboarding.js';
 import { createTour } from './tour.js';
-import { createRegistry } from './engine/registry.js';
+import { createRegistry, validatePackage, kindOf, taskNumberLabel, KIND_LABEL, shownStatus } from './engine/registry.js';
+import { canonId, canonFlags } from './engine/aliases.js';
+import { controlsHtml } from './engine/guide.js';
 import { createRenderer, disposeTree } from './engine/render.js';
 import { createRunner } from './engine/runner.js';
 import { createCasualty } from './engine/casualty.js';
 import { kitThumb, toolImg } from './engine/thumbs.js';
-import { MOS, SHELVED_MOS } from './catalog.js';
+import { MOS, ADDITIONAL_SKILLS, RETIRED, SHELVED_MOS } from './catalog.js';
 import tq from './ict/tq/index.js';
 import io from './ict/io/index.js';
 import orient from './ict/orient/index.js';
@@ -34,7 +37,10 @@ import nd from './ict/nd/index.js';
 
 const ENGINE_VERSION = '2.0.0-proto';
 const bus = createBus();
-const store = createStore(bus);
+// Sustainment cycle per package (D15): an ICT's ICTL SL1 frequency (looked up by its task number); skills have none.
+// `registry` is declared below; this is only called after packages are registered.
+const sustainCycle = (id) => { const r = registry.get(id); return r && kindOf(r.pkg) === 'ict' ? sustainDaysFor(r.pkg.TASK.number) : null; };
+const store = createStore(bus, { cycleDays: sustainCycle });
 const sync = createSync({ store, api: { refresh: refreshIfNeeded, pushEvents, pullEvents }, emit: bus.emit });
 // Sync is automatic (there is no manual "Sync now"): pull + push on sign-in, boot, reconnect and when the app comes back
 // into view; every recorded action is pushed to the account right after it is written (see store:append below).
@@ -50,7 +56,7 @@ bus.on('store:append', (e) => { clearTimeout(pushTimer); if (PUSH_NOW.includes(e
 // here, and the achievement.earned event it writes stops it repeating on any device that syncs the record.
 bus.on('store:append', (e) => { if (!['run.completed', 'practice.completed', 'ict.completed', 'orientation.completed'].includes(e.type)) return;
   if (lastView === 'dashboard') queueMicrotask(renderGame);
-  const fresh = newlyEarned(badges(store.events, badgeCtx()), store.events); if (!fresh.length) return;
+  const fresh = newlyEarned(badges(store.view, badgeCtx()), store.view); if (!fresh.length) return;
   fresh.forEach((b) => store.append('achievement.earned', { badge: b.id }));
   sync.push().then(() => sync.push()); // a push already in flight did not include these; send them right after it
   announce(`Badge earned: ${fresh.map((b) => b.label).join(', ')}`);
@@ -63,7 +69,13 @@ document.addEventListener('visibilitychange', () => {
   if (session && Date.now() - lastFocusSync > 60000) { lastFocusSync = Date.now(); syncSoon(); }
 });
 const registry = createRegistry();
-[tq, io, nd, orient].forEach((p) => registry.register(p));
+// ICTs and Additional skills (D4). The orientation is NOT registered: it is not an ICT or a skill, never listed, and
+// launched only from the end of the first-run tour (route ORIENT_ROUTE). It is still checked against the contract here.
+[io, tq, nd].forEach((p) => registry.register(p));
+const orientCheck = validatePackage(orient);
+if (!orientCheck.ok) console.error('[registry] orientation quarantined:', orientCheck.issues);
+const ORIENT_ROUTE = 'orientation';
+let orientTicket = false; // one-shot: set only by the first-run tour's "Start orientation", consumed when the route opens
 
 // ---------- preferences (device-local) ----------
 const PREF_KEY = 'ictse.prefs.v1';
@@ -93,15 +105,22 @@ function applyPrefs() {
 }
 mq.addEventListener?.('change', applyPrefs);
 
-const isTask = (p) => p.kind !== 'orientation';
+const isTask = (p) => kindOf(p) !== 'orientation';
+// playable: every launchable package (ICTs + Additional skills). ictIds / skillIds keep the two apart (D4): only ICTs
+// feed ICT readiness, KPIs, recommendations, sustainment nudges and the transcript; skills have their own sections.
 const playable = () => registry.ids().filter((id) => registry.get(id).validation.ok && isTask(registry.get(id).pkg));
-const titles = () => Object.fromEntries(registry.all().map(({ pkg }) => [pkg.id, `${pkg.TASK.number} ${pkg.TASK.title}`]));
+const ictIds = () => playable().filter((id) => kindOf(registry.get(id).pkg) === 'ict');
+const skillIds = () => playable().filter((id) => kindOf(registry.get(id).pkg) === 'skill');
+const fullTitle = (pkg) => (kindOf(pkg) === 'ict' ? `${pkg.TASK.number} ${pkg.TASK.title}` : pkg.TASK.title);
+const titles = () => Object.fromEntries([...registry.all().map(({ pkg }) => [pkg.id, fullTitle(pkg)]), [orient.id, orient.TASK.title]]);
 const STATUS = { 'not-started': 'Not started', 'in-progress': 'In progress', complete: 'GO · current', due: 'Sustain soon', overdue: 'Overdue', planned: 'In development' };
 // Signed 1-decimal confidence change, e.g. +1.3 (Phase 3.2).
 const fmtDelta = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1);
-const chip = (s) => `<span class="st st-${s}">${STATUS[s] || s}</span>`;
-const entryStatus = (it) => (it.pkg && registry.get(it.pkg) ? store.progress(it.pkg).status : 'planned');
-const orientDone = () => store.events.some((e) => e.type === 'orientation.completed');
+// skill = an Additional skill (D4 addendum): its status is already mapped by shownStatus (never due/overdue) and a completed
+// skill reads "Complete · GO" (no "current", which would imply a sustainment cycle).
+const chip = (s, skill = false) => `<span class="st st-${s}">${skill && s === 'complete' ? 'Complete · GO' : STATUS[s] || s}</span>`;
+const isSkill = (pk) => kindOf(pk) === 'skill';
+const entryStatus = (it) => (it.pkg && registry.get(it.pkg) ? shownStatus(registry.get(it.pkg).pkg, store.progress(it.pkg).status) : 'planned');
 const heroImg = (pkg, w = 240) => { const u = R && pkg.heroTool ? kitThumbBig(pkg, w) : null; return u ? `<img src="${u}" alt="">` : ''; };
 const BIG = new Map();
 function kitThumbBig(pkg, w) {
@@ -179,6 +198,8 @@ function setAuthMode(authView) {
 }
 
 // ---------- router ----------
+// Help & tutorials "Controls": rendered from the Simulation Guide's list (guide.js) so both always match (D4 addendum).
+$('#helpCtl').innerHTML = controlsHtml(esc);
 const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'lanes', 'instructor', 'admin', 'help', 'settings', 'about'];
 let lastView = 'dashboard', lastArg = null, pendingMode = null, pendingLane = null;
 function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' + id; }
@@ -204,6 +225,21 @@ function route() {
   if (gate !== 'allow') { if (runner?.active) runner.close(); setAuthMode('pending'); renderPending(gate); return; }
 
   setAuthMode(false);
+
+  // Deep links under pre-D4 package ids (#ict-tq-tfc, #task-io-0237 ...) are rewritten in place to the current id
+  // (aliases.js), so the run opened is the renamed package and a later route() call never reopens it.
+  const am = /^(ict|task)-(.+)$/.exec(h);
+  if (am && canonId(am[2]) !== am[2]) { history.replaceState(null, '', `#${am[1]}-${canonId(am[2])}`); return route(); }
+
+  // Orientation (D4): one-time, launched only by the first-run tour (orientTicket). Any other visit goes Home.
+  if (h === ORIENT_ROUTE) {
+    if (runner?.active && runner.pkg.id === orient.id) return;
+    if (!orientTicket || !runner || !orientCheck.ok) { orientTicket = false; location.hash = '#dashboard'; return; }
+    orientTicket = false;
+    if (lane) abandonLane();
+    runner.open(orient, { mode: 'instructional' }); pendingMode = null; pendingLane = null;
+    return;
+  }
 
   if (h.startsWith('ict-')) {
     const id = h.slice(4), r = registry.get(id);
@@ -246,17 +282,17 @@ let catQuery = '';
 $('#topSearch').addEventListener('input', (e) => { catQuery = e.target.value; if (lastView !== 'catalog') location.hash = '#catalog'; else renderCatalog(); });
 
 // ---------- HOME ----------
-function recommend() {
-  const ps = playable().map((id) => ({ id, p: store.progress(id) }));
+function recommend() { // ICTs only: Additional skills are never "your next task" or due for ICT sustainment (D4)
+  const ps = ictIds().map((id) => ({ id, p: store.progress(id) }));
   return ps.find((x) => x.p.status === 'overdue') || ps.find((x) => x.p.status === 'in-progress') || ps.find((x) => x.p.status === 'due') || ps.find((x) => x.p.status === 'not-started') || null;
 }
 // ---------- Phase 3.3: streak, weekly goal, badges ----------
 const ids68W = () => (MOS.find((m) => m.code === '68W')?.items || []).map((i) => i.pkg).filter((id) => id && registry.get(id)?.validation.ok);
-const badgeCtx = () => ({ ids68W: [...new Set(ids68W())], now: Date.now() });
+const badgeCtx = () => ({ ids68W: [...new Set(ids68W())], ictIds: ictIds(), now: Date.now(), cycleDays: sustainCycle }); // ictIds: ICT-named badges count ICTs only (D4 addendum)
 let announceTimer = 0;
 function announce(text) { const t = $('#toast'); t.className = 'toast ok'; t.style.left = t.style.top = t.style.width = ''; t.textContent = text; t.hidden = false; clearTimeout(announceTimer); announceTimer = setTimeout(() => (t.hidden = true), 4200); }
 function renderGame() {
-  const ev = store.events, s = streak(ev, today()), w = weekProgress(ev, today(), clampGoal(prefs.goal)), list = badges(ev, badgeCtx()), got = list.filter((b) => b.earned).length;
+  const ev = store.view, s = streak(ev, today()), w = weekProgress(ev, today(), clampGoal(prefs.goal)), list = badges(ev, badgeCtx()).filter((b) => b.id !== 'orientation' || b.earned), got = list.filter((b) => b.earned).length; // Orientation badge: shown only to accounts that earned it (D4 addendum)
   const C = 2 * Math.PI * 34, f = Math.min(1, w.done / w.goal);
   $('#dGame').innerHTML = `<div class="cardhead"><h2>Training habits</h2><a href="#settings" class="lnk">Weekly goal</a></div>
     <div class="gamerow"><div class="streak" aria-label="Streak: ${s} day${s === 1 ? '' : 's'} in a row"><span class="flame" aria-hidden="true">🔥</span><b>${s}</b><small>day streak</small></div>
@@ -267,7 +303,7 @@ function renderGame() {
 }
 function renderDashboard() {
   crumbs(['Home']);
-  const L = store.learner, ids = playable(), k = store.kpis(ids), cf = confidencePairs(store.events);
+  const L = store.learner, ids = ictIds(), k = store.kpis(ids), cf = confidencePairs(store.view.filter((e) => ids.includes(e.ict))); // ICTs only (D4)
   const pct = k.available ? Math.round((k.complete / k.available) * 100) : 0, hr = new Date().getHours();
   $('#dDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   $('#dGreeting').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
@@ -277,33 +313,29 @@ function renderDashboard() {
   $('#dRing').innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/>${pct ? `<circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 60 60)"/>` : ''}</svg><div class="ringtxt"><b>${pct}%</b><span>ready</span></div>`;
   $('#dReadyTxt').innerHTML = `<b>${k.complete} of ${k.available}</b> available ICTs are GO and current.${k.due ? ` <span class="warn">${k.due} need sustainment within 30 days.</span>` : ''}`;
   const tile = (label, val, sub, cls = '') => `<div class="card kpi ${cls}"><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
-  $('#dKpis').innerHTML = tile('ICTs GO', `${k.complete}<i>/ ${k.available}</i>`, 'available in engine') + tile('Eval GO rate', k.goRate == null ? '—' : `${k.goRate}<i>%</i>`, `${k.evalRuns} evaluation run${k.evalRuns === 1 ? '' : 's'}`)
-    + tile('Knowledge pass', k.testPassRate == null ? '—' : `${k.testPassRate}<i>%</i>`, '100% required per attempt') + tile('Sustainment', k.due, 'due ≤ 30 days', k.due ? 'alert' : '') + tile('Hands-on time', `${k.minutes}<i>min</i>`, 'in 3D simulation')
+  $('#dKpis').innerHTML = tile('ICTs GO', `${k.complete}<i>/ ${k.available}</i>`, 'available in engine') + tile('Eval GO rate', k.goRate == null ? '—' : `${k.goRate}<i>%</i>`, `ICTs only · ${k.evalRuns} evaluation run${k.evalRuns === 1 ? '' : 's'}`)
+    + tile('Knowledge pass', k.testPassRate == null ? '—' : `${k.testPassRate}<i>%</i>`, 'ICTs only · 100% required per attempt') + tile('Sustainment', k.due, 'due ≤ 30 days', k.due ? 'alert' : '') + tile('Hands-on time', `${k.minutes}<i>min</i>`, 'ICTs only · in 3D simulation')
     + (cf.n >= CONF_MIN_DASH ? tile('Confidence gain', fmtDelta(cf.avg), `avg after − before · ${cf.n} evaluation runs`) : '');
   $('#dKpis').classList.toggle('six', cf.n >= CONF_MIN_DASH);
   const r = recommend();
   if (r) {
     const p = r.p, pk = registry.get(r.id).pkg, fresh = p.status === 'not-started';
     const verb = { overdue: 'Overdue — sustain now', 'in-progress': 'Continue training', due: 'Sustain soon', 'not-started': 'Recommended next' }[p.status];
-    $('#dNext').innerHTML = `<div><p class="kicker">${verb}</p><h2>${esc(pk.TASK.title)}</h2><p class="meta"><span class="mono">${esc(pk.TASK.number)}</span> · ${esc(pk.TASK.mos.join(' / '))} · ${pk.STEPS.length} steps</p>
+    $('#dNext').innerHTML = `<div><p class="kicker">${verb}</p><h2>${esc(pk.TASK.title)}</h2><p class="meta"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(pk.TASK.mos.join(' / '))} · ${pk.STEPS.length} steps</p>
       <div class="nextstats">${chip(p.status)}<span>Eval GO <b>${p.evalGo}/${p.evalRuns}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.lastPlayed ? `<span>Last ${fmtAgo(p.lastPlayed)}</span>` : ''}</div>
       <div class="row">${fresh ? `<button class="primary" data-launch="${pk.id}" data-mode="instructional">Practice (guided)</button><button data-launch="${pk.id}" data-mode="evaluation">Evaluate</button>` : `<button class="primary" data-launch="${pk.id}" data-mode="evaluation">Evaluate (GO / NO-GO)</button><button data-launch="${pk.id}" data-mode="instructional">Practice</button>`}<a class="btn quiet" href="#task-${pk.id}">Details</a></div></div>
       ${heroImg(pk, 240).replace('<img', '<img class="heroimg"')}`;
   } else $('#dNext').innerHTML = '<div><p class="kicker">All current</p><h2>Every available ICT is GO and current.</h2><div class="row"><a class="btn" href="#catalog">Browse catalog</a></div></div>';
   const acts = store.activity(6);
-  $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start with the orientation, then your first ICT.</p>'}`;
-  const od = orientDone();
+  $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start your first task in Practice mode.</p>'}`;
   renderNudge(); renderGame(); renderValHome();
-  $('#dOrient').hidden = od;
-  if (!od) $('#dOrient').innerHTML = `<span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>New here? Take the 3-minute orientation</h2><p>Learn every control the simulator grades — orbit, kit drag-and-drop, handles and holds — on a real 3D casualty. Not scored.</p></div><a class="btn primary" href="#ict-orient-101">Start orientation</a>`;
 }
 function actRow(e) {
-  const t = registry.get(e.ict)?.pkg.TASK.short || e.ict;
+  const t = ictName(e.ict);
   const m = e.type === 'run.completed' ? [e.mode === 'evaluation' ? (e.go ? 'go' : 'nogo') : 'inst', e.mode === 'evaluation' ? (e.go ? '✓' : '✕') : 'P', `${e.mode === 'evaluation' ? (e.go ? 'GO' : 'NO-GO') : 'Practice run'} · ${t}`, `${mmss(e.time)} · ${e.errors} error${e.errors === 1 ? '' : 's'}`]
     : e.type === 'test.submitted' ? [e.pass ? 'go' : 'nogo', e.pass ? '✓' : '✕', `Knowledge check ${e.pass ? 'passed' : 'not passed'} · ${t}`, `${e.correct}/${e.total} correct`]
-    : e.type === 'ict.completed' ? ['done', '★', `Task complete · ${t}`, 'Recorded on this device']
+    : e.type === 'ict.completed' ? ['done', '★', `${isSkill(registry.get(e.ict)?.pkg) ? 'Skill practice complete' : 'Task complete'} · ${t}`, 'Recorded on this device']
     : e.type === 'practice.completed' ? ['inst', 'P', `Targeted practice · ${t}`, `${e.steps.length} step${e.steps.length > 1 ? 's' : ''}`]
-    : e.type === 'orientation.completed' ? ['done', '✓', 'Orientation complete', `${mmss(e.time || 0)}`]
     : ['', '–', `Run abandoned · ${t}`, `at ${e.step || '—'}`];
   return `<li class="tl-${m[0]}"><span class="tdot">${m[1]}</span><span><b>${esc(m[2])}</b><span>${esc(m[3])}</span></span><time>${fmtAgo(e.ts)}</time></li>`;
 }
@@ -312,26 +344,36 @@ function actRow(e) {
 // Individual critical tasks: only delivered ICTs (registered package) for the learner's profile MOS.
 // No MOS set, or an MOS VITAL does not cover yet → a prompt to set it in Settings, no tasks.
 function myMos() { return MOS.find((m) => m.code === prefs.mos) || null; }
+// grp: an MOS group or ADDITIONAL_SKILLS (same shape).
 function catalogEntries(grp) {
   const seen = new Set();
   return (grp ? grp.items : []).filter((it) => it.pkg && registry.get(it.pkg) && !seen.has(it.pkg) && seen.add(it.pkg))
     .map((it) => ({ ...it, pk: registry.get(it.pkg), status: entryStatus(it) }));
 }
+// One catalog card. tag = the group chip (MOS code for an ICT, "Additional skill" for a Non-ICT). The number line is the
+// ICT task number, or "Additional skill" (no number) for a skill (D4).
+function catCard(it, tag) {
+  const pk = it.pk.pkg, v = it.pk.validation;
+  return `<li class="tcard live"><div class="tim">${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(taskNumberLabel(pk))}</p><p class="ttl">${esc(it.title)}</p>
+      <div class="tags">${chip(it.status, isSkill(pk))}${reviewBadge(pk.id)}<span class="tag">${esc(tag)}</span></div>
+      <div class="tf"><span class="small">3D · ${pk.STEPS.length} steps${v.ok ? '' : ' · <b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`;
+}
 function renderCatalog() {
   crumbs(['Task catalog']);
   const grp = myMos(), all = catalogEntries(grp), q = catQuery.trim().toLowerCase();
   if (!grp) {
-    $('#catSummary').textContent = '';
+    $('#catSummary').textContent = ''; $('#catSkillsSec').hidden = true; $('#catSkills').innerHTML = '';
     $('#catList').innerHTML = `<li class="empty" id="catNoMos">${prefs.mos ? `VITAL does not cover ${esc(prefs.mos)} yet. It currently supports 68W only.` : 'Choose your MOS to see your individual critical tasks.'} <a href="#settings" class="lnk">Set your MOS in Settings</a></li>`;
     return;
   }
-  const items = q ? all.filter((i) => `${grp.code} ${i.title} ${i.region} ${i.pk.pkg.TASK.number}`.toLowerCase().includes(q)) : all;
-  $('#catSummary').textContent = `${grp.code} · ${grp.name} · ${all.length} task${all.length === 1 ? '' : 's'}${q ? ` · ${items.length} matching “${catQuery.trim()}”` : ''}`;
-  $('#catList').innerHTML = items.length ? items.map((it) => { const pk = it.pk.pkg, v = it.pk.validation;
-    return `<li class="tcard live"><div class="tim">${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(pk.TASK.number)}</p><p class="ttl">${esc(it.title)}</p>
-      <div class="tags">${chip(it.status)}${reviewBadge(pk.id)}<span class="tag">${grp.code}</span></div>
-      <div class="tf"><span class="small">3D · ${pk.STEPS.length} steps${v.ok ? '' : ' · <b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`;
-  }).join('') : '<li class="empty">No tasks match.</li>';
+  const hit = (code) => (i) => !q || `${code} ${i.title} ${i.region} ${taskNumberLabel(i.pk.pkg)}`.toLowerCase().includes(q);
+  const items = all.filter(hit(grp.code));
+  const sAll = catalogEntries(ADDITIONAL_SKILLS), skills = sAll.filter(hit('additional skill non-ict'));
+  $('#catSummary').textContent = `${grp.code} · ${grp.name} · ${all.length} ICT${all.length === 1 ? '' : 's'}${sAll.length ? ` · ${sAll.length} additional skill${sAll.length === 1 ? '' : 's'}` : ''}${q ? ` · ${items.length + skills.length} matching “${catQuery.trim()}”` : ''}`;
+  $('#catList').innerHTML = items.length ? items.map((it) => catCard(it, grp.code)).join('') : `<li class="empty">${q ? 'No ICTs match.' : 'No ICTs delivered yet.'}</li>`;
+  // Additional skills (Non-ICTs): own section after the ICTs, never mixed into the ICT list (D4).
+  $('#catSkillsSec').hidden = !sAll.length;
+  $('#catSkills').innerHTML = skills.length ? skills.map((it) => catCard(it, 'Additional skill')).join('') : '<li class="empty">No additional skills match.</li>';
 }
 
 // ---------- TASK DETAIL ----------
@@ -340,15 +382,16 @@ function renderTask(id) {
   if (!r || !isTask(r.pkg)) { location.hash = '#catalog'; return; }
   const pk = r.pkg, t = pk.TASK, p = store.progress(pk.id), v = r.validation, li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join('');
   crumbs(['<a href="#catalog" class="lnk">Task catalog</a>', t.short]);
-  const facts = [['Status', chip(p.status)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—'], ['Confidence gain', (() => { const c = confidencePairs(store.events, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
+  const sk = isSkill(pk); // Additional skill: no "Sustain by" / due status (D4 addendum)
+  const facts = [['Status', chip(shownStatus(pk, p.status), sk)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ...(sk ? [] : [['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']]), ['Confidence gain', (() => { const c = confidencePairs(store.view, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
   $('#taskBody').innerHTML = `
-    <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
+    <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
       <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Pending SME verification</span>'}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
       <p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div><div class="tdimg">${heroImg(pk, 300)}</div></div>
     <div class="tdgrid"><div class="stack">
       <div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
       <div class="card" style="border-color:color-mix(in srgb,var(--nogo) 35%,transparent)"><h2 class="bad">Cautions</h2><ul class="cautions">${li(t.cautions)}</ul></div>
-      <div class="card"><h2>Procedure · ${pk.STEPS.length} validated steps</h2><ol class="stepl">${pk.STEPS.map((s) => `<li><span><b>${esc(s.title)}</b><span>${esc(s.ref)}</span></span></li>`).join('')}</ol></div>
+      <div class="card"><h2>Procedure · ${pk.STEPS.length} steps</h2><ol class="stepl">${pk.STEPS.map((s) => `<li><span><b>${esc(s.title)}</b><span>${esc(s.ref)}</span></span></li>`).join('')}</ol></div>
       <div class="card"><h2>Kit</h2><p class="small" style="margin:-4px 0 12px">Everything in the tray. Not every item is correct for this task.</p><div class="kit">${pk.TOOLS.map((x) => `<figure>${toolImg(R, pk, x)}<figcaption>${esc(x.label)}</figcaption></figure>`).join('')}</div></div>
       <div class="card"><h2>Learning objectives</h2><ul class="cautions">${li(pk.OBJECTIVES.map((o) => o.text))}</ul></div>
       <div class="card"><h2>References</h2><ul class="reflist">${li(t.refs)}</ul>${t.modelNote ? `<p class="small" style="margin-top:10px">${esc(t.modelNote)}</p>` : ''}</div>
@@ -359,7 +402,7 @@ function renderTask(id) {
         <p class="small" style="margin-top:12px">After a GO: 10-question knowledge check, 100% to pass.</p>
         <p class="small"><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></p></div>
       <div class="card"><h2>Your record</h2>${facts.map(([a, b]) => `<div class="factrow"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
-      <div class="card"><h2>Recent attempts</h2>${(() => { const ev = store.events.filter((e) => e.ict === pk.id && ['run.completed', 'test.submitted', 'run.abandoned', 'ict.completed', 'practice.completed'].includes(e.type)).slice(-6).reverse(); return ev.length ? `<ol class="timeline">${ev.map(actRow).join('')}</ol>` : '<p class="empty small">No attempts yet.</p>'; })()}</div>
+      <div class="card"><h2>Recent attempts</h2>${(() => { const ev = store.view.filter((e) => e.ict === pk.id && ['run.completed', 'test.submitted', 'run.abandoned', 'ict.completed', 'practice.completed'].includes(e.type)).slice(-6).reverse(); return ev.length ? `<ol class="timeline">${ev.map(actRow).join('')}</ol>` : '<p class="empty small">No attempts yet.</p>'; })()}</div>
       <div class="card"><h2>Scope</h2><h3>Included</h3><ul class="cautions small">${li(t.scopeIn)}</ul><h3 style="margin-top:10px">Not included</h3><ul class="cautions small">${li(t.scopeOut)}</ul></div>
       <div class="callout"><b>Training aid only.</b> Supplements hands-on training. Real care follows current guidelines and unit SOP.</div>
     </div></div>`;
@@ -368,12 +411,14 @@ function renderTask(id) {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-launch]'); if (b && !b.disabled) launch(b.dataset.launch, b.dataset.mode); });
 
 // ---------- RECORDS ----------
-function transcriptTable(ids, prog) {
-  return `<div class="tablewrap"><table class="stack"><thead><tr><th>ICT</th><th>Status</th><th class="num">Eval GO</th><th class="num">Best time</th><th class="num">Tests passed</th><th>Completed</th><th>Sustain by</th></tr></thead><tbody>${ids.map((id) => { const pk = registry.get(id).pkg, p = prog(id);
-    return `<tr><td data-l="ICT"><a class="lnk" href="#task-${pk.id}">${esc(pk.TASK.short)}</a><br><small class="mono muted">${esc(pk.TASK.number)}</small></td><td data-l="Status">${chip(p.status)}</td><td data-l="Eval GO" class="num">${p.evalGo}/${p.evalRuns}</td><td data-l="Best time" class="num">${Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'}</td><td data-l="Tests passed" class="num">${p.testsPassed}/${p.tests}</td><td data-l="Completed">${p.completedAt ? fmtDate(p.completedAt) : '—'}</td><td data-l="Sustain by">${p.dueAt ? fmtDate(p.dueAt) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+// skill = the Additional skills table (D4 addendum): no "Sustain by" column and no due status.
+function transcriptTable(ids, prog, head = 'ICT', skill = false) {
+  if (!ids.length) return '<p class="empty small">None available in this version.</p>';
+  return `<div class="tablewrap"><table class="stack"><thead><tr><th>${head}</th><th>Status</th><th class="num">Eval GO</th><th class="num">Best time</th><th class="num">Tests passed</th><th>Completed</th>${skill ? '' : '<th>Sustain by</th>'}</tr></thead><tbody>${ids.map((id) => { const pk = registry.get(id).pkg, p = prog(id);
+    return `<tr><td data-l="${head}"><a class="lnk" href="#task-${pk.id}">${esc(pk.TASK.short)}</a><br><small class="mono muted">${esc(taskNumberLabel(pk))}</small></td><td data-l="Status">${chip(shownStatus(pk, p.status), skill)}</td><td data-l="Eval GO" class="num">${p.evalGo}/${p.evalRuns}</td><td data-l="Best time" class="num">${Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'}</td><td data-l="Tests passed" class="num">${p.testsPassed}/${p.tests}</td><td data-l="Completed">${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skill ? '' : `<td data-l="Sustain by">${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
 }
 // ---------- Phase 3.5: validation tracker (self-reported, reference only) ----------
-const VAL_LABEL = { expired: 'Expired', soon: 'Expires ≤30 days', ok: 'Current', none: 'No expiry entered' };
+const VAL_LABEL = { expired: 'Expired', soon: 'Expires ≤30 days', ok: 'Current', none: 'No expiry entered', skill: 'Additional skill · no expiry' };
 const valChip = (st) => `<span class="badge${st === 'expired' ? ' bad' : st === 'soon' ? ' warn' : st === 'ok' ? ' ok' : ''}">${VAL_LABEL[st]}</span>`;
 function renderValHome() {
   const host = $('#dVal'), list = upcomingExpiries(myVals, today()); host.hidden = !list.length; if (!list.length) { host.innerHTML = ''; return; }
@@ -381,18 +426,23 @@ function renderValHome() {
 }
 function renderVals() {
   const host = $('#recVal'); if (!host) return;
-  const sel = $('#vIct'); if (!sel.options.length) sel.innerHTML = `<option value="">— Choose task —</option>${VAL_TASKS.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('')}`;
-  const off = !session || myVals === null; $$('#valForm input, #valForm select, #vSave').forEach((el) => (el.disabled = off));
+  if (!$('#vIct').options.length) valSelect();
+  const off = !session || myVals === null; $$('#valForm input, #valForm select, #vSave').forEach((el) => (el.disabled = off)); valExpField();
   if (off) { host.innerHTML = `<p class="small">${session ? 'Unavailable offline — connect to view or add entries.' : 'Sign in to keep validation dates.'}</p>`; return; }
-  host.innerHTML = myVals.length ? `<ul class="vlist">${myVals.map((e) => `<li><div><b>${esc(taskLabel(VAL_LABELS, e.ict_id))}</b><small>Validated ${esc(e.validated_date || '—')} · Expires ${esc(e.expiration_date || '—')}${e.note ? ' · ' + esc(e.note) : ''}</small></div>
+  host.innerHTML = myVals.length ? `<ul class="vlist">${myVals.map((e) => `<li><div><b>${esc(taskLabel(VAL_LABELS, e.ict_id))}</b><small>${isSkillEntry(e.ict_id) ? `Observed ${esc(e.validated_date || '—')}${e.expiration_date ? ` · Stored expiry ${esc(e.expiration_date)} (not tracked for Additional skills)` : ''}` : `Validated ${esc(e.validated_date || '—')} · Expires ${esc(e.expiration_date || '—')}`}${e.note ? ' · ' + esc(e.note) : ''}</small></div>
     <span>${valChip(valStatus(e, today()))} <button class="btn sm" data-val-edit="${esc(e.id)}">Edit</button><button class="btn sm" data-val-del="${esc(e.id)}">${valDelArm === e.id ? 'Confirm delete' : 'Delete'}</button></span></li>`).join('')}</ul>` : '<p class="small">No entries yet.</p>';
   $('#vSave').textContent = valEdit ? 'Save changes' : 'Add entry'; $('#vCancel').hidden = !valEdit;
 }
 const valMsg = (t, cls) => { $('#vMsg').className = 'small ' + cls; $('#vMsg').textContent = t; };
-function valFormClear() { valEdit = null; ['#vIct', '#vDate', '#vExp', '#vNote'].forEach((s) => ($(s).value = '')); }
+function valFormClear() { valEdit = null; valSelect(); ['#vIct', '#vDate', '#vExp', '#vNote'].forEach((s) => ($(s).value = '')); valExpField(); }
+// D15: Additional-skill entries carry no expiry, so the Expires input is hidden and disabled while a skill is selected.
+// Saving a skill entry never sets a new expiry; editing an older skill entry keeps its stored expiry unchanged (readable).
+function valExpField() { const sk = isSkillEntry($('#vIct').value); $('#vExpWrap').hidden = sk; $('#vExp').disabled = sk || !session || myVals === null; }
+$('#vIct').addEventListener('change', valExpField);
 $('#vSave').addEventListener('click', async () => {
   if (!session || myVals === null) return;
-  const f = { ict_id: $('#vIct').value, validated_date: $('#vDate').value || null, expiration_date: $('#vExp').value || null, note: $('#vNote').value.trim().slice(0, VAL_NOTE_MAX) || null };
+  const sk = isSkillEntry($('#vIct').value), kept = valEdit ? myVals.find((x) => x.id === valEdit)?.expiration_date ?? null : null;
+  const f = { ict_id: $('#vIct').value, validated_date: $('#vDate').value || null, expiration_date: sk ? kept : $('#vExp').value || null, note: $('#vNote').value.trim().slice(0, VAL_NOTE_MAX) || null };
   const bad = validateEntry(f); if (bad) { valMsg(bad, 'bad'); return; }
   $('#vSave').disabled = true; const r = await saveValidation(valEdit, f); $('#vSave').disabled = false;
   if (r.error) { valMsg('Could not save: ' + r.error.message, 'bad'); return; }
@@ -402,7 +452,7 @@ $('#valForm').addEventListener('submit', (e) => { e.preventDefault(); $('#vSave'
 $('#vCancel').addEventListener('click', () => { valFormClear(); valMsg('', ''); renderVals(); });
 $('#recVal').addEventListener('click', async (e) => {
   const ed = e.target.closest('[data-val-edit]'), dl = e.target.closest('[data-val-del]');
-  if (ed) { const v = myVals.find((x) => x.id === ed.dataset.valEdit); if (!v) return; valEdit = v.id; valDelArm = null; $('#vIct').value = v.ict_id; $('#vDate').value = v.validated_date || ''; $('#vExp').value = v.expiration_date || ''; $('#vNote').value = v.note || ''; valMsg('Editing entry.', ''); renderVals(); $('#vIct').focus(); return; }
+  if (ed) { const v = myVals.find((x) => x.id === ed.dataset.valEdit); if (!v) return; valEdit = v.id; valDelArm = null; valSelect(v.ict_id) /* keeps the stored id (D4 addendum) */; $('#vDate').value = v.validated_date || ''; $('#vExp').value = v.expiration_date || ''; $('#vNote').value = v.note || ''; valMsg('Editing entry.', ''); renderVals(); valExpField(); $('#vIct').focus(); return; }
   if (!dl) return; const id = dl.dataset.valDel;
   if (valDelArm !== id) { valDelArm = id; renderVals(); return; }
   valDelArm = null; const r = await deleteValidation(id);
@@ -411,9 +461,11 @@ $('#recVal').addEventListener('click', async (e) => {
 });
 function renderRecords() {
   crumbs(['My training']);
-  const L = store.learner, ids = playable();
-  $('#recLearner').innerHTML = `<div><small>Learner ID (pseudonymous)</small><b class="mono">${esc(L.id)}</b></div><div><small>Name</small><b>${esc(L.name || '—')}</b></div><div><small>Unit</small><b>${esc(L.unit || '—')}</b></div><div><small>Orientation</small><b>${orientDone() ? '<span class="ok">Complete</span>' : 'Not yet'}</b></div><a class="btn" href="#settings" style="justify-self:start">Edit profile</a>`;
-  $('#recTable').innerHTML = transcriptTable(ids, (id) => store.progress(id)); renderVals();
+  const L = store.learner;
+  $('#recLearner').innerHTML = `<div><small>Learner ID (pseudonymous)</small><b class="mono">${esc(L.id)}</b></div><div><small>Name</small><b>${esc(L.name || '—')}</b></div><div><small>Unit</small><b>${esc(L.unit || '—')}</b></div><a class="btn" href="#settings" style="justify-self:start">Edit profile</a>`;
+  $('#recTable').innerHTML = transcriptTable(ictIds(), (id) => store.progress(id)); // ICTs only
+  const sk = skillIds(); $('#recSkillsCard').hidden = !sk.length; $('#recSkills').innerHTML = transcriptTable(sk, (id) => store.progress(id), 'Skill', true); // Additional skills (Non-ICTs), D4
+  renderVals();
   const acts = store.activity(40);
   $('#recAct').innerHTML = acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No activity yet.</p>';
   const x = store.toXapi(titles());
@@ -426,10 +478,11 @@ function renderRecords() {
 let insPkg = null;
 function renderInstructor() {
   crumbs(['Instructor']);
-  $('#insReg').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Package</th><th>Kind</th><th>Version</th><th>Contract</th><th>Notes</th></tr></thead><tbody>${registry.all().map(({ pkg, validation: v }) => `<tr><td><b>${esc(pkg.TASK.short)}</b><br><small class="mono muted">${esc(pkg.id)}</small></td><td>${pkg.kind === 'orientation' ? 'Orientation' : 'ICT'}</td><td class="mono">${esc(pkg.version)}</td><td class="${v.ok ? 'ok' : 'bad'}">${v.ok ? '✓ Valid' : '✕ ' + v.issues.length + ' issue(s)'}</td><td class="small">${esc([...v.issues, ...v.warn].join(' · ') || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#insReg').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Package</th><th>Kind</th><th>Version</th><th>Contract</th><th>Notes</th></tr></thead><tbody>${registry.all().map(({ pkg, validation: v }) => `<tr><td><b>${esc(pkg.TASK.short)}</b><br><small class="mono muted">${esc(pkg.id)}</small></td><td>${esc(KIND_LABEL[kindOf(pkg)])}</td><td class="mono">${esc(pkg.version)}</td><td class="${v.ok ? 'ok' : 'bad'}">${v.ok ? '✓ Valid' : '✕ ' + v.issues.length + ' issue(s)'}</td><td class="small">${esc([...v.issues, ...v.warn].join(' · ') || '—')}</td></tr>`).join('')}
+    <tr><td><b>${esc(orient.TASK.short)}</b><br><small class="mono muted">${esc(orient.id)}</small></td><td>Onboarding (not an ICT)</td><td class="mono">${esc(orient.version)}</td><td class="${orientCheck.ok ? 'ok' : 'bad'}">${orientCheck.ok ? '✓ Valid' : '✕ ' + orientCheck.issues.length + ' issue(s)'}</td><td class="small">${esc([...orientCheck.issues, ...orientCheck.warn].join(' · ') || 'One-time first-run orientation; not listed or launchable here.')}</td></tr></tbody></table></div>`;
   const ids = playable(); if (!insPkg || !ids.includes(insPkg)) insPkg = ids[0];
   if (!insPkg) { $('#insTol').innerHTML = $('#insQ').innerHTML = ''; $('#insPkg').innerHTML = ''; $('#insQn').textContent = 'No valid ICT packages loaded.'; return; }
-  $('#insPkg').innerHTML = ids.map((id) => `<option value="${id}"${id === insPkg ? ' selected' : ''}>${esc(registry.get(id).pkg.TASK.short)}</option>`).join('');
+  $('#insPkg').innerHTML = ids.map((id) => { const p = registry.get(id).pkg; return `<option value="${id}"${id === insPkg ? ' selected' : ''}>${esc(p.TASK.short)}${kindOf(p) === 'skill' ? ' (Additional skill)' : ''}</option>`; }).join('');
   const pk = registry.get(insPkg).pkg, keys = [...new Set(Object.values(pk.MODES).flatMap((m) => Object.keys(m.tol || {})))];
   $('#insTol').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Tolerance</th>${Object.values(pk.MODES).map((m) => `<th class="num">${esc(m.label)}</th>`).join('')}</tr></thead><tbody>${keys.map((k) => `<tr><td class="mono">${esc(k)}</td>${Object.values(pk.MODES).map((m) => `<td class="num mono">${m.tol?.[k] ?? '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   $('#insQn').textContent = `${pk.QUESTION_BANK.length} items · ${pk.QUIZ?.perAttempt || 10} per attempt · 100% to pass`;
@@ -443,11 +496,23 @@ $('#insPkg').addEventListener('change', (e) => { insPkg = e.target.value; render
 let roles = rolesState(null), rolesSeq = 0, admIssues = null;
 // Phase 3.5: myVals = own validation entries (null = not loaded/offline).
 let myVals = null, valEdit = null, valDelArm = null;
-const VAL_TASKS = taskOptions(MOS), VAL_LABELS = taskOptions([...MOS, ...SHELVED_MOS]); // labels also cover shelved MOS tasks in older records
+// Validation tracker (D4 addendum): all 32 SL1 ICTs from the ICTL (src/ictl-sl1.js; package id when the ICT has a package,
+// 'ictl:<task number>' otherwise — id formats documented in validation.js) plus the Additional skills. Labels also cover
+// retired 68W entries and shelved MOS tasks in older records ('cat:<slug>' ids), and pre-D4 package ids (taskLabel maps them).
+const VAL_GROUPS = valTaskGroups(ICTL_SL1, ictIds().map((id) => ({ id, number: registry.get(id).pkg.TASK.number })), taskOptions([ADDITIONAL_SKILLS]));
+const VAL_TASKS = [...VAL_GROUPS.icts, ...VAL_GROUPS.skills], VAL_LABELS = valLabels(VAL_GROUPS, ICTL_SL1, taskOptions([...MOS, ADDITIONAL_SKILLS, ...RETIRED, ...SHELVED_MOS]));
+// Task picker. keep = the stored id of the entry being edited: if it is no longer offered it is shown as a disabled,
+// selected option so saving keeps the entry's task unchanged (never rewritten to a current id).
+function valSelect(keep = null) {
+  const opt = (o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`, k = keptOption(VAL_TASKS.map((o) => o.id), VAL_LABELS, keep);
+  $('#vIct').innerHTML = `<option value="">— Choose task —</option>${k ? `<option value="${esc(k.id)}" disabled data-kept="1">${esc(k.label)}</option>` : ''}<optgroup label="ICTs (Skill Level 1)">${VAL_GROUPS.icts.map(opt).join('')}</optgroup><optgroup label="Additional skills (Non-ICTs)">${VAL_GROUPS.skills.map(opt).join('')}</optgroup>`;
+  if (keep) { const o = [...$('#vIct').options].find((x) => x.value === keep); if (o) o.selected = true; }
+}
 // Phase 3.4 content flags (ict_id -> under review), cached on the device so the badge also shows offline.
 const FLAG_KEY = 'ictse.flags.v1';
-let flags = (() => { try { return JSON.parse(localStorage.getItem(FLAG_KEY) || '{}') || {}; } catch { return {}; } })();
-const underReview = (id) => flags[id] === true;
+// The cache ({ ict_id: bool }) may predate D4 and hold old ids: it goes through the same canonFlags mapping as server rows.
+let flags = (() => { try { const c = JSON.parse(localStorage.getItem(FLAG_KEY) || '{}') || {}; return canonFlags(Object.entries(c).map(([ict_id, under_review]) => ({ ict_id, under_review }))); } catch { return {}; } })();
+const underReview = (id) => flags[canonId(id)] === true; // flags under pre-D4 ids are mapped by canonFlags (aliases.js)
 const reviewBadge = (id) => (underReview(id) ? '<span class="badge warn" title="An admin is reviewing reported content in this task.">⚠ Under review</span>' : '');
 function applyRoleNav() {
   const v = navVisibility(roles, prefs.viewAs);
@@ -459,7 +524,7 @@ $('#viewAsBack').addEventListener('click', () => setViewAs('admin'));
 function loadRoles() {
   if (!session) return Promise.resolve();
   const uid = session.user.id, seq = ++rolesSeq;
-  listContentFlags().then((rows) => { if (seq !== rolesSeq || !rows) return; flags = Object.fromEntries(rows.map((r) => [r.ict_id, !!r.under_review])); try { localStorage.setItem(FLAG_KEY, JSON.stringify(flags)); } catch { /* storage blocked */ } });
+  listContentFlags().then((rows) => { if (seq !== rolesSeq || !rows) return; flags = canonFlags(rows); try { localStorage.setItem(FLAG_KEY, JSON.stringify(flags)); } catch { /* storage blocked */ } });
   flushIssues();
   listMyValidations(uid).then((v) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myVals = v; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderValHome(); if (lastView === 'records' && !$('#v-records').hidden) renderVals(); });
   return getMyRoles(uid).then((r) => {
@@ -475,12 +540,12 @@ function clearRoles() {
 const roleMsg = (sel, err, okText) => { $(sel).className = 'small ' + (err ? 'bad' : 'ok'); $(sel).textContent = !err ? okText : err.local ? err.message : 'Could not save: ' + err.message; };
 // ---------- shared helpers + dashboard nudge ----------
 const today = () => isoDate(new Date());
-const ictName = (id) => registry.get(id)?.pkg.TASK.short || id;
+const ictName = (id) => registry.get(id)?.pkg.TASK.short || (id === orient.id ? orient.TASK.short : id); // registry.get maps pre-D4 ids
 // Practice lanes (§3): lane = the session being run (null when none).
 let lane = null;
 function renderNudge() {
   const host = $('#dNudge'); if (!host) return;
-  const n = session ? nudge({ events: store.events, today: today(), status: (id) => store.progress(id).status, name: ictName, ids: playable(), goal: clampGoal(prefs.goal), dismissed: prefs.nudgeX || {} }) : null;
+  const n = session ? nudge({ events: store.view, today: today(), status: (id) => store.progress(id).status, name: ictName, ids: ictIds(), goal: clampGoal(prefs.goal), dismissed: prefs.nudgeX || {} }) : null;
   host.hidden = !n; if (!n) { host.innerHTML = ''; return; }
   host.innerHTML = `<p>${esc(n.text)}</p><div class="row"><button class="btn sm primary" data-launch="${esc(n.ict)}" data-mode="${n.mode}">${esc(n.cta)}: ${esc(ictName(n.ict))}</button><button class="btn sm quiet" data-nudge-x="${esc(n.kind)}">Not today</button></div>`;
 }
@@ -524,7 +589,7 @@ function renderAdmin() {
   const seq = ++admSeq; loadAdmAccts(seq);
   $('#admIssues').innerHTML = '<p class="small">Loading…</p>';
   listIssues().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admIssues = q; renderAdmIssues(); });
-  listContentFlags().then((rows) => { if (seq !== admSeq || !roles.isAdmin || !rows) return; flags = Object.fromEntries(rows.map((r) => [r.ict_id, !!r.under_review])); renderAdmIssues(); });
+  listContentFlags().then((rows) => { if (seq !== admSeq || !roles.isAdmin || !rows) return; flags = canonFlags(rows); renderAdmIssues(); });
 }
 // Pseudonymous: the query never selects user_id, so the admin cannot see who filed a report.
 function renderAdmIssues() {
@@ -583,7 +648,7 @@ $('#admRefresh').addEventListener('click', () => loadRoles().then(() => { if (!$
 // A lane runs existing ICTs back to back in evaluation mode. The runner tags each run with the lane session; the lane
 // result is computed from those run events (lanes.js), so the after-action review is identical on every device.
 function startLane(def) {
-  const bad = validateLane(def, playable()); if (bad) return bad;
+  const bad = validateLane(def, ictIds(), skillIds()); if (bad) return bad; // new lanes: ICTs only (D4 addendum, D12)
   if (!runner) return 'The 3D simulator is unavailable in this browser.';
   const seed = (Date.now() ^ 0x9e3779b9) >>> 0, order = laneOrder(def.tasks, def.randomize, seed), sessionId = newUuid();
   store.append('lane.started', { session: sessionId, lane: def.id || QUICK_LANE_ID, title: def.title.trim(), order, limit: def.timeLimitSec ?? null, randomize: !!def.randomize, seed, source: def.source || 'self' });
@@ -592,40 +657,43 @@ function startLane(def) {
 }
 function launchLaneTask() { pendingLane = { session: lane.session, title: lane.title, pos: lane.pos, n: lane.order.length }; launch(lane.order[lane.pos], 'evaluation'); }
 function abandonLane() { if (!lane) return; store.append('lane.abandoned', { session: lane.session, at: lane.pos }); lane = null; }
-function finishLane() { const id = lane.session, r = laneResult(store.events, id); lane = null; if (r) store.append('lane.completed', completedRecord(r)); location.hash = '#lanes-' + id; }
+function finishLane() { const id = lane.session, r = laneResult(store.view, id); lane = null; if (r) store.append('lane.completed', completedRecord(r)); location.hash = '#lanes-' + id; }
 bus.on('lane:next', (o) => { if (!lane || o?.session !== lane.session) return; lane.pos++; if (lane.pos < lane.order.length) launchLaneTask(); else finishLane(); });
 
 const LANE_ST = { go: ['ok', 'Lane GO'], nogo: ['bad', 'Lane NO-GO'], abandoned: ['', 'Left early'], incomplete: ['', 'Not finished'] };
 const laneChip = (st) => `<span class="badge ${LANE_ST[st][0]}">${LANE_ST[st][1]}</span>`;
 function renderLanes(arg) {
-  const aar = arg ? laneResult(store.events, arg) : null;
+  const aar = arg ? laneResult(store.view, arg) : null;
   if (arg && !aar) { location.hash = '#lanes'; return; }
   crumbs(aar ? ['<a href="#lanes" class="lnk">Practice lanes</a>', 'Lane review'] : ['Practice lanes']);
   $('#lnAar').hidden = !aar; $('#lnMain').hidden = !!aar;
   if (aar) { renderLaneAar(aar); return; }
   const ids = playable();
   const had = new Set($$('#lqTasks [data-lq]').filter((c) => c.checked).map((c) => c.dataset.lq));
-  $('#lqTasks').innerHTML = ids.map((id) => `<label><input type="checkbox" data-lq="${id}"${had.has(id) ? ' checked' : ''}><span>${esc(ictName(id))}</span></label>`).join('');
-  const h = laneHistory(store.events).slice(0, 15);
+  const box = (id) => `<label><input type="checkbox" data-lq="${id}"${had.has(id) ? ' checked' : ''}><span>${esc(ictName(id))}</span></label>`;
+  const ic = ids.filter((id) => kindOf(registry.get(id).pkg) === 'ict'); // lanes are built from ICT scenarios only (D4 addendum, D12)
+  $('#lqTasks').innerHTML = ic.length ? `<p class="small lqgrp"><b>ICTs</b></p>${ic.map(box).join('')}` : '<p class="empty small">No ICTs available.</p>';
+  const h = laneHistory(store.view).slice(0, 15);
   $('#lnHist').innerHTML = h.length ? `<ul class="vlist">${h.map((x) => `<li><div><b>${esc(x.title)}</b><small>${fmtDate(x.ts)}${x.time != null ? ' · ' + mmss(x.time) : ''}${x.limit ? ' of ' + mmss(x.limit) + ' limit' : ''}</small></div><span>${laneChip(x.status)}${x.status === 'go' || x.status === 'nogo' ? ` <a class="btn sm" href="#lanes-${esc(x.session)}">Review</a>` : ''}</span></li>`).join('')}</ul>` : '<p class="empty">No lanes run yet.</p>';
 }
 function renderLaneAar(r) {
   const pkgOf = (id) => registry.get(id)?.pkg, n = (v) => (Number.isFinite(+v) ? +v : 0);
-  const rows = r.tasks.map((t, i) => `<tr><td data-l="#">${i + 1}</td><td data-l="Task">${esc(ictName(t.ict))}</td><td data-l="Result" class="${t.missing ? '' : t.go ? 'ok' : 'bad'}">${t.missing ? 'Not run' : t.go ? 'GO' : 'NO-GO'}${t.reason && pkgOf(t.ict)?.ERRORS[t.reason] ? `<br><small>${esc(pkgOf(t.ict).ERRORS[t.reason].title)}</small>` : ''}</td><td data-l="Time" class="num">${t.missing ? '—' : mmss(t.time)}</td><td data-l="Errors" class="num">${t.missing ? '—' : n(t.errors)}</td></tr>`).join('');
+  const rows = r.tasks.map((t, i) => `<tr><td data-l="#">${i + 1}</td><td data-l="Task">${esc(ictName(t.ict))}${kindOf(pkgOf(t.ict)) === 'skill' ? ' <small class="muted">(Additional skill)</small>' : ''}</td><td data-l="Result" class="${t.missing ? '' : t.go ? 'ok' : 'bad'}">${t.missing ? 'Not run' : t.go ? 'GO' : 'NO-GO'}${t.reason && pkgOf(t.ict)?.ERRORS[t.reason] ? `<br><small>${esc(pkgOf(t.ict).ERRORS[t.reason].title)}</small>` : ''}</td><td data-l="Time" class="num">${t.missing ? '—' : mmss(t.time)}${t.paused > 0 ? `<br><small class="muted">guide ${mmss(t.paused)}</small>` : ''}</td><td data-l="Errors" class="num">${t.missing ? '—' : n(t.errors)}</td></tr>`).join('');
   const errs = r.tasks.filter((t) => t.errorLog.length).map((t) => { const pk = pkgOf(t.ict);
     return `<li><b>${esc(ictName(t.ict))}</b><ul>${t.errorLog.map((e) => `<li>${esc(pk?.STEPS.find((x) => x.id === e.step)?.title || e.step)} — ${esc(pk?.ERRORS[e.code]?.title || e.code)}</li>`).join('')}</ul></li>`; }).join('');
   const weak = r.tasks.filter((t) => !t.missing && !t.go && registry.get(t.ict)?.validation.ok);
   $('#lnAar').innerHTML = `<div class="card"><div class="cardhead"><h2>${esc(r.title)}</h2><a class="btn sm" href="#lanes">All lanes</a></div>
     <p class="kicker">Lane after-action review · ${fmtDate(r.startedAt)}</p>
     <div class="laneverdict">${laneChip(r.go ? 'go' : 'nogo')}<span>Time on task <b class="mono">${mmss(r.time)}</b>${r.limit ? ` of <b class="mono">${mmss(r.limit)}</b> limit` : ' · no time limit'}</span>${r.overLimit ? '<span class="bad">Time limit exceeded</span>' : ''}${!r.complete ? '<span class="bad">Not every task was run</span>' : ''}</div>
+    ${r.paused > 0 ? `<p class="small" id="lnGuidePaused">Simulation Guide open: <b class="mono">${mmss(r.paused)}</b> (clock paused — not counted in time on task or the time limit).</p>` : ''}
     <div class="tablewrap" style="margin-top:14px"><table class="stack"><thead><tr><th>#</th><th>Task</th><th>Result</th><th class="num">Time</th><th class="num">Errors</th></tr></thead><tbody>${rows}</tbody></table></div>
     <h3 style="margin-top:16px">Errors by task</h3>${errs ? `<ul class="small">${errs}</ul>` : '<p class="small">No errors logged.</p>'}
-    <div class="row" style="margin-top:12px">${weak.map((t) => `<button class="btn sm primary" data-launch="${esc(t.ict)}" data-mode="instructional">Practice ${esc(ictName(t.ict))}</button>`).join('')}<button class="btn sm" data-lane-again="${esc(r.session)}">Run this lane again</button></div>
+    <div class="row" style="margin-top:12px">${weak.map((t) => `<button class="btn sm primary" data-launch="${esc(t.ict)}" data-mode="instructional">Practice ${esc(ictName(t.ict))}</button>`).join('')}${r.order.some((id) => isSkill(pkgOf(id))) ? `<span class="small muted" id="lnNoAgain">${esc(LANE_SKILL_MSG)} This older lane includes one, so it cannot be run again.</span>` : `<button class="btn sm" data-lane-again="${esc(r.session)}">Run this lane again</button>`}</div>
     <p class="small muted" style="margin-top:12px">Lane time = time on task across the lane's runs (reading and review screens are not counted). Practice lane result — not an official Medic Table and not Table credit. Training aid; supplements hands-on training.</p></div>`;
 }
 $('#v-lanes').addEventListener('click', (e) => {
   const ag = e.target.closest('[data-lane-again]'); if (!ag) return;
-  const s0 = store.events.find((x) => x.type === 'lane.started' && x.session === ag.dataset.laneAgain); if (!s0) return;
+  const s0 = store.view.find((x) => x.type === 'lane.started' && x.session === ag.dataset.laneAgain); if (!s0) return; // view: pre-D4 ids mapped
   const bad = startLane({ title: String(s0.title || 'Quick lane'), tasks: Array.isArray(s0.order) ? s0.order : [], timeLimitSec: s0.limit ?? null, randomize: !!s0.randomize, source: 'self' });
   if (bad) announce(bad);
 });
@@ -648,13 +716,15 @@ $('#v-settings').addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const k = SEG_PREFS[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); if (k === 'viewAs') applyRoleNav();
 });
-function renderAbout() { crumbs(['About']); $('#abVer').textContent = `Engine ${ENGINE_VERSION} · ${registry.all().length} packages · ${R ? '3D ready' : '3D unavailable'} · runs offline`; }
+function renderAbout() { crumbs(['About']); $('#abVer').textContent = `Engine ${ENGINE_VERSION} · ${ictIds().length} ICT${ictIds().length === 1 ? '' : 's'} + ${skillIds().length} additional skill${skillIds().length === 1 ? '' : 's'} · ${R ? '3D ready' : '3D unavailable'} · runs offline`; }
 
 // ---------- records print ----------
 function printTranscript() {
-  const L = store.learner, rows = playable().map((id) => { const pk = registry.get(id).pkg, p = store.progress(id); return `<tr><td>${esc(pk.TASK.title)}<br><small>${esc(pk.TASK.number)}</small></td><td>${STATUS[p.status]}</td><td>${p.evalGo}/${p.evalRuns}</td><td>${p.testsPassed}/${p.tests}</td><td>${p.completedAt ? fmtDate(p.completedAt) : '—'}</td><td>${p.dueAt ? fmtDate(p.dueAt) : '—'}</td></tr>`; }).join('');
+  // Additional skills (D4 addendum): no "Sustain by" column, no due status.
+  const L = store.learner, row = (id) => { const pk = registry.get(id).pkg, p = store.progress(id), skl = isSkill(pk), st = shownStatus(pk, p.status); return `<tr><td>${esc(pk.TASK.title)}<br><small>${esc(taskNumberLabel(pk))}</small></td><td>${skl && st === 'complete' ? 'Complete · GO' : STATUS[st]}</td><td>${p.evalGo}/${p.evalRuns}</td><td>${p.testsPassed}/${p.tests}</td><td>${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skl ? '' : `<td>${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; };
+  const rows = ictIds().map(row).join(''), sk = skillIds(), head = (c, skl = false) => `<tr><th style="width:auto">${c}</th><th style="width:auto">Status</th><th style="width:auto">Eval GO</th><th style="width:auto">Tests passed</th><th style="width:auto">Completed</th>${skl ? '' : '<th style="width:auto">Sustain by</th>'}</tr>`;
   $('#printRec').innerHTML = `<h1>ICT Training Transcript</h1><p class="pr-sub">${esc(L.name || '________________')} · ${esc(L.unit || '________________')} · Learner ${esc(L.id)} · generated ${esc(new Date().toISOString())}</p>
-    <table><tr><th style="width:auto">ICT</th><th style="width:auto">Status</th><th style="width:auto">Eval GO</th><th style="width:auto">Tests passed</th><th style="width:auto">Completed</th><th style="width:auto">Sustain by</th></tr>${rows}</table>
+    <table>${head('ICT')}${rows}</table>${sk.length ? `<h2>Additional skills (Non-ICTs)</h2><table>${head('Skill', true)}${sk.map(row).join('')}</table><p class="pr-note">Additional skills: practice records only — not ICTs, not Table credit.</p>` : ''}
     <p class="pr-note">Self-reported training-aid record — not an official record of ICT currency. Simulator and knowledge-check results only. ICT credit requires hands-on validation by a qualified trainer IAW unit SOP.</p>`;
   window.print();
 }
@@ -676,7 +746,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'dlx') { const blob = new Blob([JSON.stringify(store.toXapi(titles()), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = `ict-record-${store.learner.id}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   if (a === 'reset') { $('#rsBody').textContent = resetText(sync.status); $('#resetDlg').hidden = false; $('#resetNo').focus(); }
   if (a === 'printtx') printTranscript();
-  if (a === 'tour') openOnboarding();
+  if (a === 'tour') openOnboarding(false); // replay: never offers the orientation again (D4)
   if (a === 'signout') startSignOut();
 });
 $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; markProfileEdited(); route(); });
@@ -718,23 +788,29 @@ function maybeOnboard() {
   const st = sync.status;
   if (st.state !== 'idle' || !st.lastSync || acctGate() !== 'allow') return; // record not read yet: try again next sync
   onbChecked = true;
-  if (onboardDue({ signedIn: true, gate: acctGate(), syncState: st.state, lastSync: st.lastSync, events: store.events, hash: location.hash, recovery: recoveryActive, open: tour.open })) openOnboarding();
+  if (onboardDue({ signedIn: true, gate: acctGate(), syncState: st.state, lastSync: st.lastSync, events: store.events, hash: location.hash, recovery: recoveryActive, open: tour.open })) openOnboarding(true);
 }
 // The tour itself (welcome → overview → live walkthrough of the real pages → Settings profile) lives in tour.js.
 tour = createTour({
   $, esc, go: (h) => { location.hash = h; }, closeDrawer, reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches,
   navIcon: (nav) => $(`.side [data-nav="${nav}"] svg`)?.outerHTML || '',
-  ctx: () => { const L = store.learner, mine = myMos(), tq = registry.get('tq-tfc')?.pkg;
+  // offerOrientation: only on the first-run tour of an account that has not finished or skipped onboarding (D4).
+  ctx: () => { const L = store.learner, mine = myMos();
     return { name: L.name || '', unit: L.unit || '', mos: prefs.mos, hasMos: !!mine, mosCodes: MOS.map((m) => m.code), profileFilled: !!(L.name && L.unit && mine),
-      firstTask: (mine && catalogEntries(mine)[0]?.pkg) || playable()[0] || 'tq-tfc', hero: tq ? heroImg(tq, 260) : '' }; },
+      firstTask: (mine && catalogEntries(mine)[0]?.pkg) || ictIds()[0] || playable()[0] || 'io-0238', hero: heroImg(orient, 260), offerOrientation: orientOffer() }; },
   profile: () => ({ name: $('#sName').value, unit: $('#sUnit').value, mos: $('#sMos').value }),
   saveProfile: () => $('#setProfile').requestSubmit(),
   done(result, stepId) {
+    const offer = orientOffer(); // read before onboarding.completed is written
     if (!store.events.some((e) => e.type === ONBOARD_EVENT)) store.append(ONBOARD_EVENT, { skipped: result === 'skip', step: stepId });
-    location.hash = result === 'orient' ? '#ict-orient-101' : '#dashboard';
+    tourFirstRun = false;
+    if (result === 'orient' && offer) { orientTicket = true; location.hash = '#' + ORIENT_ROUTE; } else location.hash = '#dashboard';
   },
 });
-function openOnboarding() { if (!tour.open) tour.start(0); }
+// first = opened by the first-run rule (maybeOnboard); false = replay from Help ("Take the tour").
+let tourFirstRun = false;
+const orientOffer = () => tourFirstRun && orientCheck.ok && !!runner && !store.events.some((e) => e.type === ONBOARD_EVENT || e.type === 'orientation.completed');
+function openOnboarding(first = false) { if (!tour.open) { tourFirstRun = !!first; tour.start(0); } }
 
 // ---------- robustness: fail loudly, never silently ----------
 function surfaceError(msg) {
@@ -884,4 +960,4 @@ $('#resetSubmit').addEventListener('click', async () => {
     if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
   });
 })();
-window.__ICT = { bus, store, registry, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; } };
+window.__ICT = { bus, store, registry, orient, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; } };

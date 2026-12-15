@@ -11,7 +11,7 @@ def check(name, cond):
 with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':1280,'height':800}); skip_onb(pg,'dark'); login_stub(pg)
     pg.on('pageerror', lambda e: errs.append('PE '+str(e)))
-    pg.goto(URL+'#ict-tq-tfc'); pg.wait_for_timeout(2500)
+    pg.goto(URL+'#ict-skill-tourniquet'); pg.wait_for_timeout(2500)
     key=pg.evaluate("()=>Object.keys(__ICT.pkg.MODES.evaluation.tol)[0]")
     base=pg.evaluate("k=>__ICT.pkg.MODES.evaluation.tol[k]", key)
 

@@ -13,7 +13,7 @@ SESS = {'access_token': 'x.y.z', 'refresh_token': 'r', 'token_type': 'bearer', '
         'user': {'id': UID, 'aud': 'authenticated', 'role': 'authenticated', 'email': 't@example.com', 'app_metadata': {}, 'user_metadata': {}, 'created_at': '2026-12-11T00:00:00Z'}}
 NOW = int(time.time() * 1000)
 EVENTS = {'schema': 1, 'learner': {'id': 'L-ABC123', 'name': 'SPC Private Person', 'unit': 'HHC 1-1', 'rank': 'SPC'},
-          'events': [{'id': 1, 'ts': NOW, 'type': 'run.completed', 'ict': 'tq-tfc', 'mode': 'evaluation', 'go': True, 'time': 60, 'errors': 0, 'uuid': 'ev-1'}]}
+          'events': [{'id': 1, 'ts': NOW, 'type': 'run.completed', 'ict': 'skill-tourniquet', 'mode': 'evaluation', 'go': True, 'time': 60, 'errors': 0, 'uuid': 'ev-1'}]}
 fails = []
 def check(name, cond, extra=''):
     print(('PASS ' if cond else 'FAIL ') + name + (f'  [{extra}]' if extra and not cond else ''))

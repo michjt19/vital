@@ -12,6 +12,7 @@ the librarian updates it (search + date checked) before the content proceeds.
 |---|---|---|---|---|
 | TCCC Guidelines (CoTCCC/JTS) | 01 May 2026 | 2026-12-14 (Deployed Medicine lists it as current) | CC BY-NC-ND 4.0 | `tccc/` |
 | TCCC-CMC Modules 3–24: skill instructions, skill assessment checklists, skill cards (96 PDFs) | As posted on Deployed Medicine; modules republished 2 Sep – 14 Dec 2026. Footer dates vary 2021–2026 per card | 2026-12-14 | CC BY-NC-ND (Deployed Medicine); login required | `tccc-cmc-skill-sheets/` (index: `_index_module_label_pdfid.txt`) |
+| TCCC-CPP Module 8 (Respiration): skill instructions, skill assessment checklist, Finger Thoracostomy and Tube Thoracostomy cards | As posted 14 Dec 2026; cards and instructions footer 30 May 2026 | 2026-12-14 | CC BY-NC-ND (Deployed Medicine); login required | `tccc-cpp-skill-sheets/` |
 | ICTL 68W SL1–SL4 | 08 Apr 2026 | 2026-12-14 | Distribution unlimited | `army/` |
 | ICT task outlines (43) incl. JTS memo Tabs A/B/C | Mar 2026 | 2026-12-14 | Distribution unlimited | `ictl-outlines/` |
 | TC 8-800 Combat Medic Training, Certification, and Qualification | 07 Dec 2026 | 2026-12-14 | Distribution unlimited | `army/` |
@@ -37,9 +38,21 @@ the librarian updates it (search + date checked) before the content proceeds.
 | JTS CPG ID 84 Spider & Scorpion Envenomation | 21 Jul 2026 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 95 Altitude Emergencies | 05 Mar 2024 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 63 TBI in PFC / ID 30 TBI & Neurosurgery | 06 Dec 2017 / 15 Sep 2023 | 2026-12-14 | Public | `jts-cpg/` |
+| WHEC/CHAMP CPG: Prevention, Diagnosis and Management of Exertional Heat Illness (linked from the JTS index) | June 2024 (HPRC page dated 19 Aug 2025) | 2026-12-14 | Public (USUHS/CHAMP) | `jts-cpg/` |
+| K9TCCC Guidelines for Veterinary and Medical Personnel (K9C4/JTS) | 01 May 2023 (JTS index lists 2023 as current; no newer edition found) | 2026-12-14 | Public (Allogy) | `k9/` |
+| K9TCCC Card DD 3073; DHA-PI 6040.47 Vol 5; K9C4 First Aid Kit annex | Card + PI as posted; annex Apr 2025 | 2026-12-14 | Public | `k9/` |
 | JTS CPG index | as of 10 Dec 2026 | 2026-12-14 | Public | `jts-cpg/CPG_Index.pdf` |
 
 ## Not yet in hand
-- TCCC-CPP Finger Thoracostomy skill sheet (CPP collection on Deployed Medicine) — for 081-000-0120.
-- Exertional Heat Illness CPG (June 2024) — listed on the JTS index but not hosted there.
-- K9 TCCC Guidelines (2023, Allogy) and K9 CPGs — for 081-000-1653.
+- **TCCC-CMC EZ-IO (Humerus) card.** On Deployed Medicine (CMC Module 10, checked 2026-12-14) the "EZ-IO (Humerus) Intraosseous (IO) Device" link serves a file byte-identical to the FAST1 Sternal card; no humerus card is reachable. Humerus technique currently rests on the CMC Module 10 Skill Instructions (`#TCCC-CMC-09-01 09 FEB 22`) and Skills Assessment Checklist (`#TCCC-CMC-12-01 MAR 2022`), humerus sections. Re-checked 2026-12-14: books.allogy.com root returns 404 and no public CPP Module 10 book URL was found; no copy on JTS/TCCC official sites. **Unofficial mirror copies** found on tccc.org.ua (third party; page says originals are on deployedmedicine.com): CMC `#TCCC-CMC-SC-38 14 MAY 2021` and CPP `#TCCC-CPP-SC-38 14 MAY 2023` (listed there as "CPP Skill Card 34", 23 Jul 2024), saved to `tccc-cpp-skill-sheets/mirror-tccc-org-ua/`, text in `text/cpp/`. They match the CMC instructions/checklist but carry editing artefacts and are not "as currently posted" — **cross-check only, not a D0 row 2 source**. Still to do: report the Deployed Medicine mislink (Sam, signed-in browser).
+- ~~**EZ-IO / FAST1 manufacturer Instructions for Use.**~~ **Closed** (D14 0238-5: IFU-only content removed; no IFU is registered or needed for Phase 1). Re-open only if Sam wants needle-length or dwell-time content back.
+- **JTS CPGs named in index but not downloaded:** Damage Control Resuscitation (12 Jul 2019), (Wartime) Thoracic Injury (26 Dec 2018), Vascular Injury (09 Apr 2025) — candidates for 0125/0037 "IAW JTS CPGs".
+- **TCCC-CMC Module 11 and Module 13 skills assessment checklists; TCCC Supplement A (Triage).** Not in hand (needed for 0049).
+- Individual JTS K9 CPGs (2025–2026 editions on the JTS index) — fetch when 081-000-1653 is built.
+- **iTClamp skill card** (TCCC 2026 §3c names the device; no CMC card in hand). Optional for 081-000-0125 (not in its measures).
+- **JTS CPG for IO access.** None identified on the JTS index (10 Dec 2026). Needed for 081-000-0238.
+- **IO-site rule for a tourniqueted or proximally injured limb.** Not on the 081-000-0238 outline WARNING list or the CMC M10 sheets in hand; D16 0238-7 interim scenario restriction applies until sourced.
+- **IO dry-tap interpretation** (what to do when aspiration returns no marrow). Not in the CMC M10 sheets in hand; the app says only "aspirate, then flush".
+- **Tibia and sternal IO site rationale** ("why" text). Humerus rationale is in the M10 Skill Instructions 04 note; tibia/sternal have none in hand.
+- **NDC anatomic rationale** (why over the top of the lower rib; why not medial to the nipple line). TCCC §5a and the CMC M8 card give the rule only. Candidate: JTS (Wartime) Thoracic Injury CPG (not downloaded).
+- ~~**TC 8-800 text extract**~~ **Done 2026-12-14:** `pdftotext -enc UTF-8 -layout` on the local PDF (`army/ARN48176-TC_8-800-000-WEB-1.pdf`) → `text/tc8-800-2026-12.txt`. Pack locators (1-29, 2-33b, 2-34, 2-44 + Note, 2-44a/b, 2-45b/c, 2-48, 2-49, 2-51) verified.

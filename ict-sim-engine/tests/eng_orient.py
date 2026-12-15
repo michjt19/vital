@@ -8,8 +8,10 @@ errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':VW,'height':VH})
     skip_onb(pg); login_stub(pg); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None); pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
-    pg.goto(URL+'#help'); pg.wait_for_timeout(2500)
-    pg.click('#v-help a[href="#ict-orient-101"]'); pg.wait_for_timeout(2000); pg.click('#iStart'); pg.wait_for_timeout(600); wt(pg)
+    # D4: the orientation launches only from the end of the first-run tour (tour_ui.py covers that path). Here the
+    # orientation package itself is opened directly through the test hook to exercise its own (decoupled) scene.
+    pg.goto(URL+'#dashboard'); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>__ICT.runner.open(__ICT.orient,{mode:'instructional'})"); pg.wait_for_timeout(2000); pg.click('#iStart'); pg.wait_for_timeout(600); wt(pg)
     # O1 orbit: drag on empty floor near the right edge
     x0,y0=VW*0.9,VH*0.25; pg.mouse.move(x0,y0); pg.mouse.down()
     for i in range(1,31): pg.mouse.move(x0-i*14,y0+i*1.0); pg.wait_for_timeout(16)
@@ -33,7 +35,7 @@ with sync_playwright() as p:
     rotate_to(lambda: (pg.evaluate("()=>__ICT.A.tBleed(__ICT.S)")+0.08)*2*math.pi); print('O8',st(pg)); pg.screenshot(path=OUT+'_8rod.png')
     wt(pg); s2=H(pg,'strap'); drag(pg, proj(pg,s2[1]), proj(pg,H(pg,'strapTarget')), 20); pg.wait_for_timeout(400); print('O9',st(pg))
     pg.wait_for_selector('#s-done:not([hidden])', timeout=20000); print('done', pg.inner_text('#doneBody h1')); pg.screenshot(path=OUT+'_9done.png')
-    pg.click('#doneBody [data-d=dash]'); pg.wait_for_timeout(2500); print('orient card hidden', pg.is_hidden('#dOrient')); print('act', pg.inner_text('#dAct').replace('\n',' | ')[:200])
+    pg.click('#doneBody [data-d=dash]'); pg.wait_for_timeout(2500); print('no orientation card', pg.locator('#dOrient').count()==0); print('act', pg.inner_text('#dAct').replace('\n',' | ')[:200])
     pg.screenshot(path=OUT+'_home.png')
     b.close()
 print('ERRORS', errs)

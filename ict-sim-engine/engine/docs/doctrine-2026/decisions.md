@@ -64,6 +64,20 @@ repeat at the same site. Burp/remove chest seal first. **No preferred site; no c
 - Every scenario has an always-available **"Simulation Guide"** button: a pop-up of the controls. It
   pauses the scenario; in graded runs the AAR shows the paused time. No replay of the orientation.
 
+### D4 addendum — review follow-ups (2026-12-14; Sam delegated these calls)
+- **Help** keeps the guided tour and the controls list only; no description of the orientation.
+- **Orientation history:** `orientation.completed` stays in stored records; it is not shown in activity
+  feeds. The "Orientation Complete" badge shows only to accounts that already earned it.
+- **Badges:** anything named for ICTs ("first ICT", Sharpshooter "same ICT") counts ICTs only. Habit
+  badges (streak, first run, first GO) count all practice, so nothing already earned is lost.
+- **Lanes** are built from ICT scenarios only (D12). Additional skills are practised on their own; old
+  lanes that include them still load and display.
+- **Validation tracker** offers all 32 SL1 ICTs from the ICTL data (with or without a 3D scenario) plus
+  the Additional skills. Editing an old entry keeps its stored id; retired entries stay readable.
+- **Additional skills** produce a *practice record*: no trainer GO/NO-GO or signature block, no "Sustain
+  by"/due status, no ICT-credit wording.
+- **NCD hold upper bound** (5–10 s) goes to assessment-designer when the NCD skill is next reviewed.
+
 ## D5 — Task-number cross-references (2026-12-14)
 The ICTL and the newest doctrine win. Wrong numbers inside outlines (e.g. 0037 citing "081-000-3054"
 for blood products → **081-000-1025**; Tab C finger thoracostomy "0110" → **0120**; 0044 citing "CPG 20"
@@ -108,7 +122,91 @@ TC 8-800 Table IV allows no verbalization. In VITAL:
   lines, MIST, reports to the tactical leader — what a medic would say or write in real life.
 - The AAR reminds the learner that on Table IV everything is physically performed.
 
+## D12 — Every SL1 ICT is its own scenario (2026-12-14)
+- Each of the 32 SL1 ICTs is a standalone, individually launchable scenario in the sim engine, so
+  every 68W can practice each ICT by itself to build confidence.
+- Combined formats (DA 7742/7741 lanes, multi-casualty, sick-call variety, prolonged care) are built
+  **from** the standalone ICT scenarios and never replace them.
+- Each ICT scenario scores against that ICT's own performance measures (ICTL, D5), with steps from the
+  governing skill sheet / ADTMC protocol per D0.
+
+## D13 — Training calendar is user-owned (2026-12-14)
+- The FY27 MEDDAC-AK calendar is an **example only**. VITAL does not hard-code it or assume any unit's
+  schedule.
+- VITAL offers a **Training Calendar page** the 68W fills out (which ICTs, when) and revisits; it drives
+  reminders and "practice before your session" prompts. The FY27 calendar may be offered only as an
+  optional, clearly labelled example template.
+- Calendar entries are synced to the account like other records (append-only event formats).
+- **Personal only** (Sam, 2026-12-14): each 68W keeps their own calendar. No unit/trainer calendars or
+  new roles for now.
+
+## D14 — Phase 1 pack rulings (2026-12-14; Sam delegated these calls)
+Applies D0 (TCCC 2026 first; CMC/CPP cards and checklists second) to the proposals in the Phase 1 source packs (committed separately after review).
+- **0125-1 TQ timer:** the scored 1-minute window is the checklist's steps 1–7 (the checklist is the
+  grading instrument); card step 8 is still performed, outside the window.
+- **0125-2 XStat pressure:** TCCC 2026 §3b treats the 3 min of pressure as optional, so it is not a
+  critical item; the scenario coaches it in the AAR only.
+- **0125-3 neck junctional swathe side:** card and checklist disagree (same rank). Either side is a GO,
+  no coaching toward one; logged in README §6 for report to the source owner.
+- **0125-4 wound types:** one wound type per run, seeded, rotating through every Module 6 sheet
+  (including CRoC); the learner may also pick a type.
+- **0037-1/2:** variants approved as drafted; in standalone 0037 the learner recognises shock and selects
+  and starts D2 resuscitation; full blood administration stays in 1025.
+- **0037-3 / 0238-4 timers:** the 3-minute NDC and 3-minute IO standards are scored timers.
+- **0037-4:** bilateral tension pneumothorax is a 0037 variant; bilateral decompression in traumatic
+  arrest belongs to 0049.
+- **0238-1 IO site:** learner selects the site; the choice is checked against contraindicating findings
+  revealed by assessment; any non-contraindicated site is a GO, no coaching toward one (D3 principle).
+  Build order: humerus, proximal tibia, sternal, distal tibia.
+- **0238-2:** humerus steps cite the CMC Module 10 Skill Instructions and checklist until the current card
+  is in hand; third-party mirrors are cross-check only, never cited.
+- **0238-3 flush:** 10 mL is scored (card and checklist; within the instructions' 5–10 mL).
+- **0238-5 IFU:** no manufacturer IFU is registered; content that rests only on an IFU (e.g. "1–2 cm",
+  dwell time) is removed or replaced with CMC wording.
+- **0049-1:** two scoring frames — standalone run: the 15 ICTL measures, 30 min; lane: DA 7742 timers
+  (7/30 min) and point structure.
+- **0049-2:** TXA, calcium, blood product choice and pelvic binder are scored sub-checks under 9f(2);
+  tourniquet time-marking under 9f(1).
+- **0049-3:** antibiotics item follows TCCC 2026 §12a (all open combat wounds and invasive procedures),
+  per D1.
+- **0049-4:** a directable CLS assistant (TC 8-800 2-48) is a later 0049 variant, not in the first build.
+- **Task numbers** are always written in full (081-000-0125 vs 081-68W-0125 collide on the last four).
+
+## D15 — D4 re-review rulings (2026-12-14; Sam delegated these calls)
+- **Additional-skill entries in the validation tracker** may record a date observed, but carry no
+  expiry: no expiring/expired chips, no Home expirations card entry, no reminder emails.
+- **NCD "tape/secure the hub" step** has no source (not on TCCC 2026 §5a or the CMC Module 8 card). It is
+  removed from scoring per "never invent steps".
+- **ICTL title typos** ("Neuropsychatric", "Cricothyriodotomy"): the data keeps the ICTL spelling; the UI
+  shows corrected spelling through a logged display map (README §6), like row 20.
+- **"Sustain by"** follows each ICT's ICTL sustainment frequency code (AN = 12 months, SA = 6 months,
+  QT = 3 months — the ICTL `freqLegend` codes), not a fixed year. It is a practice prompt, never a qualification date.
+- **Tourniquet second-TQ placement:** the app shows TCCC 2026 wording only ("side-by-side"); the CMC card
+  note is logged, not displayed (D0).
+
+## D16 — Phase 1 SME-review rulings (2026-12-14; Sam delegated these calls)
+Master-trainer review of the Phase 1 packs raised these; ruled by D0 (TCCC 2026 first) and safety.
+- **0125-5 junctional TQ:** follow TCCC §3b — apply without delay once ready; packing first is not
+  required.
+- **0125-6 second limb TQ placed distal to the first:** NO-GO (contradicts both TCCC "side-by-side" and
+  the card note).
+- **0037-5 penetrating chest wound, not in shock:** IV/IO access (saline lock) and TXA 2 g are expected
+  (TCCC §6c, §6d(1)); IV fluids are not.
+- **0238-6 what is hung after an IO:** driven by the scenario indication — blood products for hemorrhagic
+  shock (D2; saline only to prime/flush), LR/NS per D7 for burns.
+- **0238-7 interim safety rule:** no scenario offers a tourniqueted or proximally injured limb as an IO
+  site option until a source for the rule is in hand (scenario design restriction, not a scoring rule).
+- **0049-5:** items D14 did not place (TBI, eye, burns, MIST, bilateral NDC, triage) are lane sub-checks
+  under the matching DA 7742 line.
+- **0049-6 TBI without hemorrhage:** plasma 1–2 units per TCCC §8 is expected, never scored as a D2 error.
+- **0049-7 CPR / traumatic arrest:** a lane sub-check under DA 7742 line 9e (respiration), covering the
+  TCCC §17 actions incl. bilateral NDC; also playable in standalone 081-000-0049.
+- **0049-8 triage (081-000-0055):** DA 7742 has no triage line; triage is scored only in multi-casualty
+  lanes, as a separate pre-treatment block, never folded into a single-casualty DA 7742 score.
+- **0049-9 DA 7742 9e(5) "secure catheter":** not scored (D15: no source on current NDC card).
+
+- **0049-3 addition:** an antibiotic already given earlier in TFC is not penalised.
+
 ## Open
-- Finger thoracostomy skill sheet (CPP Tier 4 collection) not yet retrieved.
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

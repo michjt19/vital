@@ -43,10 +43,6 @@ export function createScene(R) {
   const carried = new THREE.Group(); root.add(carried); // needle in hand on its way to sharps
   const cSteel = new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.088, 10), MAT.steel()); cSteel.position.y = -0.044; carried.add(cSteel);
   const cCap = cap.clone(); cCap.position.y = -0.012; carried.add(cCap);
-  // Tape strips (placed component; persists)
-  const tapeMat = new THREE.MeshStandardMaterial({ color: 0xece7da, roughness: 0.9, map: canvasTex(64, 16, (g) => { g.fillStyle = '#ece7da'; g.fillRect(0, 0, 64, 16); g.fillStyle = 'rgba(0,0,0,.06)'; for (let x = 0; x < 64; x += 3) g.fillRect(x, 0, 1, 16); }) });
-  const tape = new THREE.Group(); root.add(tape);
-  [0.5, -0.5].forEach((k) => { const t = new THREE.Mesh(rbox(0.05, 0.0008, 0.012, 0.0003), tapeMat); t.rotation.y = k; tape.add(t); });
 
   // ---------- particles: hiss of escaping air ----------
   const NP = 60, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(NP * 3), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP);
@@ -105,8 +101,6 @@ export function createScene(R) {
     }
     carried.visible = !!(s && s.needleOut && !s.needleDisposed);
     if (carried.visible) { const h = H(s); carried.position.set(...h.needleCarry); carried.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(h.u)); }
-    tape.visible = !!(s && s.secured);
-    if (tape.visible) { const n = AN.sites[s.site].normal; tape.position.set(...N.add(s.seatPos, N.scl(n, 0.001))); tape.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(n)); settle(tape, n, 0.02); }
     if (s && s.decompressed && !lastDecomp) { const h = H(s); emit(h.hub, h.u, 1.6); } lastDecomp = !!(s && s.decompressed);
     // instructional aim guide: the true perpendicular at the chosen site
     guide.visible = !!(s && mode?.showTargets && s.needleOn && s.stepId === 'S6');
@@ -137,7 +131,6 @@ export function createScene(R) {
       if (st.id === 'S4') { out.push([AN.sites.lat.pos, 16 * pulse, c, '5th ICS · AAL']); out.push([AN.sites.ant.pos, 16 * pulse, c, '2nd ICS · MCL']); }
       if (st.id === 'S5' && S.prepPos) out.push([S.prepPos, 14 * pulse, c, 'PREPPED']);
       if (st.id === 'S10') out.push([Hh.sharps, tol.hitPx * 1.5, g, 'SHARPS', true]);
-      if (st.id === 'S11' && Hh.hub) out.push([Hh.hub, tol.hitPx * 0.7 * pulse, c, 'HUB']);
       return out;
     },
     debugTargets(api) { return [[AN.sites.lat.pos, 5, '#ff4040', 'lat'], [AN.sites.ant.pos, 5, '#ff4040', 'ant'], [AN.nipple, 4, '#ffb020', 'nipple'], [SHARPS_OPEN, api.T.hitPx * 1.5, '#3fd0ff', 'sharps', true]]; },

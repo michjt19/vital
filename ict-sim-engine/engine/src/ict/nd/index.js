@@ -1,4 +1,5 @@
-// ict/nd — package: Perform a Needle Chest Decompression (Tactical Field Care). Task number pending SME verification.
+// ict/nd — Additional skill (Non-ICT, decisions.md D4): Needle Chest Decompression (Tactical Field Care). No task number.
+// Id was 'nd-ncd' before D4; old records resolve through engine/aliases.js.
 import { CONFIG, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK } from './config.js';
 import { createScene } from './scene.js';
 import { DEVICE_MODELS } from '../../engine/devices.js';
@@ -6,22 +7,22 @@ import { clamp, TAU, DEG } from '../../engine/util.js';
 import * as N from './anatomy.js';
 
 const TASK = {
-  title: CONFIG.TASK.title, short: 'Needle chest decompression', number: CONFIG.TASK.number, mos: ['68W'], verified: false,
-  equipment: ['Gloves', 'Stethoscope', 'Alcohol pad', 'Vented chest seal', CONFIG.NEEDLES.n14.label, CONFIG.NEEDLES.n10.label, 'Tape', 'Sharps container', 'TCCC card (DD 1380)'],
+  title: CONFIG.TASK.title, short: 'Needle chest decompression', mos: ['68W'], verified: false,
+  equipment: ['Gloves', 'Stethoscope', 'Alcohol pad', 'Vented chest seal', CONFIG.NEEDLES.n14.label, CONFIG.NEEDLES.n10.label, 'Sharps container', 'TCCC card (DD 1380)'],
   cautions: [
     'BSI: gloves before contact with the wound or casualty.',
     'Sharps: the needle goes directly into a sharps container after withdrawal.',
     'Never insert medial to the nipple line, and never direct the needle toward the heart.',
     'Decompress the side of the injury. Do not delay for shock or tracheal deviation.',
   ],
-  conditions: 'Tactical Field Care (no active threat). Adult casualty with a gunshot wound to the right anterior chest, vented chest seal already applied, now with progressive respiratory distress. Chest exposed. Kit: gloves, stethoscope, alcohol pads, 14 G and 10 G × 3.25 in needle/catheter units, tape, sharps container, TCCC Casualty Card (DD 1380).',
-  standards: 'Seal burped first; tension pneumothorax recognized and the injured side treated without delay; a 10/14 G × 3.25 in unit inserted at the 5th ICS AAL or 2nd ICS MCL (not medial to the nipple line), over the top of the lower rib, 90° to the chest wall, to the hub; held 5–10 s; needle removed into sharps, catheter left and secured; casualty reassessed and the procedure documented — in sequence, with no critical errors.',
+  conditions: 'Tactical Field Care (no active threat). Adult casualty with a gunshot wound to the right anterior chest, vented chest seal already applied, now with progressive respiratory distress. Chest exposed. Kit: gloves, stethoscope, alcohol pads, 14 G and 10 G × 3.25 in needle/catheter units, sharps container, TCCC Casualty Card (DD 1380).',
+  standards: 'Seal burped first; tension pneumothorax recognized and the injured side treated without delay; a 10/14 G × 3.25 in unit inserted at the 5th ICS AAL or 2nd ICS MCL (not medial to the nipple line), over the top of the lower rib, 90° to the chest wall, to the hub; held 5–10 s; needle removed into sharps, catheter left in place; casualty reassessed and the procedure documented — in sequence, with no critical errors.',
   controls: ['<b>Drag</b> kit items onto the casualty or the zones at the left (hands, patient record).', '<b>Drag the seal tab</b> to burp the seal. <b>Drag the back of the needle</b> to aim; <b>push the hub</b> in to insert.', '<b>Hold</b> the HOLD button (or Space) for 5–10 s; <b>pull</b> the needle out and <b>carry</b> it to the sharps container.'],
   scopeIn: ['Suspected tension pneumothorax after a chest seal', 'Lateral (5th ICS AAL) and anterior (2nd ICS MCL) sites', 'Device selection, angle, depth, hold, needle/catheter handling', 'Reassessment and TCCC card documentation'],
   scopeOut: ['Finger thoracostomy and chest tubes', 'Bilateral NDC in traumatic arrest (covered in the knowledge check)', 'Repeat or second-site NDC (knowledge check)', 'Pediatric casualties'],
   refs: CONFIG.TASK.refs.map((r) => r.text),
-  summary: 'Needle decompression for suspected tension pneumothorax in Tactical Field Care: burp the chest seal, recognize the indication and side, choose and prep the 5th ICS AAL or 2nd ICS MCL, insert a 10/14 G × 3.25 in unit perpendicular to the chest wall over the lower rib to the hub, hold 5–10 s, remove the needle into sharps, secure the catheter, reassess for success and document.',
-  safety: ['Burp or remove the seal first; if distress persists, decompress — do not wait for shock.', 'Injured side only (both sides in traumatic arrest).', 'Never medial to the nipple line; never toward the heart.', 'Over the top of the lower rib; 90° to the chest wall; all the way to the hub; hold 5–10 s.', 'Needle straight to sharps; leave and secure the catheter; reassess and repeat with a new needle if distress returns.'],
+  summary: 'Needle decompression for suspected tension pneumothorax in Tactical Field Care: burp the chest seal, recognize the indication and side, choose and prep the 5th ICS AAL or 2nd ICS MCL, insert a 10/14 G × 3.25 in unit perpendicular to the chest wall over the lower rib to the hub, hold 5–10 s, remove the needle into sharps, leave the catheter in place, reassess for success and document.',
+  safety: ['Burp or remove the seal first; if distress persists, decompress — do not wait for shock.', 'Injured side only (both sides in traumatic arrest).', 'Never medial to the nipple line; never toward the heart.', 'Over the top of the lower rib; 90° to the chest wall; all the way to the hub; hold 5–10 s.', 'Needle straight to sharps; leave the catheter in place; reassess and repeat with a new needle if distress returns.', 'Training aid only — follow current TCCC guidelines and unit SOP.'],
   modelNote: 'Landmarks are located from the 3D body by a documented proportion model (LANDMARK_MODEL), and vitals recovery is compressed in time — teaching models, not patient-specific anatomy or physiology.',
 };
 
@@ -29,13 +30,13 @@ const axisCtx = (api, e, a, b) => { const pa = api.R.project(a), pb = api.R.proj
 const axisFrac = (api, c, e) => { const [lx, ly] = api.R.toLocal(e.clientX, e.clientY), d = [lx - c.s0[0], ly - c.s0[1]], vv = c.v[0] ** 2 + c.v[1] ** 2 || 1; return (d[0] * c.v[0] + d[1] * c.v[1]) / vv; };
 
 const pkg = {
-  id: 'nd-ncd', version: '0.9.0', TASK, MODES: CONFIG.MODES, QUIZ: CONFIG.QUIZ, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK,
+  id: 'skill-ncd', kind: 'skill', version: '0.9.0', TASK, MODES: CONFIG.MODES, QUIZ: CONFIG.QUIZ, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK,
   zones: ['hands', 'record'], zoneDone: (S, z) => (z === 'hands' ? S.glovesOn : !!S.documented),
   createScene, heroTool: 'n14',
   toolModel: (id) => DEVICE_MODELS[id]?.() || null,
   newState: () => ({ glovesOn: false, sealPeel: 0, sealBurped: false, assessed: null, site: null, prepPos: null, prepped: false, device: null, seatPos: null, needleOn: false,
     aimDir: null, aimed: false, depth: 0, decompressed: false, holdT: 0, holding: false, held: false, needlePull: 0, needleOut: false, needlePos: null, needleDisposed: false,
-    secured: false, reassessed: false, documented: null, relief: 0, decline: 0 }),
+    reassessed: false, documented: null, relief: 0, decline: 0 }),
   tick(api, dt) {
     const S = api.S;
     if (S.pressing) S.holdT += dt;
@@ -90,7 +91,7 @@ const pkg = {
         <div class="choices"><button class="choice" data-p="ndcR">Suspected tension pneumothorax — needle decompress the RIGHT chest now</button><button class="choice" data-p="ndcL">Needle decompress the LEFT chest</button><button class="choice" data-p="wait">Re-seal and monitor; decompress only if shock develops</button><button class="choice" data-p="trach">Wait for tracheal deviation to confirm, then decompress</button></div>`; },
     },
     reassess: {
-      render: (api) => { const v = A.vitals(api.S); return `<p class="ititle">Reassessment</p><ul class="find"><li>Hiss of air on insertion</li><li>Respiratory distress easing, RR ${v.rr}</li><li>SpO₂ ${v.spo2}% and rising</li><li>Breath sounds returning on the right</li><li>Catheter in place, hub secured</li></ul><p class="itext">Your decision:</p>
+      render: (api) => { const v = A.vitals(api.S); return `<p class="ititle">Reassessment</p><ul class="find"><li>Hiss of air on insertion</li><li>Respiratory distress easing, RR ${v.rr}</li><li>SpO₂ ${v.spo2}% and rising</li><li>Breath sounds returning on the right</li><li>Catheter in place</li></ul><p class="itext">Your decision:</p>
         <div class="choices"><button class="choice" data-p="monitor">Successful — leave the catheter, keep reassessing; repeat NDC with a new needle if distress returns</button><button class="choice" data-p="remove">Lung is up — remove the catheter now</button><button class="choice" data-p="second">Perform a second NDC at the other site now</button><button class="choice" data-p="left">Decompress the left chest as well</button></div>`; },
     },
     form: {

@@ -14,7 +14,7 @@ t('pull never succeeded: no tour', !onboardDue({ ...base, lastSync: null }));
 t('offline: no tour', !onboardDue({ ...base, syncState: 'offline' }));
 t('sync error: no tour', !onboardDue({ ...base, syncState: 'error' }));
 t('paused (other account on device): no tour', !onboardDue({ ...base, syncState: 'paused-other-account' }));
-t('deep link into a task: no tour', !onboardDue({ ...base, hash: '#ict-tq-tfc' }));
+t('deep link into a task: no tour', !onboardDue({ ...base, hash: '#ict-skill-tourniquet' }));
 t('auth screens: no tour', ['#login', '#register', '#landing', '#reset-password'].every((h) => !onboardDue({ ...base, hash: h })));
 t('password recovery: no tour', !onboardDue({ ...base, recovery: true }));
 t('already open: not reopened', !onboardDue({ ...base, open: true }));

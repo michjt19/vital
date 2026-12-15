@@ -9,12 +9,15 @@ const TAU = Math.PI * 2;
 export const CONFIG = {
   VERSION: '0.9.0-demo',
   TASK: {
-    title: 'Apply a Limb Tourniquet — Two-Handed Windlass (Tactical Field Care)',
-    number: 'DEMO-TQ-TFC-01 · unit ICTL task number not assigned',
+    // Additional skill (Non-ICT), decisions.md D4: no task number.
+    title: 'Limb Tourniquet (Two-Handed Windlass)',
     refs: [
-      { id: 'TCCC-GL', text: 'CoTCCC, TCCC Guidelines — Massive Hemorrhage: limb TQ directly on skin 2–3 in above the bleeding site; if not controlled, tighten further and/or apply a 2nd TQ side-by-side, proximal to the first, to eliminate bleeding and the distal pulse.' },
-      { id: 'CLS-SC', text: 'TCCC-CLS Skill Card — Two-Handed (Windlass) Tourniquet Application, Tactical Field Care (25 Jan 2020).' },
-      { id: 'EFMB', text: 'EFMB TCCC task — Control Bleeding Using a Tourniquet (performance steps / GO–NO-GO measures).' },
+      // Citations paraphrased in our own words (licensed sources are cited, never reproduced — D10). Second-TQ placement:
+      // TCCC (D0 rank 1) says side-by-side; the CMC card note differs and is logged, not displayed (D15) — README §6 row 33.
+      { id: 'TCCC-GL', text: 'TCCC Guidelines (CoTCCC/JTS, 01 May 2026) §3 Massive Hemorrhage: limb TQ directly on skin 2–3 in above the bleeding site; if the first TQ does not control bleeding, a second TQ side-by-side with the first.' },
+      { id: 'TCCC-GL-6g', text: 'TCCC Guidelines (CoTCCC/JTS, 01 May 2026) §6g Tourniquet Reassessment: check the distal pulse (no amputation); if bleeding or a distal pulse persists, tighten further or add a second TQ side-by-side with the first, to eliminate both bleeding and the distal pulse.' },
+      { id: 'CMC-M6', text: 'TCCC-CMC Module 6 skill card — Two-Handed (Windlass) TQ Application in TFC (Deployed Medicine, as posted Dec 2026). The rod is secured with the windlass safety strap.' },
+      { id: 'CMC-M6-SI', text: 'TCCC-CMC Module 6 Massive Hemorrhage Control in TFC, Skill Instructions (Deployed Medicine) — improvised limb TQ step 04: when bleeding is at a joint, the site moves 2–3 in above the joint.' },
     ],
   },
   SCENARIO: { clockStart: { h: 14, m: 20 }, initialLossMl: 250, bleedMlPerSec: 18, heartRate: 124, site: 'R thigh' },
@@ -112,7 +115,7 @@ export const STEPS = [
   {
     id: 'S1', title: 'Take BSI precautions', camera: 'full', tools: ['gloves'], zoneCue: ['hands'],
     instruction: 'Drag the gloves onto YOUR HANDS.',
-    ref: 'CLS card — BSI before casualty contact', stateChanges: ['glovesOn = true', 'gloves consumed'],
+    ref: 'CMC Mod 6 TQ card — BSI before casualty contact', stateChanges: ['glovesOn = true', 'gloves consumed'],
     onDrop: (ev) => (ev.target === 'hands' ? { ok: true } : null),
     apply(s) { s.glovesOn = true; },
     remediation: { title: 'BSI before contact', desc: 'Don gloves before contact with blood or body fluids. It costs seconds and protects you.', hints: ['Gloves are the first item from your kit.', 'Drop them on the “Your hands” zone at the top-left of the scene.'] },
@@ -120,7 +123,7 @@ export const STEPS = [
   {
     id: 'S2', title: 'Identify the life-threatening bleed', camera: 'full', tap: true,
     instruction: 'Tap the source of LIFE-THREATENING bleeding.',
-    ref: 'TCCC — MARCH: massive hemorrhage first', stateChanges: ['bleedIdentified = true'],
+    ref: 'TCCC GL 2026 §3 — MARCH: massive hemorrhage first', stateChanges: ['bleedIdentified = true'],
     onTap(ev, s, tol, A) {
       const dW = ev.point ? A.distToWound(ev.point) : Infinity, dA = ev.point ? A.distToAbrasion(ev.point) : Infinity, pW = ev.px(A.woundPos), pA = ev.px(A.abrPos);
       if ((dW <= tol.woundRadiusM || pW <= tol.snapPx) && !(dA < dW && pA < pW)) return { ok: true };   // general area of the bleed
@@ -133,7 +136,7 @@ export const STEPS = [
   {
     id: 'S3', title: 'Position the tourniquet', camera: 'thigh', tools: ['tq'], wrongTool: { dressing: 'TQ_FIRST' },
     instruction: 'Drag the tourniquet onto the thigh, directly on skin, 2–3 in ABOVE the wound.',
-    ref: 'TCCC GL / CLS card step 04 — 2–3 in above wound, on skin, not over a joint', stateChanges: ['tqPlaced = true', 'tqX = drop position', 'tension = 0'],
+    ref: 'TCCC GL 2026 §3 — 2–3 in above the wound, on skin / CMC Mod 6 Skill Instructions — above the joint when bleeding is at a joint', stateChanges: ['tqPlaced = true', 'tqX = drop position', 'tension = 0'],
     onDrop(ev, s, tol, A) {
       if (ev.target !== 'limb') return null;
       if (ev.side === 'l' || !['thigh', 'leg'].includes(ev.part)) return { error: 'WRONG_LIMB' };
@@ -151,7 +154,7 @@ export const STEPS = [
   {
     id: 'S4', title: 'Remove slack & secure the band', camera: 'band', handle: 'tail',
     instruction: 'Grab the free end of the band and PULL it away from the limb, then release to fasten.',
-    ref: 'CLS card step 05 — pull band as tightly as possible', stateChanges: ['tension = pull', 'bandSecured = true'],
+    ref: 'CMC Mod 6 TQ card — pull band as tightly as possible', stateChanges: ['tension = pull', 'bandSecured = true'],
     onHandleEnd: (ev, s, tol) => (s.tension >= tol.tensionMin ? { ok: true, set: { tension: 0.92 } } : { neutral: 'Band still loose.', coach: 'Pull the free end farther out, away from the limb, then let go.' }),
     apply(s, A, res) { s.tension = res?.set ? res.set.tension : 0.92; s.bandSecured = true; },
     remediation: { title: 'All slack out first', desc: 'The band must be as tight as possible before the windlass is used — the windlass only finishes the job.', hints: ['Pull the tab straight out, away from the limb.', 'Watch the band close down onto the skin before you let go.'] },
@@ -159,7 +162,7 @@ export const STEPS = [
   {
     id: 'S5', title: 'Twist & seat the windlass', camera: 'tq', handle: 'rod',
     instruction: 'Grab the rod and circle it to twist until bright red bleeding STOPS — then let go. The rod seats in the CLIP as you release.',
-    ref: 'CLS card steps 06–07 — twist until bleeding stops; lock rod in windlass clip',
+    ref: 'CMC Mod 6 TQ card — twist until bleeding stops; lock rod in windlass clip',
     stateChanges: ['rodAngle = accumulated twist', 'on release with bleeding stopped: rodAngle → A.seatAngle (nearest occluding clip seat)', 'rodLocked = true'],
     // Tradeoff (documented): twist and clip-seat are one continuous motion in practice, so they are one graded step.
     // Releasing before bleeding stops leaves the rod unseated (neutral) — the learner keeps twisting.
@@ -174,7 +177,7 @@ export const STEPS = [
   {
     id: 'S6', title: 'Secure the windlass strap', camera: 'tq', handle: 'strap',
     instruction: 'Grab the windlass STRAP and swing it over the rod. Let go once it is most of the way over — it fastens itself.',
-    ref: 'CAT application — secure rod/clip with windlass strap', stateChanges: ['strapPose follows the drag along the strap hinge arc', 'on release ≥ CONFIG.TQ.strapAccept: strapSecured = true'],
+    ref: 'CMC Mod 6 TQ card — secure the rod with the windlass safety strap', stateChanges: ['strapPose follows the drag along the strap hinge arc', 'on release ≥ CONFIG.TQ.strapAccept: strapSecured = true'],
     onHandleEnd: (ev, s) => (ev.onTarget ? { ok: true } : { neutral: 'Strap not secured.', coach: 'Swing the strap farther over the rod — past halfway — then let go.' }),
     apply(s) { s.strapSecured = true; s.strapPose = 1; },
     remediation: { title: 'Strap it down', desc: 'The strap keeps the rod from popping out of the clip during movement and evacuation.', hints: ['Grab anywhere on the strap hanging beside the clip.', 'Swing it up and over the rod; release past halfway.'] },
@@ -182,7 +185,7 @@ export const STEPS = [
   {
     id: 'S7', title: 'Check the distal pulse', camera: 'foot', tools: ['palpate'],
     instruction: 'Drag PALPATE to a distal pulse site on the foot, then report what you feel.',
-    ref: 'TCCC GL — eliminate bleeding AND the distal pulse', stateChanges: ['palpating = true → decision', 'pulseChecked = true'],
+    ref: 'TCCC GL 2026 §6g Tourniquet Reassessment — eliminate bleeding AND the distal pulse', stateChanges: ['palpating = true → decision', 'pulseChecked = true'],
     onDrop(ev) {
       if (ev.target === 'pulse') return { panel: 'pulse', ctx: { site: ev.site } };
       if (ev.target === 'limb') return { neutral: 'No distal pulse site there.', coach: 'Leg distal pulses: top of the foot (dorsalis pedis) or behind the inner ankle (posterior tibial).' };
@@ -195,12 +198,12 @@ export const STEPS = [
     },
     regressState(s) { s.rodLocked = false; s.strapSecured = false; s.strapPose = 0; s.palpating = false; },
     apply(s) { s.pulseChecked = true; s.palpating = false; },
-    remediation: { title: 'No pulse = effective TQ', desc: 'A distal pulse after TQ application means arterial flow continues; tighten further or add a 2nd TQ side-by-side, proximal.', hints: ['Feel the top of the foot or behind the inner ankle.', 'A pulse that persists after bleeding stops is still a fail.'] },
+    remediation: { title: 'No pulse = effective TQ', desc: 'A distal pulse after TQ application means arterial flow continues; tighten further or add a 2nd TQ side-by-side with the first (TCCC 2026 §6g).', hints: ['Feel the top of the foot or behind the inner ankle.', 'A pulse that persists after bleeding stops is still a fail.'] },
   },
   {
     id: 'S8', title: 'Record the time', camera: 'tq', tools: ['marker'],
     instruction: 'Drag the MARKER onto the tourniquet time label.',
-    ref: 'CLS card / TCCC — time of application on TQ and DD 1380', stateChanges: ['timeMarked = clock'],
+    ref: 'CMC Mod 6 TQ card / TCCC GL 2026 — time of application on TQ and DD 1380', stateChanges: ['timeMarked = clock'],
     onDrop: (ev) => (ev.target === 'label' ? { ok: true } : null),
     apply(s, A) { s.timeMarked = A.clockString(s.simTime); },
     remediation: { title: 'Time it', desc: 'Write the time of application on the TQ label and the DD Form 1380. Leave the TQ visible.', hints: ['The white label is on the band, beside the windlass.'] },
@@ -229,7 +232,7 @@ export const QUESTION_BANK = [
   { id: 'Q08', step: 'S5', q: 'While twisting the windlass, when do you stop tightening?', c: ['When bleeding stops AND the distal pulse is eliminated', 'After exactly three turns', 'When the casualty reports pain', 'When bleeding slows to an ooze'], a: 0, why: 'Endpoint is no bleeding and no distal pulse — not a turn count, not pain.' },
   { id: 'Q09', step: 'S5', q: 'True or False: A properly applied tourniquet is usually painful, and pain is not a reason to loosen it.', c: TF, tf: true, a: 0, why: 'True. TQs hurt. Manage pain separately; never loosen an effective TQ for comfort.' },
   { id: 'Q10', step: 'S5', q: 'True or False: Loosen a tourniquet every 15–20 minutes to restore circulation to the limb.', c: TF, tf: true, a: 1, why: 'False. Periodic loosening causes repeated blood loss. Leave it on until a medical provider converts or removes it.' },
-  { id: 'Q11', step: 'S5', q: 'After the windlass is locked, bright red bleeding continues. Next action?', c: ['Tighten further and/or apply a 2nd TQ side-by-side, proximal to the first', 'Remove the first TQ and reapply it', 'Pack the wound, then loosen the TQ', 'Elevate the limb and wait'], a: 0, why: 'TCCC: if not controlled, tighten further or apply a second TQ side-by-side, proximal to the first.' },
+  { id: 'Q11', step: 'S5', q: 'After the windlass is locked, bright red bleeding continues. Next action?', c: ['Tighten further and/or apply a 2nd TQ side-by-side with the first', 'Remove the first TQ and reapply it', 'Pack the wound, then loosen the TQ', 'Elevate the limb and wait'], a: 0, why: 'TCCC 2026 (§3, §6g): if bleeding is not controlled, tighten further or apply a second TQ side-by-side with the first.' },
   { id: 'Q12', step: 'S5', q: 'You are twisting the windlass and bright red bleeding has just stopped. What do you do with the rod?', c: ['Seat it in the windlass clip immediately', 'Let go of it and inspect the wound', 'Record the time on the label', 'Cover the TQ with the trouser leg'], a: 0, why: 'Lock the rod immediately so it cannot unwind and restart the bleed.' },
   { id: 'Q13', step: 'S6', q: 'Why secure the windlass strap after the rod is in the clip?', c: ['Keeps the rod from coming out of the clip during movement', 'It tightens the band further', 'It is where the time is written', 'Only needed for arm tourniquets'], a: 0, why: 'Movement and evacuation can dislodge the rod; the strap locks it in.' },
   { id: 'Q14', step: 'S7', q: 'For a thigh tourniquet, where do you check the distal pulse?', c: ['Top of the foot (dorsalis pedis) or behind the inner ankle (posterior tibial)', 'Femoral pulse in the groin', 'Radial pulse at the wrist', 'Carotid pulse'], a: 0, why: 'Distal = below the TQ. For the leg: dorsalis pedis or posterior tibial.' },

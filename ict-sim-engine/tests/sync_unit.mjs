@@ -17,7 +17,7 @@ const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
 
 test('append assigns uuid', () => {
   const s = fresh();
-  assert.match(s.append('run.completed', { ict: 'tq-tfc' }).uuid, /^[0-9a-f-]{36}$/);
+  assert.match(s.append('run.completed', { ict: 'skill-tourniquet' }).uuid, /^[0-9a-f-]{36}$/);
 });
 test('newUuid without randomUUID', () => {
   Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
@@ -25,9 +25,9 @@ test('newUuid without randomUUID', () => {
   assert.match(newUuid(), V4);
 });
 test('ensureUuids fills legacy', () => {
-  const s = fresh([{ id: 1, ts: 1000, type: 'run.completed', ict: 'tq-tfc' }]);
+  const s = fresh([{ id: 1, ts: 1000, type: 'run.completed', ict: 'skill-tourniquet' }]);
   assert.equal(s.ensureUuids(), 1);
-  assert.equal(s.events[0].uuid, 'legacy:1000:run.completed:tq-tfc');
+  assert.equal(s.events[0].uuid, 'legacy:1000:run.completed:skill-tourniquet');
   assert.equal(s.ensureUuids(), 0);
 });
 test('mergeEvents dedups by uuid and renumbers', () => {

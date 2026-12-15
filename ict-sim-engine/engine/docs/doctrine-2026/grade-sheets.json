@@ -128,11 +128,11 @@
       {"id": "9e(2)", "text": "Manage penetrating torso wounds, if present.", "options": ["Occlusive Dressing", "NCD", "Check for exit wound."]},
       {"id": "9e(3)", "text": "Assess breathing for equal rise and fall of chest, spontaneous respiratory effort.", "options": ["Adequate spontaneous respirations.", "Manual ventilations necessary."]},
       {"id": "9e(4)", "text": "Inspect and palpate for DCAP-BLS and TIC in chest, shoulder girdle, sternum and rib cage, and axilla."},
-      {"id": "9e(5)", "text": "Monitor patient's respiratory effort. Progressive respiratory distress plus torso trauma equal needle chest compression. (Identify second ICS MCL. Insert 14 gauge, 3.25 inch needle catheter over third rib to the hub. Remove needle. Secure catheter to chest wall. Reassess respiratory effort.)", "doctrineFlag": "Sheet dated DEC 2021: site/gauge text predates current CoTCCC NDC guidance; confirm against the current JTS NDC skill sheet that task 081-000-0037 cites."},
+      {"id": "9e(5)", "text": "Monitor patient's respiratory effort. Progressive respiratory distress plus torso trauma equal needle chest compression. (Identify second ICS MCL. Insert 14 gauge, 3.25 inch needle catheter over third rib to the hub. Remove needle. Secure catheter to chest wall. Reassess respiratory effort.)", "doctrineFlag": "Sheet dated DEC 2021: site/gauge wording predates TCCC 2026. Resolved by D3 (either site, 14 g or 10 g x 3.25 in) and D16 0049-9 (9e(5) 'secure catheter' not scored)."},
       {"id": "9e(6)", "text": "If other injuries permit, position patient to facilitate respiratory effort."}]},
      {"id": "9f", "text": "Circulation.", "sub": [
       {"id": "9f(1)", "text": "Treat significant nonpulsatile hemorrhage with packing (as necessary) and pressure bandage. For wounds treated with a HASTY tourniquet during CUF: expose injury and assess for continued tourniquet need; if needed, convert the HASTY tourniquet to a DELIBERATE tourniquet.", "checks": ["Apply and tighten DELIBERATE tourniquet 2 to 3 inches above the wound.", "Loosen HASTY tourniquet after DELIBERATE tourniquet has been applied.", "Check distal pulse.", "If distal pulse present, attempt to further tighten DELIBERATE tourniquet.", "If ineffective, place and tighten additional tourniquet directly above DELIBERATE tourniquet until pulse is absent.", "Reassess packing of junctional wounds, if present (neck, axillary, or inguinal)."]},
-      {"id": "9f(2)", "text": "Need for vascular access (patient with significant trauma). Check radial pulses. If absent, check for carotid pulse.", "timerStop7min": true, "options": ["Yes", "No"], "checks": ["Bilateral radial pulse absent.", "Significant injuries, present radial pulses, normal mental status equal saline lock.", "Significant injuries, absent radial pulses, and altered mental status equal direct intravenous cannulation and fluid resuscitation.", "Intraosseous placed after second intravenous attempt was unsuccessful or not possible, if requiring fluid resuscitation.", "Initiate 500 ml Hextend wide open. Continue combat casualty assessment."], "doctrineFlag": "Sheet dated DEC 2021: Hextend-first resuscitation predates current guidance; task 081-000-0231 (Mar 2026) states whole blood is preferred IAW 081-000-1025."}]},
+      {"id": "9f(2)", "text": "Need for vascular access (patient with significant trauma). Check radial pulses. If absent, check for carotid pulse.", "timerStop7min": true, "options": ["Yes", "No"], "checks": ["Bilateral radial pulse absent.", "Significant injuries, present radial pulses, normal mental status equal saline lock.", "Significant injuries, absent radial pulses, and altered mental status equal direct intravenous cannulation and fluid resuscitation.", "Intraosseous placed after second intravenous attempt was unsuccessful or not possible, if requiring fluid resuscitation.", "Initiate 500 ml Hextend wide open. Continue combat casualty assessment."], "doctrineFlag": "Sheet dated DEC 2021: Hextend-first resuscitation predates current guidance. Resolved by D1/D2 (blood products only; crystalloid or Hextend for hemorrhagic shock is an error) and D14 0049-2 (sub-checks under 9f(2)). Access: IO when IV is not quickly obtainable (TCCC §6c; D2; README §6 row 27), not only after two failed IV attempts."}]},
      {"id": "9g", "text": "Wrap any junctional wounds, if present (neck, axillary, or inguinal wounds)."},
      {"id": "9h", "text": "Notify the tactical leader for patient evacuation.", "checks": ["Lines 3, 4, and 5 minimum."]},
      {"id": "9i", "text": "Reassess interventions."},
@@ -162,13 +162,13 @@
       {"id": "10e(1)", "text": "Inspect for DCAP-BLS.", "pts": 1},
       {"id": "10e(2)", "text": "Palpate for TIC.", "pts": 1},
       {"id": "10e(3)", "text": "Assess motor, sensory and circulatory function.", "pts": 1},
-      {"id": "10e(4)", "text": "Consider splinting extremity. Consider alternate hemorrhage control measures and tourniquet conversion if evacuation time is delayed more than 2 hours.", "pts": 0},
+      {"id": "10e(4)", "text": "Consider splinting extremity. Consider alternate hemorrhage control measures and tourniquet conversion if evacuation time is delayed more than 2 hours.", "pts": 0, "doctrineFlag": "Sheet wording predates TCCC 2026: TQ conversion follows TCCC §6g(2) criteria (README §6 row 38)."},
       {"id": "10e(5)", "text": "Manage any injuries appropriately.", "pts": 0}]},
      {"id": "10f", "text": "Upper Extremities.", "points": [
       {"id": "10f(1)", "text": "Inspect for DCAP-BLS.", "pts": 1},
       {"id": "10f(2)", "text": "Palpate for TIC.", "pts": 1},
       {"id": "10f(3)", "text": "Assess motor, sensory and circulatory function.", "pts": 1},
-      {"id": "10f(4)", "text": "Consider splinting extremity. Consider alternate hemorrhage control measures and tourniquet conversion if evacuation time is delayed more than 2 hours.", "pts": 0},
+      {"id": "10f(4)", "text": "Consider splinting extremity. Consider alternate hemorrhage control measures and tourniquet conversion if evacuation time is delayed more than 2 hours.", "pts": 0, "doctrineFlag": "Sheet wording predates TCCC 2026: TQ conversion follows TCCC §6g(2) criteria (README §6 row 38)."},
       {"id": "10f(5)", "text": "Manage any injuries appropriately.", "pts": 0}]},
      {"id": "10g", "text": "Posterior Thorax, Lumbar, and Buttocks.", "points": [
       {"id": "10g(1)", "text": "Inspect for DCAP-BLS.", "pts": 1},
@@ -179,7 +179,7 @@
      {"id": "11a", "text": "Prepare patient to prevent hypothermia and place on evacuation device."},
      {"id": "11b", "text": "Reassess patient."},
      {"id": "11c", "text": "Elicit AMPLE history, baseline vital signs, and complete patient care documentation.", "options": ["Standard", "Nonstandard"]},
-     {"id": "11d", "text": "If evacuation to higher role of surgical care is delayed over 3 hours, administer appropriate antibiotic for penetrating trauma."},
+     {"id": "11d", "text": "If evacuation to higher role of surgical care is delayed over 3 hours, administer appropriate antibiotic for penetrating trauma.", "doctrineFlag": "Overridden by D1 / D14 0049-3: TCCC 2026 §12a, antibiotics for all open combat wounds and invasive procedures (README §6 row 30)."},
      {"id": "11e", "text": "Secure patient to evacuation device and prepare for transport."},
      {"id": "11f", "text": "Continue reassuring and reassessing patient until medical evacuation arrives."}]}
    ],

@@ -32,9 +32,14 @@ export function weekProgress(events, today, goal = WEEKLY_GOAL_DEFAULT) {
 }
 export const clampGoal = (v) => { const n = Math.round(+v); return Number.isFinite(n) ? Math.min(WEEKLY_GOAL_MAX, Math.max(WEEKLY_GOAL_MIN, n)) : WEEKLY_GOAL_DEFAULT; };
 
-function sharpshooter(events) {
-  const runs = new Map();
-  for (const e of events) if (e.type === 'run.completed' && e.mode === 'evaluation') { const k = e.ict; const n = e.go ? (runs.get(k) || 0) + 1 : 0; runs.set(k, n); if (n >= 3) return true; }
+// Badges named for ICTs count ICTs only (decisions.md D4 addendum): ctx.ictIds = the ICT package ids (registry kind
+// 'ict'); events are read with old ids already mapped (store.view, aliases.js), so a pre-D4 io-0237 run counts as io-0238
+// and a pre-D4 tq-tfc / nd-ncd run (now an Additional skill) does not count. Habit badges (first run, first GO, streaks,
+// active days) count all practice, so nothing already earned is lost.
+const ictOnly = (ctx) => { const ids = new Set(ctx?.ictIds || []); return (e) => ids.has(e.ict); };
+function sharpshooter(events, ctx) {
+  const runs = new Map(), isIct = ictOnly(ctx);
+  for (const e of events) if (e.type === 'run.completed' && e.mode === 'evaluation' && isIct(e)) { const k = e.ict; const n = e.go ? (runs.get(k) || 0) + 1 : 0; runs.set(k, n); if (n >= 3) return true; }
   return false;
 }
 
@@ -45,13 +50,13 @@ export const BADGES = [
   { id: 'orientation', label: 'Orientation Complete', desc: 'Finish the simulator orientation.', test: (ev) => ev.some((e) => e.type === 'orientation.completed') },
   { id: 'streak-5', label: '5-Day Streak', desc: 'Train 5 days in a row.', test: (ev) => longestStreak(ev) >= 5 },
   { id: 'active-30', label: '30-Day Active', desc: 'Train on 30 different days.', test: (ev) => activeDays(ev).size >= 30 },
-  { id: 'task-complete', label: 'Task Complete', desc: 'Complete your first ICT (sim GO + knowledge check).', test: (ev) => ev.some((e) => e.type === 'ict.completed') },
+  { id: 'task-complete', label: 'Task Complete', desc: 'Complete your first ICT (sim GO + knowledge check).', test: (ev, ctx) => { const isIct = ictOnly(ctx); return ev.some((e) => e.type === 'ict.completed' && isIct(e)); } },
   // "All 68W GO": every 68W ICT available in this build is GO and current (complete or due-for-sustainment).
-  { id: 'all-68w', label: 'All 68W GO', desc: 'Every available 68W ICT GO and current.', test: (ev, ctx) => ctx.ids68W.length > 0 && ctx.ids68W.every((id) => ['complete', 'due'].includes(progressFrom(ev, id, ctx.now).status)) },
+  { id: 'all-68w', label: 'All 68W GO', desc: 'Every available 68W ICT GO and current.', test: (ev, ctx) => ctx.ids68W.length > 0 && ctx.ids68W.every((id) => ['complete', 'due'].includes(progressFrom(ev, id, ctx.now, ctx.cycleDays ? ctx.cycleDays(id) : null).status)) },
   { id: 'sharpshooter', label: 'Sharpshooter', desc: '3 evaluation GOs in a row on the same ICT.', test: sharpshooter },
 ];
 
-// ctx: { ids68W: [], now }. Returns [{ id, label, desc, earned, earnedAt }].
+// ctx: { ids68W: [], ictIds: [], now, cycleDays(id) }. Returns [{ id, label, desc, earned, earnedAt }].
 export function badges(events, ctx) {
   const at = new Map(events.filter((e) => e.type === 'achievement.earned').map((e) => [e.badge, e.ts]));
   return BADGES.map((b) => { const earned = b.test(events, ctx); return { id: b.id, label: b.label, desc: b.desc, earned, earnedAt: earned ? at.get(b.id) ?? null : null }; });

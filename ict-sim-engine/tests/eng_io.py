@@ -8,7 +8,7 @@ errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':VW,'height':VH})
     skip_onb(pg,'light'); login_stub(pg); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None); pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))
-    pg.goto(URL+'#ict-io-0237'); pg.wait_for_timeout(3000); pg.screenshot(path=OUT+'_0intro.png')
+    pg.goto(URL+'#ict-io-0238'); pg.wait_for_timeout(3000); pg.screenshot(path=OUT+'_0intro.png')
     pg.click('#iStart'); pg.wait_for_timeout(800)
     tool(pg,'gloves',lambda: ctr(pg,'.zone[data-zone=hands]')); tool(pg,'eyepro',lambda: ctr(pg,'.zone[data-zone=eyes]')); print('S1',st(pg))
     wt(pg); pts=[proj(pg,pg.evaluate("p=>__ICT.A.handPos(p)",i/20)) for i in range(21)]; drag_path(pg,pts); pg.wait_for_timeout(300); print('S2',st(pg))
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     pg.click('[data-r=done]'); pg.wait_for_timeout(400); print('done', pg.inner_text('#doneBody .verdict'))
     pg.click('#doneBody [data-d=dash]'); pg.wait_for_timeout(2000); print('kpi', pg.inner_text('#dKpis').replace('\n',' | '))
     # overdrill NO-GO via hash relaunch
-    pg.evaluate("()=>{location.hash='#ict-io-0237'}"); pg.wait_for_timeout(1500); pg.evaluate("()=>__ICT.runner.startSim('evaluation',[5])"); wt(pg)
+    pg.evaluate("()=>{location.hash='#ict-io-0238'}"); pg.wait_for_timeout(1500); pg.evaluate("()=>__ICT.runner.startSim('evaluation',[5])"); wt(pg)
     c=ctr(pg,'#holdBtn'); pg.mouse.move(*c); pg.mouse.down()
     for i in range(400):
         if not pg.evaluate("()=>__ICT.S.running"): break

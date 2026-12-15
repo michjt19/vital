@@ -17,7 +17,7 @@ LAST = "t=>__ICT.store.events.filter(e=>e.type===t).slice(-1)[0]||null"
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS); ctx = b.new_context(viewport={'width': 1280, 'height': 860}); login_stub(ctx)
     pg = ctx.new_page(); skip_onb(pg, 'light'); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(URL + '#ict-tq-tfc'); pg.wait_for_selector('#iStart', timeout=60000)
+    pg.goto(URL + '#ict-skill-tourniquet'); pg.wait_for_selector('#iStart', timeout=60000)
     check('intro: confidence row visible for evaluation', pg.locator('#confPre').is_visible())
     pg.check('input[name=mode][value=instructional]', force=True); check('intro: hidden for practice', pg.locator('#confPre').is_hidden())
     pg.check('input[name=mode][value=evaluation]', force=True)
@@ -30,13 +30,13 @@ with sync_playwright() as p:
     pg.wait_for_selector('#confPost [data-conf]', timeout=10000)
     pg.click('#confPost [data-conf="5"]')
     c = pg.evaluate(LAST, 'run.confidence')
-    check('post: run.confidence linked to the run', c and c['run'] == rc['uuid'] and c['confidence_post'] == 5 and c['ict'] == 'tq-tfc', c)
+    check('post: run.confidence linked to the run', c and c['run'] == rc['uuid'] and c['confidence_post'] == 5 and c['ict'] == 'skill-tourniquet', c)
     check('post: replaced by thank-you, cannot answer twice', 'recorded' in pg.inner_text('#confPost') and pg.locator('#confPost [data-conf]').count() == 0)
     # retry from debrief: question not shown → field omitted (not null)
     pg.click('#s-debrief [data-a="eval"]'); pg.wait_for_function('()=>__ICT.S&&__ICT.S.running', timeout=20000); pg.evaluate(FINISH)
     rc2 = pg.evaluate(LAST, 'run.completed'); check('debrief retry: confidence_pre omitted (not asked)', rc2['uuid'] != rc['uuid'] and 'confidence_pre' not in rc2, rc2)
     # skipped pre (shown, not tapped) → null
-    pg.evaluate("()=>{location.hash='#catalog'}"); pg.wait_for_timeout(500); pg.goto(URL + '#ict-tq-tfc'); pg.wait_for_selector('#iStart', timeout=60000)
+    pg.evaluate("()=>{location.hash='#catalog'}"); pg.wait_for_timeout(500); pg.goto(URL + '#ict-skill-tourniquet'); pg.wait_for_selector('#iStart', timeout=60000)
     pg.click('#iStart'); pg.wait_for_function('()=>__ICT.S&&__ICT.S.running', timeout=20000); pg.evaluate(FINISH)
     rc3 = pg.evaluate(LAST, 'run.completed'); check('skipped pre is null', 'confidence_pre' in rc3 and rc3['confidence_pre'] is None, rc3)
     # practice targets via test hook never carry the field

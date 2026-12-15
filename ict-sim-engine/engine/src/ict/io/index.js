@@ -1,11 +1,12 @@
-// ict/io — package: 081-68W-0237 Place an Intraosseous Device (powered driver, proximal humerus).
+// ict/io — package: ICT 081-000-0238 Place an Intraosseous Device (powered driver, proximal humerus).
+// Id was 'io-0237' before D4 (2026-12-14); old records resolve through engine/aliases.js.
 import { CONFIG, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK } from './config.js';
 import { createScene } from './scene.js';
 import { DEVICE_MODELS } from '../../engine/devices.js';
 import { clamp, TAU, DEG } from '../../engine/util.js';
 
 const TASK = {
-  title: CONFIG.TASK.title, short: 'Place an IO device (humerus)', number: '081-68W-0237', mos: ['68W'], verified: false,
+  title: CONFIG.TASK.title, short: 'Place an IO device (humerus)', number: CONFIG.TASK.number, mos: ['68W'], verified: false,
   equipment: ['Gloves', 'Eye protection', 'Alcohol pad', 'Driver + 45 mm', 'Stabilizer dressing', 'Ext. set — PRIMED', '10 mL NS syringe', 'Sharps container', 'SF 600'],
   cautions: ['BSI: gloves and eye protection — drilling and flushing can spray blood and marrow.', 'Sharps: the stylet goes directly into a sharps container.', 'Contraindications: fracture of the target bone, prior orthopedic procedure or prosthesis, IO in that bone within 48 h, infection at the site, landmarks not identifiable.'],
   conditions: 'Adult casualty, unresponsive, needs vascular access and no peripheral IV can be obtained. Right proximal humerus exposed. Kit: gloves, eye protection, alcohol pads, powered IO driver with 15/25/45 mm needle sets, stabilizer dressing, extension sets, 10 mL saline syringe, sharps container, SF 600.',
@@ -14,7 +15,7 @@ const TASK = {
   scopeIn: ['Powered IO, adult proximal humerus', 'Needle selection, angle, loss of resistance', 'Securing, flush, infiltration check, SF 600'], scopeOut: ['Tibial and sternal sites; pediatrics', 'Lidocaine for conscious patients', 'Infusion setup, pressure bags, IO removal'],
   refs: CONFIG.TASK.refs.map((r) => r.text),
   summary: 'Powered intraosseous access at the proximal humerus: BSI, internal rotation, locating and cleaning the greater tubercle, selecting the 45 mm needle set, aiming 45° posteromedially, drilling to loss of resistance, removing driver and stylet into sharps, securing, connecting a primed line, a 10 mL flush, assessing for infiltration and documenting.',
-  safety: ['Gloves and eye protection before drilling.', 'Hand on the umbilicus (internal rotation) before locating the greater tubercle.', 'Confirm a 5 mm mark is visible at bone before drilling; 45° posteromedial for the humerus.', 'Stop at loss of resistance. Stylet straight into sharps.', 'No flush = no flow. Swelling or firmness = infiltration: stop, remove, change bones.', 'Training aid only — follow current guidelines, the device IFU and unit SOP.'],
+  safety: ['Gloves and eye protection before drilling.', 'Hand on the umbilicus (internal rotation) before locating the greater tubercle.', '45° posteromedial for the humerus.', 'Stop at loss of resistance. Stylet straight into sharps.', 'No flush = no flow. Swelling or firmness = infiltration: stop, remove, change bones.', 'Training aid only — follow current guidelines and unit SOP.'],
   modelNote: 'Cortex thickness, drill rates and the overdrill window are a teaching model, not a publication standard.',
 };
 ['drv15', 'drv25', 'extU'].forEach((id) => (TOOLS.find((t) => t.id === id).distractor = true));
@@ -25,7 +26,7 @@ const axisCtx = (api, e, a, b) => { const pa = api.R.project(a), pb = api.R.proj
 const axisFrac = (api, c, e) => { const [lx, ly] = api.R.toLocal(e.clientX, e.clientY), d = [lx - c.s0[0], ly - c.s0[1]], vv = c.v[0] ** 2 + c.v[1] ** 2 || 1; return (d[0] * c.v[0] + d[1] * c.v[1]) / vv; };
 
 const pkg = {
-  id: 'io-0237', version: '1.0.0', TASK, MODES: CONFIG.MODES, QUIZ: CONFIG.QUIZ, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK,
+  id: 'io-0238', kind: 'ict', version: '1.0.0', TASK, MODES: CONFIG.MODES, QUIZ: CONFIG.QUIZ, A, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK,
   zones: ['hands', 'eyes', 'record'], zoneDone: (S, z) => (z === 'hands' ? S.glovesOn : z === 'eyes' ? S.eyeProOn : !!S.documented),
   createScene, heroTool: 'drv45',
   toolModel: (id) => (/^drv/.test(id) ? DEVICE_MODELS.io(CONFIG.NEEDLES[id].color) : DEVICE_MODELS[id]?.()) || null,
@@ -56,7 +57,7 @@ const pkg = {
       },
     },
   },
-  instructionExtra: (api) => (api.step.id === 'S5' && api.M.coaching ? '<p class="kbd">5 mm mark visible above skin ✓ — needle reaches bone.</p>' : api.step.hold ? '<p class="kbd">Hold the DRILL button (or Space).</p>' : ''),
+  instructionExtra: (api) => (api.step.hold ? '<p class="kbd">Hold the DRILL button (or Space).</p>' : ''),
   gestures: {
     hand: {
       begin: () => ({}), end: (api) => ({ logData: { armPose: +api.S.armPose.toFixed(3) } }),

@@ -26,8 +26,8 @@ with sync_playwright() as p:
     check('CSP meta present in the loaded page', pg.evaluate("()=>!!document.querySelector('meta[http-equiv=Content-Security-Policy]')"))
     for nav in pg.evaluate("()=>[...new Set([...document.querySelectorAll('[data-nav]')].map(a=>a.dataset.nav))]"):
         pg.evaluate("n=>{location.hash='#'+n}", nav); pg.wait_for_timeout(350)
-    pg.evaluate("()=>{location.hash='#task-tq-tfc'}"); pg.wait_for_timeout(700)
-    pg.click('#taskBody [data-launch="tq-tfc"][data-mode=evaluation]'); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{location.hash='#task-skill-tourniquet'}"); pg.wait_for_timeout(700)
+    pg.click('#taskBody [data-launch="skill-tourniquet"][data-mode=evaluation]'); pg.wait_for_timeout(1500)
     pg.click('#iStart'); pg.wait_for_timeout(2500)
     check('3D scene rendered under CSP', pg.evaluate("()=>!!(window.__ICT&&__ICT.R&&__ICT.R.canvas&&__ICT.R.canvas.width>0)"))
     v = pg.evaluate('()=>window.__cspv')

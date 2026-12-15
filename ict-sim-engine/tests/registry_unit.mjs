@@ -9,7 +9,7 @@ const test = (name, fn) => tests.push([name, fn]);
 
 const step = (id) => ({ id, title: 't', instruction: 'i', camera: 'full', ref: 'r', stateChanges: [], apply: () => {}, remediation: { hints: ['h'] }, onTap: () => {}, tap: true });
 const fake = (equipment) => ({
-  id: 'fake', TASK: { title: 'T', number: 'N-1', ...(equipment === undefined ? {} : { equipment }) },
+  id: 'fake', TASK: { title: 'T', number: '081-000-0238', ...(equipment === undefined ? {} : { equipment }) },
   MODES: { evaluation: { id: 'evaluation', showDistractors: true }, instructional: { id: 'instructional', showDistractors: false } },
   STEPS: [step('S1')], createScene() {}, newState() {}, TOOLS: [],
   QUESTION_BANK: Array.from({ length: 15 }, (_, i) => ({ id: `Q${i}`, step: 'S1', why: 'w', a: 0, c: ['x', 'y'] })),

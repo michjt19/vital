@@ -1,7 +1,10 @@
-// ict/orient — Orientation tutorial (not an ICT). Teaches every graded control on the real casualty + tourniquet scene.
-// Reuses the TQ package's scene, anatomy, gestures and validators so the controls learned are exactly the ones graded.
-// Never recorded as GO/NO-GO; completion is logged as `orientation.completed`.
-import tq from '../tq/index.js';
+// ict/orient — Orientation (not an ICT, not an Additional skill). One-time part of first-run onboarding (decisions.md D4):
+// launched only from the end of the first-run tour, never from Help, Records, the catalog or an ICT-style route.
+// Teaches every graded control on a 3D casualty + windlass tourniquet scene. The scene, anatomy, gestures and validators
+// are this folder's own frozen copy (base.js, config.js, scene.js, anatomy.js — copied from the tourniquet package at D4)
+// so changes to the tourniquet skill cannot break onboarding.
+// Never recorded as GO/NO-GO; completion is logged as `orientation.completed` (event name and package id unchanged).
+import tq from './base.js';
 import { clamp } from '../../engine/util.js';
 
 const T = (id) => tq.STEPS.find((s) => s.id === id);
@@ -10,7 +13,8 @@ const GUIDED = { ...tq.MODES.instructional, id: 'instructional', label: 'Guided'
 const PRESS_S = 2; // seconds of continuous hold required in the HOLD lesson
 
 // Each step wraps the real validator; `control` names the interaction being taught (required for orientation packages).
-const wrap = (id, o) => { const b = T(id); return { ...b, ...o, id: 'O' + o.n, remediation: { ...b.remediation, ...(o.remediation || {}) } }; };
+// ref: the orientation cites only itself (the copied tourniquet step refs are doctrine citations, not orientation content).
+const wrap = (id, o) => { const b = T(id); return { ...b, ref: `Orientation — ${o.control.toLowerCase()} control`, ...o, id: 'O' + o.n, remediation: { ...b.remediation, ...(o.remediation || {}) } }; };
 const STEPS = [
   { id: 'O1', n: 1, control: 'Orbit', title: 'Look around the casualty', camera: 'full',
     instruction: 'Drag on empty space to ORBIT the view — swing at least 45° around the casualty.',
@@ -40,8 +44,9 @@ STEPS.forEach((s) => delete s.n);
 const pkg = {
   ...tq,
   id: 'orient-101', version: '1.0.0', kind: 'orientation',
-  TASK: { ...tq.TASK, title: 'Simulator orientation', short: 'Orientation', number: 'ORIENTATION', mos: ['68W'], verified: true,
-    summary: 'A short guided run on a real 3D casualty that teaches every control the ICT simulations grade — before your first evaluated task.',
+  // Own TASK (not spread from the tourniquet skill): orientation has no task number and cites no doctrine.
+  TASK: { title: 'Simulator orientation', short: 'Orientation', mos: ['68W'], verified: true,
+    summary: 'A short guided run on a 3D casualty that teaches every control the ICT simulations grade — before your first evaluated task.',
     controls: ['<b>Orbit:</b> drag empty space. <b>Zoom:</b> scroll or pinch. <b>Recenter:</b> R or the View button.', '<b>Kit:</b> drag items from the tray onto the body or onto a drop zone.', '<b>Handles:</b> drag the highlighted part of a device. <b>Hold:</b> press and hold the round button or Space.'] },
   MODES: { evaluation: GUIDED, instructional: GUIDED },
   STEPS, OBJECTIVES: [{ text: 'Operate every graded control', steps: STEPS.map((s) => s.id) }], QUESTION_BANK: [],

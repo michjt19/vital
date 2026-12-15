@@ -40,15 +40,15 @@ def page(b, st):
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS)
-    st = {'down': False, 'sent': [], 'seen': set(), 'log': [], 'flags': {'tq-tfc': True}, 'queue': [], 'roles': []}
+    st = {'down': False, 'sent': [], 'seen': set(), 'log': [], 'flags': {'tq-tfc': True}, 'queue': [], 'roles': []}  # legacy id: alias test
     ctx, pg, errs = page(b, st)
     # task page: flag badge + report
-    pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('[data-issue-ict="tq-tfc"]', timeout=60000); pg.wait_for_timeout(600); pg.goto(URL + '#catalog'); pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('[data-issue-ict]')
+    pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('[data-issue-ict="skill-tourniquet"]', timeout=60000); pg.wait_for_timeout(600); pg.goto(URL + '#catalog'); pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('[data-issue-ict]')  # legacy id: alias test
     check('task page: under-review badge from server flag', 'Under review' in pg.inner_text('#taskBody'))
     pg.goto(URL + '#catalog'); pg.wait_for_selector('.tcard.live')
     check('catalog: under-review badge on card', 'Under review' in pg.inner_text('.tcard.live >> nth=0') or 'Under review' in pg.inner_text('#v-catalog'))
-    pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('[data-issue-ict]')
-    pg.click('[data-issue-ict="tq-tfc"]'); pg.wait_for_selector('#issueDlg:not([hidden])')
+    pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('[data-issue-ict]')  # legacy id: alias test
+    pg.click('[data-issue-ict="skill-tourniquet"]'); pg.wait_for_selector('#issueDlg:not([hidden])')
     check('dialog: shows what is being reported', pg.inner_text('#issueWhere') != '' and 'step' not in pg.inner_text('#issueWhere'))
     check('dialog: privacy line', 'without your name' in pg.inner_text('#issueDlg'))
     pg.fill('#issueNote', 'x' * 600)
@@ -56,11 +56,11 @@ with sync_playwright() as p:
     pg.fill('#issueNote', 'Standard text cites wrong table')
     pg.click('#issueSend'); pg.wait_for_function("()=>document.getElementById('issueMsg').textContent.length>0", timeout=8000)
     check('send: confirmation', 'Received' in pg.inner_text('#issueMsg'), pg.inner_text('#issueMsg'))
-    check('send: row has context + note, no uid/ts', len(st['sent']) == 1 and st['sent'][0]['ict_id'] == 'tq-tfc' and st['sent'][0]['note'] == 'Standard text cites wrong table' and 'uid' not in st['sent'][0] and 'ts' not in st['sent'][0], st['sent'])
+    check('send: row has context + note, no uid/ts', len(st['sent']) == 1 and st['sent'][0]['ict_id'] == 'skill-tourniquet' and st['sent'][0]['note'] == 'Standard text cites wrong table' and 'uid' not in st['sent'][0] and 'ts' not in st['sent'][0], st['sent'])
     pg.wait_for_selector('#issueDlg', state='hidden', timeout=5000)
     check('send: outbox emptied', pg.evaluate("JSON.parse(localStorage.getItem('ictse.issues.v1')||'[]').length") == 0)
     # step panel in the runner
-    pg.evaluate("()=>{location.hash='#ict-tq-tfc'}"); pg.wait_for_selector('#iStart', timeout=60000); pg.click('#iStart')
+    pg.evaluate("()=>{location.hash='#ict-tq-tfc'}"); pg.wait_for_selector('#iStart', timeout=60000); pg.click('#iStart')  # legacy id: alias test
     pg.wait_for_selector('#inst [data-issue]', timeout=20000); step = pg.evaluate('__ICT.S.stepId || __ICT.pkg.STEPS[__ICT.S.stepIdx].id')
     pg.click('#inst [data-issue]'); pg.wait_for_selector('#issueDlg:not([hidden])')
     check('runner: step report names the step', ('step ' + step) in pg.inner_text('#issueWhere'), pg.inner_text('#issueWhere'))
@@ -77,8 +77,8 @@ with sync_playwright() as p:
 
     # admin queue
     st = {'down': False, 'sent': [], 'seen': set(), 'log': [], 'flags': {}, 'roles': [{'role': 'admin', 'unit_id': None}],
-          'queue': [{'id': 'i1', 'ict_id': 'tq-tfc', 'step_id': 'S3', 'question_id': None, 'note': '<b>bold</b> claim', 'status': 'open', 'created_at': '2026-12-12T01:00:00Z'},
-                    {'id': 'i2', 'ict_id': 'io-0237', 'step_id': None, 'question_id': 'q7', 'note': None, 'status': 'under_review', 'created_at': '2026-12-11T01:00:00Z'}]}
+          'queue': [{'id': 'i1', 'ict_id': 'tq-tfc', 'step_id': 'S3', 'question_id': None, 'note': '<b>bold</b> claim', 'status': 'open', 'created_at': '2026-12-12T01:00:00Z'},  # legacy id: alias test
+                    {'id': 'i2', 'ict_id': 'io-0237', 'step_id': None, 'question_id': 'q7', 'note': None, 'status': 'under_review', 'created_at': '2026-12-11T01:00:00Z'}]}  # legacy id: alias test
     ctx, pg, errs = page(b, st)
     pg.goto(URL + '#admin'); pg.wait_for_selector('#admIssues .issues li', timeout=30000)
     t = pg.inner_text('#admIssues')
@@ -89,9 +89,9 @@ with sync_playwright() as p:
     check('admin: mark under review PATCHes status', any(l[1] == 'issue_reports' and 'id=eq.i1' in l[2] and json.loads(l[3]) == {'status': 'under_review'} for l in st['log']), st['log'])
     pg.click('[data-iss="i2"][data-st="resolved"]'); pg.wait_for_function("()=>!document.querySelector('[data-iss=\"i2\"]')", timeout=5000)
     check('admin: resolved report leaves the list', pg.locator('#admIssues .issues li').count() == 1)
-    pg.click('[data-flag="tq-tfc"] [data-v="on"]'); pg.wait_for_function("()=>document.querySelector('[data-flag=\"tq-tfc\"] [data-v=on]').getAttribute('aria-pressed')==='true'", timeout=5000)
-    check('admin: flag upserted', st['flags'].get('tq-tfc') is True, st['log'])
-    pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('#taskBody .tdhead')
+    pg.click('[data-flag="skill-tourniquet"] [data-v="on"]'); pg.wait_for_function("()=>document.querySelector('[data-flag=\"skill-tourniquet\"] [data-v=on]').getAttribute('aria-pressed')==='true'", timeout=5000)
+    check('admin: flag upserted', st['flags'].get('skill-tourniquet') is True, st['log'])
+    pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('#taskBody .tdhead')  # legacy id: alias test
     check('admin flag shows on task page immediately', 'Under review' in pg.inner_text('#taskBody'))
     check('no page errors (admin)', not errs, errs)
     b.close()

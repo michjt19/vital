@@ -11,6 +11,6 @@ export function onboardDue({ signedIn, gate, syncState, lastSync, events, hash =
   if (syncState !== 'idle' || !lastSync) return false;        // the account's cloud record has not been read yet
   if (Array.isArray(events) && events.length) return false;    // includes onboarding.completed
   const h = String(hash).replace(/^#/, '');
-  if (recovery || open || h.startsWith('ict-') || ['landing', 'login', 'register', 'reset-password'].includes(h)) return false;
+  if (recovery || open || h.startsWith('ict-') || ['landing', 'login', 'register', 'reset-password', 'orientation'].includes(h)) return false;
   return true;
 }

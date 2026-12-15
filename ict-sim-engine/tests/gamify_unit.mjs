@@ -34,7 +34,7 @@ test('clampGoal: 1–7, default 3 on junk', () => {
   assert.deepEqual([G.clampGoal(0), G.clampGoal(9), G.clampGoal('4'), G.clampGoal('x')], [1, 7, 4, 3]);
 });
 test('badges: each trigger', () => {
-  const ctx = { ids68W: ['tq', 'io'], now: at('2026-12-12') };
+  const ctx = { ids68W: ['tq', 'io'], ictIds: ['tq', 'io'], now: at('2026-12-12') };
   const get = (events) => Object.fromEntries(G.badges(events, ctx).map((b) => [b.id, b.earned]));
   assert.deepEqual(Object.values(get([])).filter(Boolean), []);
   const b = get([run('2026-12-01'), ev('2026-12-02', false), ev('2026-12-03'), ev('2026-12-04'), ev('2026-12-05'), { type: 'orientation.completed', ts: at('2026-12-01') }]);
@@ -48,6 +48,16 @@ test('badges: each trigger', () => {
   assert.equal(get([done('tq')])['task-complete'], true); assert.equal(get([done('tq')])['all-68w'], false);
   assert.equal(get([done('tq'), done('io')])['all-68w'], true);
   assert.equal(G.badges([done('tq')], { ids68W: [], now: ctx.now }).find((x) => x.id === 'all-68w').earned, false);
+});
+test('badges: ICT-named badges (Task Complete, Sharpshooter) count ICTs only; habit badges count all practice (D4 addendum)', () => {
+  const ctx = { ids68W: ['io'], ictIds: ['io'], now: at('2026-12-12') };
+  const get = (events) => Object.fromEntries(G.badges(events, ctx).map((b) => [b.id, b.earned]));
+  const sk = [ev('2026-12-01', true, 'skill'), ev('2026-12-02', true, 'skill'), ev('2026-12-03', true, 'skill'), { type: 'ict.completed', ict: 'skill', ts: at('2026-12-03') }];
+  const b = get(sk);
+  assert.equal(b.sharpshooter, false, 'three skill GOs are not an ICT streak'); assert.equal(b['task-complete'], false, 'a skill completion is not an ICT');
+  assert.equal(b['first-run'], true); assert.equal(b['first-go'], true, 'habit badges still count skills');
+  const ic = get([ev('2026-12-01', true, 'io'), ev('2026-12-02', true, 'skill'), ev('2026-12-03', true, 'io'), ev('2026-12-04', true, 'io'), { type: 'ict.completed', ict: 'io', ts: at('2026-12-04') }]);
+  assert.equal(ic.sharpshooter, true, 'a skill run between ICT GOs does not break the ICT streak'); assert.equal(ic['task-complete'], true);
 });
 test('newlyEarned: only badges not yet announced', () => {
   const ctx = { ids68W: [], now: Date.now() };

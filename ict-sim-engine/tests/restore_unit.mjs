@@ -8,7 +8,7 @@ const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 const bus = { emit() {} };
 const NOW = Date.now();
-const good = { ts: NOW, type: 'run.completed', ict: 'tq-tfc', uuid: 'u-1', go: true };
+const good = { ts: NOW, type: 'run.completed', ict: 'skill-tourniquet', uuid: 'u-1', go: true };
 
 t('good event', wellFormed(good) && sendable(good));
 t('legacy event (tiny ts, no uuid) restores', wellFormed({ ts: 5, type: 'run.completed', ict: 'x' }));
