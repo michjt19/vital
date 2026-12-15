@@ -2,9 +2,13 @@
 
 Reference for VITAL content and 3D simulation authoring. It is a digest of
 public-release (distribution unlimited) Army training products, made to plan
-work. **It is not doctrine.** Each task package still goes through SME review
-(`68w-master-trainer`) before it ships. VITAL remains a training aid that
-supplements hands-on training.
+work. **It is not doctrine.** Each piece of content goes through the role
+pipeline in `.claude/agents/README.md` and Sam's approval before it ships.
+VITAL remains a training aid that supplements hands-on training.
+
+> **Decisions supersede this digest.** Where this file and `decisions.md`
+> differ, `decisions.md` is right. Scope is now the **32 SL1 ICTs only** (D4);
+> SL2–SL4 material below is kept for reference.
 
 Files in this folder:
 
@@ -12,7 +16,10 @@ Files in this folder:
 |---|---|
 | `ictl-68w-2026-04.json` | All 43 ICTs (SL1–SL4): skill level, subject area, training domain, sustainment frequency, conditions, standards, verbatim performance measures, the JTS TCCC-CMC skills each one meets (JTS memo Tab C), and the FY27 calendar date |
 | `grade-sheets.json` | Item-by-item structure of DA Form 7741 (Medical Scenario Grade Sheet) and DA Form 7742 (Trauma Scenario Grade Sheet), plus the TC 8-800 Table IV scoring rules |
+| `decisions.md` | Every decision Sam made (D0–D10…), the order of authority, and open items. All roles read it first |
+| `sources.md` | Source registry: edition in hand, currency check, licence, local path |
 | `README.md` | This digest |
+| `sources-local/` | Local copies of all source PDFs and text extracts. **Git-ignored**: licensed material is never committed |
 
 The source PDFs are kept out of the repo. They were extracted with
 `pdftotext` and `pypdf`, and the grade sheets were read from their XFA form
@@ -140,30 +147,45 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
   - Cohort sizes: 55 (SL1–4), 33 (SL2–4), 19 (SL3–4), 8 (SL4).
   - Each task appears **once**, but 0049 is a quarterly task and most trauma tasks are semiannual, so a sustainment plan built from this calendar under-trains them. VITAL can close that gap between sessions (see §8).
 
-## 6. Discrepancies found (to resolve with the SME)
+## 6. Discrepancies found and how they were resolved
 
-| # | Where | Issue |
-|---|---|---|
-| 1 | DA 7742 item 9f(2) | "Initiate 500 ml Hextend wide open". The Mar 2026 shock outline (0231) says whole blood is preferred IAW 1025. The sheet is Dec 2021 |
-| 2 | DA 7742 item 9e(5) | NCD "second ICS MCL, 14 gauge 3.25 inch". The current CoTCCC guidance and JTS NDC skill sheet that 0037 cites should govern the technique. Confirm the site and gauge before building |
-| 3 | 0037 steps 3–4 | Cites "Administer Blood Products task ID 081-000-3054". The ICTL number is **081-000-1025** |
-| 4 | JTS Tab C | Lists finger thoracostomy as **081-000-0110**. The ICTL has **081-000-0120** |
-| 5 | LDR-2014 step 8d | Expectant care "IAW task 081-000-2010". The ICTL task is **081-000-0108** |
-| 6 | LDR-3004 measure 5 | "see task 081-68W-3003". The performance step says **3005** (evacuation) |
-| 7 | 1025 | Standard says 30 min; step and measure 5 say 36 min |
-| 8 | 0044 step 8 | IV fluids "if burns >20%" and oral fluids "for burns ≤30%" overlap at 20–30% |
-| 9 | 1059 step 3a | Disposition note copied from the EENT task (eye injuries, ear pain) |
-| 10 | 0049 | QT sustainment frequency, but one session in the FY27 calendar |
-| 11 | **VITAL** `src/ict/io` | The package is labeled `081-68W-0237`. The current ICTL task is **081-000-0238 Place an Intraosseous Device**. The display number should change. The package `id` `io-0237` is a stable ID and stays |
+| # | Where | Issue | Resolution |
+|---|---|---|---|
+| 1 | DA 7742 item 9f(2) | "Initiate 500 ml Hextend wide open". TCCC 2026 §6e lists blood products only for hemorrhagic shock | **D1, D2**: blood products in TCCC order; crystalloid/Hextend for hemorrhagic shock scored as an error |
+| 2 | DA 7742 item 9e(5) | NCD "second ICS MCL, 14 gauge 3.25 inch" only | **D3**: TCCC 2026 §5a — either site, 14 or 10 g |
+| 3 | 0037 measures 3–4 | Cites "Administer Blood Products task ID 081-000-3054" | **D5**: ICTL **081-000-1025** |
+| 4 | JTS Tab C | Lists finger thoracostomy as 081-000-0110 | **D5**: ICTL **081-000-0120** |
+| 5 | LDR-2014 step 8d | Expectant care "IAW task 081-000-2010"; ICTL task is 0108 | Out of scope (SL2, D4); logged only |
+| 6 | LDR-3004 measure 5 | "see task 081-68W-3003"; the step says 3005 | Out of scope (SL3, D4); logged only |
+| 7 | 1025 | Standard says 30 min; step and measure 5 say 36 min | **D6**: 36 min |
+| 8 | 0044 step 8 | IV "if >20%" vs oral "≤30%" read as overlapping | **D7**: not a conflict under TCCC 2026 §15e (IV >20% once access; PO may be considered up to 30%) |
+| 9 | 1059 step 3a | Disposition note copied from the EENT task | **D8**: ADTMC F-1…F-6 red flags |
+| 10 | 0049 | QT sustainment frequency, but one session in the FY27 calendar | Open — VITAL practice between sessions can close the gap |
+| 11 | **VITAL** `src/ict/io` | Labeled `081-68W-0237`; current ICTL task is 081-000-0238 | **D4**: display 081-000-0238, id `io-0238` with record migration |
+| 12 | 0044 standards and steps | Cite "CPG 20" for burns; JTS CPG ID 20 is Emergent Resuscitative Thoracotomy. Burn Care is **ID 12** (10 Jun 2025) | **D5**: cite CPG ID 12 |
+| 13 | 0044 measure 10 | "Administered antibiotics IAW CPG 20" | **D7**: TCCC 2026 §15g — not for burns alone; required with penetrating/open wounds |
+| 14 | 0044 TBSA | Step: nearest 10%; measure: within 5% | **D7**: estimate to nearest 10%, GO within 5% of true TBSA |
+| 15 | 0003 standards | Cites "CPG ID 23 (Environmental Injuries)"; current ID 23 is Hypothermia Prevention & Treatment (07 Jun 2023); cold injury is ID 59 (19 Nov 2026) | Use current CPG titles/IDs per `sources.md`; content check pending for 0003 |
+| 16 | 0231 | Cites the "Combat Medic Specialist Fieldcraft Book" for shock; the Shock chapter (Ch. 20) is in Part 2, which is unpublished | 0231 runs on TCCC 2026 + CMC Modules 10–11 |
+| 17 | Existing `nd` package | Cites TCCC Change 17-02 (2018) and "Task # pending" | **D4**: becomes the "Needle Chest Decompression" Additional Skill; citation updated to TCCC 2026 + CMC Module 8 NDC card |
+| 18 | DA 7742 9h vs ATP 4-02.2 | Unit practice requests whole blood on Line 4; ATP 4-02.2 Line 4 codes are A–D only | **D2**: whole blood on Line 4 per unit practice |
 
 ## 7. What we still don't have
 
-- **The JTS TCCC-CMC skill sheets** (Deployed Medicine; registration required), for Modules 03–24 and especially 05, 06, 07, 08, 09, 10, 11, 12, 17, 18, 19, 22 and 24. These are what the trauma ICTs actually score against.
-- **MEDCOM Pam 40-7-21 (ADTMC)** algorithms, for the 13 clinical tasks and the medical grade sheet.
+Now in hand (see `sources.md`): TCCC Guidelines 01 May 2026, TCCC-CMC skill
+sheets for Modules 3–24, ADTMC, Fieldcraft II, current JTS CPGs, ATP 4-02.2
+and DD 1380. Still missing:
+
+- **TCCC-CPP Finger Thoracostomy** skill sheet (081-000-0120).
+- **EZ-IO distal tibia** and **Cric-Key** cards are not posted as separate cards.
+- **Exertional Heat Illness CPG** (June 2024) and the **K9 TCCC Guidelines** (081-000-1653).
 - **CMSD-approved Table IV scenarios** (Appendices B–G on the 68W CoP). These are controlled testing material. VITAL should write *original* practice scenarios in the sheet format and must never copy test scenarios.
 - **The CMSD Form 801** layout, if a per-ICT tracker is wanted.
 
 ## 8. Proposed build order (for discussion)
+
+> Not yet approved. Row 7 is out of scope (SL2–SL4, D4) except 0055 triage,
+> which is SL1. "TQ, ND" in row 1 are now Additional Skills (D4), not ICTs.
 
 | # | What | Why |
 |---|---|---|
