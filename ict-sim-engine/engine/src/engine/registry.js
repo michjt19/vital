@@ -17,7 +17,7 @@ export const taskNumberLabel = (p) => (kindOf(p) === 'ict' ? String(p?.TASK?.num
 export const shownStatus = (p, status) => (kindOf(p) === 'skill' && (status === 'due' || status === 'overdue') ? 'complete' : status);
 
 const STEP_REQ = ['id', 'title', 'instruction', 'camera', 'ref', 'stateChanges', 'apply', 'remediation'];
-const RESULT_HOOKS = ['onDrop', 'onTap', 'onHandleEnd', 'onHoldEnd', 'onDecision', 'onForm', 'onCamera'];
+const RESULT_HOOKS = ['onDrop', 'onTap', 'onHandleEnd', 'onHoldEnd', 'onDecision', 'onForm', 'onCamera', 'onAction'];
 
 export function validatePackage(p) {
   const issues = [], warn = [];
@@ -39,13 +39,29 @@ export function validatePackage(p) {
   (p.STEPS || []).forEach((s, i) => {
     STEP_REQ.forEach((k) => need(s[k] != null, `Step ${s.id || i + 1}: missing ${k}`));
     need(RESULT_HOOKS.some((h) => typeof s[h] === 'function'), `Step ${s.id}: no validator`);
-    need(s.tools || s.handle || s.hold || s.tap || s.onCamera, `Step ${s.id}: no interaction (tools/handle/hold/tap/camera)`);
+    need(s.tools || s.handle || s.hold || s.tap || s.onCamera || s.actions, `Step ${s.id}: no interaction (tools/handle/hold/tap/camera/actions)`);
     (s.tools || []).forEach((t) => need(toolIds.has(t), `Step ${s.id}: unknown tool ${t}`));
-    if (s.handle) need(p.gestures?.[s.handle], `Step ${s.id}: no gesture for handle ${s.handle}`);
+    (s.handle ? [].concat(s.handle) : []).forEach((h) => need(p.gestures?.[h], `Step ${s.id}: no gesture for handle ${h}`));
     if (s.hold) need(p.holds?.[s.hold], `Step ${s.id}: no hold definition ${s.hold}`);
+    if (s.actions) need(typeof s.onAction === 'function', `Step ${s.id}: actions need onAction()`);
+    if (s.skipCode) need(p.ERRORS?.[s.skipCode], `Step ${s.id}: unknown skipCode ${s.skipCode}`);
+    ['timerStart', 'timerStop'].forEach((k) => { if (s[k]) need(p.TIMERS?.[s[k]], `Step ${s.id}: ${k} names unknown timer ${s[k]}`); });
     need(s.remediation?.hints?.length >= 1, `Step ${s.id}: remediation needs ≥1 hint`);
+    need(!stepIds.has(s.id), `Duplicate step id ${s.id}`);
     stepIds.add(s.id);
   });
+  // Scoring frame for ICTs (decisions.md D17 L2, L4). Every ICT declares its ICTL measures; every critical error names the
+  // measure it fails; Evaluation continues to the end after a critical miss; scored task timers name their error code.
+  if (kind === 'ict') {
+    need(Array.isArray(p.MEASURES) && p.MEASURES.length > 0 && p.MEASURES.every((m) => m.id && m.title), 'ICT MEASURES missing (D17 L2)');
+    const mids = new Set((p.MEASURES || []).map((m) => m.id));
+    Object.entries(p.ERRORS || {}).forEach(([c, e]) => { if (e.critical) need(mids.has(e.measure), `Critical error ${c} names no ICT measure (D17 L2)`); });
+    need(p.MODES?.evaluation?.continueAfterCritical === true, 'ICT Evaluation must continue after a critical miss (D17 L2(b))');
+    need(p.MODES?.instructional?.showTimer === false, 'ICT Instructional hides the run clock (D17 L4)');
+    Object.entries(p.TIMERS || {}).forEach(([id, t]) => need(t.label && t.limitSec > 0 && p.ERRORS?.[t.code]?.critical === true, `Timer ${id}: label, limitSec and a critical error code required`));
+  }
+  // Retired step ids (stored records): each maps to a current step id or carries its own title.
+  Object.entries(p.LEGACY_STEPS || {}).forEach(([id, m]) => need(!stepIds.has(id) && (stepIds.has(m.to) || (!m.to && m.title)), `Legacy step ${id}: must map to a current step or carry a title`));
   Object.values(p.MODES || {}).forEach((m) => need(typeof m.showDistractors === 'boolean', `Mode ${m.id}: showDistractors must be explicit (true/false)`));
   const qb = p.QUESTION_BANK || [];
   if (p.kind !== 'orientation') need(qb.length >= 15 && qb.length <= 25, `Question bank has ${qb.length} items (15–25 required)`);

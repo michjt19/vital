@@ -1,248 +1,244 @@
-// config.js — CONFIG, MODES, ERRORS, TOOLS, STEPS, QUESTION_BANK for ICT 081-000-0238 Place an Intraosseous Device (3D demo).
-// Validators are pure: (ev, s, tol, A, tool) → {ok,set}|{progress,set}|{error}|{coach,neutral}|{panel}|null.
-import * as AN from './anatomy.js';
-const { siteWorld, handPos, HAND_REST_ON, TARGET_DIR, angleDeg, dist } = AN;
+// config.js — data for ICT 081-000-0238 Place an Intraosseous Device: sites, variants, physiology tables, scoring
+// (measures, errors, timer), tools, quiz. Steps are built in steps.js. Content source: docs/doctrine-2026/content/
+// 081-000-0238.md (approved under D18; not verified). Licensing (D10, D17 L1): own-words labels + locators only.
+// Values marked [SDV] are scenario design values and [SIM] simulator design values (D18 Q10, Q16, Q21): never doctrine.
 
 export const DEG = Math.PI / 180;
-const TAU = Math.PI * 2;
+
+// ---------- locators (content §0) ----------
+export const SRC = {
+  SI: 'CMC Module 10 Skill Instructions (#TCCC-CMC-09-01, 09 FEB 22)',
+  CL: 'CMC Module 10 Skills Assessment Checklist (#TCCC-CMC-12-01, MAR 2022)',
+  SC40: 'CMC card Tibia Intraosseous (EZ-IO) (TCCC-CMC-SC-40, 30 APR 25)',
+  TCCC: 'TCCC Guidelines (01 May 2026)',
+  OL: 'ICT outline 081-000-0238 (Mar 2026)',
+};
 
 export const CONFIG = {
-  VERSION: '0.9.0-demo',
+  VERSION: '2.0.0',
   TASK: {
-    // Title exactly as in the ICTL 68W SL1 (08 Apr 2026). The method simulated (powered driver, proximal humerus) is in the short label and scope.
-    title: 'Place an Intraosseous Device',
+    title: 'Place an Intraosseous Device', // exactly as in the ICTL 68W SL1 (08 Apr 2026)
     number: '081-000-0238',
     refs: [
-      { text: 'ICTL 68W SL1 (08 Apr 2026) — Task 081-000-0238, Place an Intraosseous Device; ICT task outline (Mar 2026).' },
-      // D14 0238-2 / 0238-5: humerus steps cite the CMC Module 10 Skill Instructions and checklist; no manufacturer IFU is registered.
-      { text: 'TCCC-CMC Module 10 Shock Recognition and Management, Skill Instructions — EZ-IO (Humerus) Intraosseous (IO) Device Instruction (#TCCC-CMC-09-01, 09 FEB 22).' },
-      { text: 'TCCC-CMC Skills Assessment Checklist, Module 10 — EZ-IO (Humerus) Intraosseous (IO) Device (#TCCC-CMC-12-01, MAR 2022).' },
+      { text: 'ICTL 68W SL1 (08 Apr 2026) — Task 081-000-0238, Place an Intraosseous Device; ICT task outline (Mar 2026): conditions, standards, measures 1–3, WARNING and DANGER notes.' },
+      { text: 'TCCC Guidelines (01 May 2026), Tactical Field Care: shock recognition (6b), IV/IO access (6c(1)), not in shock (6e(3)), warmed fluids (7h), documentation (19).' },
+      { text: `${SRC.SI} — EZ-IO Humerus, EZ-IO Proximal/Anterior Tibia, EZ-IO Distal Tibia, Administration of IV and IO Fluids.` },
+      { text: `${SRC.CL} — EZ-IO Humerus, Proximal Tibia, Distal Tibia and IV/IO Fluids sections (C = critical item).` },
+      { text: `${SRC.SC40}, steps 01–19.` },
+      { text: 'TC 8-800 (07 Dec 2026), 1-29, 2-34, 2-44, 2-45b, 2-45c (findings supplied when assessed; GO/NO-GO measures).' },
+      { text: 'CMC Module 20 Radial Pulse Assessment card (#TCCC-CMC-SC-54…56, 30 AUG 2025), steps 04–06 (count 15 s, multiply by 4).' },
     ],
   },
-  SCENARIO: { clockStart: { h: 9, m: 40 }, side: 'R proximal humerus', patient: 'Adult, unresponsive, no peripheral IV access' },
-  DRILL: { cortexMinMm: 5, cortexMaxMm: 8, rateCortexMmS: 3.2, ratePostMmS: 8 },
-  STYLET_TURNS: 1.0, PULL_OFF_M: 0.03, FLUSH_ML: 10, FLUSH_ACCEPT_ML: 8, PLUNGER_TRAVEL_M: 0.055,
-  NEEDLES: { drv15: { mm: 15, color: 0xe07aa0, label: '15 mm (pink)' }, drv25: { mm: 25, color: 0x3b7bd4, label: '25 mm (blue)' }, drv45: { mm: 45, color: 0xe8c32a, label: '45 mm (yellow)' } },
-  CORRECT_NEEDLE: 'drv45',
+  SCENARIO: { clockStart: { h: 14, m: 20 } }, // [SDV] scenario wall clock at run start (documentation "time placed")
+  DRILL: { cortexMinMm: 5, cortexMaxMm: 8, rateCortexMmS: 3.2, ratePostMmS: 8 }, // [SIM] teaching model, not a publication standard
+  STYLET_TURNS: 1.0, PULL_OFF_M: 0.03, PLUNGER_TRAVEL_M: 0.055, NEEDLE_M: 0.035, // [SIM] gesture geometry
+  SYRINGE_ML: 10,
+  // Flush accepted at ≥ 10 mL for EZ-IO (D14 0238-3; D18 Q21). A sourced limit: the same in both modes, never widened.
+  // (FAST1 5 mL, D18 Q21, applies when the sternal site is built; it is not offered in this build.)
+  FLUSH_ACCEPT_ML: 10,
+  ASPIRATE_FRAC: 0.08, // [SIM] plunger pulled back this fraction of its travel = aspiration performed
   QUIZ: { perAttempt: 10, passPct: 100 },
   MODES: {
     evaluation: {
-      id: 'evaluation', label: 'Evaluation', blurb: 'Default. No hints, standard tolerances, timer on, safety-critical errors = immediate NO-GO.',
-      hints: false, coaching: false, showDistractors: true, showTimer: true, criticalFail: true, showTargets: false, retryOverdrill: false,
+      id: 'evaluation', label: 'Evaluation', blurb: 'Default. No hints, standard tolerances, run clock shown. A critical miss fixes the result as NO-GO and the run continues to the end; the after-action review lists every miss and the IO access time.',
+      hints: false, coaching: false, showDistractors: true, showTimer: true, criticalFail: true, continueAfterCritical: true, showTargets: false, retryOverdrill: false,
       tol: { siteRadiusM: 0.035, cleanRadiusM: 0.05, armTolM: 0.07, aimDeg: 20, overTolMm: 5, hitPx: 46, snapPx: 70 },
     },
     instructional: {
-      id: 'instructional', label: 'Instructional', blurb: 'Guided. Hints, coaching, 3D aim guide, wider tolerances, overdrill resets instead of failing.',
-      hints: true, coaching: true, showDistractors: false, showTimer: false, criticalFail: false, showTargets: true, retryOverdrill: true,
+      id: 'instructional', label: 'Instructional', blurb: 'Guided practice, not scored. Hints, coaching, 3D aim guide, wider simulator tolerances (never the sourced limits), no run clock; a drilling error resets the needle.',
+      hints: true, coaching: true, showDistractors: false, showTimer: false, criticalFail: false, continueAfterCritical: false, showTargets: true, retryOverdrill: true,
       tol: { siteRadiusM: 0.05, cleanRadiusM: 0.07, armTolM: 0.1, aimDeg: 30, overTolMm: 10, hitPx: 60, snapPx: 100 },
     },
   },
 };
 
-export const A = {
-  ...AN,
-  sitePos: () => siteWorld(1),
-  handErr: (p) => dist(handPos(p), HAND_REST_ON),
-  aimErrDeg: (dir) => angleDeg(dir, TARGET_DIR),
-  inMedullary: (s) => s.depthMm >= s.cortexMm,
-  clockString(t) {
-    const m0 = CONFIG.SCENARIO.clockStart.h * 60 + CONFIG.SCENARIO.clockStart.m + Math.floor(t / 60);
-    return `${String(Math.floor(m0 / 60) % 24).padStart(2, '0')}${String(m0 % 60).padStart(2, '0')}`;
+// ---------- measures, timer ----------
+export const MEASURES = [
+  { id: 'M1', title: 'Measure 1 — Identify the need for emergency IO access' },
+  { id: 'M2', title: 'Measure 2 — Perform IO access IAW the JTS skill sheet' },
+  { id: 'M3', title: 'Measure 3 — Document the procedure (SF 600, DD 1380 or EMR)' },
+];
+// 3-minute IO access standard (SI "Standard"; D14 0238-4). Window ruled by D18 Q1 (design rule): first M2 action after
+// the "Establish IO" decision → flush complete. Not displayed during the run (D17 L4); reported in the AAR.
+export const TIMERS = { io: { label: 'IO access', limitSec: 180, code: 'OVER_TIME' } };
+
+// ---------- sites (D14 0238-1, D16 0238-7) ----------
+// Offered: right humerus, left humerus, right proximal tibia, right distal tibia. The left leg is never offered (the V1
+// casualty's left limb has a tourniquet; D16 0238-7). The sternal site (FAST1) is NOT offered in this build: its device
+// steps are not engineered yet, and a half-working site is never offered.
+export const SITES = {
+  R_HU: { id: 'R_HU', label: 'Right humerus', sheet: 'HU', side: 'r', limb: 'arm', angle: 45, tissueM: 0.018, landmark: 'proximal humerus, 1 cm above the surgical neck', angleText: '45° to the plane of the arm' },
+  L_HU: { id: 'L_HU', label: 'Left humerus', sheet: 'HU', side: 'l', limb: 'arm', angle: 45, tissueM: 0.018, landmark: 'proximal humerus, 1 cm above the surgical neck', angleText: '45° to the plane of the arm' },
+  R_PT: { id: 'R_PT', label: 'Right proximal tibia', sheet: 'PT', side: 'r', limb: 'leg', angle: 0, tissueM: 0.008, landmark: 'one finger width medial to the tibial tuberosity', angleText: '90° to the bone surface' },
+  R_DT: { id: 'R_DT', label: 'Right distal tibia', sheet: 'DT', side: 'r', limb: 'leg', angle: 0, tissueM: 0.006, landmark: 'two finger widths proximal to the medial malleolus', angleText: '90° to the bone surface' },
+};
+export const OFFERED = ['R_HU', 'L_HU', 'R_PT', 'R_DT'];
+
+// Contraindication seeds: outline WARNING items only (content §1.3). Finding text is shown only after the learner looks at
+// or palpates that site (D11). "Prosthetic limb or joint" is in the WARNING list but not seeded here: the content gives
+// no finding description for it, and none is invented.
+export const CONTRA = {
+  fracture: { finding: 'Obvious deformity of this bone.', warning: 'fracture of the target bone' },
+  ortho: { finding: 'Healed surgical scar over the site; hardware felt under the skin.', warning: 'prior orthopaedic procedure' },
+  infection: { finding: 'Red, warm skin with drainage over the site.', lowLight: 'Warm skin with drainage over the site; colour not reliably seen in this light.', warning: 'infection over the site' },
+  landmarks: { finding: 'You cannot locate the bony landmarks at this site.', warning: 'landmarks not locatable' },
+  recentIO: { finding: 'A fresh IO puncture dressing at this site.', warning: 'IO at the same site within the past 24 hours' },
+  tissue: { finding: 'Thick soft tissue over the site.', warning: 'excessive tissue over the site' },
+};
+export const CONTRA_POOL = Object.keys(CONTRA);
+
+// ---------- variants (content §1.2; V8 reserved, never reused) ----------
+// correct: the M1 decision. shock: hemorrhagic shock (D2 crystalloid error applies). expectNext: §3.6 at HU17/PT16/DT16.
+export const VARIANTS = {
+  V1: { label: 'Hemorrhagic shock, blood on hand', correct: 'io', shock: true, tq: true },
+  V2: { label: 'Hemorrhagic shock, no blood on hand', correct: 'io', shock: true, tq: true },
+  V3: { label: 'Burns over 20% TBSA, no vein quickly obtainable', correct: 'io', shock: false, tq: false },
+  V4: { label: 'Hypothermic polytrauma', correct: 'io', shock: true, tq: true },
+  V5: { label: 'Not in shock, able to swallow, no IV medications needed', correct: 'none', shock: false, tq: false },
+  V6: { label: 'A vein is readily obtainable', correct: 'iv', shock: false, tq: false },
+  V7: { label: 'Low light (night)', correct: 'io', shock: true, tq: true },
+};
+export const VARIANT_IDS = Object.keys(VARIANTS);
+export const expectNext = (S) => (S.variant === 'V3' ? 'run' : VARIANTS[S.variant].shock ? (S.blood ? 'blood' : 'patent') : null);
+
+// Scenario brief (no findings: those are revealed only by assessment, D11). Fictional, original (content §1.1).
+const SETTING = 'Combat Outpost Ketter (fictional), motor pool. An indirect-fire round detonated near a vehicle bay; one casualty was hit by fragments. No current enemy contact. A Combat Lifesaver is present. Ground CASEVAC is en route.';
+export function briefOf(S) {
+  const v = S.variant;
+  if (v === 'V3') return 'Combat Outpost Ketter (fictional). One burn casualty. No current enemy contact. Ground CASEVAC is en route.';
+  const inj = VARIANTS[v].tq ? ' High left-thigh fragment wound with a buddy-applied, time-marked limb tourniquet; left-flank fragment wound, dressed.' : v === 'V6' ? ' Penetrating fragment wound to the torso, dressed.' : '';
+  const env = v === 'V4' ? ' The casualty is lying on cold, wet ground in the wind.' : v === 'V7' ? ' Night: limited visibility.' : '';
+  const blood = VARIANTS[v].shock ? (S.blood ? ' One unit of cold-stored low-titer O whole blood is in a cooler (given under 081-000-1025, not in this task).' : ' No blood products are on hand.') : '';
+  return SETTING + inj + env + blood;
+}
+
+// ---------- physiology (content §8A; all numbers [SDV], approved under D18 Q10/Q16) ----------
+// Fixed state per variant + one timed transition. No randomness. Findings appear only after the matching action.
+const V1S = { radial: 'weak', hr: 128, carotid: null, mental: 'Awake; answers in short, slow phrases; does not know the day or where he is; cannot recall the blast.', rr: 24, rrText: 'unlaboured, equal chest rise', bp: '82/50', spo2: '94%',
+  colour: 'Pale', feel: 'Skin cool and moist.', head: 'No head injury seen or felt.', veins: { r: 'veins flat, not seen and not felt', l: 'veins flat, not seen and not felt' }, pallor: 0.6 };
+export const PHYSIO = {
+  states: {
+    V1: V1S, V2: V1S, V7: V1S,
+    V4: { ...V1S, spo2: null, spo2Text: 'No reliable reading.', feel: 'Torso skin cold to touch; shivering.', look: 'Uniform wet; shivering.' },
+    V3: { radial: 'normal', hr: 104, carotid: null, mental: 'Alert and oriented; in pain.', rr: 22, rrText: 'unlaboured', bp: '128/78', spo2: '97%', colour: null, feel: null, head: 'No head injury seen or felt. No facial burns.',
+      look: 'Burns: whole left arm, front of the chest and upper back.', veins: { r: 'veins flat, not seen and not felt', l: 'left forearm skin burned and swollen; no vein seen or felt' }, pallor: 0, burnedArm: 'l' },
+    V5: { radial: 'normal', hr: 88, carotid: null, mental: 'Alert and oriented; swallows normally.', rr: 16, rrText: 'unlaboured', bp: '126/80', spo2: '98%', colour: 'Normal colour', feel: 'Skin warm.', head: 'No head injury seen or felt.', veins: { r: 'veins collapsed; none found', l: 'veins collapsed; none found' }, pallor: 0 },
+    // V6: the content gives no SpO2, skin colour or skin feel value; none is invented (the oximeter shows no value).
+    V6: { radial: 'normal', hr: 100, carotid: null, mental: 'Alert and oriented.', rr: 18, rrText: 'unlaboured', bp: '124/76', spo2: null, spo2Text: 'No value is set for this scenario.', colour: null, feel: null, head: 'No head injury seen or felt.', veins: { r: 'a full antecubital vein, seen and felt', l: 'a full antecubital vein, seen and felt' }, pallor: 0 },
   },
+  // Untreated course in shock variants: one step at 10:00 of scenario time, cancelled by a patent IO (flush complete).
+  transitions: [{ id: 'decline_10min', at: 600, variants: ['V1', 'V2', 'V4', 'V7'], unless: 'linePatent',
+    set: { radial: 'absent', carotid: 140, mental: 'Responds only to a loud voice, with moans; not oriented.', rr: 28, bp: '70/40', pallor: 0.8 } }],
 };
 
+// ---------- errors (content §7, §8B.8–8B.9) ----------
+// measure: the ICTL measure a critical miss fails. aar: what · why · correct action (placeholders filled from the detail).
 export const ERRORS = {
   WRONG_TOOL: { title: 'Wrong item / out of sequence', coach: 'That item is not used at this step. Re-read the step instruction.', critical: false },
-  WRONG_ZONE: { title: 'PPE placed on the wrong area', coach: 'Gloves go on your hands; eye protection goes over your eyes.', critical: false },
-  ARM_POSITION: { title: 'Arm not positioned', coach: 'Place the hand on the umbilicus with the elbow at the side — this internally rotates the humerus.', critical: false },
-  WRONG_SITE: { title: 'Not the humeral insertion site', coach: 'Palpate the greater tubercle, then the surgical neck below it; the insertion site is 1 cm above the surgical neck.', critical: false },
-  NOT_CLEANED: { title: 'Insertion point outside the cleaned area', coach: 'Insert only through skin you have just cleaned.', critical: false },
-  WRONG_NEEDLE: { title: 'Wrong needle set for this site', coach: 'Adult proximal humerus: 45 mm (yellow) needle set.', critical: false },
-  OVERDRILL: { title: 'Drilled past loss of resistance', coach: 'Stop the moment you feel the “give” — continued drilling risks the posterior cortex and a misplaced needle.', critical: true },
-  SHARPS: { title: 'Stylet not placed in sharps', coach: 'Put the stylet straight into the sharps container — never set it down.', critical: false },
-  AIR_LINE: { title: 'Unprimed extension set connected', coach: 'Prime the extension set before connecting so no air is pushed into the patient.', critical: false },
-  MISREAD: { title: 'Site assessment incorrect', coach: 'Firm, non-swollen site, stable hub and a free-flowing flush = patent IO, no infiltration.', critical: false },
-  DOC_ERROR: { title: 'Documentation does not match the procedure', coach: 'Record the actual site and needle size you used.', critical: false },
+  WRONG_ZONE: { title: 'PPE placed on the wrong area', coach: 'Retired check (BSI is a task condition); kept so older records display.', critical: false },
+  ARM_POSITION: { title: 'Arm not positioned', coach: 'Rest the hand on the belly with the arm against the side: the upper arm turns inward and the site stands out more.', critical: false, measure: 'M2' },
+  WRONG_SITE: { title: 'Not the landmark for the chosen site', coach: 'Feel for the landmark of the site you chose before you clean or insert.', critical: false, measure: 'M2' },
+  NOT_CLEANED: { title: 'Insertion point outside the cleaned area', coach: 'Clean the insertion site, then insert only through the skin you cleaned.', critical: false, measure: 'M2' },
+  WRONG_NEEDLE: { title: 'Wrong needle set for this site', coach: 'Retired check (no longer scored); kept so older records display.', critical: false },
+  OVERDRILL: { title: 'Drilled past the give', coach: 'Stop as soon as resistance gives way. Excessive force can go through the opposite cortex and cause extravasation.', critical: true, measure: 'M2',
+    aar: 'You kept drilling after the give. Excessive force can go through the opposite cortex and cause extravasation. Stop as soon as resistance gives way.' },
+  SHARPS: { title: 'Stylet not placed in sharps', coach: 'Put the stylet straight into the sharps container.', critical: false, measure: 'M2' },
+  AIR_LINE: { title: 'Unprimed extension set connected', coach: 'Fill the extension set with saline, keeping it clean (sterile), before connecting.', critical: true, measure: 'M2',
+    aar: 'The extension set was not primed before connection. Fill it with saline, keeping it clean (sterile), before connecting.' },
+  MISREAD: { title: 'Site check read incorrectly', coach: 'Look at and feel the site after the flush. If fluid is leaking into the tissue, stop using that access and get new access.', critical: false, measure: 'M2' },
+  DOC_ERROR: { title: 'Entry does not match the procedure', coach: 'Document the findings and treatments as they happened.', critical: true, measure: 'M3',
+    aar: 'Your entry does not match the procedure: {field}. Document all findings and treatments.' },
+  NEED_UNASSESSED: { title: 'Access decided without the needed checks', coach: 'Check at least one shock sign (radial pulse or mental status) before deciding, and look for a vein before choosing IO.', critical: true, measure: 'M1',
+    aar: 'You decided on access without the needed checks ({missing}). Check at least one shock sign (radial pulse or mental status) before any decision, and look for a vein before choosing IO.' },
+  NEED_MISSED: { title: 'IV/IO need missed', coach: 'The casualty meets the IV/IO indication and no vein is quickly obtainable: IO is the access.', critical: true, measure: 'M1',
+    aar: 'The casualty met the IV/IO indication and no vein was quickly obtainable. IO is the access when IV is not quickly obtainable.' },
+  NO_INDICATION: { title: 'Access placed with no indication', coach: 'Not in shock, able to swallow, no IV medications needed: no IV/IO and no IV fluids.', critical: true, measure: 'M1',
+    aar: 'No shock, able to swallow, no IV meds needed: no IV/IO and no IV fluids; PO fluids if conscious and able to swallow.' },
+  IV_OBTAINABLE: { title: 'IO chosen when a vein was obtainable', coach: 'A vein is readily obtainable: an IV is preferred; IO is for when IV is not quickly obtainable.', critical: true, measure: 'M1',
+    aar: 'A vein was readily obtainable. An 18 g IV or saline lock is preferred; IO is for when IV is not quickly obtainable.' },
+  TUBING_NOT_PREPARED: { title: 'Bag and tubing not made ready', coach: 'Make the fluid bag and tubing ready before IO access: clamp closed, covers off, spiked, line primed.', critical: true, measure: 'M2',
+    aar: 'The fluid bag and tubing were not made ready before IO access ({missing}). Every IO sheet treats this as a critical step.' },
+  SITE_NOT_ASSESSED: { title: 'Chosen site not assessed', coach: 'Look at and feel each site you might use before choosing it.', critical: false, measure: 'M2' },
+  CONTRA_SITE: { title: 'IO placed at a contraindicated site', coach: 'This site has a finding the outline lists as a contraindication. Choose a site without one.', critical: true, measure: 'M2',
+    aar: 'You placed the IO at a site with this finding: {finding} The outline lists {warning} as a contraindication. Assess every site you might use and pick one without a contraindication.' },
+  INSERTED_OFF_SITE: { title: 'Needle inserted off the landmark', coach: 'Insert at the landmark of the chosen site.', critical: true, measure: 'M2',
+    aar: 'The needle went in outside the landmark: {landmark}.' },
+  ANGLE_OFF: { title: 'Insertion angle off', coach: 'Humerus: 45° to the plane of the arm. Tibia: 90° to the bone surface.', critical: true, measure: 'M2',
+    aar: 'Insertion angle was {deg}° from perpendicular to the bone surface. Humerus: 45° to the plane of the arm. Tibia: 90° to the bone surface.' },
+  NOT_SECURED: { title: 'Hub not secured', coach: 'Secure the hub with the stabilizer, or a bulky dressing and tape.', critical: true, measure: 'M2',
+    aar: 'The hub was left unsecured, so it could be pulled out while you treat or move the casualty. Use the stabilizer, or a bulky dressing and tape.' },
+  FLUSH_NO_ASPIRATE: { title: 'Flushed before aspirating', coach: 'Draw back on the syringe first, then flush.', critical: true, measure: 'M2',
+    aar: 'You pushed the flush before drawing back on the syringe. Draw back first, then flush.' },
+  FLUSH_VOLUME: { title: 'Flush volume short', coach: 'EZ-IO: a rapid 10 mL flush.', critical: true, measure: 'M2',
+    aar: 'Flush was {ml} mL. EZ-IO: 10 mL rapid.' },
+  NO_INFIL_CHECK: { title: 'Site not checked after the flush', coach: 'Look at and feel the site after the flush before the line is used.', critical: true, measure: 'M2',
+    aar: 'You did not look at and feel the site after the flush. Check it for fluid leaking into the tissue or other problems before the line is used.' },
+  CRYSTALLOID_SHOCK: { title: 'Crystalloid run for hemorrhagic shock', coach: 'Hemorrhagic shock: prepare the line for blood products; saline only primes and flushes.', critical: true, measure: 'M2',
+    aar: 'Crystalloid was run for hemorrhagic shock. Prepare the line for blood products; saline only primes and flushes. Transfusion is 081-000-1025.' },
+  OVER_TIME: { title: 'IO access over 3 minutes', coach: 'The standard is IO access within 3 minutes.', critical: true, measure: 'M2',
+    aar: 'IO access took {active} (limit 3:00; Simulation Guide pauses not counted).' },
+  DOC_INCOMPLETE: { title: 'Required entry field missing', coach: 'Record the site, the time placed and what was given.', critical: true, measure: 'M3',
+    aar: 'Missing: {field}.' },
+  DOC_NOT_ATTACHED: { title: 'DD 1380 not attached', coach: 'Attach the completed DD 1380 to the casualty.', critical: true, measure: 'M3',
+    aar: 'The DD 1380 was not attached to the casualty.' },
 };
 
+// ---------- tools ----------
 const svg = (b) => `<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
-const drv = (c) => svg(`<rect x="9" y="8" width="20" height="24" rx="5" fill="#2b2d31"/><rect x="13" y="30" width="11" height="13" rx="3" fill="#3a3d42"/><rect x="29" y="15" width="8" height="8" rx="2" fill="#2b2d31"/><rect x="37" y="17" width="5" height="4" fill="${c}"/><path d="M42 19h5" stroke="#ccc" stroke-width="1.6"/>`);
+const cart = (c) => svg(`<rect x="14" y="6" width="20" height="36" rx="4" fill="#eef0f2" stroke="#5c6a74" stroke-width="2"/><rect x="18" y="10" width="12" height="10" rx="2" fill="${c}"/><path d="M24 22v16" stroke="#9aa6ae" stroke-width="2"/>`);
 export const TOOLS = [
-  { id: 'gloves', label: 'Gloves', consumable: 'glovesOn', icon: svg('<path d="M15 44V25l-5-9a3 3 0 0 1 5-3l4 7V8a3 3 0 0 1 6 0v11V6a3 3 0 0 1 6 0v13V9a3 3 0 0 1 6 0v21c0 8-5 14-12 14z" fill="#5b8fe0" stroke="#1d3b6e" stroke-width="2" stroke-linejoin="round"/>') },
-  { id: 'eyepro', label: 'Eye protection', consumable: 'eyeProOn', icon: svg('<path d="M4 18h40v6c0 8-6 12-11 12s-7-5-9-5-4 5-9 5S4 32 4 24z" fill="#9ec3d6" fill-opacity=".7" stroke="#2c4a58" stroke-width="2.5"/><path d="M24 22v5" stroke="#2c4a58" stroke-width="2.5"/>') },
-  { id: 'alcohol', label: 'Alcohol pad', consumable: 'siteCleaned', icon: svg('<rect x="8" y="10" width="32" height="28" rx="3" fill="#f2efe6" stroke="#8a8676" stroke-width="2"/><path d="M12 14l24 20" stroke="#c9302c" stroke-width="2"/><text x="24" y="28" font-size="9" text-anchor="middle" font-family="monospace" fill="#3a3a33">ALC</text>') },
-  { id: 'drv15', label: 'Driver + 15 mm', consumable: 'needle', icon: drv('#e07aa0') },
-  { id: 'drv25', label: 'Driver + 25 mm', consumable: 'needle', icon: drv('#3b7bd4') },
-  { id: 'drv45', label: 'Driver + 45 mm', consumable: 'needle', icon: drv('#e8c32a') },
-  { id: 'stab', label: 'Stabilizer dressing', consumable: 'dressingOn', icon: svg('<circle cx="24" cy="24" r="17" fill="#e9f1f7" stroke="#5c7d93" stroke-width="2.5"/><circle cx="24" cy="24" r="5" fill="#2f3a42"/>') },
-  { id: 'extP', label: 'Ext. set — PRIMED', consumable: 'extOn', icon: svg('<path d="M8 38c10-2 6-26 20-26h10" fill="none" stroke="#7fd3ea" stroke-width="5" stroke-linecap="round"/><rect x="36" y="8" width="8" height="8" rx="1" fill="#eaeaea"/><circle cx="9" cy="38" r="4" fill="#e8c32a"/>') },
-  { id: 'extU', label: 'Ext. set — NOT primed', consumable: 'extOn', icon: svg('<path d="M8 38c10-2 6-26 20-26h10" fill="none" stroke="#d9d9d9" stroke-width="5" stroke-linecap="round" stroke-dasharray="4 3"/><rect x="36" y="8" width="8" height="8" rx="1" fill="#eaeaea"/><circle cx="9" cy="38" r="4" fill="#e8c32a"/>') },
-  { id: 'syringe', label: '10 mL NS syringe', consumable: 'flushDone', icon: svg('<rect x="6" y="19" width="28" height="10" rx="2" fill="#dff2fb" stroke="#4d6f80" stroke-width="2"/><rect x="8" y="21" width="18" height="6" fill="#7fc7e8"/><path d="M34 24h8M2 17v14M2 24h4" stroke="#4d6f80" stroke-width="2.5"/>') },
   { id: 'palpate', label: 'Palpate / assess', consumable: null, icon: svg('<path d="M14 44V22a4 4 0 0 1 8 0v6V14a4 4 0 0 1 8 0v30" fill="#5b8fe0" stroke="#1d3b6e" stroke-width="2" stroke-linejoin="round"/>') },
-  { id: 'sf600', label: 'SF 600', consumable: 'documented', icon: svg('<rect x="10" y="5" width="28" height="38" rx="2" fill="#f2efe6" stroke="#8a8676" stroke-width="2"/><path d="M15 13h18M15 19h18M15 25h12M15 31h16" stroke="#7a7666" stroke-width="2"/><text x="24" y="41" font-size="7" text-anchor="middle" font-family="monospace" fill="#3a3a33">SF600</text>') },
+  { id: 'look', label: 'Look / count', consumable: null, icon: svg('<path d="M3 24s8-12 21-12 21 12 21 12-8 12-21 12S3 24 3 24z" fill="none" stroke="#2c4a58" stroke-width="2.5"/><circle cx="24" cy="24" r="6" fill="#2c4a58"/>') },
+  { id: 'bpcuff', label: 'BP cuff', consumable: null, icon: svg('<rect x="6" y="14" width="26" height="16" rx="3" fill="#3a5f8a" stroke="#1f3550" stroke-width="2"/><circle cx="38" cy="30" r="7" fill="#e9eef2" stroke="#1f3550" stroke-width="2"/><path d="M32 22c6 0 6 4 6 8" fill="none" stroke="#1f3550" stroke-width="2"/>') },
+  { id: 'pulseox', label: 'Pulse oximeter', consumable: null, icon: svg('<rect x="10" y="12" width="28" height="22" rx="8" fill="#e9eef2" stroke="#3a4a55" stroke-width="2"/><rect x="16" y="17" width="16" height="9" rx="2" fill="#1d2a33"/><path d="M18 22h3l2-3 2 6 2-3h3" fill="none" stroke="#7fe08a" stroke-width="1.5"/>') },
+  { id: 'alcohol', label: 'Alcohol / povidone-iodine pad', consumable: 'cleaned', icon: svg('<rect x="8" y="10" width="32" height="28" rx="3" fill="#f2efe6" stroke="#8a8676" stroke-width="2"/><path d="M12 14l24 20" stroke="#c9302c" stroke-width="2"/>') },
+  { id: 'cartY', label: 'EZ-IO cartridge (yellow)', consumable: 'cart', icon: cart('#e8c32a') },
+  { id: 'cartB', label: 'EZ-IO cartridge (blue)', consumable: 'cart', icon: cart('#3b7bd4') },
+  { id: 'driver', label: 'EZ-IO powered driver', consumable: 'seatPos', icon: svg('<rect x="9" y="8" width="20" height="24" rx="5" fill="#2b2d31"/><rect x="13" y="30" width="11" height="13" rx="3" fill="#3a3d42"/><rect x="29" y="15" width="8" height="8" rx="2" fill="#2b2d31"/><path d="M37 19h9" stroke="#ccc" stroke-width="1.6"/>') },
+  { id: 'steady', label: 'Steadying hand', consumable: 'steadied', icon: svg('<path d="M15 44V25l-5-9a3 3 0 0 1 5-3l4 7V8a3 3 0 0 1 6 0v11V6a3 3 0 0 1 6 0v13V9a3 3 0 0 1 6 0v21c0 8-5 14-12 14z" fill="#5b8fe0" stroke="#1d3b6e" stroke-width="2" stroke-linejoin="round"/>') },
+  { id: 'stab', label: 'EZ-IO stabilizer', consumable: 'secured', icon: svg('<circle cx="24" cy="24" r="17" fill="#e9f1f7" stroke="#5c7d93" stroke-width="2.5"/><circle cx="24" cy="24" r="5" fill="#2f3a42"/>') },
+  { id: 'bulky', label: 'Bulky dressing + tape', consumable: 'secured', icon: svg('<rect x="8" y="12" width="32" height="24" rx="4" fill="#f4f2ec" stroke="#8a8676" stroke-width="2"/><path d="M4 20h40M4 28h40" stroke="#c9c3b4" stroke-width="4"/>') },
+  { id: 'extP', label: 'Extension set', consumable: 'extOn', icon: svg('<path d="M8 38c10-2 6-26 20-26h10" fill="none" stroke="#9cc9dc" stroke-width="5" stroke-linecap="round"/><rect x="36" y="8" width="8" height="8" rx="1" fill="#eaeaea"/><circle cx="9" cy="38" r="4" fill="#e8c32a"/>') },
+  { id: 'syringe', label: '10 mL saline syringe', consumable: 'flushDone', icon: svg('<rect x="6" y="19" width="28" height="10" rx="2" fill="#dff2fb" stroke="#4d6f80" stroke-width="2"/><rect x="8" y="21" width="18" height="6" fill="#7fc7e8"/><path d="M34 24h8M2 17v14M2 24h4" stroke="#4d6f80" stroke-width="2.5"/>') },
+  { id: 'sf600', label: 'SF 600', consumable: 'form', icon: svg('<rect x="10" y="5" width="28" height="38" rx="2" fill="#f2efe6" stroke="#8a8676" stroke-width="2"/><path d="M15 13h18M15 19h18M15 25h12M15 31h16" stroke="#7a7666" stroke-width="2"/>') },
+  { id: 'dd1380', label: 'DD 1380', consumable: 'attached', icon: svg('<rect x="9" y="7" width="30" height="34" rx="2" fill="#efe9d8" stroke="#7d7560" stroke-width="2"/><circle cx="24" cy="12" r="2" fill="#7d7560"/><path d="M14 20h20M14 26h20M14 32h12" stroke="#7d7560" stroke-width="2"/>') },
+  { id: 'emr', label: 'EMR (electronic record)', consumable: 'form', icon: svg('<rect x="8" y="8" width="32" height="26" rx="3" fill="#2b3a46"/><rect x="11" y="11" width="26" height="20" fill="#cfe3ef"/><path d="M14 16h20M14 21h20M14 26h12" stroke="#5c7d93" stroke-width="2"/><rect x="18" y="36" width="12" height="4" fill="#2b3a46"/>') },
 ];
 
-// Step citation. `n` was the step number of the retired 2D ICT-VS module; it is kept in the calls for traceability but not
-// printed, because no verified mapping to the 081-000-0238 outline / CMC Module 10 step numbers exists yet (D4).
-// Source per D14 0238-2: CMC Module 10 Skill Instructions (#TCCC-CMC-09-01) and checklist (#TCCC-CMC-12-01), EZ-IO (Humerus).
-const ref = (n, extra) => `081-000-0238 outline (Mar 2026) / CMC Mod 10 Skill Instructions + checklist, EZ-IO (Humerus)${extra ? ' · ' + extra : ''}`;
-export const STEPS = [
-  {
-    id: 'S1', title: 'Don BSI', camera: 'full', tools: ['gloves', 'eyepro'],
-    instruction: 'Drag GLOVES onto your hands and EYE PROTECTION onto your eyes.', ref: ref(1), stateChanges: ['glovesOn', 'eyeProOn'],
-    onDrop(ev, s, tol, A, tool) {
-      const want = tool === 'gloves' ? 'hands' : 'eyes';
-      if (ev.target === 'hands' || ev.target === 'eyes') {
-        if (ev.target !== want) return { error: 'WRONG_ZONE' };
-        const set = tool === 'gloves' ? { glovesOn: true } : { eyeProOn: true };
-        const both = (s.glovesOn || set.glovesOn) && (s.eyeProOn || set.eyeProOn);
-        return both ? { ok: true, set } : { progress: true, set, msg: tool === 'gloves' ? 'Gloves on.' : 'Eye protection on.' };
-      }
-      return null;
-    },
-    apply(s) { s.glovesOn = true; s.eyeProOn = true; },
-    remediation: { title: 'Gloves AND eyes', desc: 'Drilling and flushing can spray blood and marrow. Gloves and eye protection before you touch the site.', hints: ['Two items, two zones on the left of the scene.', 'Eye protection goes on the “Your eyes” zone.'] },
-  },
-  {
-    id: 'S2', title: 'Position the arm', camera: 'arm', handle: 'hand',
-    instruction: 'Drag the casualty’s HAND onto the umbilicus, elbow at the side.', ref: ref(2, 'hand over the umbilicus, arm adducted'), stateChanges: ['armPose → 1 (internal rotation)'],
-    onHandleEnd: (ev, s, tol, A) => (A.handErr(s.armPose) <= tol.armTolM ? { ok: true } : { neutral: 'Arm not in position.', coach: 'Bring the palm to rest on the belly button.' }),
-    apply(s) { s.armPose = 1; s.armPositioned = true; },
-    remediation: { title: 'Hand on the belly button', desc: 'Adduct the elbow and rest the hand on the umbilicus. Internal rotation brings the greater tubercle forward and moves the biceps tendon out of the path.', hints: ['Grab the hand, not the arm.', 'Let go when the palm sits on the abdomen.'] },
-  },
-  {
-    id: 'S3', title: 'Locate & cleanse the site', camera: 'site', tools: ['alcohol'],
-    instruction: 'Drag the ALCOHOL PAD onto the insertion site: the greater tubercle of the proximal humerus.', ref: ref(2, 'greater tubercle, then surgical neck; site 1 cm above the surgical neck'), stateChanges: ['siteCleaned = true', 'cleanPos = drop point'],
-    onDrop(ev, s, tol, A) {
-      const site = A.sitePos(), d = ev.point ? dist(ev.point, site) : Infinity, near = d <= tol.cleanRadiusM || ev.px(site) <= tol.snapPx;
-      if (near) return { ok: true, set: { cleanPos: site }, snapCm: Number.isFinite(d) ? d * 100 : null };
-      if (ev.target !== 'body') return null;
-      return { error: 'WRONG_SITE' };
-    },
-    apply(s, A, res) { s.siteCleaned = true; s.cleanPos = res?.set ? res.set.cleanPos : A.sitePos(); },
-    remediation: { title: 'Find the greater tubercle', desc: 'With the arm internally rotated, palpate the greater tubercle, then the surgical neck below it. The insertion site is 1 cm above the surgical neck.', hints: ['It is high on the arm, near the shoulder — not the deltoid belly.', 'Clean the spot you will drill through.'] },
-  },
-  {
-    id: 'S4', title: 'Select needle & seat the driver', camera: 'site', tools: ['drv15', 'drv25', 'drv45'],
-    instruction: 'Pick the correct needle set and drag the DRIVER onto the cleaned site. The needle passes through soft tissue to bone.', ref: ref(3, 'proper EZ-IO cartridge, typically yellow'), stateChanges: ['needle = size', 'seatPos = drop point', 'driverOn = true'],
-    onDrop(ev, s, tol, A, tool) {
-      const site = A.sitePos(), d = ev.point ? dist(ev.point, site) : Infinity, near = d <= tol.siteRadiusM || ev.px(site) <= tol.snapPx;
-      if (!near) return ev.target === 'body' ? { error: 'WRONG_SITE' } : null;
-      if (tool !== CONFIG.CORRECT_NEEDLE) return { error: 'WRONG_NEEDLE' };
-      return { ok: true, set: { needle: tool, seatPos: s.cleanPos || site }, snapCm: Number.isFinite(d) ? d * 100 : null };
-    },
-    apply(s, A, res) { s.needle = res?.set ? res.set.needle : CONFIG.CORRECT_NEEDLE; s.seatPos = res?.set ? res.set.seatPos : A.sitePos(); s.driverOn = true; s.aimDir = [0, -1, 0]; },
-    remediation: { title: '45 mm, on the cleaned tubercle', desc: 'Adult proximal humerus takes the 45 mm (yellow) needle set.', hints: ['Pink = 15, blue = 25, yellow = 45 mm.', 'Drop it on the spot you cleaned.'] },
-  },
-  {
-    id: 'S5', title: 'Aim 45° posteromedial', camera: 'aim', handle: 'driverTop',
-    instruction: 'Drag the top of the DRIVER to tilt the needle 45° to the anterior plane, tip aimed posteromedially (toward the body).', ref: ref(3, '45° to the plane of the arm'), stateChanges: ['aimDir = drag', 'aimed = true'],
-    onHandleEnd: (ev, s, tol, A) => (A.aimErrDeg(s.aimDir) <= tol.aimDeg ? { ok: true, set: { aimDir: A.TARGET_DIR.slice() } } : { neutral: 'Angle not within standard.', coach: `Off by ${A.aimErrDeg(s.aimDir).toFixed(0)}°. Tip down and toward the chest, halfway between vertical and flat.` }),
-    apply(s, A, res) { s.aimDir = res?.set?.aimDir || A.TARGET_DIR.slice(); s.aimed = true; },
-    remediation: { title: 'Forty-five, toward the body', desc: 'Aim the needle tip 45° to the anterior plane, posteromedially — downward and toward the midline.', hints: ['Halfway between straight down and flat.', 'The driver handle leans away from the chest.'] },
-  },
-  {
-    id: 'S6', title: 'Drill to loss of resistance', camera: 'aim', hold: 'drill',
-    instruction: 'HOLD to drill with steady pressure. RELEASE the instant you feel the “give.”', ref: ref(3, 'steady pressure until the cortex is penetrated; a give or pop at depth'), stateChanges: ['depthMm advances while held', 'inserted = true'],
-    onHoldEnd(ev, s, tol, A) {
-      if (!A.inMedullary(s)) return { neutral: 'Still in cortex.', coach: 'No “give” yet — keep steady pressure and keep drilling.' };
-      return { ok: true };
-    },
-    apply(s) { if (s.depthMm < s.cortexMm) s.depthMm = s.cortexMm + 1.5; s.inserted = true; s.drilling = false; },
-    remediation: { title: 'Feel for the give', desc: 'Gentle, steady pressure — let the driver do the work. Stop as soon as resistance drops: you are in the medullary space.', hints: ['Watch the load meter and listen to the motor.', 'When the load drops, let go.'] },
-  },
-  {
-    id: 'S7', title: 'Remove the driver', camera: 'site', handle: 'driverBody',
-    instruction: 'Hold the hub and PULL the driver straight off the needle set.', ref: ref(4), stateChanges: ['driverOn = false'],
-    onHandleEnd: (ev, s) => (s.driverPull >= CONFIG.PULL_OFF_M ? { ok: true } : { neutral: 'Driver still attached.', coach: 'Pull straight up along the needle axis, farther.' }),
-    apply(s) { s.driverOn = false; s.driverPull = 0; },
-    remediation: { title: 'Driver off, hub steady', desc: 'Stabilize the hub and lift the driver straight off along the needle axis.', hints: ['Drag the driver body away from the arm.'] },
-  },
-  {
-    id: 'S8', title: 'Unscrew the stylet', camera: 'site', handle: 'stylet',
-    instruction: 'Turn the STYLET cap COUNTERCLOCKWISE until it releases.', ref: ref(4, 'unscrew stylet counterclockwise'), stateChanges: ['styletTurns', 'styletFree = true'],
-    onHandleEnd: (ev, s) => (s.styletTurns >= CONFIG.STYLET_TURNS ? { ok: true } : { neutral: 'Stylet still seated.', coach: s.styletTurns < 0 ? 'That is clockwise (tightening). Turn the other way.' : 'Keep turning counterclockwise.' }),
-    apply(s) { s.styletTurns = CONFIG.STYLET_TURNS; s.styletFree = true; },
-    remediation: { title: 'Lefty-loosey', desc: 'Hold the hub; rotate the stylet counterclockwise and lift it out.', hints: ['Circle the cap the opposite way to a clock.'] },
-  },
-  {
-    id: 'S9', title: 'Dispose of the stylet', camera: 'sharps', handle: 'styletCarry',
-    instruction: 'Drag the STYLET straight into the SHARPS container.', ref: ref(4, 'sharps'), stateChanges: ['styletDisposed = true'],
-    onHandleEnd: (ev) => (ev.overSharps ? { ok: true } : { error: 'SHARPS' }),
-    apply(s) { s.styletDisposed = true; },
-    remediation: { title: 'Straight to sharps', desc: 'The stylet is a contaminated sharp. It goes directly into the sharps container — never down on the casualty or ground.', hints: ['Red box beside the head.'] },
-  },
-  {
-    id: 'S10', title: 'Apply the stabilizer dressing', camera: 'site', tools: ['stab'],
-    instruction: 'Drag the STABILIZER DRESSING onto the hub.', ref: ref(5), stateChanges: ['dressingOn = true'],
-    onDrop: (ev, s, tol) => (ev.dHub != null && ev.dHub <= tol.snapPx ? { ok: true } : (ev.target === 'body' ? { neutral: 'Not on the hub.', coach: 'Center the dressing over the needle hub.' } : null)),
-    apply(s) { s.dressingOn = true; },
-    remediation: { title: 'Secure the hub', desc: 'The stabilizer keeps the hub from rocking or dislodging during movement.', hints: ['Drop it right on the yellow hub.'] },
-  },
-  {
-    id: 'S11', title: 'Connect the extension set', camera: 'site', tools: ['extP', 'extU'],
-    instruction: 'Connect a PRIMED extension set to the hub.', ref: ref(6), stateChanges: ['extOn = true'],
-    onDrop(ev, s, tol, A, tool) {
-      if (ev.dHub == null || ev.dHub > tol.snapPx) return ev.target === 'body' ? { neutral: 'Not on the hub.', coach: 'Connect it to the hub luer.' } : null;
-      return tool === 'extP' ? { ok: true } : { error: 'AIR_LINE' };
-    },
-    apply(s) { s.extOn = true; },
-    remediation: { title: 'Primed line only', desc: 'Prime the extension set with saline before connecting so air is not pushed into the marrow space.', hints: ['Look at the tubing colour in the kit — filled vs empty.'] },
-  },
-  {
-    id: 'S12', title: 'Flush 10 mL saline', camera: 'port', tools: ['syringe'], handle: 'plunger',
-    instruction: 'Attach the SYRINGE to the extension port, then PUSH the plunger for a rapid 10 mL flush.', ref: ref('7–8', 'aspirate, then flush'), stateChanges: ['syringeOn', 'flushMl', 'flushDone'],
-    onDrop: (ev, s, tol) => (ev.dPort != null && ev.dPort <= tol.snapPx ? { progress: true, set: { syringeOn: true }, msg: 'Syringe attached — push the plunger.' } : (ev.target === 'body' ? { neutral: 'Not on the port.', coach: 'Attach it to the port at the end of the extension set.' } : null)),
-    handleEnabled: (s) => s.syringeOn,
-    onHandleEnd: (ev, s) => (s.flushMl >= CONFIG.FLUSH_ACCEPT_ML ? { ok: true } : { neutral: `Flush incomplete (${s.flushMl.toFixed(1)} mL).`, coach: 'Push the whole 10 mL — rapid bolus.' }),
-    apply(s) { s.syringeOn = false; s.flushMl = CONFIG.FLUSH_ML; s.flushDone = true; },
-    remediation: { title: 'No flush = no flow', desc: 'A rapid 10 mL saline flush clears the marrow space so fluids can run.', hints: ['Drop the syringe on the white port.', 'Then drag the plunger thumb-press all the way in.'] },
-  },
-  {
-    id: 'S13', title: 'Assess the site', camera: 'site', tools: ['palpate'],
-    instruction: 'Drag PALPATE onto the site and assess for proper placement and infiltration.', ref: ref(9), stateChanges: ['assessed = true'],
-    onDrop: (ev, s, tol) => (ev.dHub != null && ev.dHub <= tol.snapPx * 1.5 ? { panel: 'assess' } : (ev.target === 'body' ? { neutral: 'Assess at the insertion site.', coach: 'Palpate around the hub.' } : null)),
-    onDecision: (choice) => (choice === 'patent' ? { ok: true } : { error: 'MISREAD' }),
-    apply(s) { s.assessed = true; },
-    remediation: { title: 'Patent or infiltrated?', desc: 'A good IO: needle stands firm without support, flush runs freely, no swelling or firmness around the site. Swelling = infiltration → stop, remove, use another bone.', hints: ['Read every finding before deciding.'] },
-  },
-  {
-    id: 'S14', title: 'Document', camera: 'site', tools: ['sf600'],
-    instruction: 'Drag the SF 600 to the PATIENT RECORD and complete the entry.', ref: ref(10), stateChanges: ['documented = true'],
-    onDrop: (ev) => (ev.target === 'record' ? { panel: 'form' } : null),
-    onForm: (f, s) => (f.site === CONFIG.SCENARIO.side && f.needle === s.needle ? { ok: true } : { error: 'DOC_ERROR' }),
-    apply(s, A) { s.documented = A.clockString(s.simTime); },
-    remediation: { title: 'Site, size, time', desc: 'Record the insertion site, needle size and time.', hints: ['You used the right proximal humerus and a 45 mm needle.'] },
-  },
-];
-
-export const OBJECTIVES = [
-  { text: 'Don BSI (gloves and eye protection)', steps: ['S1'] },
-  { text: 'Position the arm and identify the proximal humerus site', steps: ['S2', 'S3'] },
-  { text: 'Select the correct needle and insert at 45° posteromedial to loss of resistance', steps: ['S4', 'S5', 'S6'] },
-  { text: 'Remove driver and stylet; dispose of sharps immediately', steps: ['S7', 'S8', 'S9'] },
-  { text: 'Secure, connect a primed line and flush', steps: ['S10', 'S11', 'S12'] },
-  { text: 'Assess for infiltration and document', steps: ['S13', 'S14'] },
-];
-
+// ---------- knowledge check (content §8B.10: 25 items; Q01, Q07, Q16, Q18, Q20 retired, ids never reused) ----------
 const TF = ['True', 'False'];
 export const QUESTION_BANK = [
-  { id: 'Q01', step: 'S1', q: 'Which BSI is required before placing an IO with a powered driver?', c: ['Gloves and eye protection', 'Gloves only', 'Gown only', 'None if the casualty is unresponsive'], a: 0, why: 'Drilling and flushing can spray blood and marrow — gloves and eye protection.' },
-  { id: 'Q02', step: 'S2', q: 'How is the arm positioned for a proximal humerus IO?', c: ['Elbow adducted at the side, hand resting on the umbilicus', 'Arm abducted 90°, palm up', 'Hand behind the head', 'Arm at the side, palm up (external rotation)'], a: 0, why: 'Hand on the umbilicus internally rotates the humerus and presents the greater tubercle.' },
-  { id: 'Q03', step: 'S2', q: 'Why internally rotate the humerus before insertion?', c: ['Brings the greater tubercle anterior and moves the biceps tendon out of the path', 'Reduces pain from the flush', 'Lets fluids drain by gravity', 'Required only for pediatric patients'], a: 0, why: 'Internal rotation exposes the tubercle and protects the bicipital groove.' },
-  { id: 'Q04', step: 'S3', q: 'Where is the proximal humerus insertion site?', c: ['1 cm above the surgical neck, found by palpating the greater tubercle and then the surgical neck below it', 'Middle of the deltoid muscle', 'The acromion process', 'Mid-shaft of the humerus'], a: 0, why: 'CMC Module 10 Skill Instructions (EZ-IO humerus, step 05): the ideal site is 1 cm above the surgical neck; mid-shaft and acromion are wrong.' },
-  { id: 'Q05', step: 'S3', q: 'Which is a contraindication to IO placement in that bone?', c: ['Fracture of the target bone', 'Hypotension', 'No peripheral IV access', 'Cardiac arrest'], a: 0, why: 'Fluid would extravasate through the fracture. The others are reasons TO use IO access.' },
-  { id: 'Q06', step: 'S3', q: 'True or False: You may place an IO in a bone that had an IO attempt within the past 48 hours.', c: TF, tf: true, a: 1, why: 'False. A recent IO (within ~48 h) in the same bone is a contraindication — fluid can leak from the prior hole.' },
-  { id: 'Q07', step: 'S4', q: 'Which needle set is used for an adult proximal humerus IO?', c: ['45 mm (yellow)', '25 mm (blue)', '15 mm (pink)', 'Any size — depth is set by the driver'], a: 0, why: 'The humerus has more overlying tissue; the 45 mm set is indicated for adults.' },
-  { id: 'Q09', step: 'S5', q: 'At what angle is the humeral IO needle inserted?', c: ['45° to the anterior plane, aimed posteromedially', '90° — perpendicular to the skin', '15°, aimed toward the elbow', '45°, aimed toward the head'], a: 0, why: 'CMC Module 10 Skill Instructions (EZ-IO humerus, step 10): 45° to the plane of the arm.' },
-  { id: 'Q10', step: 'S6', q: 'When do you stop drilling?', c: ['At the sudden loss of resistance as the needle enters the medullary space', 'When the hub touches the skin', 'After 10 seconds of drilling', 'When blood appears at the hub'], a: 0, why: 'The “give” means you are in the medullary space; continuing risks the far cortex.' },
-  { id: 'Q11', step: 'S6', q: 'How much pressure do you apply while drilling?', c: ['Gentle, steady pressure — let the driver do the work', 'Maximum force to get through quickly', 'Pressure only after the give', 'None — hold the driver away from the bone'], a: 0, why: 'Excess force can bend the needle or overshoot into the far cortex.' },
-  { id: 'Q12', step: 'S8', q: 'After removing the driver, how is the stylet removed?', c: ['Hold the hub and rotate the stylet counterclockwise', 'Pull it straight out without stabilizing', 'Rotate it clockwise', 'Leave it in until the line is connected'], a: 0, why: 'Stabilize the hub and unscrew the stylet counterclockwise.' },
-  { id: 'Q13', step: 'S9', q: 'Where does the stylet go once removed?', c: ['Immediately into a sharps container', 'On the casualty’s chest until the procedure is done', 'Back into its packaging', 'On the ground beside you'], a: 0, why: 'It is a contaminated sharp — dispose immediately.' },
-  { id: 'Q14', step: 'S10', q: 'What is the purpose of the stabilizer dressing?', c: ['Secures the hub to prevent movement and dislodgement', 'Pressure to stop marrow bleeding', 'Marks the time of insertion', 'Required only for tibial sites'], a: 0, why: 'A stable hub keeps the needle seated during movement.' },
-  { id: 'Q15', step: 'S11', q: 'Before connecting the extension set to the hub, it must be:', c: ['Primed with saline to remove air', 'Left dry so you can see blood return', 'Clamped and empty', 'Pre-filled with lidocaine in all patients'], a: 0, why: 'Prime the line so air is not pushed into the patient.' },
-  { id: 'Q16', step: 'S12', q: '“No flush = no flow.” What does that mean for an adult?', c: ['Give a rapid 10 mL normal saline flush before infusing', 'Do not flush; start the infusion slowly', 'Flush only if the infusion stops', 'Flush with 1 mL to test patency'], a: 0, why: 'Without the initial flush, flow through the marrow is poor or absent.' },
-  { id: 'Q17', step: 'S13', q: 'Which finding indicates infiltration?', c: ['Swelling or firmness around the site, or fluid leaking', 'Needle standing firm without support', 'Flush moves freely', 'Blood visible at the hub'], a: 0, why: 'Swelling/firmness/leak = fluid outside the marrow space.' },
-  { id: 'Q18', step: 'S13', q: 'You find infiltration at the site. What do you do?', c: ['Stop the infusion, remove the IO, and use a different bone', 'Flush harder to clear it', 'Advance the needle deeper', 'Reinsert 1 cm away in the same bone'], a: 0, why: 'The bone is compromised — fluid will leak from the first hole. Change bones.' },
-  { id: 'Q20', step: 'S14', q: 'What must be documented after IO placement?', c: ['Site, needle size, and time of insertion', 'Only the time', 'Only the fluids given', 'Nothing until removal'], a: 0, why: 'Downstream providers need site, size and time to manage and remove it.' },
+  { id: 'Q02', step: 'HU1', q: 'How is the arm positioned for a humerus IO?', c: ['Hand resting on the belly, arm against the side', 'Arm abducted 90°', 'Hand behind the head', 'Palm up at the side'], a: 0, why: 'Hand on the belly with the arm against the side (CMC Module 10 Skill Instructions, EZ-IO Humerus step 04).' },
+  { id: 'Q03', step: 'HU1', q: 'Why rest the hand on the belly before a humerus IO?', c: ['It turns the upper arm inward so the insertion site stands out more', 'It reduces flush pain', 'It lets fluid drain', 'It is needed only for children'], a: 0, why: 'The arm turns inward and the site stands out more (Skill Instructions, EZ-IO Humerus step 04 note, paraphrased).' },
+  { id: 'Q04', step: 'HU2', q: 'Where is the humerus insertion site?', c: ['1 cm above the surgical neck, found from the greater tubercle', 'The middle of the deltoid', 'The acromion', 'Mid-shaft of the humerus'], a: 0, why: 'Proximal humerus, 1 cm above the surgical neck (Skill Instructions, EZ-IO Humerus step 05).' },
+  { id: 'Q05', step: 'X1', q: 'Which finding is a contraindication to IO placement in that bone?', c: ['Fracture of the target bone', 'Shock', 'No IV quickly obtainable', 'Burned skin over the site'], a: 0, why: 'Fracture of the target bone is on the outline WARNING list. Shock and no quick IV are indications (TCCC 6c(1)(2)); burned skin is not a contraindication (TCCC 15h).' },
+  { id: 'Q06', step: 'X1', q: 'True or False: An IO may be placed at a site that had an IO within the past 24 hours.', c: TF, tf: true, a: 1, why: 'False. An IO at the same site within the past 24 hours is on the outline WARNING list.' },
+  { id: 'Q09', step: 'HU7', q: 'At what angle is the humerus IO needle inserted?', c: ['45° to the plane of the arm', '90° to the skin', '15° toward the elbow', '45° toward the head'], a: 0, why: '45° to the plane of the arm (Skill Instructions, EZ-IO Humerus step 10). 90° is the tibia rule.' },
+  { id: 'Q10', step: 'HU9', q: 'When do you stop drilling?', c: ['As soon as resistance gives way', 'When the hub reaches the skin', 'After 10 seconds', 'When blood appears at the hub'], a: 0, why: 'Stop at the give (Skill Instructions, EZ-IO Humerus step 12 note; outline DANGER note).' },
+  { id: 'Q11', step: 'HU9', q: 'What pressure do you use while drilling?', c: ['Firm, even pressure toward the bone', 'Maximum force', 'Pressure only after the give', 'No pressure'], a: 0, why: 'Firm, even pressure; excessive force can go through the opposite cortex and cause extravasation (Skill Instructions, EZ-IO Humerus step 12; outline DANGER note).' },
+  { id: 'Q12', step: 'HU10', q: 'How is the stylet removed?', c: ['Unscrew it counterclockwise', 'Pull it straight out', 'Turn it clockwise', 'Leave it in'], a: 0, why: 'Unscrew the stylet counterclockwise (Skill Instructions, EZ-IO Humerus step 13).' },
+  { id: 'Q13', step: 'HU11', q: 'Where does the stylet go once removed?', c: ['Into a sharps container', 'On the casualty’s chest', 'Back into its packaging', 'On the ground'], a: 0, why: 'Straight into a sharps container (Skill Instructions, EZ-IO Humerus step 14).' },
+  { id: 'Q14', step: 'HU12', q: 'What is the stabilizer for?', c: ['It protects the hub from being pulled out while the casualty is treated or moved', 'It applies pressure to marrow bleeding', 'It marks the time of insertion', 'It is used only on the tibia'], a: 0, why: 'It keeps the hub from being pulled out during treatment or movement (Skill Instructions, EZ-IO Humerus step 15 note, paraphrased).' },
+  { id: 'Q15', step: 'P3', q: 'Before connection, the extension set is:', c: ['Filled with saline, kept clean (sterile)', 'Left dry', 'Clamped and empty', 'Filled with lidocaine'], a: 0, why: 'Prime the extension set with saline (Skill Instructions, EZ-IO Humerus step 03; checklist item 4, critical).' },
+  { id: 'Q17', step: 'HU16', q: 'After the flush, what do you look for at the site?', c: ['Bleeding, puffiness, or a change in colour or warmth', 'The needle standing firm', 'A flush that moves freely', 'A flash on aspiration'], a: 0, why: 'Check the site for bleeding, puffiness, colour or warmth change (checklist, TXA section item 7; Skill Instructions, EZ-IO Humerus step 18).' },
+  { id: 'Q21', step: 'N4', q: 'Casualty in shock, no vein quickly obtainable. Which access?', c: ['IO', 'Keep sticking until two IVs fail', 'No access; wait for CASEVAC', 'IV Hextend'], a: 0, why: 'IO when IV access is not quickly obtainable (TCCC 6c(1)(2)).' },
+  { id: 'Q22', step: 'N4', q: 'Not in shock, alert, able to swallow, no medications needed. What access?', c: ['No IV/IO; PO fluids', 'An IO just in case', '1 L LR', 'Saline lock plus a bolus'], a: 0, why: 'Not in shock: no IV fluids; PO fluids if conscious and able to swallow (TCCC 6e(3); D2).' },
+  { id: 'Q23', step: 'N4', q: 'Casualty in shock with a good antecubital vein. Which access?', c: ['An 18 g IV or saline lock', 'IO first', 'Sternal IO', 'No access'], a: 0, why: 'An 18 g IV or saline lock is preferred (TCCC 6c(1)(1)).' },
+  { id: 'Q24', step: 'HU17', q: 'IO placed for hemorrhagic shock with blood on hand. What next?', c: ['Prepare the line for blood products; saline only primes and flushes', 'A 1 L LR bolus', 'Hextend 500 mL', 'NS wide open'], a: 0, why: 'Blood products for hemorrhagic shock; crystalloid is an error (D2; D16 0238-6). Transfusion is 081-000-1025.' },
+  { id: 'Q25', step: 'HU15', q: 'After connecting the EZ-IO extension set, what do you do?', c: ['Aspirate, then give a rapid 10 mL flush', 'Flush, then aspirate', 'A 1 mL test flush', 'Start the infusion without a flush'], a: 0, why: 'Aspirate, then flush 10 mL rapidly (checklist, EZ-IO Humerus item 18; D14 0238-3).' },
+  { id: 'Q26', step: 'HU4', q: 'Which EZ-IO cartridge is typical for the humerus?', c: ['Yellow', 'Blue (typical for the tibia)', 'Any: the driver sets the depth', 'Pink'], a: 0, why: 'Yellow is typical for the humerus; blue is typical for the tibia (Skill Instructions, EZ-IO Humerus step 07 note; Proximal Tibia step 06 note).' },
+  { id: 'Q27', step: 'HU12', q: 'No stabilizer available. How do you secure the hub?', c: ['A bulky dressing and tape', 'Leave it unsecured', 'Hold the hub by hand', 'Remove the IO'], a: 0, why: 'Bulky dressing and tape (Skill Instructions, EZ-IO Humerus step 15 note).' },
+  { id: 'Q28', step: 'HU15', q: 'What is the CMC standard time for IO access?', c: ['Within 3 minutes', '1 minute', '5 minutes', '10 minutes'], a: 0, why: 'IO access within 3 minutes (Skill Instructions, EZ-IO "Standard"). 5 minutes is the saline lock standard.' },
+  { id: 'Q29', step: 'PT1', q: 'Where is the proximal tibia insertion site?', c: ['One finger width medial to the tibial tuberosity', 'On the tuberosity itself', 'Lateral to the tuberosity', 'On the patella'], a: 0, why: 'One finger width medial to the tibial tuberosity (card SC-40 step 04; checklist, Proximal Tibia item 5).' },
+  // Q30 is about the sternal FAST1 device, whose site is not built yet; it is linked to the EZ-IO flush step (closest
+  // engineered step) until the sternal steps exist.
+  { id: 'Q30', step: 'HU15', q: 'FAST1 (sternal) flush volume after aspiration?', c: ['5 mL', '10 mL', '1 mL', 'None'], a: 0, why: '5 mL (card SC-41 step 13; checklist, FAST1 item 14).' },
+  { id: 'Q31', step: 'DOC1', q: 'On which forms may the procedure be documented (Measure 3)?', c: ['SF 600, DD 1380 or the EMR', 'DD 1380 only', 'SF 600 only', 'None in Tactical Field Care'], a: 0, why: 'ICT outline 081-000-0238, measure 3.' },
+  { id: 'Q32', step: 'DOC3', q: 'When the DD 1380 is used, what do you do with it?', c: ['Document findings and treatments and attach it to the casualty', 'Keep it in the aid bag', 'Hand it to CASEVAC only', 'Fill it out after evacuation'], a: 0, why: 'Document and attach it to the casualty (Skill Instructions, EZ-IO Humerus step 20; checklist item 21).' },
 ];
+
+// Retired step ids (S1–S14 of the 1.x package) → current steps, so stored runs still render (content §7).
+export const LEGACY_STEPS = {
+  S1: { title: 'Don BSI (retired)' }, S2: { to: 'HU1' }, S3: { to: 'HU2' }, S4: { to: 'HU4' }, S5: { to: 'HU7' }, S6: { to: 'HU9' }, S7: { to: 'HU10' },
+  S8: { to: 'HU10' }, S9: { to: 'HU11' }, S10: { to: 'HU12' }, S11: { to: 'HU13' }, S12: { to: 'HU15' }, S13: { to: 'HU16' }, S14: { to: 'DOC2' },
+};

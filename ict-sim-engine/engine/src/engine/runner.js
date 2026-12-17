@@ -5,22 +5,50 @@ import { disposeTree } from './render.js';
 import { toolImg } from './thumbs.js';
 import { kindOf, taskNumberLabel, shownStatus } from './registry.js';
 import { controlsHtml, createPauseClock, pausedRec, pausedText } from './guide.js';
+import { overLimit, measureVerdicts, runGo, stepTitle, errorTitle, evalRunLabel, MEASURE_GO, MEASURE_NA } from './scoring.js';
 
+// Step model (all optional; a package that uses none of them runs exactly as a linear STEPS list):
+//   pkg.plan(S) → step ids for this run (branches: e.g. the chosen IO site). Recomputed after every completion.
+//   step.group  → consecutive plan steps with the same group are active together, in any order (open-order items).
+//                 The group ends when every member is done, when a member with `closes: true` is done, or when the
+//                 learner performs the next step's action (skip-forward, below).
+//   step.optional → may be left undone with no error. step.skipCode → may be left undone; leaving it logs that error.
+//                 Any other member (or a single step without skipCode/optional) must be done before moving on.
+//   Skip-forward: when every remaining item is optional/skippable and the learner uses a tool, action or handle of the
+//                 NEXT plan step, the unfinished items are closed (their skipCode logged) and the input goes to that step.
+//                 In coaching (instructional) mode a critical skipCode blocks instead (coach shown, retry allowed).
+//   step.actions  → [{ id, label }] (or fn(S) → list): buttons on the step card; validator st.onAction(id, S, T, A).
+//   pkg.freeActions(S) → [{ id, label }] buttons always shown (e.g. "Speak to the casualty"); handled by pkg.assess.
+//   pkg.assess(api, input) → reveal-on-assessment finding { id, text, marks? } or null (D11). Consulted before step
+//                 validators. `marks` completes that step if it is active. Findings are kept on S.findings and shown.
+//   step.timerStart / step.timerStop → id of a scored task timer in pkg.TIMERS (D17 L4: never displayed during the run).
+// Result types a validator may return (closed set): {ok,set,misses}|{progress,set,msg}|{error,detail}|{panel,set}|
+//   {regress}|{coach,neutral}|null. `misses: [{ code, step?, detail? }]` logs errors and still completes the step;
+//   in coaching mode a critical miss blocks completion instead (coach shown, retry allowed).
+// Evaluation scoring (D17 L2): with MODES.evaluation.continueAfterCritical a critical error fixes the result as NO-GO and
+// the run continues to the end; per-measure verdicts come from scoring.js. Without it (Additional skills) a critical
+// error ends the run immediately, as before.
 export function createRunner({ R, store, bus }) {
   let pkg = null, scene = null, S = null, quiz = null, practicedFor = null;
   // Practice lane (design 2026-12-12 §3): { session, title, pos, n } while this package runs as one task of a lane; else null.
   let laneCtx = null;
   const sIdx = (id) => pkg.STEPS.findIndex((s) => s.id === id);
+  const byId = (id) => pkg.STEPS[sIdx(id)];
   // Tolerances are copied per run (S.tol): instructor overrides change only the current run, never the package (VITAL-02).
   const M = () => pkg.MODES[S.mode], T = () => S.tol, step = () => pkg.STEPS[S.stepIdx];
   const prog = () => store.progress(pkg.id);
   const runLog = [];
   const log = (type, data = {}) => runLog.push({ t: S ? +S.simTime.toFixed(2) : 0, step: S && !S.finished ? step()?.id : null, type, ...data });
+  const continues = () => !!(S && S.mode === 'evaluation' && M().continueAfterCritical);
+  const planIds = () => (pkg.plan ? pkg.plan(S) : pkg.STEPS.map((s) => s.id));
+  const actionsOf = (st) => (typeof st?.actions === 'function' ? st.actions(S) : st?.actions) || [];
+  const handlesOf = (st) => { if (!st?.handle) return []; const h = Array.isArray(st.handle) ? st.handle : [st.handle]; return h.filter((n) => !st.handleEnabled || st.handleEnabled(S, n)); };
 
   // API surface handed to package code
   const api = {
     get S() { return S; }, get M() { return M(); }, get T() { return T(); }, get A() { return pkg.A; }, get step() { return step(); },
-    get scene() { return scene; }, R, log, feedback: (k, t) => feedback(k, t), error: (code) => registerError(code, step()),
+    get scene() { return scene; }, R, log, feedback: (k, t) => feedback(k, t), error: (code, detail) => registerError(code, step(), detail),
+    timerStart: (id) => timerStart(id), timerStop: (id) => timerStop(id), finding: (f) => addFinding(f),
   };
 
   // ---------- open / close ----------
@@ -75,19 +103,33 @@ export function createRunner({ R, store, bus }) {
 
   // ---------- engine ----------
   // opts.pre: Phase 3.2 pre-run confidence (1–5). undefined = question not shown (field omitted); null = shown, not answered.
+  // opts.seed / opts.setup: a fixed seed and package set-up (e.g. a variant) for reproducible runs; logged on sim_start.
   function startSim(mode, targets, opts = {}) {
     runTok++; $('#banner').hidden = true;
-    S = { mode, stepIdx: 0, stepId: null, running: true, simTime: 0, errors: {}, totalErrors: 0, errorLog: [], completed: {}, failed: null, finished: false, overrides: 0, hintUsed: {}, practice: null, seed: Date.now() >>> 0, tol: { ...pkg.MODES[mode].tol } };
-    Object.assign(S, pkg.newState(S.seed));
+    const seed = Number.isFinite(opts.seed) ? opts.seed >>> 0 : Date.now() >>> 0;
+    S = { mode, stepIdx: 0, stepId: null, running: true, simTime: 0, errors: {}, totalErrors: 0, errorLog: [], completed: {}, passed: {}, closed: {}, findings: [], timers: {}, failed: null, finished: false, overrides: 0, hintUsed: {}, practice: null, seed, setup: opts.setup || null, tol: { ...pkg.MODES[mode].tol } };
+    Object.assign(S, pkg.newState(S.seed, S.setup));
     closeGuide(false); guideClock.reset(); // Simulation Guide time is counted per run
     scene.reset?.(S);
     if (targets && targets.length) { S.practice = { targets, cur: 0 }; fastForward(targets[0]); }
+    else S.stepIdx = sIdx(planIds()[0]);
     S.confPre = mode === 'evaluation' && !S.practice ? opts.pre : undefined; S.runUuid = null; S.confPost = undefined;
-    log('sim_start', { mode, practice: targets || null, seed: S.seed });
+    log('sim_start', { mode, practice: targets || null, seed: S.seed, ...(S.setup ? { setup: S.setup } : {}), ...(pkg.runInfo ? { info: pkg.runInfo(S) } : {}) });
     store.append('run.started', { ict: pkg.id, mode, practice: !!S.practice });
     show(null); renderZones(); renderDebugTol(); enterStep();
   }
-  function fastForward(idx) { Object.assign(S, pkg.newState(S.seed)); for (let i = 0; i < idx; i++) pkg.STEPS[i].apply(S, pkg.A, null); S.stepIdx = idx; log('fast_forward', { to: pkg.STEPS[idx].id }); }
+  // Practice (remedial) runs start at a target step: walk the run's plan, applying each earlier step's default outcome.
+  // pkg.practiceSetup(S, id) may set state first so the plan contains the target (e.g. the site of a site-specific step).
+  function fastForward(idx) {
+    Object.assign(S, pkg.newState(S.seed, S.setup)); S.completed = {}; S.passed = {}; S.closed = {};
+    const target = pkg.STEPS[idx].id; pkg.practiceSetup?.(S, target);
+    for (let guard = 0; guard < pkg.STEPS.length + 5; guard++) {
+      const ids = planIds(), id = ids.find((x) => !S.passed[x]);
+      if (!id || id === target) break;
+      byId(id).apply(S, pkg.A, null); S.passed[id] = true;
+    }
+    S.stepIdx = idx; log('fast_forward', { to: target });
+  }
   function enterStep() {
     const st = step(); S.stepId = st.id;
     R.flyTo(st.camera, S);
@@ -95,15 +137,89 @@ export function createRunner({ R, store, bus }) {
     const hold = st.hold && pkg.holds[st.hold]; $('#holdUI').hidden = !hold; if (hold) $('#holdBtn').innerHTML = hold.label;
     renderTray(); renderInstruction(); updateHUD(); requestAnimationFrame(updateShift);
   }
-  function registerError(code, st) {
+  // detail: optional values for the AAR line (e.g. measured angle). The critical flag is stored with the entry so the AAR
+  // of a stored run reads the flag the error was logged with, never the current ERRORS table.
+  function registerError(code, st, detail) {
     const e = pkg.ERRORS[code]; if (!e) { console.error('Unknown error code', code); return; }
-    S.errors[st.id] = (S.errors[st.id] || 0) + 1; S.totalErrors++; S.errorLog.push({ t: S.simTime, step: st.id, code });
-    log('error', { code, critical: e.critical });
+    S.errors[st.id] = (S.errors[st.id] || 0) + 1; S.totalErrors++; S.errorLog.push({ t: S.simTime, step: st.id, code, critical: e.critical, ...(detail ? { detail } : {}) });
+    log('error', { code, critical: e.critical, ...(detail ? { detail } : {}) });
     feedback('error', M().coaching ? `${e.title} — ${e.coach}` : `✕ ${e.title}`); updateHUD();
-    if (e.critical && M().criticalFail) fail(code, st);
+    if (e.critical && S.mode === 'evaluation' && !S.failed && continues()) { S.failed = { code, step: st.id }; log('result_fixed', { go: false, code }); }
+    else if (e.critical && M().criticalFail && !continues()) fail(code, st);
   }
-  // Step + error code of every error in the run (shown in the lane after-action review; older records lack it).
-  const errorLogRec = () => S.errorLog.map(({ step, code }) => ({ step, code }));
+  // Step + error code (+ the critical flag it was logged with) of every error in the run (lane after-action review).
+  // Older records lack `critical`; readers must not substitute the current table.
+  const errorLogRec = () => S.errorLog.map(({ step, code, critical }) => ({ step, code, critical }));
+
+  // ---------- scored task timers (D17 L4: not shown during the run, reported in the AAR) ----------
+  // Active time = sim time between start and stop; the sim clock does not advance while the Simulation Guide is open, so
+  // guide pauses are excluded. Paused time inside the window is measured separately for the AAR.
+  function timerStart(id) {
+    const def = pkg.TIMERS?.[id]; if (!def || S.timers[id]) return;
+    S.timers[id] = { t0: S.simTime, t1: null, p0: guideClock.total, paused: 0, over: false }; log('timer_start', { timer: id });
+  }
+  function timerStop(id) {
+    const tm = S.timers[id]; if (!tm || tm.t1 != null) return;
+    tm.t1 = S.simTime; tm.paused = pausedRec(guideClock.total - tm.p0);
+    const active = tm.t1 - tm.t0; log('timer_stop', { timer: id, active: +active.toFixed(2), paused: tm.paused });
+    if (!tm.over && overLimit(active, pkg.TIMERS[id].limitSec)) timerOver(id);
+  }
+  function timerOver(id) {
+    const tm = S.timers[id]; tm.over = true; log('timer_over', { timer: id });
+    if (S.mode === 'evaluation') registerError(pkg.TIMERS[id].code, step(), { timer: id }); // instructional: information only (AAR)
+  }
+  function timersTick() { for (const id in S.timers) { const tm = S.timers[id]; if (tm.t1 == null && !tm.over && overLimit(S.simTime - tm.t0, pkg.TIMERS[id].limitSec)) timerOver(id); } }
+  const timerRec = () => { const out = {}; for (const id in S.timers) { const tm = S.timers[id], end = tm.t1 ?? S.simTime; out[id] = { active: +(end - tm.t0).toFixed(1), paused: tm.t1 != null ? tm.paused : pausedRec(guideClock.total - tm.p0), limit: pkg.TIMERS[id].limitSec, over: tm.over, done: tm.t1 != null }; } return out; };
+
+  // ---------- findings (reveal-on-assessment, D11) ----------
+  function addFinding(f) {
+    S.findings.push({ t: S.simTime, id: f.id, text: f.text }); log('finding', { id: f.id });
+    feedback('neutral', f.text); renderInstruction();
+  }
+  function tryAssess(input) {
+    const f = pkg.assess?.(api, input); if (!f) return false;
+    addFinding(f);
+    if (f.marks) { const ms = activeSteps().find((s) => s.id === f.marks); if (ms) { inputTo(ms); if (!S.completed[ms.id]) complete(ms, { ok: true }); } }
+    return true;
+  }
+
+  // ---------- active steps, groups, skip-forward ----------
+  // Steps the learner can act on now: the current step, or every unfinished member of its open-order group.
+  function activeSteps() {
+    const st = step(); if (!st) return [];
+    if (!st.group || S.practice) return [st];
+    const ids = planIds(), i = ids.indexOf(st.id), out = [];
+    for (let k = i; k >= 0 && k < ids.length; k++) { const s = byId(ids[k]); if (s.group !== st.group) break; if (!S.completed[s.id]) out.push(s); }
+    return out.length ? out : [st];
+  }
+  // The plan step after the current step / group, or null.
+  function nextPlanStep() {
+    const ids = planIds(), st = step(); let i = ids.indexOf(st.id);
+    if (st.group) while (i + 1 < ids.length && byId(ids[i + 1]).group === st.group) i++;
+    const id = ids.slice(i + 1).find((x) => !S.passed[x]); return id ? byId(id) : null;
+  }
+  // Skip-forward is possible when nothing still active is required (every item is optional or has a skipCode).
+  const canLeave = () => !S.practice && activeSteps().every((s) => s.optional || s.skipCode || S.completed[s.id]);
+  const accepts = (st, input) => (input.kind === 'tool' ? !!st.tools?.includes(input.tool) : input.kind === 'action' ? actionsOf(st).some((a) => a.id === input.id) : handlesOf(st).includes(input.name));
+  // Leave the current step/group for the next plan step. Returns the next step, or null if blocked (coaching + critical).
+  function leave(why) {
+    const open = activeSteps().filter((s) => !S.completed[s.id]), nxt = nextPlanStep();
+    const codes = open.filter((s) => s.skipCode && !(s.skipIf && !s.skipIf(S)));
+    const reg = (s) => registerError(s.skipCode, s, s.skipDetail?.(S));
+    if (M().coaching && codes.some((s) => pkg.ERRORS[s.skipCode]?.critical)) { codes.forEach(reg); return null; }
+    codes.forEach(reg);
+    open.forEach((s) => { S.passed[s.id] = true; }); const st = step(); if (st.group) S.closed[st.group] = true;
+    log('skip_forward', { from: open.map((s) => s.id), to: nxt?.id || null, why });
+    if (!nxt) { finishSim(); return null; }
+    S.stepIdx = sIdx(nxt.id); enterStep(); return nxt;
+  }
+  function trySkip(input) {
+    if (!S.running || !canLeave()) return null; const nxt = nextPlanStep();
+    if (!nxt || !accepts(nxt, input)) return null;
+    return leave(input.kind + ':' + (input.tool || input.id || input.name));
+  }
+  // First input routed to a step that starts a scored timer starts it (any result, including an error).
+  const inputTo = (st) => { if (st?.timerStart) timerStart(st.timerStart); };
   const confRec = () => (S.confPre === undefined ? {} : { confidence_pre: S.confPre });
   const laneRec = () => (laneCtx ? { lane: laneCtx.session } : {});
   // Graded runs (evaluation mode, which includes every lane task) record the Simulation Guide paused time (D4).
@@ -118,34 +234,69 @@ export function createRunner({ R, store, bus }) {
   function handleResult(res, st) {
     if (res && res.ok && (res.snapCm != null || res.snapDeg != null)) log('snapped', { step: st.id, ...(res.snapCm != null ? { offCm: +res.snapCm.toFixed(1) } : {}), ...(res.snapDeg != null ? { offDeg: +res.snapDeg.toFixed(1) } : {}) }); // accepted in the general area; seated exactly
     if (!res || !S.running) return;
-    if (res.error) return registerError(res.error, st);
-    if (res.progress) { Object.assign(S, res.set); log('progress', { set: Object.keys(res.set) }); feedback('ok', res.msg); renderTray(); return; }
-    if (res.panel) return openPanel(res.panel, res.ctx);
+    inputTo(st);
+    if (res.finding && (res.ok || res.progress || res.panel)) addFinding(res.finding);
+    if (res.error) return registerError(res.error, st, res.detail);
+    if (res.progress) { Object.assign(S, res.set); log('progress', { set: Object.keys(res.set || {}) }); feedback('ok', res.msg); renderTray(); renderInstruction(); return; }
+    if (res.panel) { if (res.set) Object.assign(S, res.set); return openPanel(res.panel, res.ctx, st); }
     if (res.regress) return regress(res, st);
-    if (res.ok) return complete(st, res);
+    if (res.ok) {
+      const ms = res.misses || [];
+      ms.forEach((m) => registerError(m.code, m.step ? byId(m.step) || st : st, m.detail));
+      if (!S.running) return; // a skill package's immediate NO-GO
+      if (M().coaching && ms.some((m) => pkg.ERRORS[m.code]?.critical)) { closePanel(); return; } // instructional: retry
+      return complete(st, res);
+    }
     feedback(M().coaching ? 'coach' : 'neutral', M().coaching ? (res.coach || res.neutral) : (res.neutral || res.coach));
   }
   function complete(st, res) {
     if (res && res.set) Object.assign(S, res.set);
     st.apply(S, pkg.A, res);
-    S.completed[st.id] = { t: S.simTime }; log('step_complete', { override: res === null });
+    S.completed[st.id] = { t: S.simTime }; S.passed[st.id] = true; log('step_complete', { step: st.id, override: res === null });
+    if (st.timerStop) timerStop(st.timerStop);
     feedback('ok', `✓ ${st.title}`);
-    if (S.practice) { S.practice.cur++; if (S.practice.cur < S.practice.targets.length) { fastForward(S.practice.targets[S.practice.cur]); enterStep(); } else finishPractice(); return; }
-    S.stepIdx++;
-    if (S.stepIdx >= pkg.STEPS.length) finishSim(); else enterStep();
+    if (S.practice) {
+      if (st.id !== pkg.STEPS[S.practice.targets[S.practice.cur]].id) { renderTray(); renderInstruction(); return; } // another member of a practised group
+      S.practice.cur++; if (S.practice.cur < S.practice.targets.length) { fastForward(S.practice.targets[S.practice.cur]); enterStep(); } else finishPractice(); return;
+    }
+    advance(st);
   }
+  // Next step after a completion: stay in an open group until it ends, else the first plan step not yet passed.
+  function advance(st) {
+    if (st.group && !S.closed[st.group]) {
+      const rest = activeSteps().filter((s) => !S.completed[s.id]);
+      if (!st.closes && rest.length) { S.stepIdx = sIdx(rest[0].id); enterStep(); return; }
+      S.closed[st.group] = true; rest.forEach((s) => { S.passed[s.id] = true; });
+    }
+    const ids = planIds(); let i = ids.indexOf(st.id); if (st.group) while (i + 1 < ids.length && byId(ids[i + 1]).group === st.group) i++;
+    const nid = ids.slice(i + 1).find((x) => !S.passed[x]);
+    if (!nid) { finishSim(); return; }
+    S.stepIdx = sIdx(nid); enterStep();
+  }
+  // Go back to an earlier step (e.g. change the chosen site before insertion): every plan step from the target onward is
+  // reopened; the package's regressState() resets the matching state.
   function regress(res, st) {
-    st.regressState(S); log('regress', { to: res.regress }); closePanel();
+    st.regressState?.(S, res.regress); log('regress', { to: res.regress }); closePanel();
+    const ids = planIds(), i = ids.indexOf(res.regress);
+    if (i >= 0) ids.slice(i).forEach((id) => { delete S.completed[id]; delete S.passed[id]; const g = byId(id).group; if (g) delete S.closed[g]; });
     S.stepIdx = sIdx(res.regress);
     feedback(M().coaching ? 'coach' : 'neutral', M().coaching ? res.coach : res.neutral); enterStep();
   }
+  // Measure verdicts for this run (ICT packages with MEASURES); null for packages without measures.
+  const verdicts = () => (pkg.MEASURES ? measureVerdicts(pkg.MEASURES, S.errorLog, pkg.ERRORS, pkg.measureStatus?.(S) || {}) : null);
   function finishSim() {
     if (pkg.kind === 'orientation') { S.finished = true; S.running = false; S.stepIdx = pkg.STEPS.length - 1; store.append('orientation.completed', { ict: pkg.id, time: S.simTime }); log('orientation_complete'); $('#inst').hidden = true;
       later(() => { renderOrientDone(); show('s-done'); }, 900); return; }
-    S.finished = true; S.running = false; S.stepIdx = pkg.STEPS.length - 1;
-    const go = S.mode === 'evaluation' && !S.failed && S.overrides === 0;
-    S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec(), ...confRec(), ...laneRec(), ...guideRec() }).uuid;
-    log('sim_complete', { go }); updateHUD(); $('#inst').hidden = true; closePanel();
+    S.finished = true; S.running = false; S.holding = null;
+    for (const id in S.timers) if (S.timers[id].t1 == null) log('timer_unfinished', { timer: id });
+    const v = verdicts(), decisionOnly = !!pkg.decisionOnly?.(S);
+    const go = v ? S.mode === 'evaluation' && !S.failed && runGo(v, { overrides: S.overrides, decisionOnly }) : S.mode === 'evaluation' && !S.failed && S.overrides === 0;
+    // Additive optional fields (append-only record format): measures, timers, result, run info. Older records lack them.
+    const extra = { ...(v ? { measures: Object.fromEntries(v.map((m) => [m.id, m.verdict])) } : {}), ...(Object.keys(S.timers).length ? { timers: timerRec() } : {}),
+      ...(decisionOnly ? { result: 'decision-only' } : {}), ...(pkg.runInfo ? { info: pkg.runInfo(S) } : {}), ...(S.failed && continues() ? { reason: S.failed.code } : {}) };
+    S.runUuid = store.append('run.completed', { ict: pkg.id, mode: S.mode, go, time: S.simTime, errors: S.totalErrors, overrides: S.overrides, errorLog: errorLogRec(), ...extra, ...confRec(), ...laneRec(), ...guideRec() }).uuid;
+    S.verdicts = v; S.decisionOnly = decisionOnly; S.go = go;
+    log('sim_complete', { go, ...(decisionOnly ? { result: 'decision-only' } : {}) }); updateHUD(); $('#inst').hidden = true; closePanel();
     later(() => { renderDebrief(); show('s-debrief'); }, 1300);
   }
   function finishPractice() {
@@ -157,7 +308,7 @@ export function createRunner({ R, store, bus }) {
   R.setFixed((dt) => {
     if (!pkg || !scene) return;
     if (guideOpen) return; // PAUSE (Simulation Guide open, guide.js): no sim clock, no pkg.tick physiology/bleeding/holds, no scene.step
-    if (S && S.running) { S.simTime += dt; pkg.tick?.(api, dt); cameraGoal(); }
+    if (S && S.running) { S.simTime += dt; pkg.tick?.(api, dt); if (S.running) timersTick(); cameraGoal(); }
     scene.step?.(dt, api);
   });
 
@@ -175,11 +326,11 @@ export function createRunner({ R, store, bus }) {
 
   // ---------- HUD / instruction / tray / zones ----------
   function updateHUD() {
-    if (!S) return; const st = step(), done = Object.keys(S.completed).length;
-    $('#hStep').textContent = S.practice ? `Practice ${S.practice.cur + 1} of ${S.practice.targets.length}` : `Step ${S.stepIdx + 1} of ${pkg.STEPS.length}`;
-    $('#hSeg').innerHTML = pkg.STEPS.map((x, i) => `<i class="${S.completed[x.id] ? 'd' : i === S.stepIdx ? 'c' : ''}"></i>`).join('');
-    $('#hTitle').textContent = st.title; $('#hMode').textContent = M().label.toUpperCase(); $('#hMode').className = 'chip ' + S.mode;
-    $('#hErr').textContent = S.totalErrors; $('#prog').style.width = `${(done / pkg.STEPS.length) * 100}%`;
+    if (!S) return; const st = step(), ids = planIds(), done = ids.filter((id) => S.completed[id]).length, cur = Math.max(0, ids.indexOf(st.id));
+    $('#hStep').textContent = S.practice ? `Practice ${S.practice.cur + 1} of ${S.practice.targets.length}` : `Step ${cur + 1} of ${ids.length}`;
+    $('#hSeg').innerHTML = ids.map((id, i) => `<i class="${S.completed[id] ? 'd' : i === cur ? 'c' : ''}"></i>`).join('');
+    $('#hTitle').textContent = st.group && !S.practice ? (pkg.GROUP_TITLES?.[st.group] || st.title) : st.title; $('#hMode').textContent = M().label.toUpperCase(); $('#hMode').className = 'chip ' + S.mode;
+    $('#hErr').textContent = S.totalErrors; $('#prog').style.width = `${(done / Math.max(1, ids.length)) * 100}%`;
     $('#hTask').textContent = taskNumberLabel(pkg); // ICT number; "Additional skill" / "Orientation" for other kinds (D4)
   }
   let hudTick = 0;
@@ -194,13 +345,37 @@ export function createRunner({ R, store, bus }) {
       setAudio(S.holding ? m.load : 0, m.pitch);
     }
   }
+  // Action buttons on the step card (data-sa): actions of the active steps, the next step's actions when skip-forward is
+  // possible, the package's always-available actions, and "End run" when the last step may be left undone.
+  function cardActions() {
+    if (!S || !S.running) return [];
+    const seen = new Set(), out = [], add = (a) => { if (!seen.has(a.id)) { seen.add(a.id); out.push(a); } };
+    activeSteps().forEach((s) => actionsOf(s).forEach(add));
+    if (canLeave()) { const n = nextPlanStep(); if (n) actionsOf(n).forEach(add); else add({ id: '__end', label: 'End run' }); }
+    (pkg.freeActions?.(S) || []).forEach(add);
+    return out;
+  }
   function renderInstruction() {
-    const st = step();
+    if (!S) return; const st = step(), act = activeSteps(), grouped = !!st.group && !S.practice;
     const hints = M().hints ? `<div class="hints">${st.remediation.hints.map((h, i) => `<button class="hint" data-h="${i}">Hint ${i + 1}</button>`).join('')}</div>` : '';
     const extra = pkg.instructionExtra ? pkg.instructionExtra(api) : '';
-    $('#inst').innerHTML = `<p class="ititle">${esc(st.title)}</p><p class="itext">${esc(st.instruction)}</p>${extra}${hints}<p class="iref">Ref: ${esc(st.ref)} · <button type="button" class="linkbtn" data-issue>Report an issue</button></p>`;
+    const acts = cardActions(), actHtml = acts.length ? `<div class="row sacts">${acts.map((a) => `<button type="button" data-sa="${esc(a.id)}">${esc(a.label)}</button>`).join('')}</div>` : '';
+    const fl = S.findings.slice(-3), finds = fl.length ? `<ul class="sfind">${fl.map((f) => `<li>${esc(f.text)}</li>`).join('')}</ul>` : '';
+    const title = grouped ? (pkg.GROUP_TITLES?.[st.group] || st.title) : st.title;
+    const nx = M().coaching && S.running && canLeave() ? nextPlanStep() : null, nextHtml = nx ? `<p class="kbd">When ready: ${esc(nx.instruction)}</p>` : '';
+    const text = grouped ? pkg.GROUP_TEXT?.[st.group] || act.map((s) => s.instruction).join(' ') : st.instruction;
+    $('#inst').innerHTML = `<p class="ititle">${esc(title)}</p><p class="itext">${esc(text)}</p>${extra}${finds}${nextHtml}${actHtml}${hints}<p class="iref">Ref: ${esc(grouped ? act.map((s) => s.ref).join(' · ') : st.ref)} · <button type="button" class="linkbtn" data-issue>Report an issue</button></p>`;
   }
   $('#inst').addEventListener('click', (e) => { const b = e.target.closest('.hint'); if (!b || !S) return; const st = step(); S.hintUsed[st.id] = true; log('hint', { i: +b.dataset.h }); b.outerHTML = `<span class="hintTxt">${esc(st.remediation.hints[+b.dataset.h])}</span>`; });
+  $('#inst').addEventListener('click', (e) => { const b = e.target.closest('[data-sa]'); if (!b || !S || !S.running) return; onAction(b.dataset.sa); });
+  function onAction(id) {
+    log('action', { id });
+    if (id === '__end') { if (canLeave() && !nextPlanStep()) leave('end'); return; }
+    if (tryAssess({ kind: 'action', id })) return;
+    const st = activeSteps().find((s) => actionsOf(s).some((a) => a.id === id));
+    if (st) return handleResult(st.onAction(id, S, T(), pkg.A), st);
+    const nxt = trySkip({ kind: 'action', id }); if (nxt) return handleResult(nxt.onAction(id, S, T(), pkg.A), nxt);
+  }
   const ZONE_ICONS = {
     hands: ['Your hands', '<path d="M15 44V25l-5-9a3 3 0 0 1 5-3l4 7V8a3 3 0 0 1 6 0v11V6a3 3 0 0 1 6 0v13V9a3 3 0 0 1 6 0v21c0 8-5 14-12 14z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>'],
     eyes: ['Your eyes', '<path d="M3 24s8-12 21-12 21 12 21 12-8 12-21 12S3 24 3 24z" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="24" cy="24" r="6" fill="currentColor"/>'],
@@ -208,11 +383,11 @@ export function createRunner({ R, store, bus }) {
   };
   function renderZones() { $('#zones').innerHTML = (pkg.zones || []).map((z) => `<div class="zone" data-zone="${z}" aria-label="Drop zone: ${ZONE_ICONS[z][0]}"><svg viewBox="0 0 48 48" aria-hidden="true">${ZONE_ICONS[z][1]}</svg><span>${ZONE_ICONS[z][0]}</span></div>`).join(''); }
   function renderTray() {
-    const st = step();
+    const act = activeSteps(), cueT = new Set(act.flatMap((s) => s.tools || [])), cueZ = new Set(act.flatMap((s) => s.zoneCue || []));
     // Kit shown = not yet consumed, and distractors only when the mode explicitly allows them (cognitive-load rule).
     $('#tray').innerHTML = pkg.TOOLS.filter((t) => !(t.consumable && S[t.consumable]) && (!t.distractor || M().showDistractors)).map((t) =>
-      `<button class="tool${M().hints && st.tools?.includes(t.id) && (!t.distractor) ? ' cue' : ''}" data-tool="${t.id}" aria-label="Drag ${esc(t.label)}">${toolImg(R, pkg, t)}<span>${esc(t.label)}</span></button>`).join('');
-    $$('#zones .zone').forEach((z) => { const k = z.dataset.zone, on = pkg.zoneDone?.(S, k); z.classList.toggle('on', !!on); z.classList.toggle('cue', !!(M().hints && !on && st.zoneCue?.includes(k))); });
+      `<button class="tool${M().hints && cueT.has(t.id) && (!t.distractor) ? ' cue' : ''}" data-tool="${t.id}" aria-label="Drag ${esc(t.label)}">${toolImg(R, pkg, t)}<span>${esc(t.label)}</span></button>`).join('');
+    $$('#zones .zone').forEach((z) => { const k = z.dataset.zone, on = pkg.zoneDone?.(S, k); z.classList.toggle('on', !!on); z.classList.toggle('cue', !!(M().hints && !on && cueZ.has(k))); });
   }
 
   // ---------- tool drag (HTML → 3D) ----------
@@ -241,21 +416,25 @@ export function createRunner({ R, store, bus }) {
     const up = (ev) => end(ev, false), cancel = (ev) => end(ev, true);
     b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', cancel); move(e);
   });
+  // Order: reveal-on-assessment (pkg.assess) → active step(s) that use the tool → skip-forward to the next step → wrong tool.
   function onDrop(tool, info) {
     const st = step();
     log('drop', { tool, target: info.target, part: info.part, near: info.near });
-    if (!st.tools || !st.tools.includes(tool)) {
-      if (info.target === 'none' && !info.near) return feedback('neutral', 'Returned to kit.');
-      return registerError(st.wrongTool?.[tool] || 'WRONG_TOOL', st);
-    }
-    const res = st.onDrop(info, S, T(), pkg.A, tool);
-    if (!res) return feedback('neutral', 'No valid target there.');
-    handleResult(res, st);
+    if (tryAssess({ kind: 'tool', tool, info })) return;
+    const users = activeSteps().filter((s) => s.tools?.includes(tool));
+    for (const s of users) { const res = s.onDrop(info, S, T(), pkg.A, tool); if (res) return handleResult(res, s); }
+    const nxt = info.target !== 'none' || info.near ? trySkip({ kind: 'tool', tool }) : null; // a drop back on the tray never skips
+    if (nxt) { const res = nxt.onDrop(info, S, T(), pkg.A, tool); return res ? handleResult(res, nxt) : feedback('neutral', 'No valid target there.'); }
+    if (users.length) return feedback('neutral', 'No valid target there.');
+    if (info.target === 'none' && !info.near) return feedback('neutral', 'Returned to kit.');
+    return registerError(st.wrongTool?.[tool] || 'WRONG_TOOL', st);
   }
 
   // ---------- canvas input: handles + taps ----------
   const gl = R.canvas; let drag = null, tapCand = null;
-  function activeHandle() { const st = step(); if (!st.handle) return null; if (st.handleEnabled && !st.handleEnabled(S)) return null; return st.handle; }
+  // A step may offer one handle or several (step.handle string or array; step.handleEnabled(S, name) filters them).
+  function activeHandle() { const n = handlesOf(step()); return n.length ? n[0] : null; }
+  function pickAny(names, sx, sy) { let best = null; for (const n of names) { const h = pickHandle(n, sx, sy); if (h && (!best || h.d < best.d)) best = h; } return best; }
   function pickHandle(name, sx, sy) {
     const H = scene.handles(S), w = H[name]; if (!w) return null;
     // Forgiving grab: radius = max(hitPx, snapPx) around each grab point, and a 2-point handle (e.g. a rod)
@@ -268,16 +447,19 @@ export function createRunner({ R, store, bus }) {
       const t = clamp(((lx - a.x) * vx + (ly - a.y) * vy) / L2, 0, 1), d = Math.hypot(a.x + vx * t - lx, a.y + vy * t - ly);
       if (d <= T().hitPx && (!best || d < best.d)) best = { d, i: t < 0.5 ? 0 : 1 };
     }
-    return best ? { name, index: best.i, world: pts[best.i], H } : null;
+    return best ? { name, index: best.i, world: pts[best.i], H, d: best.d } : null;
   }
   gl.addEventListener('pointerdown', (e) => {
-    if (!S || !S.running) return; const name = activeHandle();
-    if (name) { const h = pickHandle(name, e.clientX, e.clientY); if (h) { e.preventDefault(); e.stopImmediatePropagation(); R.controls.enabled = false; gl.setPointerCapture(e.pointerId); drag = { id: e.pointerId, h, ctx: pkg.gestures[name].begin(api, e, h) }; log('handle_start', { handle: name }); return; } }
+    if (!S || !S.running) return; const names = handlesOf(step());
+    let h = names.length ? pickAny(names, e.clientX, e.clientY) : null;
+    // Skip-forward by handle: grabbing a handle of the next plan step when the current step may be left undone.
+    if (!h && canLeave()) { const n = nextPlanStep(), nh = handlesOf(n); const h2 = nh.length ? pickAny(nh, e.clientX, e.clientY) : null; if (h2 && leave('handle:' + h2.name)) h = pickAny(handlesOf(step()), e.clientX, e.clientY); }
+    if (h) { e.preventDefault(); e.stopImmediatePropagation(); R.controls.enabled = false; gl.setPointerCapture(e.pointerId); drag = { id: e.pointerId, h, ctx: pkg.gestures[h.name].begin(api, e, h) }; log('handle_start', { handle: h.name }); inputTo(step()); return; }
     tapCand = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
   }, { capture: true });
   gl.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id) pkg.gestures[drag.h.name].move(api, e, drag.ctx); });
   gl.addEventListener('pointerup', (e) => {
-    if (drag && e.pointerId === drag.id) { const d = drag; drag = null; R.controls.enabled = true; const ev = pkg.gestures[d.h.name].end(api, e, d.ctx) || {}; log('handle_end', { handle: d.h.name, ...(ev.logData || {}) }); const st = step(); if (st.onHandleEnd) handleResult(st.onHandleEnd(ev, S, T(), pkg.A), st); return; }
+    if (drag && e.pointerId === drag.id) { const d = drag; drag = null; R.controls.enabled = true; const ev = pkg.gestures[d.h.name].end(api, e, d.ctx) || {}; ev.handle = d.h.name; log('handle_end', { handle: d.h.name, ...(ev.logData || {}) }); const st = step(); if (st.onHandleEnd && S?.running) handleResult(st.onHandleEnd(ev, S, T(), pkg.A), st); return; }
     if (tapCand && e.pointerId === tapCand.id && Math.hypot(e.clientX - tapCand.x, e.clientY - tapCand.y) < 8 && performance.now() - tapCand.t < 600) onTap(e);
     tapCand = null;
   });
@@ -285,7 +467,7 @@ export function createRunner({ R, store, bus }) {
   function onTap(e) {
     if (!S) return; const hit0 = scene.tapHit ? scene.tapHit(api, e.clientX, e.clientY) : null, tx = e.clientX, ty = e.clientY, hit = { ...(hit0 || {}), sx: tx, sy: ty, px: (p) => (p ? R.screenDist(p, tx, ty) : Infinity) };
     if (app.debug && hit0) $('#dbgCal').textContent = pkg.calibrate ? pkg.calibrate(api, hit) : JSON.stringify(hit.point);
-    const st = step(); if (!st.onTap || !S.running) return;
+    const st = activeSteps().find((s) => s.onTap); if (!st || !S.running) return;
     log('tap', { point: hit.point ? hit.point.map((v) => +v.toFixed(4)) : null }); handleResult(st.onTap(hit, S, T(), pkg.A), st);
   }
 
@@ -317,18 +499,20 @@ export function createRunner({ R, store, bus }) {
   $('#soundBtn').addEventListener('click', () => { app.sound = !app.sound; $('#soundBtn').setAttribute('aria-pressed', app.sound); $('#soundBtn span').textContent = app.sound ? 'Sound' : 'Muted'; if (!app.sound) stopAudio(); });
 
   // ---------- panels (decisions, forms, findings) ----------
-  let panelDef = null;
-  function openPanel(name, ctx) {
-    panelDef = pkg.panels[name]; const P = $('#panel'); P.hidden = false; $('#inst').hidden = true; log('panel', { name });
+  // A panel belongs to the step that opened it (in an open-order group that may not be the first active step).
+  let panelDef = null, panelSt = null;
+  function openPanel(name, ctx, st) {
+    panelDef = pkg.panels[name]; panelSt = st || step(); const P = $('#panel'); P.hidden = false; $('#inst').hidden = true; log('panel', { name });
     P.innerHTML = panelDef.render(api, ctx); panelDef.onOpen?.(api, P, ctx); requestAnimationFrame(updateShift);
   }
-  function closePanel() { if (panelDef) panelDef.onClose?.(api); panelDef = null; $('#panel').hidden = true; if (S && !S.finished) $('#inst').hidden = false; }
+  function closePanel() { if (panelDef) panelDef.onClose?.(api); panelDef = null; panelSt = null; $('#panel').hidden = true; if (S && !S.finished) { $('#inst').hidden = false; renderInstruction(); } }
   $('#panel').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-p]'); if (!b || !S || !S.running) return; const st = step(), a = b.dataset.p;
+    const b = e.target.closest('button[data-p]'); if (!b || !S || !S.running || !panelDef) return; const st = panelSt || step(), a = b.dataset.p;
+    if (a === 'cancel') { log('panel_cancel'); closePanel(); return; }
     let res;
-    if (a === 'submit') { const f = panelDef.collect($('#panel')); log('form', f); res = st.onForm(f, S, T(), pkg.A); }
+    if (a === 'submit') { const f = panelDef.collect($('#panel'), api); log('form', f); res = st.onForm(f, S, T(), pkg.A); }
     else { log('decision', { choice: a }); res = st.onDecision(a, S, T(), pkg.A); }
-    if (res.ok || res.regress) closePanel();
+    if (res && (res.ok || res.regress)) closePanel();
     handleResult(res, st);
   });
 
@@ -451,13 +635,21 @@ export function createRunner({ R, store, bus }) {
   const pickConf = (sel, b) => document.querySelectorAll(sel + ' [data-conf]').forEach((x) => x.setAttribute('aria-pressed', String(x === b && x.getAttribute('aria-pressed') !== 'true')));
   const confVal = (sel) => { const b = document.querySelector(sel + ' [data-conf][aria-pressed="true"]'); return b ? +b.dataset.conf : null; };
   function renderDebrief() {
-    const ev = S.mode === 'evaluation', go = ev && S.finished && !S.failed && S.overrides === 0, p = prog();
-    const head = ev ? `<div class="verdict ${go ? 'go' : 'nogo'}">${go ? 'GO' : 'NO-GO'}</div>` : '<div class="verdict inst">INSTRUCTIONAL RUN COMPLETE</div>';
-    const reason = S.failed ? `<p class="reason"><b>${esc(pkg.ERRORS[S.failed.code].title)}</b> (${esc(S.failed.step)}). ${esc(pkg.ERRORS[S.failed.code].coach)}</p>` : '';
+    const ev = S.mode === 'evaluation', v = S.verdicts || null, dOnly = !!S.decisionOnly;
+    const go = ev && S.finished && (S.go != null ? S.go : !S.failed && S.overrides === 0), p = prog();
+    const head = !ev ? `<div class="verdict inst">INSTRUCTIONAL RUN COMPLETE</div>${v ? '<p class="small">Practice, not scored.</p>' : ''}`
+      : dOnly && !S.failed ? '<div class="verdict inst">DECISION-ONLY PRACTICE RESULT</div><p class="small">Correct decision recorded. The procedure measures are not applicable this run. Not an ICT sign-off.</p>'
+      : `<div class="verdict ${go ? 'go' : 'nogo'}">${go ? 'GO' : 'NO-GO'}</div>`;
+    const evLabel = ev && v ? `<p class="small" id="evalRunLabel">${esc(evalRunLabel(p.evalRuns))} · VITAL Evaluation run — training aid practice result.</p>` : '';
+    const reason = S.failed ? `<p class="reason"><b>${esc(errorTitle(pkg, S.failed.code))}</b> (${esc(stepTitle(pkg, S.failed.step))}). ${esc(pkg.aarText?.(S.errorLog.find((e) => e.code === S.failed.code) || { code: S.failed.code }, S) || pkg.ERRORS[S.failed.code]?.coach || '')}</p>` : '';
     const ovr = S.overrides ? `<p class="reason">Instructor overrides used (${S.overrides}) — run not eligible for GO.</p>` : '';
-    const rows = pkg.STEPS.map((st, i) => { const c = S.completed[st.id], n = S.errors[st.id] || 0; return `<tr><td>${i + 1}</td><td>${esc(st.title)}</td><td class="${c ? 'ok' : 'bad'}">${c ? '✓ Done' : '✕ Not done'}</td><td class="num">${n}</td></tr>`; }).join('');
-    const errs = S.errorLog.length ? S.errorLog.map((e) => `<li><span class="mono">${mmss(e.t)}</span> ${esc(e.step)} — ${esc(pkg.ERRORS[e.code].title)}</li>`).join('') : '<li>No errors logged.</li>';
-    const objs = pkg.OBJECTIVES.map((o) => { const done = o.steps.every((id) => S.completed[id]); const n = o.steps.reduce((a, id) => a + (S.errors[id] || 0), 0); return `<li class="${!done ? 'bad' : n ? 'warn' : 'ok'}"><span>${!done ? '✕' : n ? '⚠' : '✓'}</span>${esc(o.text)}${n ? ` <small>(${n} error${n > 1 ? 's' : ''})</small>` : ''}</li>`; }).join('');
+    const ids = planIds(), inPlan = new Set(ids);
+    const rows = ids.map((id, i) => { const st = byId(id), c = S.completed[id], n = S.errors[id] || 0; return `<tr><td>${i + 1}</td><td>${esc(st.title)}</td><td class="${c ? 'ok' : st.optional ? '' : 'bad'}">${c ? '✓ Done' : st.optional ? '– Not done' : '✕ Not done'}</td><td class="num">${n}</td></tr>`; }).join('');
+    const errs = S.errorLog.length ? S.errorLog.map((e) => { const aar = e.critical && pkg.aarText ? pkg.aarText(e, S) : ''; return `<li><span class="mono">${mmss(e.t)}</span> ${esc(stepTitle(pkg, e.step))} — ${esc(errorTitle(pkg, e.code))}${e.critical ? ' <b>(critical)</b>' : ''}${aar ? `<br><small>${esc(aar)}</small>` : ''}</li>`; }).join('') : '<li>No errors logged.</li>';
+    const objs = pkg.OBJECTIVES.map((o) => { const st = o.steps.filter((id) => inPlan.has(id)); if (!st.length) return `<li><span>–</span>${esc(o.text)} <small>(not part of this run)</small></li>`; const done = st.every((id) => S.completed[id] || byId(id).optional); const n = st.reduce((a, id) => a + (S.errors[id] || 0), 0); return `<li class="${!done ? 'bad' : n ? 'warn' : 'ok'}"><span>${!done ? '✕' : n ? '⚠' : '✓'}</span>${esc(o.text)}${n ? ` <small>(${n} error${n > 1 ? 's' : ''})</small>` : ''}</li>`; }).join('');
+    const meas = v ? `<h3>Measures</h3><div class="scroll"><table id="measureTable"><thead><tr><th>Measure</th><th>Result</th></tr></thead><tbody>${v.map((m) => `<tr><td>${esc(m.title)}</td><td class="${m.verdict === MEASURE_GO ? 'ok' : m.verdict === MEASURE_NA ? '' : 'bad'}">${ev ? esc(m.verdict) + (m.note ? ` <small>(${esc(m.note)})</small>` : '') : 'Practice'}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const tms = Object.keys(S.timers).length ? `<ul class="small" id="timerLines">${Object.entries(timerRec()).map(([id, r]) => `<li>${esc(pkg.TIMERS[id].label)} ${mmss(r.active)} active (limit ${mmss(r.limit)}${r.done ? '' : '; not completed'})${r.over ? ' — over the limit' : ''} · Simulation Guide paused ${mmss(r.paused)}, not counted · total ${mmss(r.active + r.paused)}${ev ? '' : ' (information only)'}</li>`).join('')}</ul>` : '';
+    const notes = pkg.aarNotes ? pkg.aarNotes(api) : '';
     let btns;
     if (laneCtx) btns = `<button class="primary" data-a="lanenext">${laneCtx.pos + 1 < laneCtx.n ? `Next task (${laneCtx.pos + 2} of ${laneCtx.n}) →` : 'Finish lane →'}</button><button data-a="back">Leave lane</button>`;
     else if (ev && go) btns = p.testPassPending ? '<button class="primary" data-a="done">Complete task →</button>' : '<button class="primary" data-a="quiz">Knowledge check →</button>';
@@ -465,9 +657,10 @@ export function createRunner({ R, store, bus }) {
     else btns = '<button class="primary" data-a="eval">Start evaluation</button><button data-a="quiz">Knowledge check</button>';
     const extra = (pkg.debriefStats?.(api) || []).map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
     const post = ev && S.runUuid && !laneCtx ? (S.confPost !== undefined ? '<p class="small ok" id="confPost">Confidence recorded — thank you.</p>' : confRow('confPost', 'How confident do you feel now?')) : '';
-    $('#debriefBody').innerHTML = `<p class="kicker">${esc(taskNumberLabel(pkg))} · AFTER-ACTION REVIEW</p><h1>${esc(pkg.TASK.short)}</h1>${head}${reason}${ovr}${post}
+    $('#debriefBody').innerHTML = `<p class="kicker">${esc(taskNumberLabel(pkg))} · AFTER-ACTION REVIEW</p><h1>${esc(pkg.TASK.short)}</h1>${head}${evLabel}${reason}${ovr}${post}
     <div class="stats"><div><small>Time on task</small><b>${mmss(S.simTime)}</b></div><div><small>Errors</small><b>${S.totalErrors}</b></div>${extra}</div>
     ${ev ? `<p class="note" id="guidePaused">${esc(pausedText(guideClock.total, mmss))}. Time on task does not include it.</p>` : ''}
+    ${meas}${tms}${notes}
     <h3>Steps</h3><div class="scroll"><table><thead><tr><th>#</th><th>Step</th><th>Status</th><th class="num">Errors</th></tr></thead><tbody>${rows}</tbody></table></div>
     <h3>Error log</h3><ul class="elog">${errs}</ul><h3>Objectives</h3><ul class="checks">${objs}</ul>
     <h3>What you just practiced</h3><p>${esc(pkg.TASK.summary)}</p>

@@ -30,7 +30,7 @@ function casualtyMaterial(u, opts) {
 varying float vMask; varying float vFS; varying float vFP; varying float vFH; varying vec3 vWPos;
 uniform vec3 uWound; uniform float uWoundOn; uniform float uBlood; uniform vec3 uAbr; uniform float uAbrOn;
 uniform vec3 uNipR; uniform vec3 uNipL; uniform float uNipOn; uniform float uPallor; uniform float uPallorX; uniform vec3 uWet; uniform float uWetOn; uniform vec3 uSeat; uniform float uSeatOn;
-uniform vec3 uCut; uniform float uCutR; uniform float uShirt; uniform float uShorts;
+uniform vec3 uCut; uniform float uCutR; uniform vec3 uCut2; uniform float uCutR2; uniform float uShirt; uniform float uShorts;
 float gWet = 0.0; float gRough = -1.0; float gSheen = 1.0;
 ${GLSL_NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -38,7 +38,7 @@ ${GLSL_NOISE}`)
   vec3 col = diffuseColor.rgb;
   float n = vnoise(vWPos*110.0)*0.5 + vnoise(vWPos*28.0)*0.5;
   float m = vMask;
-  bool cut = uCutR > 0.0 && length(vWPos - uCut) < uCutR + (n-0.5)*0.012;
+  bool cut = (uCutR > 0.0 && length(vWPos - uCut) < uCutR + (n-0.5)*0.012) || (uCutR2 > 0.0 && length(vWPos - uCut2) < uCutR2 + (n-0.5)*0.012);
   float edge = (n - 0.5) * 0.004;
   bool inShorts = uShorts > 0.5 && vFP + edge > 0.0, inShirt = uShirt > 0.5 && vFS + edge > 0.0 && !cut && !inShorts;
   if (m > 3.5) {} else if (inShirt) {           // PT shirt (black moisture-wicking)
@@ -101,7 +101,7 @@ export function createCasualty(R, opts = {}) {
     uWound: { value: new THREE.Vector3(9, 9, 9) }, uWoundOn: { value: 0 }, uBlood: { value: 0 }, uAbr: { value: new THREE.Vector3(9, 9, 9) }, uAbrOn: { value: 0 },
     uNipR: { value: new THREE.Vector3(9, 9, 9) }, uNipL: { value: new THREE.Vector3(9, 9, 9) }, uNipOn: { value: 0 },
     uPallor: { value: 0 }, uPallorX: { value: 9 }, uWet: { value: new THREE.Vector3(9, 9, 9) }, uWetOn: { value: 0 }, uSeat: { value: new THREE.Vector3(9, 9, 9) }, uSeatOn: { value: 0 },
-    uCut: { value: new THREE.Vector3(9, 9, 9) }, uCutR: { value: 0 }, uShirt: { value: opts.shirt === false ? 0 : 1 }, uShorts: { value: 1 },
+    uCut: { value: new THREE.Vector3(9, 9, 9) }, uCutR: { value: 0 }, uCut2: { value: new THREE.Vector3(9, 9, 9) }, uCutR2: { value: 0 }, uShirt: { value: opts.shirt === false ? 0 : 1 }, uShorts: { value: 1 },
   };
   const mesh = new THREE.SkinnedMesh(geo, casualtyMaterial(u, opts)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const bones = meta.bones.map((b) => { const bone = new THREE.Bone(); bone.name = b.name; return bone; });

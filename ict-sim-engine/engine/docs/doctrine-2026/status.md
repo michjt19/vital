@@ -2,6 +2,13 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-16: 081-000-0238 IO rebuild shipped
+
+- Live: humerus (both arms), proximal tibia, distal tibia; seeded variants, per-measure GO/NO-GO, hidden 3:00 timer, documentation entry.
+- Shared pieces for the next ICTs: `src/engine/scoring.js`, `scenario.js`, `docentry.js`.
+- Follow-ups: FAST1 sternal site; no IV-attempt tool; V3 burn and V4 wet/shivering visuals; D11 review of button-driven steps; step counter clipped at 390 px; side-by-side wording check against the CMC M10 PDFs before `verified: true`.
+- Next: 0125 (ready to build, D19/D20), then 0037, 0120, 0122. 0120/0122 docs stay local until their wording fix.
+
 ## 2026-12-15: All-32-ICT build started (in progress)
 
 Design `docs/superpowers/specs/2026-12-15-all-32-icts-design.md`; plan `docs/superpowers/plans/2026-12-15-all-32-icts.md`
