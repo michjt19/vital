@@ -77,7 +77,7 @@ test('validation-reminders (Deno) inline copy matches aliases.js, the SL1 list a
   const ts = fs.readFileSync(new URL('../../supabase/functions/validation-reminders/index.ts', import.meta.url), 'utf8');
   for (const [from, to] of Object.entries(PKG_ALIASES)) assert.ok(ts.includes(`'${from}': '${to}'`), `alias ${from}`);
   for (const t of ICTL_SL1) assert.ok(ts.includes(`"ictl:${t.number}": "${t.number} ${ictlTitle(t.title)}"`), t.number); // displayed titles (D15 map)
-  for (const n of ["'io-0238': '081-000-0238 Place an Intraosseous Device'", "'skill-tourniquet': 'Limb Tourniquet (Two-Handed Windlass)'", "'skill-ncd': 'Needle Chest Decompression'"]) assert.ok(ts.includes(n), n);
+  for (const n of ["'io-0238': '081-000-0238 Place an Intraosseous Device'", "'mh-0125': '081-000-0125 Treat Massive Hemorrhage'", "'ci-0037': '081-000-0037 Treat a Patient With Chest Injury'", "'skill-tourniquet': 'Limb Tourniquet (Two-Handed Windlass)'", "'skill-ncd': 'Needle Chest Decompression'"]) assert.ok(ts.includes(n), n);
 });
 test('D15 display map: ICTL typos shown corrected wherever ICTL titles are listed; data keeps the ICTL spelling', () => {
   assert.deepEqual({ ...DISPLAY_FIX }, { Neuropsychatric: 'Neuropsychiatric', Cricothyriodotomy: 'Cricothyroidotomy' });

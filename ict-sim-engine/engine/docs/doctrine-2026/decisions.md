@@ -265,6 +265,17 @@ the outline makes any failed step a NO-GO, so in 0125 a missed non-C checklist s
 a NO-GO for its measure. C flags set AAR priority only. 081-000-0238 is unaffected (graded at measure level,
 already ruled).
 
+## D21 — 081-000-0037 v1 scope and rulings (2026-12-16; Sam delegated these calls)
+- **v1 casualty:** variant (b) only (left open wound, tension after the seal), not in shock, vented seals, dry skin,
+  day, vein available. Other variants and overlays, including blood products and calcium, are refinement-pass work.
+- **Open questions Q19–Q36** in `content/081-000-0037.md` take the draft's proposed defaults where they touch v1.
+  Those that only touch unbuilt variants stay open until that variant is built.
+- [SDV], [MA] and [SIM] values used by v1 are approved as design values, never shown as sourced.
+- **v1 simplifications [SIM]:** rib position, angle and depth are choices; the hold counts in 2 s clicks; the NDC site
+  tolerance is a 3.2 cm radius; positioning is logged once, after the seal; one NDC per run; TACEVAC arrives at
+  seal + 420 s and the final reassessment follows it; CIE-07 needs tension breath sounds to have been revealed;
+  CIE-18 is scored at needle withdrawal.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

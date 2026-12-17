@@ -8,6 +8,7 @@ export const MOS = [
   { code: '68W', name: 'Combat Medic Specialist', branch: 'Enlisted · Medical', items: [
     { title: 'Place an Intraosseous Device', pkg: 'io-0238', region: 'shoulder' },
     { title: 'Treat Massive Hemorrhage', pkg: 'mh-0125', region: 'thigh' },
+    { title: 'Treat a Patient With Chest Injury', pkg: 'ci-0037', region: 'chest' },
   ] },
 ];
 

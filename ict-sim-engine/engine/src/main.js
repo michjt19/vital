@@ -34,6 +34,7 @@ import { MOS, ADDITIONAL_SKILLS, RETIRED, SHELVED_MOS } from './catalog.js';
 import tq from './ict/tq/index.js';
 import io from './ict/io/index.js';
 import mh from './ict/mh/index.js';
+import ci from './ict/ci/index.js';
 import orient from './ict/orient/index.js';
 import nd from './ict/nd/index.js';
 
@@ -73,7 +74,7 @@ document.addEventListener('visibilitychange', () => {
 const registry = createRegistry();
 // ICTs and Additional skills (D4). The orientation is NOT registered: it is not an ICT or a skill, never listed, and
 // launched only from the end of the first-run tour (route ORIENT_ROUTE). It is still checked against the contract here.
-[io, mh, tq, nd].forEach((p) => registry.register(p));
+[io, mh, ci, tq, nd].forEach((p) => registry.register(p));
 const orientCheck = validatePackage(orient);
 if (!orientCheck.ok) console.error('[registry] orientation quarantined:', orientCheck.issues);
 const ORIENT_ROUTE = 'orientation';
