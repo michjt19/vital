@@ -62,7 +62,9 @@ locator used in the packs verified).
   selection (15/25/45 mm), unsourced "posteromedially" and infiltration coaching, SF 600 vs DD 1380. See the 081-000-0238 pack §3.
 - Card-ID collisions: NDC card `TCCC-CMC-SC-29 30 MAY 2026` vs JETT card `TCCC-CMC-SC-29_15 MAY 2025`;
   M6 Wound Closure Device `TCCC-CMC-SC-26_15 MAY 2025` vs M15 Analgesic Medications `TCCC-CMC-SC-26 30 MAY
-  2026`; CMC Module 8 chest seal card is footed `TCCC-CPP-SC-28`; CMC Module 23 checklist is CPP-labelled.
-  Cite cards by module + name + date (README §6 row 26).
+  2026`; CMC Module 8 chest seal card is footed `TCCC-CPP-SC-28`; CMC Module 23 checklist is CPP-labelled;
+  DD 1380 instruction card `#TCCC-CMC-SC-66 30 MAY 2026` (used by 081-000-0037 / -0125) vs M7 Cric (Open
+  Surgical) card, whose first page is footed `#TCCC-CMC-SC-66 09 AUG 2023` (later pages `SC-67 30 MAY 2026`).
+  Cite cards by module + name + date (README §6 row 26, which now lists the SC-66 pair).
 - `grade-sheets.json` override flags updated 2026-12-15 (9e, 9f, 10e(4)/10f(4), 11d).
 - Discrepancies logged in `../README.md` §6 (#19 onward; Phase 1 overrides #35–#39).

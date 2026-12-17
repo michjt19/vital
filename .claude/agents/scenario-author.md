@@ -2,7 +2,7 @@
 name: scenario-author
 description: Writes original VITAL practice scenarios (trauma lanes on the DA 7742 structure, medical/sick-call lanes on the DA 7741 structure, and single-ICT cases) from a doctrine-librarian source pack. Use when a new lane or case is needed or an existing one must be revised.
 tools: Read, Grep, Glob, Edit, Write
-model: opus
+model: sonnet
 ---
 
 # Role

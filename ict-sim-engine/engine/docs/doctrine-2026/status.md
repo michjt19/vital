@@ -2,6 +2,35 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-15: All-32-ICT build started (in progress)
+
+Design `docs/superpowers/specs/2026-12-15-all-32-icts-design.md`; plan `docs/superpowers/plans/2026-12-15-all-32-icts.md`
+(approach B: overlapping pipeline; sick-call ICTs use a case-based format, built with 0250 first).
+
+- Content drafts in `content/` (DRAFT, not verified, nothing engineered): 081-000-0238 (IO rebuild), 081-000-0125,
+  081-000-0037. Each has steps, physiology and scoring; 0238 and 0125 have had one compliance + consistency fix pass.
+- Licensing (repo is public): committed content files hold step ids, own-words labels, scored facts and locators only;
+  fuller working sequences live in git-ignored `sources-local/working/`. In-app step order that follows a
+  card is acceptable with own-words labels + citation (D17 L1; non-commercial only).
+- Per-ICT decision lists (Task C gate) before any engineering: 0238/0125 ruled (D18/D19); others pending their sheets.
+
+**Handoff state (2026-12-15 12:47 AST, stopped for usage limit; nothing committed, nothing engineered):**
+Sam delegated the open rulings on 2026-12-15: recorded as decisions.md D17 (cross-ICT L1–L4), D18 (0238), D19 (0125).
+| ICT | Stage | Next step |
+|---|---|---|
+| 0238 IO rebuild | Ruled (D17/D18). Alignment edit to the draft was **stopped part-way** (had reached §8B) | Re-run assessment-designer "apply D17/D18" (check what's already applied), consistency-auditor, then sim-engineer → qa-verifier → own PR |
+| 0125 Massive Hemorrhage | Ruled (D17/D19). Alignment edit **stopped part-way** (was rewriting §7 as the ruled list; the pack Q18 row may or may not be done) | Same as 0238 |
+| 0037 Chest Injury | Fix pass 5 done (Q35, Q36 new). Compliance PASS. Final consistency audit **stopped before reporting** | Re-run consistency-auditor; then write `content/081-000-0037-sam-decisions.md` and rule under delegation (my leaning on Q32: log the early second NDC, don't NO-GO) |
+| 0120 Finger Thoracostomy | Draft complete (physiology + scoring). Compliance **FIX** (wording too close to CPP card: FTE-11/16/18/20/26 AAR, FTK-08/12/15/17/19, step labels FT-11/13/24–27/33, pack L128/175/261–263; see compliance report); consistency audit **stopped before reporting** | Re-run consistency-auditor, then one fix pass with both, then the decision sheet (rule Q1 local-authorization line firm) |
+| 0122 Surgical Cric | Pack + §9 + draft + physiology done. Scoring (§10) **stopped part-way** (was doing the header/§4/§9.2 tidy-up after §10) | Resume assessment-designer, then compliance + consistency, then the sheet |
+| 0049 TCCC / 0055 Triage | Blocked: CMC M11/M13 checklists, TCCC Supplement A not in hand | — |
+
+Cross-ICT decisions L1–L4 (licensing, scoring frame, 9-line, timer display): `content/cross-ict-sam-decisions.md`.
+Lessons applied to every new draft: own-words labels + scored facts + locators only (repo public, CC BY-NC-ND);
+order is NO-GO only where a source fixes it; list scoring couplings to unsourced values; TC 8-800: 85% line 2-49,
+bands 2-51, retest 2-49/2-50, verbalization 2-34a + 2-44, 2-45c(1) don't worsen / (2) don't improve.
+Nothing is committed yet: `content/`, `packs/` (0120, 0122 new; 0037, 0125 edits), decisions.md (D17–D19), sources.md (CPG 74, CPG 39, TC 2-50, Cric-Key gap), README.md §6 row 26 and this file are uncommitted.
+
 ## 2026-12-15: D4 cleanup + Phase 1 source packs shipped
 
 ### Shipped

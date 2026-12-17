@@ -2,7 +2,7 @@
 name: doctrine-librarian
 description: Owns VITAL's source registry. Use before any content work to confirm the governing source and its current edition, extract the exact passages a task or scenario needs, check cross-references (task numbers, CPG IDs, skill-sheet names), and log discrepancies between sources. Use whenever a new document arrives or a "current" claim must be checked.
 tools: Read, Grep, Glob, Edit, Write, WebSearch, WebFetch, Bash
-model: opus
+model: sonnet
 ---
 
 # Role

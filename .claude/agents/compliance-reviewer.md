@@ -2,7 +2,7 @@
 name: compliance-reviewer
 description: Read-only gate that checks VITAL content and UI for training-aid framing, no certification or qualification claims, licensing (no reproduced Deployed Medicine or Fieldcraft text), PII, distribution statements, and the offline/no-network rule. Use before Sam's approval on every content change and on every UI copy change.
 tools: Read, Grep, Glob
-model: opus
+model: sonnet
 ---
 
 # Role
