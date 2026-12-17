@@ -140,8 +140,9 @@ test('gamify: pre-D4 tourniquet GOs (now an Additional skill) do not earn ICT ba
 // ---------- kinds and task numbers ----------
 const step = (id) => ({ id, title: 't', instruction: 'i', camera: 'full', ref: 'r', stateChanges: [], apply: () => {}, remediation: { hints: ['h'] }, onTap: () => {}, tap: true });
 const fake = (kind, number) => ({ id: 'fake', ...(kind ? { kind } : {}), TASK: { title: 'T', ...(number === undefined ? {} : { number }), equipment: ['Gloves'] },
-  MODES: { evaluation: { id: 'evaluation', showDistractors: true }, instructional: { id: 'instructional', showDistractors: false } },
-  STEPS: [step('S1')], createScene() {}, newState() {}, TOOLS: [],
+  // D17 L2/L4 ICT contract: measures, Evaluation continues after a critical miss, Instructional hides the run clock.
+  MODES: { evaluation: { id: 'evaluation', showDistractors: true, continueAfterCritical: true }, instructional: { id: 'instructional', showDistractors: false, showTimer: false } },
+  MEASURES: [{ id: 'M1', title: 'Measure 1' }], STEPS: [step('S1')], createScene() {}, newState() {}, TOOLS: [],
   QUESTION_BANK: Array.from({ length: 15 }, (_, i) => ({ id: `Q${i}`, step: 'S1', why: 'w', a: 0, c: ['x', 'y'] })) });
 test('registry: ICTs require a task number; Additional skills must not carry one', () => {
   assert.equal(validatePackage(fake(undefined, '081-000-0238')).ok, true);
@@ -291,7 +292,7 @@ test('D15 NCD: the unsourced "secure the hub" (tape) step is not scored; other s
 test('D14/D15 copy: no IFU citation or 1–2 cm / dwell content in IO; no CMC "above the original" in the tourniquet', () => {
   if (!pk) return;
   const io = JSON.stringify([pk.io.TASK, pk.io.STEPS.map((s) => [s.ref, s.instruction, s.remediation]), pk.io.QUESTION_BANK, pk.io.ERRORS]);
-  assert.ok(!/IFU|1–2 cm|dwell|24 h/.test(io), 'IO learner text'); assert.ok(/#TCCC-CMC-09-01/.test(io) && /#TCCC-CMC-12-01/.test(io), 'IO cites CMC M10 instructions + checklist');
+  assert.ok(!/IFU|1–2 cm|dwell|24 h\b/.test(io), 'IO learner text'); // "24 hours" (outline WARNING, same-site IO) is sourced; bare "24 h" dwell wording is not assert.ok(/#TCCC-CMC-09-01/.test(io) && /#TCCC-CMC-12-01/.test(io), 'IO cites CMC M10 instructions + checklist');
   assert.ok(/1 cm above the surgical neck/.test(io));
   const tq = JSON.stringify([pk.tq.TASK, pk.tq.STEPS.map((s) => [s.ref, s.remediation]), pk.tq.QUESTION_BANK]);
   assert.ok(!/above the original|proximal to the first/.test(tq) && /side-by-side with the first/.test(tq));

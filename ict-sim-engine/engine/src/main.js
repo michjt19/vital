@@ -27,6 +27,7 @@ import { canonId, canonFlags } from './engine/aliases.js';
 import { controlsHtml } from './engine/guide.js';
 import { createRenderer, disposeTree } from './engine/render.js';
 import { createRunner } from './engine/runner.js';
+import { stepTitle, errorTitle } from './engine/scoring.js';
 import { createCasualty } from './engine/casualty.js';
 import { kitThumb, toolImg } from './engine/thumbs.js';
 import { MOS, ADDITIONAL_SKILLS, RETIRED, SHELVED_MOS } from './catalog.js';
@@ -332,7 +333,7 @@ function renderDashboard() {
 }
 function actRow(e) {
   const t = ictName(e.ict);
-  const m = e.type === 'run.completed' ? [e.mode === 'evaluation' ? (e.go ? 'go' : 'nogo') : 'inst', e.mode === 'evaluation' ? (e.go ? '✓' : '✕') : 'P', `${e.mode === 'evaluation' ? (e.go ? 'GO' : 'NO-GO') : 'Practice run'} · ${t}`, `${mmss(e.time)} · ${e.errors} error${e.errors === 1 ? '' : 's'}`]
+  const m = e.type === 'run.completed' ? [e.mode === 'evaluation' && e.result !== 'decision-only' ? (e.go ? 'go' : 'nogo') : 'inst', e.mode === 'evaluation' && e.result !== 'decision-only' ? (e.go ? '✓' : '✕') : 'P', `${e.mode === 'evaluation' ? (e.result === 'decision-only' ? 'Decision-only practice' : e.go ? 'GO' : 'NO-GO') : 'Practice run'} · ${t}`, `${mmss(e.time)} · ${e.errors} error${e.errors === 1 ? '' : 's'}`]
     : e.type === 'test.submitted' ? [e.pass ? 'go' : 'nogo', e.pass ? '✓' : '✕', `Knowledge check ${e.pass ? 'passed' : 'not passed'} · ${t}`, `${e.correct}/${e.total} correct`]
     : e.type === 'ict.completed' ? ['done', '★', `${isSkill(registry.get(e.ict)?.pkg) ? 'Skill practice complete' : 'Task complete'} · ${t}`, 'Recorded on this device']
     : e.type === 'practice.completed' ? ['inst', 'P', `Targeted practice · ${t}`, `${e.steps.length} step${e.steps.length > 1 ? 's' : ''}`]
@@ -398,7 +399,7 @@ function renderTask(id) {
     </div><div class="stack">
       <div class="card"><h2>Start</h2><div class="launch">
         <button class="opt" data-launch="${pk.id}" data-mode="instructional"${v.ok ? '' : ' disabled'}><b>Practice · Instructional</b><small>Hints and coaching, wider tolerances, no time pressure, no failure.</small></button>
-        <button class="opt primary" data-launch="${pk.id}" data-mode="evaluation"${v.ok ? '' : ' disabled'}><b>Evaluate · GO / NO-GO</b><small>No hints, standard tolerances, timer on. Safety-critical errors end the run.</small></button></div>
+        <button class="opt primary" data-launch="${pk.id}" data-mode="evaluation"${v.ok ? '' : ' disabled'}><b>Evaluate · GO / NO-GO</b><small>${pk.MODES.evaluation.continueAfterCritical ? 'No hints, standard tolerances. A critical miss makes the run NO-GO; the run continues to the end and the review lists every miss.' : 'No hints, standard tolerances, timer on. Safety-critical errors end the run.'}</small></button></div>
         <p class="small" style="margin-top:12px">After a GO: 10-question knowledge check, 100% to pass.</p>
         <p class="small"><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></p></div>
       <div class="card"><h2>Your record</h2>${facts.map(([a, b]) => `<div class="factrow"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
@@ -678,9 +679,9 @@ function renderLanes(arg) {
 }
 function renderLaneAar(r) {
   const pkgOf = (id) => registry.get(id)?.pkg, n = (v) => (Number.isFinite(+v) ? +v : 0);
-  const rows = r.tasks.map((t, i) => `<tr><td data-l="#">${i + 1}</td><td data-l="Task">${esc(ictName(t.ict))}${kindOf(pkgOf(t.ict)) === 'skill' ? ' <small class="muted">(Additional skill)</small>' : ''}</td><td data-l="Result" class="${t.missing ? '' : t.go ? 'ok' : 'bad'}">${t.missing ? 'Not run' : t.go ? 'GO' : 'NO-GO'}${t.reason && pkgOf(t.ict)?.ERRORS[t.reason] ? `<br><small>${esc(pkgOf(t.ict).ERRORS[t.reason].title)}</small>` : ''}</td><td data-l="Time" class="num">${t.missing ? '—' : mmss(t.time)}${t.paused > 0 ? `<br><small class="muted">guide ${mmss(t.paused)}</small>` : ''}</td><td data-l="Errors" class="num">${t.missing ? '—' : n(t.errors)}</td></tr>`).join('');
+  const rows = r.tasks.map((t, i) => `<tr><td data-l="#">${i + 1}</td><td data-l="Task">${esc(ictName(t.ict))}${kindOf(pkgOf(t.ict)) === 'skill' ? ' <small class="muted">(Additional skill)</small>' : ''}</td><td data-l="Result" class="${t.missing ? '' : t.go ? 'ok' : 'bad'}">${t.missing ? 'Not run' : t.go ? 'GO' : 'NO-GO'}${t.reason && pkgOf(t.ict)?.ERRORS[t.reason] ? `<br><small>${esc(errorTitle(pkgOf(t.ict), t.reason))}</small>` : ''}</td><td data-l="Time" class="num">${t.missing ? '—' : mmss(t.time)}${t.paused > 0 ? `<br><small class="muted">guide ${mmss(t.paused)}</small>` : ''}</td><td data-l="Errors" class="num">${t.missing ? '—' : n(t.errors)}</td></tr>`).join('');
   const errs = r.tasks.filter((t) => t.errorLog.length).map((t) => { const pk = pkgOf(t.ict);
-    return `<li><b>${esc(ictName(t.ict))}</b><ul>${t.errorLog.map((e) => `<li>${esc(pk?.STEPS.find((x) => x.id === e.step)?.title || e.step)} — ${esc(pk?.ERRORS[e.code]?.title || e.code)}</li>`).join('')}</ul></li>`; }).join('');
+    return `<li><b>${esc(ictName(t.ict))}</b><ul>${t.errorLog.map((e) => `<li>${esc(stepTitle(pk, e.step))} — ${esc(errorTitle(pk, e.code))}${e.critical ? ' (critical)' : ''}</li>`).join('')}</ul></li>`; }).join('');
   const weak = r.tasks.filter((t) => !t.missing && !t.go && registry.get(t.ict)?.validation.ok);
   $('#lnAar').innerHTML = `<div class="card"><div class="cardhead"><h2>${esc(r.title)}</h2><a class="btn sm" href="#lanes">All lanes</a></div>
     <p class="kicker">Lane after-action review · ${fmtDate(r.startedAt)}</p>

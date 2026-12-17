@@ -16,12 +16,12 @@ with sync_playwright() as p:
     tx=wp[0]-4.3*0.0254; ty=pg.evaluate("x=>__ICT.A.axisY(x)+__ICT.A.ryAt(x)",tx); tz=pg.evaluate("x=>__ICT.A.zcAt(x)",tx)
     tool(pg,'tq',lambda: off(proj(pg,[tx,ty,tz]),0,-30)); print('TQ S3 at 4.3in, 30px off', st(pg), 'seated in:', round(pg.evaluate("()=>(__ICT.A.woundX-__ICT.S.tqX)/0.0254"),2))
     wt(pg); t=H(pg,'tail'); drag(pg,proj(pg,t),proj(pg,[t[0],t[1],t[2]+0.07]),18); pg.wait_for_timeout(400); print('TQ S4 short pull', st(pg), 'tension', pg.evaluate("()=>__ICT.S.tension"))
-    # ---- IO (evaluation, fast-forward to S3) ----
+    # ---- IO 081-000-0238 (practice of HU3 clean + HU6 driver placement, right humerus) ----
     pg.goto(URL+'#about'); pg.wait_for_timeout(500); pg.goto(URL+'#ict-io-0238'); pg.wait_for_timeout(2500)
-    pg.evaluate("()=>__ICT.runner.startSim('evaluation',[2,3])"); wt(pg)
-    site=pg.evaluate("()=>__ICT.A.sitePos()")
-    tool(pg,'alcohol',lambda: off(proj(pg,site),48,20)); print('IO S3 52px off', st(pg))
-    tool(pg,'drv45',lambda: off(proj(pg,site),-40,30)); print('IO S4 50px off', st(pg), 'seated on site:', pg.evaluate("s=>{const p=__ICT.S.seatPos;return Math.hypot(p[0]-s[0],p[1]-s[1],p[2]-s[2])<1e-6}",site))
+    pg.evaluate("()=>{const ix=(id)=>__ICT.pkg.STEPS.findIndex(s=>s.id===id);__ICT.runner.startSim('evaluation',[ix('HU3'),ix('HU6')])}"); wt(pg)
+    site=pg.evaluate("()=>__ICT.A.siteGeom('R_HU',__ICT.S.pose).pos")
+    tool(pg,'alcohol',lambda: off(proj(pg,site),48,20)); print('IO HU3 52px off', st(pg))
+    tool(pg,'driver',lambda: off(proj(pg,site),-40,30)); print('IO HU6 50px off', st(pg), 'seated on site:', pg.evaluate("s=>{const p=__ICT.S.seatPos;return !!p&&Math.hypot(p[0]-s[0],p[1]-s[1],p[2]-s[2])<1e-6}",site))
     # ---- ND (evaluation, fast-forward to S4) ----
     pg.goto(URL+'#about'); pg.wait_for_timeout(500); pg.goto(URL+'#ict-skill-ncd'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>__ICT.runner.startSim('evaluation',[3,4,5])"); wt(pg)
