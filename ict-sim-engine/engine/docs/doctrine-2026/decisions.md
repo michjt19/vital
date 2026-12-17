@@ -259,6 +259,12 @@ Source sheet: `content/081-000-0125-sam-decisions.md`; question numbers match §
 - **Q21:** follows D17 L2(c); the draft's Instructional rows must be updated to match.
 - **Q6, Q7, Q20 sim values** approved as design values, never shown as sourced.
 
+## D20 — 081-000-0125 stricter grading standard (2026-12-16; Sam delegated this call)
+Named exception under D17 L2(a). The 0125 ICTL standard requires all performance steps with 100% accuracy and
+the outline makes any failed step a NO-GO, so in 0125 a missed non-C checklist step of the variant's section is
+a NO-GO for its measure. C flags set AAR priority only. 081-000-0238 is unaffected (graded at measure level,
+already ruled).
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.
