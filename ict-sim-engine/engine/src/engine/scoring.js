@@ -2,7 +2,9 @@
 //
 // The rules, in one place so they are auditable:
 //   * A measure is GO when no CRITICAL error attributed to it (ERRORS[code].measure) was logged in the run (D17 L2(a)).
-//     Non-critical errors are logged and shown in the AAR but never fail a measure.
+//     Non-critical errors are logged and shown in the AAR but never fail a measure, EXCEPT an error logged with
+//     `nogo: true`: the named stricter standard of an ICT whose own standard is "every step" (D17 L2(a), D20). Such a
+//     miss fails its measure and is still shown as non-critical (the critical flag only sets AAR priority).
 //   * A package may mark a measure 'na' (not applicable this run, e.g. no IO indicated) or 'notdone' (the run ended
 //     before the measure was attempted, e.g. the access decision ruled IO out when it was indicated). 'notdone' is NO-GO.
 //   * The run is GO only if every measure is GO or N/A, at least one measure is GO, there are no instructor overrides,
@@ -23,7 +25,7 @@ export function measureVerdicts(measures, errorLog, errors, status = {}) {
   return (measures || []).map((m) => {
     const st = status[m.id];
     if (st === 'na') return { id: m.id, title: m.title, verdict: MEASURE_NA, codes: [], note: 'not applicable this run' };
-    const codes = [...new Set((errorLog || []).filter((e) => e.critical === true && errors?.[e.code]?.measure === m.id).map((e) => e.code))];
+    const codes = [...new Set((errorLog || []).filter((e) => (e.critical === true || e.nogo === true) && errors?.[e.code]?.measure === m.id).map((e) => e.code))];
     if (st === 'notdone') return { id: m.id, title: m.title, verdict: MEASURE_NOGO, codes, note: 'not performed' };
     return { id: m.id, title: m.title, verdict: codes.length ? MEASURE_NOGO : MEASURE_GO, codes, note: '' };
   });

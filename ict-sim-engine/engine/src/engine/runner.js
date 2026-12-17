@@ -141,15 +141,16 @@ export function createRunner({ R, store, bus }) {
   // of a stored run reads the flag the error was logged with, never the current ERRORS table.
   function registerError(code, st, detail) {
     const e = pkg.ERRORS[code]; if (!e) { console.error('Unknown error code', code); return; }
-    S.errors[st.id] = (S.errors[st.id] || 0) + 1; S.totalErrors++; S.errorLog.push({ t: S.simTime, step: st.id, code, critical: e.critical, ...(detail ? { detail } : {}) });
+    S.errors[st.id] = (S.errors[st.id] || 0) + 1; S.totalErrors++; S.errorLog.push({ t: S.simTime, step: st.id, code, critical: e.critical, ...(e.nogo ? { nogo: true } : {}), ...(detail ? { detail } : {}) });
     log('error', { code, critical: e.critical, ...(detail ? { detail } : {}) });
-    feedback('error', M().coaching ? `${e.title} — ${e.coach}` : `✕ ${e.title}`); updateHUD();
-    if (e.critical && S.mode === 'evaluation' && !S.failed && continues()) { S.failed = { code, step: st.id }; log('result_fixed', { go: false, code }); }
+    if (!M().silentErrors) feedback('error', M().coaching ? `${e.title} — ${e.coach}` : `✕ ${e.title}`); // silentErrors: recorded now, shown only in the AAR
+    updateHUD();
+    if ((e.critical || e.nogo) && S.mode === 'evaluation' && !S.failed && continues()) { S.failed = { code, step: st.id }; log('result_fixed', { go: false, code }); }
     else if (e.critical && M().criticalFail && !continues()) fail(code, st);
   }
   // Step + error code (+ the critical flag it was logged with) of every error in the run (lane after-action review).
   // Older records lack `critical`; readers must not substitute the current table.
-  const errorLogRec = () => S.errorLog.map(({ step, code, critical }) => ({ step, code, critical }));
+  const errorLogRec = () => S.errorLog.map(({ step, code, critical, nogo }) => ({ step, code, critical, ...(nogo ? { nogo } : {}) }));
 
   // ---------- scored task timers (D17 L4: not shown during the run, reported in the AAR) ----------
   // Active time = sim time between start and stop; the sim clock does not advance while the Simulation Guide is open, so
@@ -202,8 +203,10 @@ export function createRunner({ R, store, bus }) {
   const canLeave = () => !S.practice && activeSteps().every((s) => s.optional || s.skipCode || S.completed[s.id]);
   const accepts = (st, input) => (input.kind === 'tool' ? !!st.tools?.includes(input.tool) : input.kind === 'action' ? actionsOf(st).some((a) => a.id === input.id) : handlesOf(st).includes(input.name));
   // Leave the current step/group for the next plan step. Returns the next step, or null if blocked (coaching + critical).
-  function leave(why) {
-    const open = activeSteps().filter((s) => !S.completed[s.id]), nxt = nextPlanStep();
+  function leave(why, over = []) {
+    const open = [...activeSteps(), ...over].filter((s) => !S.completed[s.id]);
+    let nxt = nextPlanStep();
+    if (over.length) { const ids = planIds(), id = ids.slice(ids.indexOf(over[over.length - 1].id) + 1).find((x) => !S.passed[x]); nxt = id ? byId(id) : null; }
     const codes = open.filter((s) => s.skipCode && !(s.skipIf && !s.skipIf(S)));
     const reg = (s) => registerError(s.skipCode, s, s.skipDetail?.(S));
     if (M().coaching && codes.some((s) => pkg.ERRORS[s.skipCode]?.critical)) { codes.forEach(reg); return null; }
@@ -215,11 +218,17 @@ export function createRunner({ R, store, bus }) {
   }
   function trySkip(input) {
     if (!S.running || !canLeave()) return null; const nxt = nextPlanStep();
-    if (!nxt || !accepts(nxt, input)) return null;
-    return leave(input.kind + ':' + (input.tool || input.id || input.name));
+    if (!nxt) return null;
+    const over = []; let t = nxt;
+    // pkg.skipChain: the input may belong to a later step when every plan step in between may be left undone.
+    if (pkg.skipChain) { const ids = planIds(); while (t && !accepts(t, input) && (t.optional || t.skipCode)) { over.push(t); const id = ids[ids.indexOf(t.id) + 1]; t = id ? byId(id) : null; } }
+    if (!t || !accepts(t, input)) return null;
+    return leave(input.kind + ':' + (input.tool || input.id || input.name), over);
   }
   // First input routed to a step that starts a scored timer starts it (any result, including an error).
-  const inputTo = (st) => { if (st?.timerStart) timerStart(st.timerStart); };
+  // timerStart / timerStop: a timer id, a list of ids, or fn(S) → list (timers that run only for some variants).
+  const timerIds = (v) => [].concat((typeof v === 'function' ? v(S) : v) || []);
+  const inputTo = (st) => { timerIds(st?.timerStart).forEach(timerStart); };
   const confRec = () => (S.confPre === undefined ? {} : { confidence_pre: S.confPre });
   const laneRec = () => (laneCtx ? { lane: laneCtx.session } : {});
   // Graded runs (evaluation mode, which includes every lane task) record the Simulation Guide paused time (D4).
@@ -253,7 +262,7 @@ export function createRunner({ R, store, bus }) {
     if (res && res.set) Object.assign(S, res.set);
     st.apply(S, pkg.A, res);
     S.completed[st.id] = { t: S.simTime }; S.passed[st.id] = true; log('step_complete', { step: st.id, override: res === null });
-    if (st.timerStop) timerStop(st.timerStop);
+    timerIds(st.timerStop).forEach(timerStop);
     feedback('ok', `✓ ${st.title}`);
     if (S.practice) {
       if (st.id !== pkg.STEPS[S.practice.targets[S.practice.cur]].id) { renderTray(); renderInstruction(); return; } // another member of a practised group
@@ -330,7 +339,7 @@ export function createRunner({ R, store, bus }) {
     $('#hStep').textContent = S.practice ? `Practice ${S.practice.cur + 1} of ${S.practice.targets.length}` : `Step ${cur + 1} of ${ids.length}`;
     $('#hSeg').innerHTML = ids.map((id, i) => `<i class="${S.completed[id] ? 'd' : i === cur ? 'c' : ''}"></i>`).join('');
     $('#hTitle').textContent = st.group && !S.practice ? (pkg.GROUP_TITLES?.[st.group] || st.title) : st.title; $('#hMode').textContent = M().label.toUpperCase(); $('#hMode').className = 'chip ' + S.mode;
-    $('#hErr').textContent = S.totalErrors; $('#prog').style.width = `${(done / Math.max(1, ids.length)) * 100}%`;
+    $('#hErr').textContent = M().silentErrors && S.running ? '—' : S.totalErrors; $('#prog').style.width = `${(done / Math.max(1, ids.length)) * 100}%`;
     $('#hTask').textContent = taskNumberLabel(pkg); // ICT number; "Additional skill" / "Orientation" for other kinds (D4)
   }
   let hudTick = 0;
@@ -385,7 +394,7 @@ export function createRunner({ R, store, bus }) {
   function renderTray() {
     const act = activeSteps(), cueT = new Set(act.flatMap((s) => s.tools || [])), cueZ = new Set(act.flatMap((s) => s.zoneCue || []));
     // Kit shown = not yet consumed, and distractors only when the mode explicitly allows them (cognitive-load rule).
-    $('#tray').innerHTML = pkg.TOOLS.filter((t) => !(t.consumable && S[t.consumable]) && (!t.distractor || M().showDistractors)).map((t) =>
+    $('#tray').innerHTML = pkg.TOOLS.filter((t) => !(t.consumable && S[t.consumable]) && (!t.when || t.when(S)) && (!t.distractor || M().showDistractors)).map((t) =>
       `<button class="tool${M().hints && cueT.has(t.id) && (!t.distractor) ? ' cue' : ''}" data-tool="${t.id}" aria-label="Drag ${esc(t.label)}">${toolImg(R, pkg, t)}<span>${esc(t.label)}</span></button>`).join('');
     $$('#zones .zone').forEach((z) => { const k = z.dataset.zone, on = pkg.zoneDone?.(S, k); z.classList.toggle('on', !!on); z.classList.toggle('cue', !!(M().hints && !on && cueZ.has(k))); });
   }
@@ -608,15 +617,18 @@ export function createRunner({ R, store, bus }) {
       <h3>References</h3><ul class="small">${li(t.refs)}</ul>
       <div class="ifoot"><fieldset class="modepick"><legend>Mode</legend>${modes.map((id) => { const m = pkg.MODES[id]; return `<label><input type="radio" name="mode" value="${id}"${id === (preferMode || 'evaluation') ? ' checked' : ''}><span><b>${esc(m.label)}</b><small>${id === 'evaluation' ? 'GO / NO-GO · default' : 'Coached · not scored'}</small></span></label>`; }).join('')}</fieldset>
       <p class="mblurb" id="mBlurb"></p>
+      ${laneCtx ? '' : (pkg.setupOptions || []).map((o) => `<label class="fld">${esc(o.label)}<select data-f="${esc(o.key)}" data-setup>${o.options.map((x) => `<option value="${esc(x.v)}">${esc(x.t)}</option>`).join('')}</select></label>`).join('')}
       ${laneCtx ? '' : confRow('confPre', 'Before you start: how confident are you performing this task right now?')}
       <div class="row"><button class="primary" id="iStart">Begin</button><button data-a="back">${laneCtx ? 'Leave lane' : 'Back'}</button></div>
       <p class="note">Training aid only — supplements hands-on training. Real care follows current guidelines and unit SOP.</p></div>`;
     const sync = () => { const id = $('input[name=mode]:checked').value; $('#mBlurb').textContent = pkg.MODES[id].blurb; if ($('#confPre')) $('#confPre').hidden = id !== 'evaluation'; $('#iStart').textContent = id === 'evaluation' ? 'Begin evaluation' : 'Begin practice'; };
     $$('input[name=mode]').forEach((r) => r.addEventListener('change', sync)); sync();
   }
+  // Choices a package offers before the run (pkg.setupOptions, e.g. the wound type). An empty value = seeded.
+  const setupPick = () => { const out = {}; $$('#s-intro [data-setup]').forEach((el) => { if (el.value) out[el.dataset.f] = el.value; }); return Object.keys(out).length ? { setup: out } : {}; };
   $('#s-intro').addEventListener('click', (e) => {
     const c = e.target.closest('#confPre [data-conf]'); if (c) { pickConf('#confPre', c); return; }
-    if (e.target.closest('#iStart')) { const mode = $('input[name=mode]:checked').value; startAudio(); setAudio(0); startSim(mode, null, mode === 'evaluation' && !laneCtx ? { pre: confVal('#confPre') } : {}); } // lanes never ask (field omitted = not asked)
+    if (e.target.closest('#iStart')) { const mode = $('input[name=mode]:checked').value; startAudio(); setAudio(0); startSim(mode, null, { ...(mode === 'evaluation' && !laneCtx ? { pre: confVal('#confPre') } : {}), ...setupPick() }); } // lanes never ask (field omitted = not asked)
     if (e.target.closest('[data-a=back]')) bus.emit('runner:exit');
   });
 
@@ -645,7 +657,7 @@ export function createRunner({ R, store, bus }) {
     const ovr = S.overrides ? `<p class="reason">Instructor overrides used (${S.overrides}) — run not eligible for GO.</p>` : '';
     const ids = planIds(), inPlan = new Set(ids);
     const rows = ids.map((id, i) => { const st = byId(id), c = S.completed[id], n = S.errors[id] || 0; return `<tr><td>${i + 1}</td><td>${esc(st.title)}</td><td class="${c ? 'ok' : st.optional ? '' : 'bad'}">${c ? '✓ Done' : st.optional ? '– Not done' : '✕ Not done'}</td><td class="num">${n}</td></tr>`; }).join('');
-    const errs = S.errorLog.length ? S.errorLog.map((e) => { const aar = e.critical && pkg.aarText ? pkg.aarText(e, S) : ''; return `<li><span class="mono">${mmss(e.t)}</span> ${esc(stepTitle(pkg, e.step))} — ${esc(errorTitle(pkg, e.code))}${e.critical ? ' <b>(critical)</b>' : ''}${aar ? `<br><small>${esc(aar)}</small>` : ''}</li>`; }).join('') : '<li>No errors logged.</li>';
+    const errs = S.errorLog.length ? S.errorLog.map((e) => { const aar = (e.critical || e.nogo) && pkg.aarText ? pkg.aarText(e, S) : ''; return `<li><span class="mono">${mmss(e.t)}</span> ${esc(stepTitle(pkg, e.step))} — ${esc(errorTitle(pkg, e.code))}${e.critical ? ' <b>(critical)</b>' : e.nogo ? ' <b>(NO-GO item)</b>' : ''}${aar ? `<br><small>${esc(aar)}</small>` : ''}</li>`; }).join('') : '<li>No errors logged.</li>';
     const objs = pkg.OBJECTIVES.map((o) => { const st = o.steps.filter((id) => inPlan.has(id)); if (!st.length) return `<li><span>–</span>${esc(o.text)} <small>(not part of this run)</small></li>`; const done = st.every((id) => S.completed[id] || byId(id).optional); const n = st.reduce((a, id) => a + (S.errors[id] || 0), 0); return `<li class="${!done ? 'bad' : n ? 'warn' : 'ok'}"><span>${!done ? '✕' : n ? '⚠' : '✓'}</span>${esc(o.text)}${n ? ` <small>(${n} error${n > 1 ? 's' : ''})</small>` : ''}</li>`; }).join('');
     const meas = v ? `<h3>Measures</h3><div class="scroll"><table id="measureTable"><thead><tr><th>Measure</th><th>Result</th></tr></thead><tbody>${v.map((m) => `<tr><td>${esc(m.title)}</td><td class="${m.verdict === MEASURE_GO ? 'ok' : m.verdict === MEASURE_NA ? '' : 'bad'}">${ev ? esc(m.verdict) + (m.note ? ` <small>(${esc(m.note)})</small>` : '') : 'Practice'}</td></tr>`).join('')}</tbody></table></div>` : '';
     const tms = Object.keys(S.timers).length ? `<ul class="small" id="timerLines">${Object.entries(timerRec()).map(([id, r]) => `<li>${esc(pkg.TIMERS[id].label)} ${mmss(r.active)} active (limit ${mmss(r.limit)}${r.done ? '' : '; not completed'})${r.over ? ' — over the limit' : ''} · Simulation Guide paused ${mmss(r.paused)}, not counted · total ${mmss(r.active + r.paused)}${ev ? '' : ' (information only)'}</li>`).join('')}</ul>` : '';

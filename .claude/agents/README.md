@@ -29,6 +29,8 @@ approver** for all content and workflows (decisions log D10). No role may mark c
 | `consistency-auditor` | Cross-checks every artifact against every other: decisions ↔ sources ↔ ICTL ↔ packages ↔ scenarios ↔ scoring ↔ UI copy ↔ docs | No (report) |
 | `qa-verifier` | Build, tests, run the app, confirm behavior and records/migrations before ship | Tests only |
 
+> Building ICT packages: follow `ict-sim-engine/engine/docs/doctrine-2026/build-workflow.md` (token-lean order, models and queue).
+
 ## Pipeline
 
 **Content (a task package, skill station or scenario)**

@@ -2,6 +2,12 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-16: 081-000-0125 Treat Massive Hemorrhage shipped
+
+- Live: V1-V3 tourniquets (with conversion), V4 packing, V5 XSTAT or gauze, V6 neck, V7 axilla, V8 inguinal with improvised pressure device.
+- From here the build follows `build-workflow.md` (v1 first, depth later). Next: batch 1, 0037 + 0120.
+- v2: SAM JT, CRoC, JETT, CUF reposition overlay, low-light option; SME pass on gestures and tolerances; add the four extra error codes to the content doc and clear its pre-D20 non-C wording.
+
 ## 2026-12-16: 081-000-0238 IO rebuild shipped
 
 - Live: humerus (both arms), proximal tibia, distal tibia; seeded variants, per-measure GO/NO-GO, hidden 3:00 timer, documentation entry.
