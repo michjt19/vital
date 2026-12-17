@@ -2,6 +2,12 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-16: 081-000-0037 Treat a Patient With Chest Injury shipped
+
+- Live (v1, D21): left chest GSW, seal, tension after the seal, burp, needle decompression, circulation (not in shock), DD 1380.
+- Refinement pass: other variants (a, c-f), shock/blood overlays, non-vented/wet/low-light overlays, geometric rib/angle/depth, SME pass.
+- Next: 0120 Finger Thoracostomy (local drafts need the licensing wording fix before any of their text is pushed).
+
 ## 2026-12-16: 081-000-0125 Treat Massive Hemorrhage shipped
 
 - Live: V1-V3 tourniquets (with conversion), V4 packing, V5 XSTAT or gauze, V6 neck, V7 axilla, V8 inguinal with improvised pressure device.

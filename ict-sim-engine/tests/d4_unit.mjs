@@ -169,7 +169,7 @@ if (pk) test('real packages: IO is ICT 081-000-0238; skills have no number; all 
 // ---------- catalog ----------
 test('catalog: 68W lists only packaged SL1 ICTs; skills are a separate group; retired names kept for lookup', () => {
   const w = MOS.find((m) => m.code === '68W');
-  assert.deepEqual(w.items.map((i) => i.pkg), ['io-0238', 'mh-0125']);
+  assert.deepEqual(w.items.map((i) => i.pkg), ['io-0238', 'mh-0125', 'ci-0037']);
   assert.ok(w.items.every((i) => i.pkg), 'no planned (package-less) entries');
   assert.equal(ADDITIONAL_SKILLS.name, 'Additional skills (Non-ICTs)');
   assert.deepEqual(ADDITIONAL_SKILLS.items.map((i) => i.pkg), ['skill-tourniquet', 'skill-ncd']);
@@ -196,7 +196,7 @@ test('orientation: not in the catalog, not on an ICT-style route, no entry point
   assert.ok(!all.includes('orient-101'));
   const tpl = fs.readFileSync(path.join(SRC, '../template.html'), 'utf8'), main = fs.readFileSync(path.join(SRC, 'main.js'), 'utf8');
   assert.ok(!/ict-orient|dOrient/.test(tpl), 'no Help link / dashboard card'); assert.ok(!/ict-orient|dOrient|orientDone/.test(main), 'no route or records row');
-  assert.ok(/\[io, mh, tq, nd\]\.forEach\(\(p\) => registry\.register\(p\)\)/.test(main), 'orientation is not registered as a package');
+  assert.ok(/\[io, mh, ci, tq, nd\]\.forEach\(\(p\) => registry\.register\(p\)\)/.test(main), 'orientation is not registered as a package');
 });
 test('onboarding: the orientation route never triggers the tour', () => {
   const base = { signedIn: true, gate: 'allow', syncState: 'idle', lastSync: 'x', events: [] };
