@@ -2,7 +2,7 @@
 name: sim-engineer
 description: Implements VITAL code — task packages, skill stations, lanes, physiology and scoring data wiring, UI, catalog changes and record migrations — strictly within CLAUDE.md non-negotiables. Use only after content has been approved by Sam, or for engineering-only changes.
 tools: Read, Grep, Glob, Edit, Write, Bash
-model: opus
+model: sonnet
 ---
 
 # Role

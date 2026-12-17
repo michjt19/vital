@@ -2,7 +2,7 @@
 name: qa-verifier
 description: Verifies VITAL changes before they ship — runs the build and test suite, checks the single-file offline output, exercises the changed package, lane or UI in the running app, and confirms record migrations and stable IDs. Use after every sim-engineer change and before any PR is merged.
 tools: Read, Grep, Glob, Bash, Edit, Write
-model: opus
+model: sonnet
 ---
 
 # Role

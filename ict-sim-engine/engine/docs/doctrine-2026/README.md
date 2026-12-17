@@ -177,7 +177,7 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 23 | CMC M6 neck junctional | Card step 14: swathe uninjured-side arm; checklist step 17: injured side | **D14** 0125-3: either side is a GO; report to source owner |
 | 24 | 0037 evaluation guidance | Mentions training in MOPP4; conditions say MOPP 4 Never | Conditions govern |
 | 25 | TCCC 2026 TACEVAC §16a | Says NDC procedure is in "Section (4a)"; it is TFC §5a | Cite §5a |
-| 26 | CMC card IDs | NDC card (M8, 30 MAY 2026) and JETT card (M6, 15 MAY 2025) both `TCCC-CMC-SC-29`; M6 Wound Closure Device (15 MAY 2025) and M15 Analgesic Medications (30 MAY 2026) both `TCCC-CMC-SC-26`; M8 chest seal card footed `TCCC-CPP-SC-28`; M23 checklist CPP-labelled | Cite by module + card name + date |
+| 26 | CMC card IDs | NDC card (M8, 30 MAY 2026) and JETT card (M6, 15 MAY 2025) both `TCCC-CMC-SC-29`; M6 Wound Closure Device (15 MAY 2025) and M15 Analgesic Medications (30 MAY 2026) both `TCCC-CMC-SC-26`; M8 chest seal card footed `TCCC-CPP-SC-28`; M23 checklist CPP-labelled; DD 1380 instruction card (M21, 30 MAY 2026) and M7 Cric (Open Surgical) card page 1 (09 AUG 2023) both `TCCC-CMC-SC-66` (Cric later pages `SC-67 30 MAY 2026`) | Cite by module + card name + date |
 | 27 | CMC M10 IO instructions (09 FEB 22), DA 7742 9f(2) | IO after two failed IV attempts | **D2** / TCCC §6c: IO if IV not quickly obtainable |
 | 28 | CMC M10 EZ-IO flush | Card/checklist 10 mL; Skill Instructions 5–10 mL | **D14** 0238-3: 10 mL scored |
 | 29 | VITAL `src/ict/io` | Coaching "1–2 cm above surgical neck" (IFU, unregistered); CMC says 1 cm; cites unreachable humerus card | **D14** 0238-2/0238-5: cite CMC M10 Skill Instructions + checklist; IFU-only content removed |

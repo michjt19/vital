@@ -207,6 +207,58 @@ Master-trainer review of the Phase 1 packs raised these; ruled by D0 (TCCC 2026 
 
 - **0049-3 addition:** an antibiotic already given earlier in TFC is not penalised.
 
+## D17 — Cross-ICT rulings L1–L4 (2026-12-15; Sam delegated these calls)
+Source sheet: `content/cross-ict-sam-decisions.md`. Ruled by D0, D10 and the TC 8-800 frame.
+- **L1 licensing:** the D10 rule stands (paraphrase + cite). An in-app step order that follows a
+  CC BY-NC-ND card is acceptable when the labels are VITAL's own words and the card is cited; the
+  clinical sequence is functional, and no card wording, layout or graphics are reproduced. Committed
+  files hold ids, own-words labels, scored facts and locators only; fuller working sequences stay in
+  git-ignored `sources-local/working/`. This rests on VITAL staying non-commercial: any paid,
+  sponsored or vendor use needs a fresh licensing review or CoTCCC/Deployed Medicine permission first.
+- **L2 scoring frame (all ICTs):**
+  (a) A measure is GO when every critical (C) item of its governing checklist passes; non-C misses
+  are logged and shown in the AAR but do not fail the measure. The run is GO only if every ICTL
+  measure is GO. Where an ICT's own standard is stricter (e.g. "all steps"), the stricter rule
+  governs for that ICT and its decision sheet must name the exception.
+  (b) Evaluation continues to the end of the run after a critical miss; the result stays NO-GO and
+  the AAR lists every miss.
+  (c) Instructional mode may widen [SIM] tolerances only (never a sourced limit) and records
+  "practice, not scored".
+- **L3 9-line:** not scored in a standalone ICT unless that ICT's ICTL measures require it; scored
+  in DA 7742 lanes (D2).
+- **L4 timers:** the Evaluation HUD shows the run clock only. A scored task timer (e.g. 3-min IO,
+  3-min NDC) is not displayed and is reported in the AAR. Instructional hides the run clock
+  (runner `showTimer`).
+
+## D18 — 081-000-0238 IO rebuild rulings (2026-12-15; Sam delegated these calls)
+Source sheet: `content/081-000-0238-sam-decisions.md`; question numbers match §10 of
+`content/081-000-0238.md`. All recommendations on the sheet are adopted, with these notes:
+- **Q19:** one shock sign (TCCC §6b "and/or") supports the access decision. A vein check (or a
+  failed IV attempt) is needed before an IO only (TCCC §6c(1)(2)), matching 0037.
+- **Q3:** a fracture of the target bone is a limb contraindication the learner must find (outline
+  WARNING). D16 0238-7 covers tourniqueted or proximally injured limbs, not this.
+- **Q5:** V8 is dropped from the first build, so Q15 and Q22 are moot.
+- **Q6:** required documentation fields are site, time placed and what was given (design rule;
+  no source lists fields).
+- **Q12:** a burned arm is not an "injured limb" under D16; burns stay on one arm.
+- **Q18:** follows D17 L2(b). **Q21:** flush accepted at 10 mL (EZ-IO) / 5 mL (FAST1).
+- **Q10, Q11, Q13, Q14, Q16, Q21 sim values** approved as design values ([SDV]/[SIM]), never shown
+  as sourced.
+- The draft's §8B Evaluation timer display must follow D17 L4.
+
+## D19 — 081-000-0125 Treat Massive Hemorrhage rulings (2026-12-15; Sam delegated these calls)
+Source sheet: `content/081-000-0125-sam-decisions.md`; question numbers match §7 of
+`content/081-000-0125.md`. All recommendations on the sheet are adopted, with these notes:
+- **Q2:** no 9-line (D17 L3). **Q11:** TQ 1-min / 3-min timers start at gloves-on (D14 as written;
+  no change). **Q12:** shock-check placement is coaching only (no source fixes the order).
+- **Q4/Q14:** for a casualty not in shock with a limb TQ, conversion is expected and keeping the TQ
+  is NO-GO (TCCC §6g(2)). **Q15:** the convert-or-keep answer is frozen at run start.
+- **Q22:** the V5 XSTAT wound is in the groin crease below the inguinal ligament with a deep, narrow
+  tract (XSTAT card indication; TCCC §3b(1)). Hemostatic-gauze packing is also GO; no junctional TQ
+  in the V5 kit.
+- **Q21:** follows D17 L2(c); the draft's Instructional rows must be updated to match.
+- **Q6, Q7, Q20 sim values** approved as design values, never shown as sourced.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

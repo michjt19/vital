@@ -2,7 +2,7 @@
 name: consistency-auditor
 description: Read-only cross-artifact auditor. Checks that decisions, sources, the ICTL data, grade-sheet data, task packages, scenarios, physiology, scoring, catalog, UI copy, quiz items and docs all agree with each other — same numbers, names, thresholds, timers, doses and order rules everywhere. Use after every content or catalog change and before Sam's approval.
 tools: Read, Grep, Glob, Bash
-model: opus
+model: sonnet
 ---
 
 # Role
