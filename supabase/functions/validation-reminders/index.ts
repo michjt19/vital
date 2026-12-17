@@ -23,6 +23,7 @@ const ALIASES: Record<string, string> = { 'io-0237': 'io-0238', 'tq-tfc': 'skill
 const SKILL_IDS = ['skill-tourniquet', 'skill-ncd'];
 const NAMES: Record<string, string> = {
   'io-0238': '081-000-0238 Place an Intraosseous Device',
+  'mh-0125': '081-000-0125 Treat Massive Hemorrhage',
   'skill-tourniquet': 'Limb Tourniquet (Two-Handed Windlass)',
   'skill-ncd': 'Needle Chest Decompression',
   "ictl:081-68W-0125": "081-68W-0125 Treat a Patient With Dermatological Complaint",

@@ -42,8 +42,8 @@ with sync_playwright() as p:
     check('records: empty state + reference-only copy', 'No entries yet' in pg.inner_text('#recVal') and 'not official validation records' in pg.inner_text('#recValCard'))
     check('records: no retired (cat:) tasks offered', pg.locator('#vIct option[value^="cat:"]').count() == 0)
     check('records: 32 SL1 ICTs offered in the "ICTs (Skill Level 1)" group', pg.locator('#vIct optgroup[label="ICTs (Skill Level 1)"] option').count() == 32)
-    check('records: packaged ICT offered under its package id, others as ictl:<number>', pg.locator('#vIct option[value="io-0238"]').count() == 1 and pg.locator('#vIct option[value^="ictl:"]').count() == 31
-          and pg.inner_text('#vIct option[value="ictl:081-000-0125"]') == '081-000-0125 Treat Massive Hemorrhage')
+    check('records: packaged ICT offered under its package id, others as ictl:<number>', pg.locator('#vIct option[value="io-0238"]').count() == 1 and pg.locator('#vIct option[value="mh-0125"]').count() == 1 and pg.locator('#vIct option[value^="ictl:"]').count() == 30
+          and pg.inner_text('#vIct option[value="ictl:081-000-0037"]') == '081-000-0037 Treat a Patient With Chest Injury')
     check('records: Additional skills group', sorted(pg.eval_on_selector_all('#vIct optgroup[label="Additional skills (Non-ICTs)"] option', 'els=>els.map(e=>e.value)')) == ['skill-ncd', 'skill-tourniquet'])
     pg.click('#vSave'); check('validate: task required', pg.inner_text('#vMsg') == 'Choose a task.')
     pg.select_option('#vIct', 'io-0238'); pg.click('#vSave'); check('validate: a date required', 'expiration date' in pg.inner_text('#vMsg'))
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     check('add: row sent without user_id (server stamps it)', 'user_id' not in ins and ins['ict_id'] == 'io-0238' and ins['expiration_date'] == D(20) and ins['note'] == 'Validated at BACH', ins)
     pg.wait_for_function("()=>document.querySelectorAll('#recVal [data-val-del]').length===1", timeout=5000)  # list re-renders after the refetch
     check('add: listed as expiring ≤30 days', 'Expires ≤30 days' in pg.inner_text('#recVal'))
-    pg.select_option('#vIct', 'ictl:081-000-0125'); pg.fill('#vExp', D(-2)); pg.click('#vSave'); pg.wait_for_function("()=>document.querySelectorAll('#recVal [data-val-del]').length===2", timeout=5000)
+    pg.select_option('#vIct', 'ictl:081-000-0037'); pg.fill('#vExp', D(-2)); pg.click('#vSave'); pg.wait_for_function("()=>document.querySelectorAll('#recVal [data-val-del]').length===2", timeout=5000)
     check('past expiration shows Expired immediately', 'Expired' in pg.inner_text('#recVal'))
     # edit first entry
     pg.click('[data-val-edit="v1"]'); check('edit: form filled', pg.input_value('#vExp') == D(20) and pg.inner_text('#vSave') == 'Save changes')

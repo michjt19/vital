@@ -45,7 +45,7 @@ export function validatePackage(p) {
     if (s.hold) need(p.holds?.[s.hold], `Step ${s.id}: no hold definition ${s.hold}`);
     if (s.actions) need(typeof s.onAction === 'function', `Step ${s.id}: actions need onAction()`);
     if (s.skipCode) need(p.ERRORS?.[s.skipCode], `Step ${s.id}: unknown skipCode ${s.skipCode}`);
-    ['timerStart', 'timerStop'].forEach((k) => { if (s[k]) need(p.TIMERS?.[s[k]], `Step ${s.id}: ${k} names unknown timer ${s[k]}`); });
+    ['timerStart', 'timerStop'].forEach((k) => { if (s[k] && typeof s[k] !== 'function') [].concat(s[k]).forEach((t) => need(p.TIMERS?.[t], `Step ${s.id}: ${k} names unknown timer ${t}`)); });
     need(s.remediation?.hints?.length >= 1, `Step ${s.id}: remediation needs ≥1 hint`);
     need(!stepIds.has(s.id), `Duplicate step id ${s.id}`);
     stepIds.add(s.id);
@@ -55,7 +55,7 @@ export function validatePackage(p) {
   if (kind === 'ict') {
     need(Array.isArray(p.MEASURES) && p.MEASURES.length > 0 && p.MEASURES.every((m) => m.id && m.title), 'ICT MEASURES missing (D17 L2)');
     const mids = new Set((p.MEASURES || []).map((m) => m.id));
-    Object.entries(p.ERRORS || {}).forEach(([c, e]) => { if (e.critical) need(mids.has(e.measure), `Critical error ${c} names no ICT measure (D17 L2)`); });
+    Object.entries(p.ERRORS || {}).forEach(([c, e]) => { if (e.critical || e.nogo) need(mids.has(e.measure), `Critical error ${c} names no ICT measure (D17 L2)`); });
     need(p.MODES?.evaluation?.continueAfterCritical === true, 'ICT Evaluation must continue after a critical miss (D17 L2(b))');
     need(p.MODES?.instructional?.showTimer === false, 'ICT Instructional hides the run clock (D17 L4)');
     Object.entries(p.TIMERS || {}).forEach(([id, t]) => need(t.label && t.limitSec > 0 && p.ERRORS?.[t.code]?.critical === true, `Timer ${id}: label, limitSec and a critical error code required`));
