@@ -18,7 +18,7 @@ import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAU
 import { rolesState, navVisibility } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, syncText, resetText } from './sync.js';
-import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset } from './profile.js';
+import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset, signupFill } from './profile.js';
 import { createStore } from './engine/store.js';
 import { onboardDue, ONBOARD_EVENT } from './onboarding.js';
 import { createTour } from './tour.js';
@@ -135,6 +135,14 @@ const ICON_PLANNED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3
 
 // ---------- auth state ----------
 let session = null;
+// Setup prompts stay hidden until the account's saved profile has been checked, so they never flash on a new device.
+let profileChecked = false;
+function renderSetupPrompts() {
+  const need = profileChecked && !store.learner.name;
+  $('#meCard').hidden = !need;
+  $('#dProfileCta').innerHTML = need ? '<a class="btn" href="#settings">Set up profile</a>' : '';
+}
+function markProfileChecked() { profileChecked = true; renderSetupPrompts(); }
 // Profile sync. prefs.profileDirty = user id whose local edit is not yet confirmed on the server; it is cleared only when
 // updateProfile resolves true, and while set the server copy never overwrites local (hydrate pushes instead of merging).
 // Nothing is read or written while the device record is bound to another account (sync paused).
@@ -182,9 +190,17 @@ function hydrateProfile() {
   loadRoles();
   const uid = session.user.id, act = () => hydrateAction({ paused: syncPaused(), dirty: profileDirtyFor(prefs, uid) });
   const a = act();
-  if (a === 'skip') return;
+  if (a === 'skip') { markProfileChecked(); return; }
   if (a === 'push') { pushProfile().then((ok) => { if (ok && session && session.user.id === uid && act() === 'merge') hydrateProfile(); }); return; }
-  getProfile(uid).then((p) => { if (!session || session.user.id !== uid || act() !== 'merge') return; const m = mergeProfile(p, store.learner, prefs); if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); } }).catch(() => {});
+  getProfile(uid).then((p) => {
+    if (!session || session.user.id !== uid || act() !== 'merge') return;
+    // Details typed at registration travel with the account; they fill fields still blank on the server and this device.
+    const signup = signupFill(p, session.user.user_metadata, store.learner, prefs.mos);
+    const m = mergeProfile(signup || p, store.learner, prefs);
+    if (m.changed) { store.setLearner(m.learner); prefs.mos = m.mos; savePrefs(); route(); }
+    if (signup) markProfileEdited();
+    markProfileChecked();
+  }).catch(markProfileChecked);
 }
 let recoveryFailed = false, recoveryActive = false, recoveryTokensOk = false; // recoveryActive: this page load holds a live password-recovery session
 const LINK_ERROR_MSG = 'That link is invalid or has expired. Sign in or request a new link.';
@@ -311,7 +327,7 @@ function renderDashboard() {
   $('#dDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   $('#dGreeting').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
   $('#dSub').textContent = L.unit ? `${L.unit}${prefs.mos ? ' · ' + prefs.mos : ''}` : 'Your training readiness at a glance.';
-  $('#dProfileCta').innerHTML = L.name ? '' : '<a class="btn" href="#settings">Set up profile</a>';
+  renderSetupPrompts();
   const C = 2 * Math.PI * 52;
   $('#dRing').innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/>${pct ? `<circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 60 60)"/>` : ''}</svg><div class="ringtxt"><b>${pct}%</b><span>ready</span></div>`;
   $('#dReadyTxt').innerHTML = `<b>${k.complete} of ${k.available}</b> available ICTs are GO and current.${k.due ? ` <span class="warn">${k.due} need sustainment within 30 days.</span>` : ''}`;
@@ -779,7 +795,7 @@ $('#soNo').addEventListener('click', () => ($('#soDlg').hidden = true));
 // Local clear + rebind to the current user, whose cloud record then downloads on the next pull. A pending profile edit
 // made under another account is dropped so it can never be pushed to this account; then this account's profile loads.
 $('#resetYes').addEventListener('click', () => { const er = eraseProfileReset(syncPaused()); store.reset(); if (er.clearLearner) store.setLearner({ name: '', unit: '', rank: '' }); if (er.clearMos) prefs.mos = ''; if (er.clearDirty && prefs.profileDirty) { prefs.profileDirty = ''; } savePrefs(); sync.rebind(); $('#resetDlg').hidden = true; route(); hydrateProfile(); syncSoon(); });
-bus.on('store:learner', () => { const L = store.learner, n = L.name; $('#whoInit').textContent = n ? n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '··'; $('#meName').textContent = n || 'Set up your profile'; $('#meSub').textContent = n ? (L.unit || 'Learner ' + L.id) : 'Name and unit'; });
+bus.on('store:learner', renderSetupPrompts);
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg', '#soDlg'].forEach((s) => ($(s).hidden = true)); } });
 
 // ---------- first-run onboarding ----------
@@ -828,7 +844,7 @@ window.addEventListener('error', (e) => { if (e.message) unexpected(e.error || e
 window.addEventListener('unhandledrejection', (e) => unexpected(e.reason));
 $('#gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); surfaceError('The 3D view was lost (graphics driver reset or memory pressure). Reload to continue — completed runs are already saved.'); });
 if (store.recovered) surfaceError(`Your saved record was unreadable (other version or damaged). It was set aside as "${store.recovered}" in this browser's storage, not deleted.`);
-if (!store.persistent) { const p = $('#offPill'); p.innerHTML = '<i style="background:var(--warn)"></i>Not saving — export records'; p.title = 'This browser blocks local storage. Records last until you close the tab.'; }
+if (!store.persistent) { const p = $('#offPill'); p.hidden = false; p.innerHTML = '<i style="background:var(--warn)"></i>Not saving — export records'; p.title = 'This browser blocks local storage. Records last until you close the tab.'; }
 // Skip link must not change the hash (the router owns it).
 $('#skipLink').addEventListener('click', (e) => { e.preventDefault(); $('.view:not([hidden]) h1')?.focus(); });
 // Keep Tab focus inside any open modal dialog.

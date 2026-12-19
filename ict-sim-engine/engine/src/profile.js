@@ -7,6 +7,19 @@ export function mergeProfile(profile, learner, prefs) {
   const changed = out.name !== (L.name || '') || out.unit !== (L.unit || '') || out.rank !== (L.rank || '') || mos !== ((prefs && prefs.mos) || '');
   return { learner: out, mos, changed };
 }
+// Sign-up metadata as a fallback: returns the profile row with blank fields filled from it, or null if nothing to fill.
+// The row must have been read (null = read failed); a value saved on the server or this device always wins.
+export function signupFill(profile, meta, learner, mos) {
+  if (!profile || !meta) return null;
+  const L = learner || {}, local = { full_name: L.name, rank: L.rank, mos, unit: L.unit };
+  const text = (v) => (typeof v === 'string' ? v.trim() : '');
+  const out = { ...profile };
+  let filled = false;
+  for (const k of Object.keys(local)) {
+    if (!text(profile[k]) && !text(local[k]) && text(meta[k])) { out[k] = text(meta[k]).slice(0, 40); filled = true; }
+  }
+  return filled ? out : null;
+}
 // Upsert payload with only non-empty trimmed values (empty never overwrites server data).
 export function profilePayload(learner, mos) {
   const L = learner || {}, o = {};
