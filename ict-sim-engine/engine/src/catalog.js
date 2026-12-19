@@ -58,6 +58,14 @@ export const SHELVED_MOS = [
   { code: '68S', name: 'Preventive Medicine Specialist', branch: 'Enlisted · Medical', items: [{ title: 'Collect a water sample for field testing', region: 'hand' }] },
 ];
 
+// Live switch: ids of the packages soldiers can see and launch. A package left out stays registered (old records keep
+// their names) but is not listed, launched or counted. Empty = every task is pulled while they are rebuilt one at a time.
+// The one exception is the test build (VITAL_ALL_TASKS=1, see build.mjs), which writes to dist-test/ and never deploys,
+// so the pulled task code stays covered by the browser tests.
+export const ACTIVE_PACKAGES = typeof __ALL_TASKS__ !== 'undefined' && __ALL_TASKS__
+  ? ['io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd']
+  : [];
+
 // Body regions → normalized hotspot positions on the holographic figure (x lateral, y height 0..1.8 m)
 export const REGIONS = {
   head: [0, 1.62, 0.08], chest: [0.08, 1.32, 0.12], torso: [0, 1.15, 0.12], pelvis: [0, 0.95, 0.1], shoulder: [0.2, 1.42, 0.05],

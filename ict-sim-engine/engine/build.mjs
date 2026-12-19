@@ -12,6 +12,10 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   process.exit(1);
 }
 
+// Test-only build: every task switched on, written to dist-test/ (CI deploys dist/ and never sets this).
+const ALL_TASKS = process.env.VITAL_ALL_TASKS === '1';
+const OUT = ALL_TASKS ? 'dist-test' : 'dist';
+
 // --- font embedding ---
 const FONT_DIR = 'assets/fonts';
 const FACES = [
@@ -43,6 +47,7 @@ const r = await build({
   target: 'es2020',
   legalComments: 'none',
   define: {
+    '__ALL_TASKS__': JSON.stringify(ALL_TASKS),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
   },
@@ -51,7 +56,7 @@ const r = await build({
 });
 let js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 let tpl = fs.readFileSync('template.html', 'utf8');
-fs.mkdirSync('dist', { recursive: true });
+fs.mkdirSync(OUT, { recursive: true });
 let out = tpl.replace('/*__FONTS__*/', () => fontCSS);
 out = out.replace('/*__BUNDLE__*/', () => js);
 
@@ -81,9 +86,9 @@ const CSP = [
 ].join('; ');
 if (!out.includes('content="__CSP__"')) { console.error('ERROR: CSP placeholder missing from template.html'); process.exit(1); }
 out = out.replace('content="__CSP__"', () => `content="${CSP}"`); // the meta sits outside every <script>: hashes stay valid
-fs.writeFileSync('dist/ict_sim_engine.html', out);
+fs.writeFileSync(`${OUT}/ict_sim_engine.html`, out);
 console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`, `· CSP ${scriptHashes.length} script hash(es)`);
 
 // Write index.html redirect so GitHub Pages root resolves to the engine
 const redirect = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="refresh" content="0;url=ict_sim_engine.html">`;
-fs.writeFileSync('dist/index.html', redirect);
+fs.writeFileSync(`${OUT}/index.html`, redirect);

@@ -32,11 +32,13 @@ export const TOUR_STEPS = [
   { id: 'home-ready', stop: 0, route: '#dashboard', target: '.readiness', title: 'Readiness at a glance',
     body: () => 'The ring shows how many of your ICTs are GO and current. The tiles below track your GO rate, knowledge checks, sustainment due in the next 30 days, and time in the simulator.' },
   { id: 'catalog', stop: 1, route: '#catalog', target: '#catList', title: 'Your Individual Critical Tasks',
-    body: (c) => c.hasMos
+    body: (c) => c.firstTask === null
+      ? 'New tasks are coming soon. They will be listed here, with their task number and your status.'
+      : c.hasMos
       ? `Every delivered ${c.mos} ICT lives here with its task number and your status, followed by Additional skills (Non-ICTs). Open one to see its conditions, standards, steps and kit.`
       : 'Your delivered tasks appear here once your MOS is set. You will do that at the last stop of this tour.' },
-  { id: 'task', stop: 2, route: (c) => `#task-${c.firstTask}`, target: '#taskBody .launch', up: '.card', title: 'Practice, then evaluate',
-    body: () => 'Practice coaches you with hints and wider tolerances, and never fails you. Evaluate is GO / NO-GO: no hints, timer on, and a safety-critical error ends the run. After a GO, a 10-question knowledge check: 100% to pass.' },
+  { id: 'task', stop: 2, route: (c) => (c.firstTask ? `#task-${c.firstTask}` : '#catalog'), target: '#taskBody .launch', emptyTarget: '#catList', up: '.card', title: 'Practice, then evaluate',
+    body: (c) => c?.firstTask === null ? 'New tasks are coming soon. Each one will offer guided Practice and a GO / NO-GO Evaluate.' : 'Practice coaches you with hints and wider tolerances, and never fails you. Evaluate is GO / NO-GO: no hints, timer on, and a safety-critical error ends the run. After a GO, a 10-question knowledge check: 100% to pass.' },
   { id: 'records', stop: 3, route: '#records', target: '#recTable', up: '.card', title: 'Your training record',
     body: () => 'Every run, test and completion is saved to your VITAL account automatically, so it follows you to any device. Print a transcript when your trainer asks for one.' },
   { id: 'validation', stop: 3, route: '#records', target: '#recValCard', title: 'Track your validation dates',
@@ -95,7 +97,7 @@ export function createTour(d) {
   const PAD = 8;
 
   function rectOf(e) { const r = e.getBoundingClientRect(); return { x: Math.round(r.left - PAD), y: Math.round(r.top - PAD), w: Math.round(r.width + 2 * PAD), h: Math.round(r.height + 2 * PAD) }; }
-  function find(s) { const e = document.querySelector(s.target); return e && s.up ? e.closest(s.up) || e : e; }
+  function find(s) { const e = document.querySelector(s.emptyTarget && !d.ctx().firstTask ? s.emptyTarget : s.target); return e && s.up ? e.closest(s.up) || e : e; }
   function layout() {
     const s = step(), vw = innerWidth, vh = innerHeight;
     if (s.kind === 'modal' || !el || !el.isConnected || !el.getClientRects().length) {

@@ -39,3 +39,4 @@ ict-sim-engine/tests/out/
 
 # Local-only exports (may hold org or personal data; never commit)
 .local/
+dist-test/

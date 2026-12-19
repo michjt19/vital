@@ -23,5 +23,12 @@ run() {
 }
 run build npm --prefix ict-sim-engine/engine run build
 for f in "$T"/*_unit.mjs; do run "$(basename "$f")" node "$f"; done
-for t in "$@"; do run "$t" python "$T/$t"; done
+# Browser tests of task behavior run against the all-tasks test build (dist-test/); pulled_ui.py checks the real one.
+if [ $# -gt 0 ]; then
+  run build-all-tasks env VITAL_ALL_TASKS=1 npm --prefix ict-sim-engine/engine run build
+  all=$(python -c "import pathlib;print(pathlib.Path('ict-sim-engine/engine/dist-test/ict_sim_engine.html').resolve().as_uri())")
+fi
+for t in "$@"; do
+  if [ "$t" = pulled_ui.py ]; then run "$t" python "$T/$t"; else run "$t" env ICT_URL="$all" python "$T/$t"; fi
+done
 exit $failed
