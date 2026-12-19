@@ -193,6 +193,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .nav a[aria-current=page]::before{content:"";position:absolute;left:-4px;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--accent)}
 .nav .count{margin-left:auto;font:600 12px var(--font);color:var(--text-3);background:var(--surface-2);border-radius:var(--r-pill);padding:2px 8px;border:1px solid var(--border)}
 .side .grow{flex:1}
+.navacct{margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
 .me{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--text);text-decoration:none;margin-top:8px;box-shadow:var(--shadow)}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font:600 13px var(--font);flex:none}
 .me b{display:block;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -247,11 +248,11 @@ body.in-ict #shell,body.in-ict .skip{display:none}
       <a href="#instructor" data-nav="instructor"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6.5V12c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6.5z"/><path d="M9 12l2 2 4-4"/></svg>Instructor</a>
       <a href="#admin" data-nav="admin" id="navAdmin" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6"/><path d="M17 11.5h5M19.5 9v5"/></svg>Admin<span class="navcount" id="navAdminCount" hidden></span></a>
     </nav>
-    <div class="grow"></div>
-    <nav class="nav" aria-label="Account">
+    <nav class="nav navacct" aria-label="Account">
       <a href="#settings" data-nav="settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
       <a href="#about" data-nav="about"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>About</a>
     </nav>
+    <div class="grow"></div>
     <a class="me" href="#settings" id="meCard" hidden><span class="avatar" id="whoInit">··</span><span><b id="meName">Set up your profile</b><small id="meSub">Name and unit</small></span></a>
   </aside>
   <div class="maincol">
