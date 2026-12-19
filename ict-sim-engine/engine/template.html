@@ -252,14 +252,14 @@ body.in-ict #shell,body.in-ict .skip{display:none}
       <a href="#settings" data-nav="settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
       <a href="#about" data-nav="about"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>About</a>
     </nav>
-    <a class="me" href="#settings" id="meCard"><span class="avatar" id="whoInit">··</span><span><b id="meName">Set up your profile</b><small id="meSub">Name and unit</small></span></a>
+    <a class="me" href="#settings" id="meCard" hidden><span class="avatar" id="whoInit">··</span><span><b id="meName">Set up your profile</b><small id="meSub">Name and unit</small></span></a>
   </aside>
   <div class="maincol">
     <header class="topbar">
       <button id="menuBtn" class="ghostbtn" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="crumbs" id="crumbs"></div>
-      <label class="topsearch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="topSearch" type="search" placeholder="Search tasks or task numbers" aria-label="Search tasks"></label>
-      <span class="pill" id="offPill" title="Training runs on this device — no network needed. Records sync to your VITAL account when online."><i></i>Offline ready</span>
+      <label class="topsearch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="topSearch" type="search" autocomplete="off" placeholder="Search tasks or task numbers" aria-label="Search tasks"></label>
+      <span class="pill" id="offPill" title="Training runs on this device — no network needed. Records sync to your VITAL account when online." hidden></span>
     </header>
     <div class="viewbar" id="viewAsBar" role="status" hidden><span><b>Soldier view.</b> Admin tools are hidden on this device; your admin access is unchanged.</span><button type="button" class="btn sm" id="viewAsBack">Back to admin view</button></div>
     <div id="shellMain">
@@ -505,7 +505,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
       <div class="pagehead"><div><p class="kicker">Settings</p><h1 id="setTitle" tabindex="-1">Settings</h1><p class="sub">Preferences are saved on this device. Your profile and training records sync to your VITAL account.</p></div></div>
       <div class="setgrid">
         <form class="card" id="setProfile"><div class="cardhead"><h2>Profile</h2><span class="small" id="setLid"></span></div>
-          <div class="formgrid"><label>Name or rank &amp; name<input id="sName" maxlength="40" autocomplete="off" placeholder="e.g. SSG Casner"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. BACH HESD"></label>
+          <div class="formgrid"><label>Name or rank &amp; name<input id="sName" required maxlength="40" autocomplete="off" placeholder="e.g. SSG Casner"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. BACH HESD"></label>
           <label>Primary MOS<select id="sMos"></select></label></div>
           <p class="small">Saved on this device and synced to your VITAL account when online. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div>
           <p class="small" id="syncStatus" aria-live="polite" style="margin-top:12px"></p><div class="row" id="syncFix" hidden><button type="button" data-act="reset">Start fresh for this account…</button></div></form>
@@ -611,7 +611,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
       <div id="authError" class="auth-error" hidden></div>
       <div class="form-group">
         <label for="authEmail">Email address</label>
-        <input id="authEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
+        <input id="authEmail" type="email" autocomplete="username" placeholder="soldier@army.mil" required/>
       </div>
       <div class="form-group">
         <label for="authPassword">Password</label>
@@ -794,7 +794,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 </style>
 <div id="tour" hidden><div class="tour-shield" id="tourShield"></div><div id="tourHole" hidden></div><div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourT"></div></div>
 <div id="profileDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="pfT"><form class="box" id="profileForm"><p class="kicker">Profile</p><h2 id="pfT">Who is training?</h2>
-  <label>Name or rank &amp; name<input id="pfName" autocomplete="off" maxlength="40" placeholder="e.g. SSG Casner"></label><label>Unit<input id="pfUnit" autocomplete="off" maxlength="40" placeholder="e.g. BACH HESD"></label>
+  <label>Name or rank &amp; name<input id="pfName" required autocomplete="off" maxlength="40" placeholder="e.g. SSG Casner"></label><label>Unit<input id="pfUnit" autocomplete="off" maxlength="40" placeholder="e.g. BACH HESD"></label>
   <p class="small">Saved on this device and synced to your VITAL account when online. Avoid SSN or DoD ID — the record uses a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save</button><button type="button" id="pfCancel">Cancel</button></div></form></div>
 <div id="resetDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="box"><p class="kicker">Confirm</p><h2 id="rsT">Start fresh for this account?</h2><p class="small" id="rsBody">This device's training record belongs to another account. Starting fresh clears it from this device so it can sync with your account.</p><div class="row"><button id="resetYes" class="primary">Start fresh</button><button id="resetNo">Cancel</button></div></div></div>
 <div id="soDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="soT"><div class="box"><p class="kicker">Sign out</p><h2 id="soT">Some records have not synced</h2><p class="small" id="soBody"></p><div class="row"><button id="soNo" class="primary">Stay signed in</button><button id="soYes" class="quiet">Sign out and remove them</button></div></div></div>

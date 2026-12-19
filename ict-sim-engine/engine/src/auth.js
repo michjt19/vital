@@ -10,7 +10,7 @@ export async function signIn(email, password) {
 }
 
 export async function signUp(email, password, profile) {
-  const { data, error } = await sb.auth.signUp({ email, password });
+  const { data, error } = await sb.auth.signUp({ email, password, options: { data: profile } });
   if (error) return { error: { message: error.message } };
   const user = data.user;
   if (user && profile) {

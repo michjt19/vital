@@ -68,7 +68,7 @@ with sync_playwright() as p:
     pg.screenshot(path=OUT_DIR + 'tour_step9_filled.png')
     nxt(pg, 900)
     check('finish: greets by name', 'You are set, SPC Rivera' in title(pg))
-    check('profile saved to the device', pg.evaluate("()=>{const p=JSON.parse(localStorage.getItem('ictse.prefs.v1'));return p.mos}") == '68W' and 'SPC Rivera' in pg.inner_text('#meName'))
+    check('profile saved to the device', pg.evaluate("()=>{const p=JSON.parse(localStorage.getItem('ictse.prefs.v1'));return p.mos}") == '68W' and pg.input_value('#sName') == 'SPC Rivera' and pg.is_hidden('#meCard'))
     pg.screenshot(path=OUT_DIR + 'tour_finish.png')
     nxt(pg, 2500)
     check('finish: Start orientation opens it on its own route (one-time, D4)', pg.evaluate('location.hash') == '#orientation' and pg.evaluate("()=>__ICT.runner.pkg&&__ICT.runner.pkg.id") == 'orient-101')
