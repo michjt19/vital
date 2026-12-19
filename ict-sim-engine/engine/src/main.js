@@ -30,7 +30,7 @@ import { createRunner } from './engine/runner.js';
 import { stepTitle, errorTitle } from './engine/scoring.js';
 import { createCasualty } from './engine/casualty.js';
 import { kitThumb, toolImg } from './engine/thumbs.js';
-import { MOS, ADDITIONAL_SKILLS, RETIRED, SHELVED_MOS } from './catalog.js';
+import { MOS, ADDITIONAL_SKILLS, RETIRED, SHELVED_MOS, ACTIVE_PACKAGES } from './catalog.js';
 import tq from './ict/tq/index.js';
 import io from './ict/io/index.js';
 import mh from './ict/mh/index.js';
@@ -109,9 +109,14 @@ function applyPrefs() {
 mq.addEventListener?.('change', applyPrefs);
 
 const isTask = (p) => kindOf(p) !== 'orientation';
-// playable: every launchable package (ICTs + Additional skills). ictIds / skillIds keep the two apart (D4): only ICTs
+const isActive = (id) => ACTIVE_PACKAGES.includes(canonId(id));
+const SOON = 'New tasks are coming soon.';
+const SOON_MORE = 'We are rebuilding them one at a time. Your past training records are saved.';
+// Every registered ICT, live or not: used only where a stored id depends on it (validation tracker).
+const registeredIctIds = () => registry.ids().filter((id) => registry.get(id).validation.ok && kindOf(registry.get(id).pkg) === 'ict');
+// playable: every live, launchable package (ICTs + Additional skills). ictIds / skillIds keep the two apart (D4): only ICTs
 // feed ICT readiness, KPIs, recommendations, sustainment nudges and the transcript; skills have their own sections.
-const playable = () => registry.ids().filter((id) => registry.get(id).validation.ok && isTask(registry.get(id).pkg));
+const playable = () => registry.ids().filter((id) => registry.get(id).validation.ok && isTask(registry.get(id).pkg) && isActive(id));
 const ictIds = () => playable().filter((id) => kindOf(registry.get(id).pkg) === 'ict');
 const skillIds = () => playable().filter((id) => kindOf(registry.get(id).pkg) === 'skill');
 const fullTitle = (pkg) => (kindOf(pkg) === 'ict' ? `${pkg.TASK.number} ${pkg.TASK.title}` : pkg.TASK.title);
@@ -262,7 +267,7 @@ function route() {
 
   if (h.startsWith('ict-')) {
     const id = h.slice(4), r = registry.get(id);
-    if (!r || !r.validation.ok || !runner) { location.hash = '#catalog'; return; }
+    if (!r || !r.validation.ok || !isActive(id) || !runner) { location.hash = '#catalog'; return; }
     if (lane && !pendingLane) abandonLane(); // reached a task some other way (back button, link): the lane is over
     if (!runner.active || runner.pkg.id !== id) runner.open(r.pkg, { mode: pendingMode, lane: pendingLane }); pendingMode = null; pendingLane = null;
     return;
@@ -306,7 +311,7 @@ function recommend() { // ICTs only: Additional skills are never "your next task
   return ps.find((x) => x.p.status === 'overdue') || ps.find((x) => x.p.status === 'in-progress') || ps.find((x) => x.p.status === 'due') || ps.find((x) => x.p.status === 'not-started') || null;
 }
 // ---------- Phase 3.3: streak, weekly goal, badges ----------
-const ids68W = () => (MOS.find((m) => m.code === '68W')?.items || []).map((i) => i.pkg).filter((id) => id && registry.get(id)?.validation.ok);
+const ids68W = () => (MOS.find((m) => m.code === '68W')?.items || []).map((i) => i.pkg).filter((id) => id && registry.get(id)?.validation.ok && isActive(id));
 const badgeCtx = () => ({ ids68W: [...new Set(ids68W())], ictIds: ictIds(), now: Date.now(), cycleDays: sustainCycle }); // ictIds: ICT-named badges count ICTs only (D4 addendum)
 let announceTimer = 0;
 function announce(text) { const t = $('#toast'); t.className = 'toast ok'; t.style.left = t.style.top = t.style.width = ''; t.textContent = text; t.hidden = false; clearTimeout(announceTimer); announceTimer = setTimeout(() => (t.hidden = true), 4200); }
@@ -337,7 +342,8 @@ function renderDashboard() {
     + (cf.n >= CONF_MIN_DASH ? tile('Confidence gain', fmtDelta(cf.avg), `avg after − before · ${cf.n} evaluation runs`) : '');
   $('#dKpis').classList.toggle('six', cf.n >= CONF_MIN_DASH);
   const r = recommend();
-  if (r) {
+  if (!playable().length) $('#dNext').innerHTML = `<div><p class="kicker">Task catalog</p><h2>${SOON}</h2><p class="meta">${SOON_MORE}</p></div>`;
+  else if (r) {
     const p = r.p, pk = registry.get(r.id).pkg, fresh = p.status === 'not-started';
     const verb = { overdue: 'Overdue — sustain now', 'in-progress': 'Continue training', due: 'Sustain soon', 'not-started': 'Recommended next' }[p.status];
     $('#dNext').innerHTML = `<div><p class="kicker">${verb}</p><h2>${esc(pk.TASK.title)}</h2><p class="meta"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(pk.TASK.mos.join(' / '))} · ${pk.STEPS.length} steps</p>
@@ -366,7 +372,7 @@ function myMos() { return MOS.find((m) => m.code === prefs.mos) || null; }
 // grp: an MOS group or ADDITIONAL_SKILLS (same shape).
 function catalogEntries(grp) {
   const seen = new Set();
-  return (grp ? grp.items : []).filter((it) => it.pkg && registry.get(it.pkg) && !seen.has(it.pkg) && seen.add(it.pkg))
+  return (grp ? grp.items : []).filter((it) => it.pkg && registry.get(it.pkg) && isActive(it.pkg) && !seen.has(it.pkg) && seen.add(it.pkg))
     .map((it) => ({ ...it, pk: registry.get(it.pkg), status: entryStatus(it) }));
 }
 // One catalog card. tag = the group chip (MOS code for an ICT, "Additional skill" for a Non-ICT). The number line is the
@@ -385,6 +391,11 @@ function renderCatalog() {
     $('#catList').innerHTML = `<li class="empty" id="catNoMos">${prefs.mos ? `VITAL does not cover ${esc(prefs.mos)} yet. It currently supports 68W only.` : 'Choose your MOS to see your individual critical tasks.'} <a href="#settings" class="lnk">Set your MOS in Settings</a></li>`;
     return;
   }
+  if (!playable().length) {
+    $('#catSummary').textContent = `${grp.code} · ${grp.name}`; $('#catSkillsSec').hidden = true; $('#catSkills').innerHTML = '';
+    $('#catList').innerHTML = `<li class="empty" id="catSoon"><b>${SOON}</b><br>${SOON_MORE}</li>`;
+    return;
+  }
   const hit = (code) => (i) => !q || `${code} ${i.title} ${i.region} ${taskNumberLabel(i.pk.pkg)}`.toLowerCase().includes(q);
   const items = all.filter(hit(grp.code));
   const sAll = catalogEntries(ADDITIONAL_SKILLS), skills = sAll.filter(hit('additional skill non-ict'));
@@ -398,7 +409,7 @@ function renderCatalog() {
 // ---------- TASK DETAIL ----------
 function renderTask(id) {
   const r = registry.get(id);
-  if (!r || !isTask(r.pkg)) { location.hash = '#catalog'; return; }
+  if (!r || !isTask(r.pkg) || !isActive(id)) { location.hash = '#catalog'; return; }
   const pk = r.pkg, t = pk.TASK, p = store.progress(pk.id), v = r.validation, li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join('');
   crumbs(['<a href="#catalog" class="lnk">Task catalog</a>', t.short]);
   const sk = isSkill(pk); // Additional skill: no "Sustain by" / due status (D4 addendum)
@@ -430,11 +441,14 @@ function renderTask(id) {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-launch]'); if (b && !b.disabled) launch(b.dataset.launch, b.dataset.mode); });
 
 // ---------- RECORDS ----------
+// Records list live tasks plus any pulled task the soldier already has a record for, so nothing earned disappears.
+const recordIds = (kind) => registry.ids().filter((id) => kindOf(registry.get(id).pkg) === kind && registry.get(id).validation.ok
+  && (isActive(id) || store.view.some((e) => e.ict === id && ['run.completed', 'test.submitted', 'ict.completed', 'practice.completed'].includes(e.type))));
 // skill = the Additional skills table (D4 addendum): no "Sustain by" column and no due status.
 function transcriptTable(ids, prog, head = 'ICT', skill = false) {
   if (!ids.length) return '<p class="empty small">None available in this version.</p>';
   return `<div class="tablewrap"><table class="stack"><thead><tr><th>${head}</th><th>Status</th><th class="num">Eval GO</th><th class="num">Best time</th><th class="num">Tests passed</th><th>Completed</th>${skill ? '' : '<th>Sustain by</th>'}</tr></thead><tbody>${ids.map((id) => { const pk = registry.get(id).pkg, p = prog(id);
-    return `<tr><td data-l="${head}"><a class="lnk" href="#task-${pk.id}">${esc(pk.TASK.short)}</a><br><small class="mono muted">${esc(taskNumberLabel(pk))}</small></td><td data-l="Status">${chip(shownStatus(pk, p.status), skill)}</td><td data-l="Eval GO" class="num">${p.evalGo}/${p.evalRuns}</td><td data-l="Best time" class="num">${Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'}</td><td data-l="Tests passed" class="num">${p.testsPassed}/${p.tests}</td><td data-l="Completed">${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skill ? '' : `<td data-l="Sustain by">${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr><td data-l="${head}">${isActive(id) ? `<a class="lnk" href="#task-${pk.id}">${esc(pk.TASK.short)}</a>` : `<b>${esc(pk.TASK.short)}</b>`}<br><small class="mono muted">${esc(taskNumberLabel(pk))}</small></td><td data-l="Status">${chip(shownStatus(pk, p.status), skill)}</td><td data-l="Eval GO" class="num">${p.evalGo}/${p.evalRuns}</td><td data-l="Best time" class="num">${Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'}</td><td data-l="Tests passed" class="num">${p.testsPassed}/${p.tests}</td><td data-l="Completed">${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skill ? '' : `<td data-l="Sustain by">${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
 }
 // ---------- Phase 3.5: validation tracker (self-reported, reference only) ----------
 const VAL_LABEL = { expired: 'Expired', soon: 'Expires ≤30 days', ok: 'Current', none: 'No expiry entered', skill: 'Additional skill · no expiry' };
@@ -482,8 +496,8 @@ function renderRecords() {
   crumbs(['My training']);
   const L = store.learner;
   $('#recLearner').innerHTML = `<div><small>Learner ID (pseudonymous)</small><b class="mono">${esc(L.id)}</b></div><div><small>Name</small><b>${esc(L.name || '—')}</b></div><div><small>Unit</small><b>${esc(L.unit || '—')}</b></div><a class="btn" href="#settings" style="justify-self:start">Edit profile</a>`;
-  $('#recTable').innerHTML = transcriptTable(ictIds(), (id) => store.progress(id)); // ICTs only
-  const sk = skillIds(); $('#recSkillsCard').hidden = !sk.length; $('#recSkills').innerHTML = transcriptTable(sk, (id) => store.progress(id), 'Skill', true); // Additional skills (Non-ICTs), D4
+  $('#recTable').innerHTML = transcriptTable(recordIds('ict'), (id) => store.progress(id)); // ICTs only
+  const sk = recordIds('skill'); $('#recSkillsCard').hidden = !sk.length; $('#recSkills').innerHTML = transcriptTable(sk, (id) => store.progress(id), 'Skill', true); // Additional skills (Non-ICTs), D4
   renderVals();
   const acts = store.activity(40);
   $('#recAct').innerHTML = acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No activity yet.</p>';
@@ -518,7 +532,7 @@ let myVals = null, valEdit = null, valDelArm = null;
 // Validation tracker (D4 addendum): all 32 SL1 ICTs from the ICTL (src/ictl-sl1.js; package id when the ICT has a package,
 // 'ictl:<task number>' otherwise — id formats documented in validation.js) plus the Additional skills. Labels also cover
 // retired 68W entries and shelved MOS tasks in older records ('cat:<slug>' ids), and pre-D4 package ids (taskLabel maps them).
-const VAL_GROUPS = valTaskGroups(ICTL_SL1, ictIds().map((id) => ({ id, number: registry.get(id).pkg.TASK.number })), taskOptions([ADDITIONAL_SKILLS]));
+const VAL_GROUPS = valTaskGroups(ICTL_SL1, registeredIctIds().map((id) => ({ id, number: registry.get(id).pkg.TASK.number })), taskOptions([ADDITIONAL_SKILLS]));
 const VAL_TASKS = [...VAL_GROUPS.icts, ...VAL_GROUPS.skills], VAL_LABELS = valLabels(VAL_GROUPS, ICTL_SL1, taskOptions([...MOS, ADDITIONAL_SKILLS, ...RETIRED, ...SHELVED_MOS]));
 // Task picker. keep = the stored id of the entry being edited: if it is no longer offered it is shown as a disabled,
 // selected option so saving keeps the entry's task unchanged (never rewritten to a current id).
@@ -691,7 +705,7 @@ function renderLanes(arg) {
   const had = new Set($$('#lqTasks [data-lq]').filter((c) => c.checked).map((c) => c.dataset.lq));
   const box = (id) => `<label><input type="checkbox" data-lq="${id}"${had.has(id) ? ' checked' : ''}><span>${esc(ictName(id))}</span></label>`;
   const ic = ids.filter((id) => kindOf(registry.get(id).pkg) === 'ict'); // lanes are built from ICT scenarios only (D4 addendum, D12)
-  $('#lqTasks').innerHTML = ic.length ? `<p class="small lqgrp"><b>ICTs</b></p>${ic.map(box).join('')}` : '<p class="empty small">No ICTs available.</p>';
+  $('#lqTasks').innerHTML = ic.length ? `<p class="small lqgrp"><b>ICTs</b></p>${ic.map(box).join('')}` : `<p class="empty small">${SOON}</p>`;
   const h = laneHistory(store.view).slice(0, 15);
   $('#lnHist').innerHTML = h.length ? `<ul class="vlist">${h.map((x) => `<li><div><b>${esc(x.title)}</b><small>${fmtDate(x.ts)}${x.time != null ? ' · ' + mmss(x.time) : ''}${x.limit ? ' of ' + mmss(x.limit) + ' limit' : ''}</small></div><span>${laneChip(x.status)}${x.status === 'go' || x.status === 'nogo' ? ` <a class="btn sm" href="#lanes-${esc(x.session)}">Review</a>` : ''}</span></li>`).join('')}</ul>` : '<p class="empty">No lanes run yet.</p>';
 }
@@ -735,13 +749,13 @@ $('#v-settings').addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const k = SEG_PREFS[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); if (k === 'viewAs') applyRoleNav();
 });
-function renderAbout() { crumbs(['About']); $('#abVer').textContent = `Engine ${ENGINE_VERSION} · ${ictIds().length} ICT${ictIds().length === 1 ? '' : 's'} + ${skillIds().length} additional skill${skillIds().length === 1 ? '' : 's'} · ${R ? '3D ready' : '3D unavailable'} · runs offline`; }
+function renderAbout() { crumbs(['About']); $('#abVer').textContent = `Engine ${ENGINE_VERSION} · ${playable().length ? `${ictIds().length} ICT${ictIds().length === 1 ? '' : 's'} + ${skillIds().length} additional skill${skillIds().length === 1 ? '' : 's'}` : SOON} · ${R ? '3D ready' : '3D unavailable'} · runs offline`; }
 
 // ---------- records print ----------
 function printTranscript() {
   // Additional skills (D4 addendum): no "Sustain by" column, no due status.
   const L = store.learner, row = (id) => { const pk = registry.get(id).pkg, p = store.progress(id), skl = isSkill(pk), st = shownStatus(pk, p.status); return `<tr><td>${esc(pk.TASK.title)}<br><small>${esc(taskNumberLabel(pk))}</small></td><td>${skl && st === 'complete' ? 'Complete · GO' : STATUS[st]}</td><td>${p.evalGo}/${p.evalRuns}</td><td>${p.testsPassed}/${p.tests}</td><td>${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skl ? '' : `<td>${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; };
-  const rows = ictIds().map(row).join(''), sk = skillIds(), head = (c, skl = false) => `<tr><th style="width:auto">${c}</th><th style="width:auto">Status</th><th style="width:auto">Eval GO</th><th style="width:auto">Tests passed</th><th style="width:auto">Completed</th>${skl ? '' : '<th style="width:auto">Sustain by</th>'}</tr>`;
+  const rows = recordIds('ict').map(row).join(''), sk = recordIds('skill'), head = (c, skl = false) => `<tr><th style="width:auto">${c}</th><th style="width:auto">Status</th><th style="width:auto">Eval GO</th><th style="width:auto">Tests passed</th><th style="width:auto">Completed</th>${skl ? '' : '<th style="width:auto">Sustain by</th>'}</tr>`;
   $('#printRec').innerHTML = `<h1>ICT Training Transcript</h1><p class="pr-sub">${esc(L.name || '________________')} · ${esc(L.unit || '________________')} · Learner ${esc(L.id)} · generated ${esc(new Date().toISOString())}</p>
     <table>${head('ICT')}${rows}</table>${sk.length ? `<h2>Additional skills (Non-ICTs)</h2><table>${head('Skill', true)}${sk.map(row).join('')}</table><p class="pr-note">Additional skills: practice records only — not ICTs, not Table credit.</p>` : ''}
     <p class="pr-note">Self-reported training-aid record — not an official record of ICT currency. Simulator and knowledge-check results only. ICT credit requires hands-on validation by a qualified trainer IAW unit SOP.</p>`;
@@ -816,7 +830,7 @@ tour = createTour({
   // offerOrientation: only on the first-run tour of an account that has not finished or skipped onboarding (D4).
   ctx: () => { const L = store.learner, mine = myMos();
     return { name: L.name || '', unit: L.unit || '', mos: prefs.mos, hasMos: !!mine, mosCodes: MOS.map((m) => m.code), profileFilled: !!(L.name && L.unit && mine),
-      firstTask: (mine && catalogEntries(mine)[0]?.pkg) || ictIds()[0] || playable()[0] || 'io-0238', hero: heroImg(orient, 260), offerOrientation: orientOffer() }; },
+      firstTask: (mine && catalogEntries(mine)[0]?.pkg) || ictIds()[0] || playable()[0] || null, hero: heroImg(orient, 260), offerOrientation: orientOffer() }; },
   profile: () => ({ name: $('#sName').value, unit: $('#sUnit').value, mos: $('#sMos').value }),
   saveProfile: () => $('#setProfile').requestSubmit(),
   done(result, stepId) {

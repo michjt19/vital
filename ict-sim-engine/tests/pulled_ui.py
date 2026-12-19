@@ -1,0 +1,52 @@
+# pulled_ui.py — the shipped build with tasks switched off: coming-soon text, blocked links, old records still shown.
+# Always tests dist/ (not ICT_URL). Run after a build: python ict-sim-engine/tests/pulled_ui.py
+import json, os, pathlib, sys
+sys.stdout.reconfigure(encoding='utf-8')
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(__file__))
+from eng_common import ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS
+
+URL = (pathlib.Path(__file__).resolve().parent.parent / 'engine' / 'dist' / 'ict_sim_engine.html').as_uri()
+fails = []
+def check(name, cond, extra=''):
+    print(('PASS ' if cond else 'FAIL ') + name + (f'  [{extra}]' if extra and not cond else ''))
+    if not cond: fails.append(name)
+
+OLD = {'ts': 1765100000000, 'type': 'run.completed', 'uuid': 'old-run-0001', 'ict': 'mh-0125', 'mode': 'evaluation', 'go': True, 'time': 200, 'errors': 0}
+ROWS = json.dumps(json.loads(ONBOARDED_ROWS) + [{'payload': OLD, 'created_at': '2026-12-07T00:00:00Z'}])
+
+def mock(ctx):
+    def h(route):
+        if route.request.method != 'GET': return route.fulfill(status=204, body='')
+        body = ROWS if '/rest/v1/training_events' in route.request.url else '[]'
+        route.fulfill(status=200, content_type='application/json', body=body)
+    ctx.route('**/rest/v1/**', h)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(args=ARGS)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900}); login_stub(ctx); mock(ctx)
+    pg = ctx.new_page(); skip_onb(pg, 'light'); set_mos(pg); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+
+    pg.goto(URL + '#catalog'); pg.wait_for_selector('#catSoon', timeout=60000)
+    check('catalog: coming soon, no cards', 'New tasks are coming soon.' in pg.inner_text('#catList') and pg.locator('#v-catalog .tcard').count() == 0)
+    check('catalog: additional skills section hidden', pg.locator('#catSkillsSec').is_hidden())
+    check('sidebar count is 0', pg.inner_text('#navCount').strip() == '0')
+    for link in ('#ict-mh-0125', '#task-io-0238', '#ict-skill-tourniquet', '#ict-tq-tfc'):
+        pg.evaluate('h=>{location.hash=h}', link); pg.wait_for_function("()=>location.hash==='#catalog'", timeout=10000)
+        check(f'{link} goes to the catalog', pg.evaluate('()=>!__ICT.runner.active'))
+    pg.evaluate("()=>{location.hash='#dashboard'}"); pg.wait_for_selector('#dNext h2')
+    home = pg.inner_text('#v-dashboard')
+    check('home: coming soon, never "every ICT is current"', 'New tasks are coming soon.' in pg.inner_text('#dNext') and 'Every available ICT' not in home)
+    check('home: no button launches a task', pg.locator('#v-dashboard [data-launch]').count() == 0)
+    pg.evaluate("()=>{location.hash='#records'}"); pg.wait_for_function("()=>document.querySelector('#recTable').textContent.includes('081-000-0125')", timeout=60000)
+    check('records: the old result is still listed, without a link', '1/1' in pg.inner_text('#recTable') and pg.locator('#recTable a').count() == 0)
+    check('records: tasks with no record are not listed', '081-000-0238' not in pg.inner_text('#recTable'))
+    opts = pg.evaluate("()=>[...document.querySelectorAll('#vIct option')].map(o=>o.value)")
+    check('validation tracker: package ids unchanged', all(i in opts for i in ('io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd')), str(opts[:8]))
+    pg.evaluate("()=>{location.hash='#lanes'}"); pg.wait_for_selector('#lnQuick')
+    check('lanes: coming soon', 'New tasks are coming soon.' in pg.inner_text('#lqTasks'))
+    check('no page errors', not errs, '; '.join(errs))
+    b.close()
+
+print(f'\n{len(fails)} failed' if fails else '\nall pulled-task checks passed')
+sys.exit(1 if fails else 0)

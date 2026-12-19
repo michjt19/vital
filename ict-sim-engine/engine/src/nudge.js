@@ -16,7 +16,7 @@ export function nudge(ctx) {
   if (ok('idle')) {
     const days = [...activeDays(events)].sort(), last = days[days.length - 1];
     if (last) { const gap = Math.round((Date.parse(today + 'T00:00') - Date.parse(last + 'T00:00')) / DAYMS);
-      if (gap >= NUDGE_IDLE_DAYS) { const t = ids.find(notCurrent) || ids[0]; return { kind: 'idle', ict: t, text: `It's been ${gap} days since your last run. A short practice keeps skills fresh.`, cta: 'Practice', mode: 'instructional' }; } }
+      if (gap >= NUDGE_IDLE_DAYS) { const t = ids.find(notCurrent) || ids[0]; if (t) return { kind: 'idle', ict: t, text: `It's been ${gap} days since your last run. A short practice keeps skills fresh.`, cta: 'Practice', mode: 'instructional' }; } }
   }
   if (ok('goal')) { const w = weekProgress(events, today, goal); if (w.goal - w.done === 1) { const t = ids.find(notCurrent) || ids[0]; if (t) return { kind: 'goal', ict: t, text: 'One more sim this week meets your weekly goal.', cta: 'Practice', mode: 'instructional' }; } }
   return null;
