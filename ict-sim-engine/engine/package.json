@@ -14,7 +14,7 @@
   },
   "private": true,
   "devDependencies": {
-    "@fontsource/inter": "5.3.1",
+    "@fontsource/inter": "5.3.2",
     "@fontsource/inter-tight": "5.3.1",
     "esbuild": "0.28.2"
   }
