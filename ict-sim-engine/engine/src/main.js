@@ -38,7 +38,13 @@ import ci from './ict/ci/index.js';
 import orient from './ict/orient/index.js';
 import nd from './ict/nd/index.js';
 
-const ENGINE_VERSION = '2.0.0-proto';
+// One version for the whole app (package.json, injected by build.mjs) and the date the file was built.
+// The dev server injects neither: it shows 'dev' and no date.
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
+const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
+const SHORT_VERSION = APP_VERSION.split('.').slice(0, 2).join('.'); // 2.4.0 -> 2.4
+const fmtBuildDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
+document.querySelectorAll('.appVer').forEach((el) => { el.textContent = `v${SHORT_VERSION}`; });
 const bus = createBus();
 // Sustainment cycle per package (D15): an ICT's ICTL SL1 frequency (looked up by its task number); skills have none.
 // `registry` is declared below; this is only called after packages are registered.
@@ -749,7 +755,12 @@ $('#v-settings').addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const k = SEG_PREFS[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); if (k === 'viewAs') applyRoleNav();
 });
-function renderAbout() { crumbs(['About']); $('#abVer').textContent = `Engine ${ENGINE_VERSION} · ${playable().length ? `${ictIds().length} ICT${ictIds().length === 1 ? '' : 's'} + ${skillIds().length} additional skill${skillIds().length === 1 ? '' : 's'}` : SOON} · ${R ? '3D ready' : '3D unavailable'} · runs offline`; }
+function renderAbout() {
+  crumbs(['About']);
+  const n = playable().length;
+  $('#abVer').textContent = [`Version ${SHORT_VERSION}`, BUILD_DATE && `Updated ${fmtBuildDate(BUILD_DATE)}`,
+    n ? `${n} task${n === 1 ? '' : 's'} available` : SOON, !R && '3D view unavailable on this device'].filter(Boolean).join(' · ');
+}
 
 // ---------- records print ----------
 function printTranscript() {
