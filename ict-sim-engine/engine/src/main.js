@@ -365,7 +365,7 @@ function actRow(e) {
   const t = ictName(e.ict);
   const m = e.type === 'run.completed' ? [e.mode === 'evaluation' && e.result !== 'decision-only' ? (e.go ? 'go' : 'nogo') : 'inst', e.mode === 'evaluation' && e.result !== 'decision-only' ? (e.go ? '✓' : '✕') : 'P', `${e.mode === 'evaluation' ? (e.result === 'decision-only' ? 'Decision-only practice' : e.go ? 'GO' : 'NO-GO') : 'Practice run'} · ${t}`, `${mmss(e.time)} · ${e.errors} error${e.errors === 1 ? '' : 's'}`]
     : e.type === 'test.submitted' ? [e.pass ? 'go' : 'nogo', e.pass ? '✓' : '✕', `Knowledge check ${e.pass ? 'passed' : 'not passed'} · ${t}`, `${e.correct}/${e.total} correct`]
-    : e.type === 'ict.completed' ? ['done', '★', `${isSkill(registry.get(e.ict)?.pkg) ? 'Skill practice complete' : 'Task complete'} · ${t}`, 'Recorded on this device']
+    : e.type === 'ict.completed' ? ['done', '★', `${isSkill(registry.get(e.ict)?.pkg) ? 'Skill practice complete' : 'Task complete'} · ${t}`, 'Saved to your record']
     : e.type === 'practice.completed' ? ['inst', 'P', `Targeted practice · ${t}`, `${e.steps.length} step${e.steps.length > 1 ? 's' : ''}`]
     : ['', '–', `Run abandoned · ${t}`, `at ${e.step || '—'}`];
   return `<li class="tl-${m[0]}"><span class="tdot">${m[1]}</span><span><b>${esc(m[2])}</b><span>${esc(m[3])}</span></span><time>${fmtAgo(e.ts)}</time></li>`;
@@ -467,7 +467,7 @@ function renderVals() {
   const host = $('#recVal'); if (!host) return;
   if (!$('#vIct').options.length) valSelect();
   const off = !session || myVals === null; $$('#valForm input, #valForm select, #vSave').forEach((el) => (el.disabled = off)); valExpField();
-  if (off) { host.innerHTML = `<p class="small">${session ? 'Unavailable offline — connect to view or add entries.' : 'Sign in to keep validation dates.'}</p>`; return; }
+  if (off) { host.innerHTML = `<p class="small">${session ? 'Unavailable without a connection — reconnect to view or add entries.' : 'Sign in to keep validation dates.'}</p>`; return; }
   host.innerHTML = myVals.length ? `<ul class="vlist">${myVals.map((e) => `<li><div><b>${esc(taskLabel(VAL_LABELS, e.ict_id))}</b><small>${isSkillEntry(e.ict_id) ? `Observed ${esc(e.validated_date || '—')}${e.expiration_date ? ` · Stored expiry ${esc(e.expiration_date)} (not tracked for Additional skills)` : ''}` : `Validated ${esc(e.validated_date || '—')} · Expires ${esc(e.expiration_date || '—')}`}${e.note ? ' · ' + esc(e.note) : ''}</small></div>
     <span>${valChip(valStatus(e, today()))} <button class="btn sm" data-val-edit="${esc(e.id)}">Edit</button><button class="btn sm" data-val-del="${esc(e.id)}">${valDelArm === e.id ? 'Confirm delete' : 'Delete'}</button></span></li>`).join('')}</ul>` : '<p class="small">No entries yet.</p>';
   $('#vSave').textContent = valEdit ? 'Save changes' : 'Add entry'; $('#vCancel').hidden = !valEdit;
@@ -508,7 +508,7 @@ function renderRecords() {
   const acts = store.activity(40);
   $('#recAct').innerHTML = acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No activity yet.</p>';
   const x = store.toXapi(titles());
-  $('#recXapi').innerHTML = `<p class="small" style="font-size:14px">${store.events.length} events → <b>${x.length}</b> xAPI statements (ADL verbs). Stored ${store.persistent ? 'on this device and synced to your VITAL account when online' : '<b class="warn">in memory only — this browser blocks storage; export before closing</b>'}.</p>
+  $('#recXapi').innerHTML = `<p class="small" style="font-size:14px">${store.events.length} events → <b>${x.length}</b> xAPI statements (ADL verbs). Stored ${store.persistent ? 'in your VITAL account' : '<b class="warn">in memory only — this browser blocks storage; export before closing</b>'}.</p>
     <div class="row"><button class="primary" data-act="dlx">Download xAPI (.json)</button><button data-act="copyx">Copy to clipboard</button></div>
     ${x.length ? `<details><summary>Preview latest statement</summary><pre>${esc(JSON.stringify(x[x.length - 1], null, 2))}</pre></details>` : ''}`;
 }
@@ -599,7 +599,7 @@ function loadAdmAccts(seq = admSeq) {
 function renderAdmAccts() {
   const host = $('#admAccts');
   $$('#admAcctFilter button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === admAcctFilter)));
-  if (admAccts === null) { host.innerHTML = '<p class="small bad">Could not load accounts (offline?). Use Refresh.</p>'; return; }
+  if (admAccts === null) { host.innerHTML = '<p class="small bad">Could not load accounts (check your connection). Use Refresh.</p>'; return; }
   if (admAcctFilter === 'pending') setAdminCount(admAccts.length);
   if (!admAccts.length) { host.innerHTML = `<p class="small">${admAcctFilter === 'pending' ? 'No accounts waiting for approval.' : 'None.'}</p>`; return; }
   const me = session?.user?.id, LBL = { approve: 'Approve', deny: 'Deny', suspend: 'Suspend' };
@@ -635,7 +635,7 @@ function renderAdmIssues() {
   const host = $('#admIssues'), title = (id) => registry.get(id)?.pkg.TASK.short;
   const flagRows = playable().map((id) => `<div class="setrow"><div><b>${esc(title(id))}</b><small>${underReview(id) ? 'Shows “Under review” to Soldiers' : 'No flag'}</small></div><div class="seg" data-flag="${esc(id)}"><button data-v="on" aria-pressed="${underReview(id)}">Under review</button><button data-v="off" aria-pressed="${!underReview(id)}">Clear</button></div></div>`).join('');
   $('#admFlags').innerHTML = flagRows;
-  if (admIssues === null) { host.innerHTML = '<p class="small bad">Could not load reports (offline?). Use Refresh.</p>'; return; }
+  if (admIssues === null) { host.innerHTML = '<p class="small bad">Could not load reports (check your connection). Use Refresh.</p>'; return; }
   if (!admIssues.length) { host.innerHTML = '<p class="small">No open reports.</p>'; return; }
   host.innerHTML = `<ul class="issues">${admIssues.map((r) => `<li><p><b>${esc(issueWhere(r, title))}</b> <span class="badge${r.status === 'open' ? ' warn' : ''}">${esc(ISSUE_STATUS[r.status] || r.status)}</span></p>
     <p class="small muted">Soldier (pseudonymous) · ${esc(fmtDate(r.created_at))}</p>${r.note ? `<p class="inote">${esc(r.note)}</p>` : '<p class="small muted">No note.</p>'}
@@ -679,7 +679,7 @@ $('#issueSend').addEventListener('click', async () => {
   const r = newReport(issueCtx, $('#issueNote').value, session.user.id);
   if (!writeQueue([...readQueue(), r])) { $('#issueMsg').className = 'small bad'; $('#issueMsg').textContent = 'Could not save on this device (storage blocked).'; $('#issueSend').disabled = false; return; }
   await flushIssues(); const queued = readQueue().some((x) => x?.client_id === r.client_id);
-  $('#issueMsg').className = 'small ok'; $('#issueMsg').textContent = queued ? 'Saved on this device — it will send when you are back online.' : 'Received — the admin will review.';
+  $('#issueMsg').className = 'small ok'; $('#issueMsg').textContent = queued ? 'Saved — it will send when your connection returns.' : 'Received — the admin will review.';
   setTimeout(() => { if (issueCtx && $('#issueSend').disabled) { $('#issueDlg').hidden = true; issueCtx = null; } }, 1600);
 });
 $('#admRefresh').addEventListener('click', () => loadRoles().then(() => { if (!$('#v-admin').hidden) renderAdmin(); }));
@@ -779,7 +779,7 @@ const FRAMED = (() => { try { return window.self !== window.top; } catch { retur
 function showExportText() {
   const box = $('#recXapi'); let ta = box.querySelector('textarea');
   if (!ta) { ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 10; ta.setAttribute('aria-label', 'xAPI statements (select all and copy)'); ta.style.cssText = 'width:100%;margin-top:12px;font:12px var(--mono);background:var(--bg-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px'; box.appendChild(ta);
-    const n = document.createElement('p'); n.className = 'small'; n.textContent = 'Downloads and clipboard are blocked here. Select all text below and copy it, or open the offline file to download.'; box.appendChild(n); }
+    const n = document.createElement('p'); n.className = 'small'; n.textContent = 'Downloads and clipboard are blocked here. Select all text below and copy it, or open VITAL in a full browser tab to download.'; box.appendChild(n); }
   ta.value = JSON.stringify(store.toXapi(titles()), null, 1); ta.focus(); ta.select();
 }
 document.addEventListener('click', async (e) => {

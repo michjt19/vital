@@ -1,6 +1,6 @@
 # ICT Sim Engine — v2.4 source
 
-Offline, deterministic Army ICT training simulator. It builds to ONE self-contained HTML file (`dist/ict_sim_engine.html`): copy it anywhere and open it. No server, no install for learners.
+Online, browser-based Army ICT training platform. `npm run build` produces `dist/ict_sim_engine.html`, which is served as the VITAL website (GitHub Pages) with sign-in and account sync through Supabase. Learners need a modern browser and an internet connection; nothing to install.
 
 **Training aid only.** Real care follows current guidelines and unit SOPs. ICT content is flagged "verification pending" until clinical SME sign-off.
 
