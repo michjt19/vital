@@ -34,3 +34,21 @@ export function signOutText(n, online) {
   const what = `${n} record${n === 1 ? '' : 's'} on this device ${n === 1 ? 'has' : 'have'} not reached your VITAL account${online ? '' : ' (no connection)'}.`;
   return `${what} Signing out removes all training data from this device, so ${n === 1 ? 'it' : 'they'} would be lost. Stay signed in until they sync to your account.`;
 }
+
+// ---------- self-service account deletion (plan 2026-12-21; decisions: self-service, immediate, reports go too) ----------
+// The user must type DELETE before the button turns on. Exact word, case-sensitive, surrounding spaces ignored.
+export const DELETE_WORD = 'DELETE';
+export const deleteConfirmed = (typed) => String(typed ?? '').trim() === DELETE_WORD;
+// Dialog body. n = records on this device that have not reached the account yet (they cannot be saved anywhere after).
+export function deleteAccountText(n) {
+  const base = "This permanently deletes your profile, training record, validation dates and content reports from VITAL's database and from this browser, and signs you out. It cannot be undone. VITAL's security log, which no one can edit, keeps a note under your account ID that the account was deleted, plus entries made before today, such as your account approval. Details: About → Privacy.";
+  return n > 0 ? `${base} ${n} record${n === 1 ? '' : 's'} on this device ${n === 1 ? 'has' : 'have'} not reached your account yet and will be lost.` : base;
+}
+// Run the server delete; only when it succeeds run cleanup (wipe this device, leave). On failure nothing local changes.
+export async function deleteAccount(rpc, cleanup) {
+  let r;
+  try { r = await rpc(); } catch (e) { r = { error: { message: e?.message || 'Network error' } }; }
+  if (r && r.error) return r;
+  cleanup();
+  return {};
+}

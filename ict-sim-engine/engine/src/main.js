@@ -3,9 +3,9 @@
 import './frameguard.js'; // must stay the first import: stops the app inside a cross-origin frame (VITAL-08)
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss, newUuid } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';
+import { signIn, signUp, signOut, deleteMyAccount, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';
 import { passwordProblem, authErrorText, RESET_SENT } from './authmsg.js';
-import { wipeLocal, signOutText } from './signout.js';
+import { wipeLocal, signOutText, deleteConfirmed, deleteAccountText, deleteAccount } from './signout.js';
 import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
 import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, limitFromMinutes, QUICK_LANE_ID, LANE_SKILL_MSG } from './lanes.js';
 import { nudge } from './nudge.js';
@@ -792,6 +792,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'printtx') printTranscript();
   if (a === 'tour') openOnboarding(false); // replay: never offers the orientation again (D4)
   if (a === 'signout') startSignOut();
+  if (a === 'delete-account') openDeleteAccount();
 });
 $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#pfName').value.trim().slice(0, 40), unit: $('#pfUnit').value.trim().slice(0, 40) }); $('#profileDlg').hidden = true; markProfileEdited(); route(); });
 $('#pfCancel').addEventListener('click', () => ($('#profileDlg').hidden = true));
@@ -815,13 +816,35 @@ async function finishSignOut() {
   location.hash = '#landing'; location.reload();
 }
 $('#soYes').addEventListener('click', finishSignOut);
+// Self-service account deletion (plan 2026-12-21). The button stays off until DELETE is typed. Only after the server
+// confirms the delete is this device wiped (same wipe as sign-out); on failure nothing local changes.
+const DELETED_FLAG = 'vital.accountDeleted'; // sessionStorage: survives the reload, shows one notice on the landing page
+function openDeleteAccount() {
+  const n = (sync.status.queued || 0) + (sync.status.skipped || 0) + readQueue().length;
+  $('#delBody').textContent = deleteAccountText(n); $('#delType').value = ''; $('#delYes').disabled = true; $('#delMsg').textContent = '';
+  $('#delDlg').hidden = false; $('#delType').focus();
+}
+$('#delType').addEventListener('input', () => { $('#delYes').disabled = !deleteConfirmed($('#delType').value); });
+$('#delNo').addEventListener('click', () => ($('#delDlg').hidden = true));
+$('#delExport').addEventListener('click', () => ($('#delDlg').hidden = true));
+$('#delYes').addEventListener('click', async () => {
+  if (!deleteConfirmed($('#delType').value)) return;
+  $('#delYes').disabled = true; $('#delNo').disabled = true; $('#delMsg').className = 'small'; $('#delMsg').textContent = 'Deleting your account…';
+  const r = await deleteAccount(deleteMyAccount, () => {
+    session = null; clearRoles(); wipeLocal(localStorage);
+    try { sessionStorage.setItem(DELETED_FLAG, '1'); } catch { /* storage blocked: no notice, the delete still happened */ }
+    location.hash = '#landing'; location.reload();
+  });
+  if (r.error) { $('#delMsg').className = 'small bad'; $('#delMsg').textContent = `Your account was not deleted: ${r.error.message}`; $('#delYes').disabled = !deleteConfirmed($('#delType').value); $('#delNo').disabled = false; }
+});
+try { if (sessionStorage.getItem(DELETED_FLAG)) { sessionStorage.removeItem(DELETED_FLAG); $('#landingMsg').hidden = false; } } catch { /* storage blocked */ }
 $('#soNo').addEventListener('click', () => ($('#soDlg').hidden = true));
 // Start fresh: only offered while sync is paused because this device's record belongs to another account (#syncFix).
 // Local clear + rebind to the current user, whose cloud record then downloads on the next pull. A pending profile edit
 // made under another account is dropped so it can never be pushed to this account; then this account's profile loads.
 $('#resetYes').addEventListener('click', () => { const er = eraseProfileReset(syncPaused()); store.reset(); if (er.clearLearner) store.setLearner({ name: '', unit: '', rank: '' }); if (er.clearMos) prefs.mos = ''; if (er.clearDirty && prefs.profileDirty) { prefs.profileDirty = ''; } savePrefs(); sync.rebind(); $('#resetDlg').hidden = true; route(); hydrateProfile(); syncSoon(); });
 bus.on('store:learner', renderSetupPrompts);
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg', '#soDlg'].forEach((s) => ($(s).hidden = true)); } });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); ['#profileDlg', '#resetDlg', '#exitDlg', '#soDlg', '#delDlg'].forEach((s) => ($(s).hidden = true)); } });
 
 // ---------- first-run onboarding ----------
 // Shown once per account, on its first sign-in: the rule is onboardDue (onboarding.js). Checked once per page load,

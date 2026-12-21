@@ -101,6 +101,31 @@ do $$ begin
   exception when others then insert into t_result (name, ok, info) values ('owner cannot delete audit', sqlstate = '42501', sqlstate); end;
 end $$;
 
+-- ---------- self-service account deletion (20261221000000_delete_account) ----------
+insert into public.issue_reports (user_id, client_id, ict_id, note) values ('b0000000-0000-4000-8000-00000000000b', 'b-issue-1', 'tq-tfc', 'test');
+select pg_temp.expect('admin sets a content flag', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$insert into public.content_flags (ict_id, under_review) values ('rls-test-flag', true)$$), 'ok:1');
+-- Make D the only admin for this test. Real admins are set aside inside this transaction, which always rolls back.
+delete from public.user_roles where role = 'admin' and user_id <> 'd0000000-0000-4000-8000-00000000000d';
+select pg_temp.expect('anon cannot delete an account', pg_temp.as_user(null, $$select public.delete_my_account()$$), 'err:42501');
+select pg_temp.expect('only admin cannot delete self', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.delete_my_account()$$), 'err:42501');
+select pg_temp.expect('only admin still exists', (select count(*)::text from auth.users where id = 'd0000000-0000-4000-8000-00000000000d'), '1');
+select pg_temp.expect('B deletes own account', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$select public.delete_my_account()$$), 'ok:1');
+select pg_temp.expect('B: every row gone', (select (
+    (select count(*) from auth.users where id = 'b0000000-0000-4000-8000-00000000000b')
+  + (select count(*) from public.profiles where id = 'b0000000-0000-4000-8000-00000000000b')
+  + (select count(*) from public.account_status where user_id = 'b0000000-0000-4000-8000-00000000000b')
+  + (select count(*) from public.training_events where user_id = 'b0000000-0000-4000-8000-00000000000b')
+  + (select count(*) from public.validation_entries where user_id = 'b0000000-0000-4000-8000-00000000000b')
+  + (select count(*) from public.issue_reports where user_id = 'b0000000-0000-4000-8000-00000000000b'))::text), '0');
+select pg_temp.expect('B deletion audited, no name or email', (select count(*)::text from audit.audit_log where action = 'account.delete_self' and actor = 'b0000000-0000-4000-8000-00000000000b' and target_user = 'b0000000-0000-4000-8000-00000000000b' and detail = '{}'::jsonb), '1');
+select pg_temp.expect('B cascade logged without row images', (select count(*)::text from audit.audit_log where target_user = 'b0000000-0000-4000-8000-00000000000b' and action like '%.delete' and detail <> '{"via":"account.delete_self"}'::jsonb), '0');
+select pg_temp.expect('B report text not copied to the log', (select count(*)::text from audit.audit_log where detail::text like '%b-issue-1%'), '0');
+select pg_temp.expect('B cascade deletes are logged', (select case when count(*) >= 2 then 'yes' else 'no' end from audit.audit_log where target_user = 'b0000000-0000-4000-8000-00000000000b' and action in ('account_status.delete', 'issue_reports.delete')), 'yes');
+select pg_temp.expect('other accounts untouched', (select count(*)::text from public.profiles where id = 'a0000000-0000-4000-8000-00000000000a'), '1');
+insert into public.user_roles (user_id, role) values ('a0000000-0000-4000-8000-00000000000a', 'admin');
+select pg_temp.expect('admin who set a flag can delete self once another admin exists', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.delete_my_account()$$), 'ok:1');
+select pg_temp.expect('flag kept, setter forgotten', (select under_review::text || ',' || coalesce(updated_by::text, 'null') from public.content_flags where ict_id = 'rls-test-flag'), 'true,null');
+
 -- ---------- report and roll back ----------
 do $$ begin
   raise exception E'RLS REPORT (rolled back)\n%', (select string_agg((case when ok then 'PASS ' else 'FAIL ' end) || name || ' — ' || info, E'\n' order by n) from t_result);
