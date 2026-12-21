@@ -20,6 +20,15 @@ const FONT_CSS = FACES.map(({ file, family, weight, style }) => {
 
 const PORT = 3400;
 
+// Same build-time values as build.mjs, so sign-in and local previews work here too.
+const SUPABASE_URL = process.env.SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  console.error('ERROR: SUPABASE_URL and SUPABASE_ANON_KEY are required (node --env-file=../../.env.local dev.mjs).');
+  process.exit(1);
+}
+const ALL_TASKS = process.env.VITAL_ALL_TASKS === '1';
+
 // Live-reload snippet injected just before </body>
 const RELOAD_SNIPPET = `<script>
 (function(){
@@ -57,6 +66,11 @@ const ctx = await context({
   write: false,
   target: 'es2020',
   legalComments: 'none',
+  define: {
+    '__ALL_TASKS__': JSON.stringify(ALL_TASKS),
+    '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
+    '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
+  },
   plugins: [{
     name: 'rebuild-html',
     setup(build) {
@@ -64,9 +78,6 @@ const ctx = await context({
         if (result.errors.length) return;
         const js = result.outputFiles[0].text;
         currentHtml = buildHtml(js);
-        fs.mkdirSync('dist', { recursive: true });
-        fs.writeFileSync('dist/ict_sim_engine.html',
-          currentHtml.replace(RELOAD_SNIPPET, ''));
         console.log('[dev] rebuilt', new Date().toLocaleTimeString());
         notifyReload();
       });
@@ -75,6 +86,9 @@ const ctx = await context({
 });
 
 await ctx.watch();
+
+// esbuild only watches the script sources; rebuild when the page template changes too.
+fs.watchFile('template.html', { interval: 500 }, () => { ctx.rebuild().catch(() => {}); });
 
 http.createServer((req, res) => {
   if (req.url === '/__reload') {
@@ -92,6 +106,6 @@ http.createServer((req, res) => {
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(currentHtml);
-}).listen(PORT, () => {
-  console.log(`[dev] http://localhost:${PORT}  (auto-reloads on save)`);
+}).listen(PORT, '127.0.0.1', () => {
+  console.log(`[dev] http://127.0.0.1:${PORT}  (auto-reloads on save)`);
 });
