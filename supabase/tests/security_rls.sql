@@ -101,7 +101,7 @@ do $$ begin
   exception when others then insert into t_result (name, ok, info) values ('owner cannot delete audit', sqlstate = '42501', sqlstate); end;
 end $$;
 
--- ---------- self-service account deletion (20261221000000_delete_account) ----------
+-- ---------- self-service account deletion (20261221101208_delete_account) ----------
 insert into public.issue_reports (user_id, client_id, ict_id, note) values ('b0000000-0000-4000-8000-00000000000b', 'b-issue-1', 'tq-tfc', 'test');
 select pg_temp.expect('admin sets a content flag', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$insert into public.content_flags (ict_id, under_review) values ('rls-test-flag', true)$$), 'ok:1');
 -- Make D the only admin for this test. Real admins are set aside inside this transaction, which always rolls back.

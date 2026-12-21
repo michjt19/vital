@@ -308,7 +308,7 @@ Constraint from the owner: **no paid services** (Supabase stays on the free plan
 **Tests added:** `eng_tol_override.py`, `account_unit.mjs`, `account_ui.py`, `authmsg_unit.mjs`, `signout_unit.mjs`, `signout_ui.py`, `restore_unit.mjs`, `csp_check.mjs` (also in CI), `csp_ui.py`, `supabase/tests/security_rls.sql`.
 **Regression (final build):** all 15 Node unit suites pass; 3D suite `run_eng.py` 9/9; UI suites 11/12 + the new `account_ui`, `csp_ui`, `signout_ui` all pass; CI checks `csp_check`, `deploy_smoke`, `auth_dom`, `auth_contract` pass. `bug_misc.py` fails identically on unmodified `master` (pre-existing: `getBoundingClientRect` of null), not caused by this work.
 **Performance:** the CSP and guards add no per-frame work; the shipped file grew about 9 KB (2.31 MB); the 3D suite (`run_eng.py`) passes unchanged.
-**Done later (21 Dec 2026):** VITAL-05 self-service server-data deletion: Settings → Account → Delete account, `public.delete_my_account()` (`20261221000000_delete_account.sql`); the cascade is audit-logged without row images. Tests: `account_delete_unit.mjs`, `account_delete_ui.py`, `security_rls.sql`.
+**Done later (21 Dec 2026):** VITAL-05 self-service server-data deletion: Settings → Account → Delete account, `public.delete_my_account()` (`20261221101208_delete_account.sql`); the cascade is audit-logged without row images. Tests: `account_delete_unit.mjs`, `account_delete_ui.py`, `security_rls.sql`.
 **Not done (Deferred, with reason in §3):** VITAL-03 trainer-confirmed membership, VITAL-12 restore source marker, VITAL-32 `esc()` lint, email confirmation/SMTP/notifications (owner), Edge Function move to `sb_secret_` key.
 
 ---
