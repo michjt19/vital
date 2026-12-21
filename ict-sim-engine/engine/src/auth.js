@@ -107,6 +107,10 @@ export async function setRecoverySession(access_token, refresh_token) {
 const rd = async (q) => { try { const { data, error } = await q; return error ? null : (data ?? []); } catch { return null; } };
 const wr = async (q) => { try { const { error } = await q; return error ? { error: { message: error.message, code: error.code } } : {}; } catch (e) { return { error: { message: e?.message || 'Network error' } }; } };
 
+// Self-service account deletion (migration 20261221101208): deletes the caller's auth user; every row cascades.
+// Resolves {} or { error }. The server refuses anon and the only admin.
+export const deleteMyAccount = () => wr(sb.rpc('delete_my_account'));
+
 export const getMyRoles = (userId) => rd(sb.from('user_roles').select('role').eq('user_id', userId));
 
 // ---------- account approval (SECURITY_AUDIT.md VITAL-01): new accounts are pending until an admin approves ----------
