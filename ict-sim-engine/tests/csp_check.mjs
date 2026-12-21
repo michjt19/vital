@@ -22,7 +22,8 @@ const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script\s*>/gi)].map((x) =
 for (const h of hashes) if (!ss.includes(h)) bad('inline script not covered by a hash ' + h.slice(0, 24));
 if (ss.length !== hashes.length) bad(`script-src has ${ss.length} hashes for ${hashes.length} scripts`);
 const cs = dir['connect-src'] || [];
-if (cs.length !== 2 || !cs.every((s) => /^(https|wss):\/\/[a-z0-9.-]+$/.test(s))) bad('connect-src must be exactly the Supabase https + wss origins: ' + cs.join(' '));
+const remote = cs.filter((s) => s !== "'self'"); // 'self' is the app's own asset files
+if (cs.length !== 3 || remote.length !== 2 || !remote.every((s) => /^(https|wss):\/\/[a-z0-9.-]+$/.test(s))) bad("connect-src must be exactly 'self' and the Supabase https + wss origins: " + cs.join(' '));
 if (!/<meta name="referrer" content="(strict-origin-when-cross-origin|no-referrer|same-origin)">/.test(html)) bad('referrer meta missing');
 if (!html.includes('__vitalFramed')) bad('frame guard missing');
 if (/<script[^>]+src=/i.test(html)) bad('external <script src> present');

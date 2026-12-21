@@ -51,7 +51,7 @@ with sync_playwright() as p:
     check('records: orientation.completed not shown in the activity feed, but still stored', 'Orientation' not in act and pg.evaluate("()=>__ICT.store.events.some(e=>e.type==='orientation.completed')"), act[:300])
     check('records: orientation.completed still in the xAPI export', pg.evaluate("()=>__ICT.store.toXapi({}).some(x=>x.context.extensions['urn:ictse:event']==='orientation.completed')"))
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dKpis .kpi', timeout=20000)
-    check('dashboard: ICT readiness counts only the ICT (skill GO not counted)', '0 of 3' in pg.inner_text('#dReadyTxt'), pg.inner_text('#dReadyTxt'))
+    check('dashboard: ICT readiness counts only the ICT (skill GO not counted)', '0 of 4' in pg.inner_text('#dReadyTxt'), pg.inner_text('#dReadyTxt'))
     check('dashboard: activity feed has no orientation row', 'Orientation' not in pg.inner_text('#dAct'), pg.inner_text('#dAct')[:300])
     kp = pg.inner_text('#dKpis')
     check('dashboard: GO-rate, knowledge and hands-on tiles say ICTs only', kp.count('ICTs only') >= 3, kp)

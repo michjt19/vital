@@ -11,15 +11,12 @@ const base = (o = {}) => ({ events: [], today: '2026-12-12', ids: ['tq', 'io'], 
 
 test('nothing useful → null', () => assert.equal(N.nudge(base()), null));
 test('no plan nudge exists any more (plans removed)', () => assert.ok(!('NUDGE_PLAN_DAYS' in N) && !('isInactive' in N)));
-test('overdue beats idle and goal', () => {
+test('overdue beats goal', () => {
   const n = N.nudge(base({ status: (id) => (id === 'io' ? 'overdue' : 'complete'), events: [run('2026-11-01')] }));
   assert.equal(n.kind, 'overdue'); assert.equal(n.ict, 'io'); assert.equal(n.mode, 'evaluation');
 });
-test('idle: ≥7 days since last run, never for brand-new users', () => {
-  const n = N.nudge(base({ events: [run('2026-12-05')], status: (id) => (id === 'tq' ? 'complete' : 'in-progress') }));
-  assert.equal(n.kind, 'idle'); assert.match(n.text, /7 days/); assert.equal(n.ict, 'io');
-  assert.equal(N.nudge(base({ events: [run('2026-12-06')] })), null);
-  assert.equal(N.nudge(base({ events: [] })), null);
+test('no come-back nudge after days without a run (removed)', () => {
+  assert.equal(N.nudge(base({ events: [run('2026-11-01')], status: () => 'in-progress' })), null);
 });
 test('goal: exactly one run short this week', () => {
   // 2026-12-12 is Saturday; week Mon 07 – Sun 13

@@ -596,7 +596,7 @@ export function createRunner({ R, store, bus }) {
         <h3>You will practice</h3><ol class="steps">${pkg.STEPS.map((st) => `<li><b>${esc(st.control)}</b><span>${esc(st.title)}</span></li>`).join('')}</ol>
         <h3>Controls</h3><ul>${t.controls.map((c) => `<li>${c}</li>`).join('')}</ul>
         <div class="ifoot"><div class="row"><button class="primary" id="iStart">Start orientation</button><button data-a="back">Skip orientation</button></div>
-        <p class="note">Guided — nothing here is graded or recorded as a GO/NO-GO. Offered once; in every run the Simulation Guide button lists these controls.</p><input type="radio" name="mode" value="instructional" checked hidden></div>`;
+        <p class="note">Guided — nothing here is graded or recorded as a GO/NO-GO. Offered once; Help &amp; tutorials lists these controls any time.</p><input type="radio" name="mode" value="instructional" checked hidden></div>`;
       return;
     }
     if (laneCtx) preferMode = 'evaluation';
@@ -606,7 +606,7 @@ export function createRunner({ R, store, bus }) {
     const rec = p.touched ? `<div class="recstrip"><span class="st st-${st}">${statusLabel(st)}</span><span>Eval runs <b>${p.evalRuns}</b> · GO <b>${p.evalGo}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.completedAt && !skill ? `<span>Sustain by <b>${fmtDate(p.dueAt)}</b></span>` : ''}</div>` : '';
     $('#introBody').innerHTML = `
       ${laneStrip}<p class="kicker">${esc((t.mos || []).join(' · '))} · ${esc(taskNumberLabel(pkg))}</p><h1>${esc(t.title)}</h1>
-      <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Concept · pending SME verification</span>'}</p>
+      ${t.verified ? '<p class="badges"><span class="badge ok">SME verified</span></p>' : ''}
       <div class="glance"><div><small>Steps</small><b>${pkg.STEPS.length}</b></div><div><small>Kit</small><b>${pkg.TOOLS.length} items</b></div><div><small>Knowledge check</small><b>${pkg.QUIZ.perAttempt} Q · ${pkg.QUIZ.passPct}%</b></div><div><small>Bank</small><b>${pkg.QUESTION_BANK.length} items</b></div></div>
       ${rec}
       <div class="warnbox"><h3>Cautions</h3><ul>${li(t.cautions)}</ul></div>
@@ -637,7 +637,7 @@ export function createRunner({ R, store, bus }) {
       <p class="lead">You used every control the simulator grades: orbit and zoom, drop zones, tapping the casualty, dragging kit onto the body, holding, pulling and rotating handles.</p>
       <ul class="checks">${pkg.STEPS.map((st) => `<li class="ok"><span>✓</span>${esc(st.title)} <small>${esc(st.control || '')}</small></li>`).join('')}</ul>
       <div class="callout"><b>Next:</b> run your first ICT in <b>Instructional</b> mode (hints on, no failure), then take it in <b>Evaluation</b> mode for GO / NO-GO.</div>
-      <p class="small">Need a reminder later? Every run has a <b>Simulation Guide</b> button that lists these controls and pauses the clock.</p>
+      <p class="small">Need a reminder later? <b>Help &amp; tutorials</b> lists these controls any time.</p>
       <div class="row"><button class="primary" data-d="cat">Open the task catalog</button><button data-d="dash">Home</button></div>`;
   }
 
@@ -761,7 +761,7 @@ export function createRunner({ R, store, bus }) {
   function printRecord() {
     const t = pkg.TASK, L = store.learner, d = printData || {}, now = new Date();
     const skill = kindOf(pkg) === 'skill'; // Additional skill (Non-ICT, D4 addendum): practice record — no number, no sustainment, no trainer block
-    const head = `<table><tr><th>${skill ? 'Skill' : 'Task'}</th><td>${esc(t.title)}</td></tr><tr><th>${skill ? 'Type' : 'Task number'}</th><td>${skill ? 'Additional skill (Non-ICT) — no ICT task number' : esc(t.number)}${t.verified ? '' : ' (pending SME verification)'}</td></tr>
+    const head = `<table><tr><th>${skill ? 'Skill' : 'Task'}</th><td>${esc(t.title)}</td></tr><tr><th>${skill ? 'Type' : 'Task number'}</th><td>${skill ? 'Additional skill (Non-ICT) — no ICT task number' : esc(t.number)}</td></tr>
       <tr><th>Soldier</th><td>${esc(L.name || '________________________')}</td></tr><tr><th>Unit</th><td>${esc(L.unit || '________________________')}</td></tr><tr><th>Learner ID</th><td>${esc(L.id)}</td></tr>
       <tr><th>Simulation (evaluation)</th><td>GO · ${d.ev ? mmss(d.ev.time) : '—'} · ${d.ev ? d.ev.errors : '—'} errors</td></tr><tr><th>Knowledge check</th><td>${d.test ? `${d.test.correct}/${d.test.total}` : 'PASS'} (100% required)</td></tr>
       <tr><th>Completed</th><td>${fmtDate(now.getTime())}</td></tr>${skill ? '' : `<tr><th>Sustain by</th><td>${d.dueAt ? fmtDate(d.dueAt) : '—'}</td></tr>`}<tr><th>Package</th><td>${esc(pkg.id)}@${esc(pkg.version)}</td></tr></table>`;

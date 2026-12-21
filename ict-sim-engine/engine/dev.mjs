@@ -28,6 +28,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   process.exit(1);
 }
 const ALL_TASKS = process.env.VITAL_ALL_TASKS === '1';
+const PREVIEW = (process.env.VITAL_PREVIEW || '').split(',').filter(Boolean);
 
 // Live-reload snippet injected just before </body>
 const RELOAD_SNIPPET = `<script>
@@ -68,6 +69,7 @@ const ctx = await context({
   legalComments: 'none',
   define: {
     '__ALL_TASKS__': JSON.stringify(ALL_TASKS),
+    '__PREVIEW__': JSON.stringify(PREVIEW),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
   },
@@ -102,6 +104,11 @@ http.createServer((req, res) => {
     req.on('close', () => {
       reloadClients = reloadClients.filter(r => r !== res);
     });
+    return;
+  }
+  if (req.url === '/assets/patient.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(fs.readFileSync('src/assets/patient.json'));
     return;
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

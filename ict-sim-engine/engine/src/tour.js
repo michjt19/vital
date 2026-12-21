@@ -6,8 +6,8 @@
 
 // Finish-card copy. The orientation is offered once, on the first-run tour only (D4); it is never promised for later.
 export const finishCopy = (offer) => (offer
-  ? '<p>Next up: the 3-minute simulator orientation, offered once, now. It teaches every control the simulator grades (orbit and zoom, dragging kit onto the casualty, handles and holds) on a 3D casualty. Nothing is scored. Later, every run has a Simulation Guide button that lists the controls.</p>'
-  : '<p>You can take this tour again from Help &amp; tutorials. Inside any run, the Simulation Guide button lists every control and pauses the clock.</p>');
+  ? '<p>Next up: the 3-minute simulator orientation, offered once, now. It teaches every control the simulator grades (orbit and zoom, dragging kit onto the casualty, handles and holds) on a 3D casualty. Nothing is scored. Help &amp; tutorials lists the controls any time.</p>'
+  : '<p>You can take this tour again from Help &amp; tutorials. Each run opens with a short brief before it starts.</p>');
 
 // The route the overview maps out. `nav` = the sidebar link whose icon is shown (data-nav value); `icon` overrides it.
 const PLAY = '<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
@@ -35,10 +35,10 @@ export const TOUR_STEPS = [
     body: (c) => c.firstTask === null
       ? 'New tasks are coming soon. They will be listed here, with their task number and your status.'
       : c.hasMos
-      ? `Every delivered ${c.mos} ICT lives here with its task number and your status, followed by Additional skills (Non-ICTs). Open one to see its conditions, standards, steps and kit.`
+      ? `Every delivered ${c.mos} ICT lives here with its task number and your status, followed by Additional skills (Non-ICTs). Open one to see its conditions, standards and references.`
       : 'Your delivered tasks appear here once your MOS is set. You will do that at the last stop of this tour.' },
   { id: 'task', stop: 2, route: (c) => (c.firstTask ? `#task-${c.firstTask}` : '#catalog'), target: '#taskBody .launch', emptyTarget: '#catList', up: '.card', title: 'Practice, then evaluate',
-    body: (c) => c?.firstTask === null ? 'New tasks are coming soon. Each one will offer guided Practice and a GO / NO-GO Evaluate.' : 'Practice coaches you with hints and wider tolerances, and never fails you. Evaluate is GO / NO-GO: no hints, timer on, and a safety-critical error ends the run. After a GO, a 10-question knowledge check: 100% to pass.' },
+    body: (c) => c?.firstTask === null ? 'New tasks are coming soon. Each one will offer guided Practice and a GO / NO-GO Evaluate.' : 'Instruction coaches you step by step and never fails you. Evaluation is GO / NO-GO: no hints, and the whole run is graded when you end it. One GO checks off the task in VITAL.' },
   { id: 'records', stop: 3, route: '#records', target: '#recTable', up: '.card', title: 'Your training record',
     body: () => 'Every run, test and completion is saved to your VITAL account automatically, so it follows you to any device. Print a transcript when your trainer asks for one.' },
   { id: 'validation', stop: 3, route: '#records', target: '#recValCard', title: 'Track your validation dates',
@@ -46,7 +46,7 @@ export const TOUR_STEPS = [
   { id: 'lanes', stop: 4, route: '#lanes', target: '#lnQuick', title: 'Practice lanes',
     body: () => 'Chain several tasks back to back in evaluation mode on one clock, then review one combined after-action review. Practice only: lanes do not award Medic Tables credit.' },
   { id: 'help', stop: 5, route: '#help', target: '#helpTour', title: 'Help & tutorials',
-    body: () => 'How grading works and every simulator control. Come back here any time to read them or take this tour again. Inside any run, the Simulation Guide button lists the controls and pauses the clock.' },
+    body: () => 'How grading works and every simulator control. Come back here any time to read them or take this tour again. Each run opens with a short brief before it starts.' },
   { id: 'settings', stop: 6, route: '#settings', target: '#setProfile', interactive: true, gate: 'profile', next: 'Save and finish', title: 'Last stop: your profile',
     body: (c) => `${c.profileFilled ? 'Check your details.' : 'Fill in your details.'} Your name, unit and MOS go on your training record and decide which tasks you see. Save to finish the tour. Never enter an SSN or DoD ID.` },
   { id: 'finish', kind: 'modal' },
@@ -124,7 +124,7 @@ export function createTour(d) {
     let html = '', back = 'Back', next = s.next || 'Next', skip = true;
     if (s.id === 'welcome') {
       html = `<div class="tc-hero">${c.hero || ''}</div><p class="kicker">Welcome to VITAL</p><h2 id="tourT" tabindex="-1">Train the tasks that keep Soldiers alive</h2>
-        <p>VITAL is a 3D training aid for 68W Individual Critical Tasks. Practice on a virtual casualty, evaluate yourself GO / NO-GO, and prove what you know with a knowledge check. It supplements hands-on training and never replaces it.</p>
+        <p>VITAL is a 3D training aid for 68W Individual Critical Tasks. Practice on a virtual casualty, then evaluate yourself GO / NO-GO. It supplements hands-on training and never replaces it.</p>
         <p class="tc-note">A two-minute tour of the app, then a quick profile check.</p>`;
       back = ''; next = 'Show me around';
     } else if (s.id === 'overview') {

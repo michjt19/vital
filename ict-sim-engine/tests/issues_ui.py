@@ -66,7 +66,7 @@ with sync_playwright() as p:
     check('runner: step report names the step', ('step ' + step) in pg.inner_text('#issueWhere'), pg.inner_text('#issueWhere'))
     # offline → queued, then delivered on reconnect; duplicate resend counts as delivered
     st['down'] = True; pg.click('#issueSend'); pg.wait_for_function("()=>document.getElementById('issueMsg').textContent.length>0", timeout=8000)
-    check('offline: saved on device message', 'back online' in pg.inner_text('#issueMsg'), pg.inner_text('#issueMsg'))
+    check('offline: saved on device message', 'when your connection returns' in pg.inner_text('#issueMsg'), pg.inner_text('#issueMsg'))
     q = pg.evaluate("JSON.parse(localStorage.getItem('ictse.issues.v1')||'[]')")
     check('offline: queued with step id, empty note → null', len(q) == 1 and q[0]['step_id'] == step and q[0]['note'] is None, q)
     check('runner: still running after report', pg.evaluate('__ICT.S.running') is True)

@@ -6,6 +6,7 @@
 // VITAL currently supports 68W only.
 export const MOS = [
   { code: '68W', name: 'Combat Medic Specialist', branch: 'Enlisted · Medical', items: [
+    { title: 'Treat a Patient With Dermatological Complaint', pkg: 'derm-0125', region: 'skin' },
     { title: 'Place an Intraosseous Device', pkg: 'io-0238', region: 'shoulder' },
     { title: 'Treat Massive Hemorrhage', pkg: 'mh-0125', region: 'thigh' },
     { title: 'Treat a Patient With Chest Injury', pkg: 'ci-0037', region: 'chest' },
@@ -62,9 +63,10 @@ export const SHELVED_MOS = [
 // their names) but is not listed, launched or counted. Empty = every task is pulled while they are rebuilt one at a time.
 // The one exception is the test build (VITAL_ALL_TASKS=1, see build.mjs), which writes to dist-test/ and never deploys,
 // so the pulled task code stays covered by the browser tests.
+const LIVE = ['derm-0125']; // switched on for soldiers (Sam approved derm-0125, 2026-12-21)
 export const ACTIVE_PACKAGES = typeof __ALL_TASKS__ !== 'undefined' && __ALL_TASKS__
-  ? ['io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd']
-  : [];
+  ? ['derm-0125', 'io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd']
+  : typeof __PREVIEW__ !== 'undefined' && __PREVIEW__.length ? __PREVIEW__ : LIVE;
 
 // Body regions → normalized hotspot positions on the holographic figure (x lateral, y height 0..1.8 m)
 export const REGIONS = {

@@ -1,4 +1,4 @@
-# pulled_ui.py — the shipped build with tasks switched off: coming-soon text, blocked links, old records still shown.
+# pulled_ui.py — the shipped build: only the rebuilt tasks are listed (derm-0125), pulled tasks stay blocked, old records still shown.
 # Always tests dist/ (not ICT_URL). Run after a build: python ict-sim-engine/tests/pulled_ui.py
 import json, os, pathlib, sys
 sys.stdout.reconfigure(encoding='utf-8')
@@ -27,19 +27,22 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}); login_stub(ctx); mock(ctx)
     pg = ctx.new_page(); skip_onb(pg, 'light'); set_mos(pg); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
 
-    pg.goto(URL + '#catalog'); pg.wait_for_selector('#catSoon', timeout=60000)
-    check('catalog: coming soon, no cards', 'New tasks are coming soon.' in pg.inner_text('#catList') and pg.locator('#v-catalog .tcard').count() == 0)
+    pg.goto(URL + '#catalog'); pg.wait_for_selector('#v-catalog .tcard', timeout=60000)
+    cards = pg.locator('#v-catalog .tcard a').evaluate_all("els => els.map(e => e.getAttribute('href'))")
+    check('catalog: only the live task is listed', cards == ['#task-derm-0125'], str(cards))
     check('catalog: additional skills section hidden', pg.locator('#catSkillsSec').is_hidden())
-    check('sidebar count is 0', pg.inner_text('#navCount').strip() == '0')
+    check('sidebar count is 1', pg.inner_text('#navCount').strip() == '1', pg.inner_text('#navCount'))
     for link in ('#ict-mh-0125', '#task-io-0238', '#ict-skill-tourniquet', '#ict-tq-tfc'):
         pg.evaluate('h=>{location.hash=h}', link); pg.wait_for_function("()=>location.hash==='#catalog'", timeout=10000)
         check(f'{link} goes to the catalog', pg.evaluate('()=>!__ICT.runner.active'))
     pg.evaluate("()=>{location.hash='#dashboard'}"); pg.wait_for_selector('#dNext h2')
     home = pg.inner_text('#v-dashboard')
-    check('home: coming soon, never "every ICT is current"', 'New tasks are coming soon.' in pg.inner_text('#dNext') and 'Every available ICT' not in home)
-    check('home: no button launches a task', pg.locator('#v-dashboard [data-launch]').count() == 0)
+    check('home: offers the live task, never "every ICT is current"', 'Dermatological' in pg.inner_text('#dNext') and 'Every available ICT' not in home, pg.inner_text('#dNext'))
+    launches = set(pg.locator('#v-dashboard [data-launch]').evaluate_all('els => els.map(e => e.dataset.launch)'))
+    check('home: buttons launch only the live task', launches == {'derm-0125'}, str(launches))
     pg.evaluate("()=>{location.hash='#records'}"); pg.wait_for_function("()=>document.querySelector('#recTable').textContent.includes('081-000-0125')", timeout=60000)
-    check('records: the old result is still listed, without a link', '1/1' in pg.inner_text('#recTable') and pg.locator('#recTable a').count() == 0)
+    links = pg.locator('#recTable a').evaluate_all("els => els.map(e => e.getAttribute('href'))")
+    check('records: the old result is still listed, only the live task has a link', '1/1' in pg.inner_text('#recTable') and set(links) == {'#task-derm-0125'}, str(links))
     check('records: tasks with no record are not listed', '081-000-0238' not in pg.inner_text('#recTable'))
     opts = pg.evaluate("()=>[...document.querySelectorAll('#vIct option')].map(o=>o.value)")
     check('validation tracker: package ids unchanged', all(i in opts for i in ('io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd')), str(opts[:8]))

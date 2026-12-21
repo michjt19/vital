@@ -276,6 +276,51 @@ already ruled).
   seal + 420 s and the final reassessment follows it; CIE-07 needs tension breath sounds to have been revealed;
   CIE-18 is scored at needle withdrawal.
 
+## D22 — Simple ICT simulations (2026-12-16; Sam, approved directly)
+Design: `docs/superpowers/specs/2026-12-16-simple-ict-simulations-design.md`.
+- Every ICT is: TE&O Task / Conditions / Standards, pick a skill or Random, Instruction or Evaluation, perform it on the 3D
+  model, GO / NO-GO per TE&O measure. One Evaluation GO on any skill checks off the ICT. No end-of-run quiz.
+- **D20 stands** on this format: every performance step of the governing skill sheet is performed by the learner and scored
+  ("all performance steps with 100% accuracy"). No step is auto-performed.
+- **Suspends D19 Q4/Q14** on this format: no keep-or-convert branch. Reassess = bleeding and distal pulse. The shock check
+  and wound classification are not steps of the windlass run.
+- **Replaces the wave plan** in `build-workflow.md`: Massive Hemorrhage becomes the template first (windlass, Sam plays it,
+  then the other skills), then IO and Chest Injury move onto it, then new ICTs. Sam plays each ICT before it ships.
+- Live v1 packages are unchanged until Sam approves their replacement.
+
+## D23 — Fresh start, one ICT at a time (2026-12-18; Sam, approved directly)
+- All live ICT and additional-skill packages are off the live site (`ACTIVE_PACKAGES`, `src/catalog.js`); code is kept.
+- Rebuild in the order of the ICTL SL1 list, one at a time; Sam plays each before it ships.
+- Follow the TE&O performance steps; add small context between steps where needed.
+- Every ICT is standalone for training: never depend on or refer to another ICT.
+- 081-68W-0125 (first): MEDCOM Pam 40-7-21 confirmed; recheck interval 15 minutes for its stable patients; documentation is
+  an SF 600 style practice entry.
+
+## D24 — 081-68W-0125 Instruction and Evaluation (2026-12-20; Sam, approved directly)
+- **Step order (Instruction):** ask about the complaint → pick the protocol → glove up → check the J-6 red flags (ask about
+  diabetes and the immune system, expose and look) → vital signs → treat → recheck → disposition → note. Follows TE&O
+  1a (name the protocol from the chief complaint) then 1b (apply it).
+- **Evaluation is a test:** a brief (with conditions and standards), then a list of actions in alphabetical order, no
+  distractors. Each opens its own screen; any order, reopenable; End encounter grades the whole run. No step names,
+  progress, hints or corrections.
+- **Order rules (Evaluation), following TE&O steps 1 → 2 → 3 → 4:** treatment before the protocol is picked or before the
+  red flags are checked fails M2; a recheck done before treatment does not count (M2); disposition before treatment
+  fails M3; the note before the disposition fails M4. Order inside the assessment is free. A rule applies only when
+  both actions happened; a missing action fails under its own rule.
+- **Watch:** tapped in the tray to count breaths; not placed on the patient.
+- **Gloves (Evaluation):** tapped in the tray any time before the foot exam; they then show as on. Gloves put on
+  after the exam are noted ("Gloves not put on", put on after the exam), never NO-GO, same as no gloves.
+
+## D25 — 081-68W-0125 goes live (2026-12-21; Sam, approved directly)
+- **Allergies:** asked before any medicine is given (Pam 40-7-21 p. 14, note 5). Not asked, or asked after the medicine, fails M2.
+  A patient given no medicine is not judged on it. In Instruction it is one of the first-step questions.
+- **Supervisor review:** a self-care patient is reviewed with the supervising NCO before disposition (Pam pp. 11-12,
+  Minor-Care Protocol). Missing or wrong fails M3. Not asked for Provider Now, where a provider sees the patient.
+- **No "pending SME verification" wording anywhere in the app:** only finished tasks ship. `TASK.verified` stays in source as
+  the record of clinical SME sign-off (D10) and is never set without it.
+- **Help and the tour** describe grading as this format does it: no quiz, no timer, graded when the run ends (D22, D24).
+- `derm-0125` is the only task switched on (`LIVE`, `src/catalog.js`), after Sam plays this version.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

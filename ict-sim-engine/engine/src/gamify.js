@@ -50,9 +50,9 @@ export const BADGES = [
   { id: 'orientation', label: 'Orientation Complete', desc: 'Finish the simulator orientation.', test: (ev) => ev.some((e) => e.type === 'orientation.completed') },
   { id: 'streak-5', label: '5-Day Streak', desc: 'Train 5 days in a row.', test: (ev) => longestStreak(ev) >= 5 },
   { id: 'active-30', label: '30-Day Active', desc: 'Train on 30 different days.', test: (ev) => activeDays(ev).size >= 30 },
-  { id: 'task-complete', label: 'Task Complete', desc: 'Complete your first ICT (sim GO + knowledge check).', test: (ev, ctx) => { const isIct = ictOnly(ctx); return ev.some((e) => e.type === 'ict.completed' && isIct(e)); } },
-  // "All 68W GO": every 68W ICT available in this build is GO and current (complete or due-for-sustainment).
-  { id: 'all-68w', label: 'All 68W GO', desc: 'Every available 68W ICT GO and current.', test: (ev, ctx) => ctx.ids68W.length > 0 && ctx.ids68W.every((id) => ['complete', 'due'].includes(progressFrom(ev, id, ctx.now, ctx.cycleDays ? ctx.cycleDays(id) : null).status)) },
+  { id: 'task-complete', label: 'First ICT Checked Off', desc: 'Get your first ICT checked off.', test: (ev, ctx) => { const isIct = ictOnly(ctx); return ev.some((e) => e.type === 'ict.completed' && isIct(e)); } },
+  // "All 68W ICTs Complete": every 68W ICT available in this build is GO and current (complete or due-for-sustainment).
+  { id: 'all-68w', label: 'All 68W ICTs Complete', desc: 'You have checked off every 68W ICT in VITAL.', test: (ev, ctx) => ctx.ids68W.length > 0 && ctx.ids68W.every((id) => ['complete', 'due'].includes(progressFrom(ev, id, ctx.now, ctx.cycleDays ? ctx.cycleDays(id) : null).status)) },
   { id: 'sharpshooter', label: 'Sharpshooter', desc: '3 evaluation GOs in a row on the same ICT.', test: sharpshooter },
 ];
 

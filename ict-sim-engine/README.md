@@ -2,7 +2,7 @@
 
 Offline, deterministic Army ICT training simulator. It builds to ONE self-contained HTML file (`dist/ict_sim_engine.html`): copy it anywhere and open it. No server, no install for learners.
 
-**Training aid only.** Real care follows current guidelines and unit SOPs. ICT content is flagged "verification pending" until clinical SME sign-off.
+**Training aid only.** Supplements hands-on training. Real care follows current guidelines and unit SOPs. Sam approves each task before it ships; `TASK.verified` in source records clinical SME sign-off and stays `false` until it is given.
 
 ## Setup (once)
 1. Install Node.js 20+ (LTS) from nodejs.org.

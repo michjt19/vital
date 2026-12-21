@@ -412,8 +412,8 @@ Build remaining ICTs available from confirmed Distribution A source pubs. Priori
 | Orientation Complete | `orientation.completed` event |
 | 5-Day Streak | 5 consecutive active days |
 | 30-Day Active | 30 unique active days total |
-| Task Complete | First `ict.completed` event for any task |
-| All 68W GO | All registered 68W ICTs have status `complete` |
+| First ICT Checked Off (was Task Complete) | First `ict.completed` event for any task |
+| All 68W ICTs Complete (was All 68W GO) | All registered 68W ICTs have status `complete` |
 | Sharpshooter | 3 consecutive eval GOs on the same ICT |
 
 **Leaderboard:** Opt-in per Soldier (toggle in Settings). Section-scoped. Metric: tasks completed this month, tie-broken by eval GO rate. Off by default. Trainers can enable for their section (a toggle in Trainer settings). Leaderboard shows rank + first name + last initial only — never MOS, unit, or score detail. Recomputed on dashboard load from `training_events`. If section has fewer than 4 opted-in Soldiers, leaderboard is not shown (privacy — my call).
@@ -538,7 +538,7 @@ Real-time physiology responding to Soldier actions and timing, MARCH-PAWS flow, 
 | Confidence data excluded from xAPI export (3.2) | Survey answers, not learning statements |
 | Streak/weekly counts: `run.completed` (any mode) + `practice.completed`; week is Mon–Sun local time (3.3) | Matches spec "completed run"; local week matches the Soldier's calendar |
 | Weekly goal stored as a device preference (3.3) | No server change; resets to 3 on a new device |
-| "All 68W GO" = every 68W ICT available in this build is GO and current (3.3) | Badge stays meaningful as packages are added (it can be lost when a new 68W ICT ships) |
+| "All 68W ICTs Complete" (was "All 68W GO") = every 68W ICT available in this build is GO and current (3.3) | Badge stays meaningful as packages are added (it can be lost when a new 68W ICT ships) |
 | Badge toast only when this device records training, never on sync pull (3.3) | Avoids a burst of old toasts on a new device; `achievement.earned` syncs so it never repeats |
 | Leaderboard: both the Soldier opt-in and the trainer's section switch must be on; viewer must be opted in (3.3) | Reciprocal privacy: you see it only if you are on it |
 | Leaderboard computed by a SECURITY DEFINER function returning rank + "First L." + is-me only (3.3) | Soldiers cannot read peers' events; no counts, MOS or unit leave the database |

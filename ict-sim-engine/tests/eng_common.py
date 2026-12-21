@@ -2,7 +2,10 @@ import math
 import os, pathlib, re, json, time
 # Points at ../engine/dist/ict_sim_engine.html relative to this file (override with ICT_URL env var)
 URL=os.environ.get('ICT_URL', (pathlib.Path(__file__).resolve().parent.parent/'engine'/'dist'/'ict_sim_engine.html').as_uri())
-ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+# Software GL (SwiftShader) runs the 3D scene at ~4 fps; a real GPU runs it at 60. Use the GPU on a Windows desktop, software on CI/Linux
+# or when ICT_SOFT_GL=1 (same pages either way, only the frame rate differs).
+SOFT=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+ARGS=SOFT if (os.environ.get('CI') or os.environ.get('ICT_SOFT_GL') or os.name!='nt') else ['--use-angle=d3d11','--ignore-gpu-blocklist','--enable-gpu']
 def wt(pg): pg.wait_for_function('()=>!__ICT.R.tweening', timeout=90000); pg.wait_for_timeout(150)
 def proj(pg,v): return pg.evaluate("v=>{const R=__ICT.R;const p=R.project(v);const r=R.canvas.getBoundingClientRect();return [p.x+r.left,p.y+r.top]}", v)
 def ctr(pg,sel):
