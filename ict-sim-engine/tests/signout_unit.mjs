@@ -21,7 +21,7 @@ t('drops personal prefs and retired device prefs', !('mos' in p) && !('creditUrl
 t('keysToWipe ignores look-alikes', keysToWipe(['sb-x-auth', 'ictse.events.v2', 'my-sb-abc-auth-token']).length === 0);
 t('scrubPrefs on null', JSON.stringify(scrubPrefs(null)) === '{}');
 t('dialog copy singular', /1 record on this device has/.test(signOutText(1, true)));
-t('dialog copy offline', /offline/.test(signOutText(3, false)) && /3 records/.test(signOutText(3, false)));
+t('dialog copy offline', /no connection/.test(signOutText(3, false)) && /3 records/.test(signOutText(3, false)));
 
 console.log(fail ? `signout_unit: ${fail} of ${n} failed` : `signout_unit: all ${n} passed`);
 process.exit(fail ? 1 : 0);

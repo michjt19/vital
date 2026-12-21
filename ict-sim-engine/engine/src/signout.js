@@ -31,6 +31,6 @@ export function wipeLocal(storage) {
 }
 // Dialog copy when records could not be synced before sign-out.
 export function signOutText(n, online) {
-  const what = `${n} record${n === 1 ? '' : 's'} on this device ${n === 1 ? 'has' : 'have'} not reached your VITAL account${online ? '' : ' (you are offline)'}.`;
+  const what = `${n} record${n === 1 ? '' : 's'} on this device ${n === 1 ? 'has' : 'have'} not reached your VITAL account${online ? '' : ' (no connection)'}.`;
   return `${what} Signing out removes all training data from this device, so ${n === 1 ? 'it' : 'they'} would be lost. Stay signed in until they sync to your account.`;
 }

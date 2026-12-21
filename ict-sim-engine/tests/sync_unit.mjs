@@ -187,7 +187,7 @@ const { syncText } = await import('../engine/src/sync.js');
 const { fmtAgo } = await import('../engine/src/engine/util.js');
 test('syncText idle just synced', () => assert.equal(syncText({ state: 'idle', queued: 0, lastSync: new Date().toISOString(), retriesLeft: 3 }, fmtAgo), 'Synced just now'));
 test('syncText idle never synced waiting', () => assert.equal(syncText({ state: 'idle', queued: 2, lastSync: null, retriesLeft: 3 }, fmtAgo), 'Not yet synced · 2 waiting'));
-test('syncText offline', () => assert.equal(syncText({ state: 'offline', queued: 3, lastSync: null, retriesLeft: 3 }, fmtAgo), 'Offline — 3 record(s) will sync when you reconnect'));
+test('syncText offline', () => assert.equal(syncText({ state: 'offline', queued: 3, lastSync: null, retriesLeft: 3 }, fmtAgo), 'No connection — 3 record(s) will save to your account when you reconnect'));
 test('syncText error no retries', () => assert.equal(syncText({ state: 'error', queued: 1, lastSync: null, retriesLeft: 0 }, fmtAgo), 'Sync failed — will retry next session'));
 
 const { fetchAllPages } = await import('../engine/src/paging.js');

@@ -93,7 +93,7 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
 // Status copy for Settings (pure; fmtAgo takes epoch ms, lastSync is an ISO string).
 export function syncText(s, fmtAgo) {
   if (s.state === 'syncing') return 'Syncing…';
-  if (s.state === 'offline') return `Offline — ${s.queued} record(s) will sync when you reconnect`;
+  if (s.state === 'offline') return `No connection — ${s.queued} record(s) will save to your account when you reconnect`;
   if (s.state === 'paused-other-account') return 'Cloud sync paused: this device\'s training record belongs to a different account. Use "Start fresh for this account" below to sync with your account.';
   if (s.state === 'error') return s.retriesLeft > 0 ? `Sync failed — will retry (${s.retriesLeft} left this session)` : 'Sync failed — will retry next session';
   return (s.lastSync ? `Synced ${fmtAgo(Date.parse(s.lastSync))}` : 'Not yet synced') + (s.queued > 0 ? ` · ${s.queued} waiting` : '') + (s.skipped > 0 ? ` · ${s.skipped} kept on this device only (cannot sync)` : '');
