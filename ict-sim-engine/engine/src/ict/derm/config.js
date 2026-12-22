@@ -98,6 +98,13 @@ export const PROTOCOLS = [
   'Corns on Feet', 'Plantar Warts', 'Ingrown Toenail',
 ].map((t, i) => ({ v: `J-${i + 1}`, t: `J-${i + 1} ${t}` }));
 
+// The pamphlet's own pages for J-1 to J-18 (pp. 112-147): each protocol has its instructions, then its algorithm on the next page.
+// Shown by "View ADTMC Algorithm" (decisions D28). note = shown under the algorithm.
+export const ADTMC_SOURCE = 'MEDCOM Pam 40-7-21, 13 November 2019';
+const ADTMC_NOTES = { 'J-6': 'This chart covers lotion, ointment, powder and spray. For cream, see Instructions.', 'J-17': 'The pamphlet titles this page Cutaneous Warts.' };
+export const ADTMC_PAGES = PROTOCOLS.map((p, i) => ({ ...p, note: ADTMC_NOTES[p.v],
+  algorithm: { src: `assets/adtmc/j-${i + 1}-algorithm.webp`, page: 113 + 2 * i }, instructions: { src: `assets/adtmc/j-${i + 1}-instructions.webp`, page: 112 + 2 * i } }));
+
 export const TREATMENTS = [
   { v: 'antifungal', t: 'Antifungal cream' },
   { v: 'steroid', t: 'Steroid cream' },
@@ -212,7 +219,7 @@ export const CARE = {
       DERM_RELIEF: 'Tell the patient to leave the boil alone. Draining is done in the clinic by trained staff.',
       DERM_DISPOSITION: 'A boil over a joint is a J-9 red flag: Provider Now, even when the vital signs are normal.',
       DERM_NO_VITALS: 'Take a full set of vital signs. They screen for fever and other body-wide signs (SIRS), which mean Provider Now, and your recheck needs something to compare to.',
-      DERM_ORDER_TREAT: 'Pick the protocol and find a red flag first. Then you can hold treatment right away.',
+      DERM_ORDER_TREAT: 'Pick the protocol and find a red flag first. Then you can hold treatment right away. Any other treatment needs the required questions and vital signs first.',
       DERM_ORDER_DISPO: 'Find the red flag first. Then send the patient to the provider right away.',
     },
   },
@@ -296,7 +303,7 @@ export const ACTIONS = [
 // and examine (1b). The red-flag questions (need: 'flag') are asked at the 'look' step, the others at 'ask'.
 export const FLOW = [
   { id: 'ask', stage: 0, title: 'Ask about the complaint', how: 'Start with what brings them in. Then ask where it is, whether it hurts (not sunburn), about fever, medication and allergies.' },
-  { id: 'protocol', stage: 0, title: 'Pick the protocol', how: 'Name the ADTMC protocol that matches the chief complaint.' },
+  { id: 'protocol', stage: 0, title: 'Pick the protocol', how: 'Name the ADTMC protocol that matches the chief complaint. You can look them up with View ADTMC Algorithm.' },
   { id: 'gloves', stage: 0, title: 'Glove up', how: 'Infection control before you touch the patient. Click Exam gloves in the tray.' },
   { id: 'look', stage: 0, title: 'Check for red flags', how: 'Ask about the red flags, then uncover the area and look closely.' }, // CARE.lookHow is shown instead
   { id: 'vitals', stage: 0, title: 'Take vital signs', how: 'Take blood pressure, pulse and oxygen, temperature and breathing rate. Drag each item onto the right place on the patient.' },

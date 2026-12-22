@@ -1,6 +1,6 @@
 # derm_ui.py — 081-68W-0125 end to end in the all-tasks test build: hands-on steps, instant correction in Instruction,
 # a NO-GO and a GO evaluation. Run via: bash ict-sim-engine/tests/check.sh derm_ui.py
-import os, sys, functools, threading, http.server
+import os, re, sys, functools, threading, http.server
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 sys.stdout.reconfigure(encoding='utf-8')
@@ -9,9 +9,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR
 
 # Parts, so they can run side by side: a / b = coached run of each patient, eval = Evaluation, fast = Evaluation with an
-# early referral and one with no vital signs, app = exits, phone, web server.
+# early referral and one with no vital signs, adtmc = the pamphlet pop-up, app = exits, phone, web server.
 # No arguments = all of them. e.g. python derm_ui.py b eval
-PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'fast', 'app']
+PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'fast', 'adtmc', 'app']
 def want(x): return x in PARTS
 fails = []
 def check(name, cond, extra=''):
@@ -83,6 +83,13 @@ def note(pg, treatment, dispo, findings, vit='base'):
 
 def act(pg, view): pg.click(f'#cpPanel [data-cp="open"][data-view="{view}"]'); settle(pg)
 def back(pg): pg.click('#cpPanel [data-cp="menu"]'); settle(pg)
+def serve(): # the build over a local web server
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    folder = os.path.dirname(url2pathname(urlparse(URL).path))
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=folder))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
 def evaluate_run(pg, case, treatment, allergies=True):
     launch(pg, 'evaluation', case)
     names = pg.locator('#cpPanel [data-cp="open"]').evaluate_all('els => els.map(e => e.textContent)')
@@ -130,7 +137,7 @@ with sync_playwright() as p:
     if want('a'):
         pg.goto(URL + '#task-derm-0125'); pg.wait_for_selector('#taskBody .launch', timeout=60000)
         body = pg.inner_text('#taskBody')
-        check('no SME-verification wording on the task page', 'SME' not in body, body[:200])
+        check('the task page says doctrine based and names no reviewer', 'Doctrine based' in body and not re.search(r'\b(sme|verified|reviewed)\b', body, re.I), body[:200])
         check('task page: conditions, standards and cautions, no patient menu, no other task', 'Conditions' in body and 'Cautions' in body and '0250' not in body and pg.locator('#cpCase').count() == 0)
         shot(pg, 'task')
         pg.goto(URL + '#ict-derm-0125'); pg.wait_for_selector('#taskBody .launch', timeout=30000)
@@ -327,6 +334,47 @@ with sync_playwright() as p:
         check('a blind referral with no vital signs is NO-GO', r['go'] is False and {e['code'] for e in r['errorLog'] if e['critical']} == {'DERM_NO_VITALS', 'DERM_ORDER_TREAT', 'DERM_ORDER_DISPO'}, str(r))
         check('the review says why in this patient\'s words', 'Find the red flag first' in res and 'fever' in res, res)
 
+    if want('adtmc'): # D28: the pamphlet pages, in both modes; reference only
+        srv = serve(); url = f'http://127.0.0.1:{srv.server_port}/{os.path.basename(urlparse(URL).path)}#task-derm-0125'
+        web = b.new_context(viewport={'width': 1280, 'height': 800}); login_stub(web); mock(web); wp = web.new_page(); skip_onb(wp, 'light'); set_mos(wp); wp.on('pageerror', lambda e: errs.append(str(e)))
+        shown = lambda: wp.wait_for_function("()=>{const i=document.querySelector('#algoImg');return !i.hidden&&i.complete&&i.naturalWidth>1000}", timeout=20000)
+        src = lambda: wp.get_attribute('#algoImg', 'src'); cap = lambda: wp.inner_text('#algoSrc')
+        def begin(mode, case):
+            wp.goto(url); wp.reload(); wp.wait_for_selector('#taskBody .launch', timeout=60000); wp.click(f'#taskBody [data-mode="{mode}"]'); wp.wait_for_selector('#cpPanel [data-cp="begin"]', timeout=60000)
+            check(f'{mode}: no ADTMC button before the patient arrives', wp.locator('#cpAlgo').is_hidden())
+            if mode == 'instructional': wp.select_option('#cpCase', case)
+            else: wp.evaluate(f"()=>{{Math.random=()=>{0 if case == 'A' else 0.99}}}")
+            wp.click('#cpPanel [data-cp="begin"]')
+        begin('instructional', 'B'); check('instruction: the ADTMC button is there from the first step', wp.locator('#cpAlgo').is_visible() and wp.inner_text('#cpAlgo').strip() == 'View ADTMC Algorithm'); shot(wp, 'adtmc_button')
+        wp.click('#cpAlgo'); check('before a protocol is picked it opens at the list and names none', wp.input_value('#algoPick') == '' and wp.locator('#algoImg').is_hidden() and wp.locator('#algoPick option').count() == 19 and wp.locator('#algoHint').is_visible()); shot(wp, 'adtmc_list')
+        check('the list shows all 18 protocols', wp.locator('#algoList button:visible').count() == 18)
+        wp.click('#algoList [data-algo-v="J-12"]'); shown(); check('a protocol tapped in the list opens its algorithm', src().endswith('j-12-algorithm.webp') and wp.locator('#algoList').is_hidden() and wp.input_value('#algoPick') == 'J-12', src())
+        for n in range(1, 19):
+            wp.select_option('#algoPick', f'J-{n}'); shown(); ok = src().endswith(f'j-{n}-algorithm.webp') and f'page {111 + 2 * n}' in cap()
+            wp.click('#algoDlg [data-algo="instructions"]'); shown(); ok = ok and src().endswith(f'j-{n}-instructions.webp') and f'page {110 + 2 * n}' in cap()
+            if not ok: break
+        check('all 18 protocols show their algorithm and instructions with the right page', ok, f'J-{n} {src()} {cap()}')
+        check('looking pages up answers nothing', ans(wp)['protocol'] == '' and run_(wp)['log'] == [] and h2(wp) == 'Ask about the complaint')
+        wp.keyboard.press('Escape'); check('Escape closes it and returns to the button', wp.locator('#algoDlg').is_hidden() and wp.evaluate("()=>document.activeElement.id") == 'cpAlgo' and wp.evaluate("()=>!document.querySelector('#case').inert"))
+        wp.click('#cpAlgo'); check('reopened with nothing picked, it keeps the page being read', wp.input_value('#algoPick') == 'J-18' and wp.locator('#algoHint').is_visible()); wp.click('#algoClose')
+        ask(wp, 'where', 'pain', 'fever', 'meds', 'allergies'); nxt(wp); wp.select_option('#cpPanel [data-kind="protocol"]', 'J-9')
+        wp.click('#cpAlgo'); shown(); check('after the pick it opens straight to that algorithm', src().endswith('j-9-algorithm.webp') and 'page 129' in cap() and wp.locator('#algoHint').is_hidden(), cap()); shot(wp, 'adtmc_j9')
+        check('the pop-up says training aid', 'Training aid only' in wp.inner_text('#algoDlg'))
+        box, vis = wp.locator('#algoDlg .box').bounding_box(), wp.locator('#algoPage').bounding_box()
+        check('the page fills the pop-up, which stays on screen', box['y'] >= 0 and box['y'] + box['height'] <= 800 and vis['height'] > 480 and vis['width'] > 800, str((box, vis)))
+        wp.mouse.click(10, 400); check('clicking outside closes it, and the step is unchanged', wp.locator('#algoDlg').is_hidden() and h2(wp) == 'Pick the protocol')
+        nxt(wp); check('the button stays on later steps', h2(wp) == 'Glove up' and wp.locator('#cpAlgo').is_visible())
+        begin('evaluation', 'A'); act(wp, 'protocol'); wp.select_option('#cpPanel [data-kind="protocol"]', 'J-9'); wp.click('#cpAlgo'); shown()
+        check('evaluation: it opens the protocol the learner picked, right or wrong, and says nothing about it', run_(wp)['c']['id'] == 'A' and src().endswith('j-9-algorithm.webp') and wp.inner_text('#algoNote') == '', src())
+        wp.select_option('#algoPick', 'J-6'); shown(); check('J-6: the chart points to the cream instructions', 'For cream, see Instructions' in wp.inner_text('#algoNote')); shot(wp, 'adtmc_j6')
+        wp.click('#algoDlg [data-algo="instructions"]'); shown(); shot(wp, 'adtmc_j6_text'); wp.click('#algoClose')
+        check('evaluation: looking elsewhere leaves the pick and the notes alone', ans(wp)['protocol'] == 'J-9' and run_(wp)['log'] == [])
+        back(wp); wp.click('#cpPanel [data-cp="end"]'); wp.click('#cpPanel [data-cp="go"]'); check('no ADTMC button on the results', wp.locator('#cpAlgo').is_hidden())
+        begin('evaluation', 'B'); wp.click('#cpAlgo'); check('a new patient starts with the book at its list', wp.input_value('#algoPick') == ''); wp.click('#algoClose')
+        wp.set_viewport_size({'width': 375, 'height': 812}); begin('evaluation', 'B'); wp.wait_for_timeout(900); shot(wp, 'adtmc_phone_button'); wp.click('#cpAlgo'); shot(wp, 'adtmc_phone_list'); wp.select_option('#algoPick', 'J-9'); shown(); shot(wp, 'adtmc_phone')
+        box = wp.locator('#algoDlg .box').bounding_box(); check('phone: the pop-up fits and the page can be scrolled sideways to read', box['x'] >= 0 and box['x'] + box['width'] <= 376 and box['y'] + box['height'] <= 813 and wp.evaluate("()=>{const e=document.querySelector('#algoPage');return e.scrollWidth>e.clientWidth}"), str(box))
+        wp.click('#algoClose'); web.close(); srv.shutdown()
+
     if want('app'):
         launch(pg, 'instructional', 'A')
         # nearest open floor to the patient: walk left from the torso until nothing is under the pointer
@@ -353,11 +401,7 @@ with sync_playwright() as p:
         check('phone: next step button is reachable', box('#cpPanel [data-cp="next"]')['y'] + 30 <= 812)
         shot(pg, 'phone')
         # The textured patient is a separate file, so it only loads from a web server (a file:// page keeps the plain one).
-        class Quiet(http.server.SimpleHTTPRequestHandler):
-            def log_message(self, *a): pass
-        folder = os.path.dirname(url2pathname(urlparse(URL).path))
-        srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=folder))
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        srv = serve()
         web = b.new_context(viewport={'width': 1280, 'height': 720}); login_stub(web); mock(web); wp = web.new_page(); skip_onb(wp, 'light'); set_mos(wp)
         wp.goto(f'http://127.0.0.1:{srv.server_port}/{os.path.basename(urlparse(URL).path)}#task-derm-0125'); wp.wait_for_selector('#taskBody .launch', timeout=60000)
         wp.click('#taskBody [data-mode="instructional"]'); wp.wait_for_selector('#cpCase', timeout=60000); wp.click('#cpPanel [data-cp="begin"]')

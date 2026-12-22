@@ -1,4 +1,5 @@
 // derm_unit.mjs — grading rules for 081-68W-0125 (src/ict/derm). Run: node ict-sim-engine/tests/derm_unit.mjs
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 const pkg = (await import('../engine/src/ict/derm/index.js')).default;
@@ -76,6 +77,12 @@ test('review wording belongs to the patient that was seen', () => {
   assert.ok(/J-9/.test(pkg.coachText('DERM_TREATMENT', B)) && !/J-6|antifungal/.test(pkg.coachText('DERM_TREATMENT', B)));
   assert.equal(pkg.coachText('DERM_NO_ALLERGY', B), pkg.ERRORS.DERM_NO_ALLERGY.coach);
   for (const [code, e] of Object.entries(pkg.ERRORS)) assert.ok(!/J-\d|foot|feet|knee/.test(e.title + e.coach), `${code}: the general wording must fit either patient`);
+});
+test('the ADTMC pages: every protocol has both page images, in pamphlet order (D28)', () => {
+  const P = pkg.CONTENT.ADTMC_PAGES, file = (src) => new URL(`../engine/src/${src}`, import.meta.url);
+  assert.deepEqual(P.map((p) => p.v), pkg.CONTENT.PROTOCOLS.map((p) => p.v));
+  P.forEach((p, i) => { assert.equal(p.instructions.page, 112 + 2 * i); assert.equal(p.algorithm.page, 113 + 2 * i);
+    for (const k of ['algorithm', 'instructions']) { assert.equal(p[k].src, `assets/adtmc/${p.v.toLowerCase()}-${k}.webp`); assert.equal(readFileSync(file(p[k].src)).subarray(8, 12).toString(), 'WEBP'); } });
 });
 test('gloves come before the dressing is touched; late gloves are noted, never NO-GO', () => {
   assert.equal(pkg.milestones({ ...pkg.newAnswers(), dressing: true }, B).exam, true);

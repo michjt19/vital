@@ -606,7 +606,7 @@ export function createRunner({ R, store, bus }) {
     const rec = p.touched ? `<div class="recstrip"><span class="st st-${st}">${statusLabel(st)}</span><span>Eval runs <b>${p.evalRuns}</b> · GO <b>${p.evalGo}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.completedAt && !skill ? `<span>Sustain by <b>${fmtDate(p.dueAt)}</b></span>` : ''}</div>` : '';
     $('#introBody').innerHTML = `
       ${laneStrip}<p class="kicker">${esc((t.mos || []).join(' · '))} · ${esc(taskNumberLabel(pkg))}</p><h1>${esc(t.title)}</h1>
-      ${t.verified ? '<p class="badges"><span class="badge ok">SME verified</span></p>' : ''}
+      ${t.verified ? '<p class="badges"><span class="badge ok">Doctrine based</span></p>' : ''}
       <div class="glance"><div><small>Steps</small><b>${pkg.STEPS.length}</b></div><div><small>Kit</small><b>${pkg.TOOLS.length} items</b></div><div><small>Knowledge check</small><b>${pkg.QUIZ.perAttempt} Q · ${pkg.QUIZ.passPct}%</b></div><div><small>Bank</small><b>${pkg.QUESTION_BANK.length} items</b></div></div>
       ${rec}
       <div class="warnbox"><h3>Cautions</h3><ul>${li(t.cautions)}</ul></div>

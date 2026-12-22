@@ -439,7 +439,7 @@ function renderTask(id) {
   const facts = [['Status', chip(shownStatus(pk, p.status), sk)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ...(sk ? [] : [['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']]), ['Confidence gain', (() => { const c = confidencePairs(store.view, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
   $('#taskBody').innerHTML = `
     <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
-      <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : ''}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
+      <p class="badges">${t.verified ? '<span class="badge ok">Doctrine based</span>' : ''}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
       <p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div><div class="tdimg">${heroImg(pk, 300)}</div></div>
     <div class="tdgrid"><div class="stack">
       <div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
@@ -465,7 +465,7 @@ function renderTask(id) {
 function renderCaseTask(pk) {
   const t = pk.TASK;
   $('#taskBody').innerHTML = `<div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span></p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
-      <p class="badges">${reviewBadge(pk.id)}</p><p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div></div>
+      <p class="badges"><span class="badge">Doctrine based</span>${reviewBadge(pk.id)}</p><p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div></div>
     <div class="tdgrid"><div class="stack"><div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
       <div class="card" style="border-color:color-mix(in srgb,var(--nogo) 35%,transparent)"><h2 class="bad">Cautions</h2><ul class="cautions">${t.cautions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div class="card"><h2>References</h2><ul class="reflist">${t.refs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>

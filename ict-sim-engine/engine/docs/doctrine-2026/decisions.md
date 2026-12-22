@@ -371,6 +371,21 @@ stored results are not regraded.
 - **Allergies never asked, no medicine given:** noted, never NO-GO (p. 7 section 11: allergies are in the minimum note). With a
   medicine it stays NO-GO (D25).
 
+## D28 — 081-68W-0125 ADTMC pages in the simulation, "Doctrine based" wording (2026-12-21; Sam, approved directly)
+- **No reviewer wording in the app.** Nothing in the app says a task was reviewed or verified by anyone. Where a label is needed it reads
+  "Doctrine based". The internal `verified` flag and Sam's sign-off are unchanged.
+- **MEDCOM Pam 40-7-21 is public** (Sam, 2026-12-21), so its pages may be shown in the app. The pamphlet's own text authorizes local
+  reproduction (paragraph 16, p. 8) and carries no distribution statement that we found.
+- **"View ADTMC Algorithm"** is on every step in Instruction and Evaluation, for both patients. It opens the pamphlet's own page images
+  inside the simulation: J-1 to J-18, algorithm and instructions (pp. 112-147), unedited except for trimmed margins. TE&O conditions
+  give the medic the pamphlet, so it is there in Evaluation too.
+- Picking the protocol is graded, so before a pick it opens at the list of all 18, then keeps the learner's place while they
+  browse. After a pick it opens that protocol. In Evaluation that is whatever was picked, right or wrong, and it says nothing about it;
+  Instruction corrects a wrong pick at the step itself (Claude's call, for Sam to confirm when playing it).
+- Reference only: it is never graded or recorded, and the run is not paused.
+- J-6: the chart gives 4-8 weeks for lotion, ointment, powder or spray; the instructions give one week for cream (README section 6 row 40).
+  A line under the controls points to the cream instructions.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

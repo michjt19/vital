@@ -96,6 +96,7 @@ fs.writeFileSync(`${OUT}/ict_sim_engine.html`, out);
 // files the app fetches from its own site
 fs.mkdirSync(`${OUT}/assets`, { recursive: true });
 fs.copyFileSync('src/assets/patient.json', `${OUT}/assets/patient.json`);
+fs.cpSync('src/assets/adtmc', `${OUT}/assets/adtmc`, { recursive: true }); // ADTMC page images (algoview.js)
 console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`, `· CSP ${scriptHashes.length} script hash(es)`);
 
 // Write index.html redirect so GitHub Pages root resolves to the engine

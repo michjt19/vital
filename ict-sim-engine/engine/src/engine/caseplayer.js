@@ -10,6 +10,7 @@ import { $, esc, shuffle, mulberry32, mmss } from './util.js';
 import { createCaseScene } from './casescene.js';
 import { entryHtml, collectEntry } from './docentry.js';
 import { measureVerdicts, runGo, errorTitle } from './scoring.js';
+import { createAlgoView } from './algoview.js';
 import { CASE_CONTROLS, controlsHtml, createPauseClock, pausedRec, pausedText } from './guide.js';
 
 const svg = (d) => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -77,8 +78,10 @@ export function createCasePlayer({ R, store, bus }) {
   $('#sgClose').addEventListener('click', closeGuide);
   $('#simGuideDlg').addEventListener('keydown', (e) => { if (e.key === 'Escape' && guideOpen) { e.preventDefault(); e.stopPropagation(); closeGuide(); } });
 
-  wrap.innerHTML = '<div class="cp-panel" id="cpPanel"></div><div class="cp-tray" id="cpTray" role="toolbar" aria-label="Instrument tray" hidden></div><div class="cp-ghost" id="cpGhost" hidden></div>';
-  const panel = $('#cpPanel'), tray = $('#cpTray'), ghost = $('#cpGhost');
+  // The ADTMC button floats over the scene, so it is there on every step and takes no room from the panel.
+  const algo = createAlgoView({ onClose: () => $('#cpAlgo').focus() });
+  wrap.innerHTML = '<div class="cp-panel" id="cpPanel"></div><button type="button" class="cp-algo" id="cpAlgo" data-cp="algo" aria-haspopup="dialog" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg>View ADTMC Algorithm</button><div class="cp-tray" id="cpTray" role="toolbar" aria-label="Instrument tray" hidden></div><div class="cp-ghost" id="cpGhost" hidden></div>';
+  const panel = $('#cpPanel'), tray = $('#cpTray'), ghost = $('#cpGhost'), algoBtn = $('#cpAlgo');
 
   function open(p, opts = {}) {
     close(true); pkg = p;
@@ -91,7 +94,7 @@ export function createCasePlayer({ R, store, bus }) {
 
   // No run exists yet: nothing is timed or recorded until Start is pressed.
   function welcome(mode) {
-    run = null; tray.hidden = true; ghost.hidden = true; panel.classList.remove('wide'); R.flyTo('full');
+    run = null; algo.reset(); algoBtn.hidden = true; tray.hidden = true; ghost.hidden = true; panel.classList.remove('wide'); R.flyTo('full');
     const evalRun = mode === 'evaluation';
     const brief = evalRun
       ? 'A Soldier comes to sick call with a skin complaint. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts, and anything you give the patient cannot be taken back. Press End encounter when you are finished. No hints or corrections. Scored GO or NO-GO for practice.'
@@ -99,7 +102,7 @@ export function createCasePlayer({ R, store, bus }) {
     const t = pkg.TASK;
     panel.innerHTML = `${header(mode)}
       <div class="cp-body"><h2>Welcome to sick call</h2><p class="cp-how">${esc(brief)}</p>
-      <p class="cp-note">Equipment and medicine are in the tray. Drag an item onto the patient, or tap it and then the patient. Gloves and the watch are used by tapping them. Tap the patient to examine.</p>
+      <p class="cp-note">Equipment and medicine are in the tray. Drag an item onto the patient, or tap it and then the patient. Gloves and the watch are used by tapping them. Tap the patient to examine. View ADTMC Algorithm, top right, opens the pamphlet whenever you need it.</p>
       ${evalRun ? `<details class="cp-brief"><summary>Conditions and standards</summary><p><b>Conditions.</b> ${esc(t.conditions)}</p><p><b>Standards.</b> ${esc(t.standards)}</p></details>` : `<label class="cp-sel">Patient<select id="cpCase"><option value="random">Random</option>${pkg.CASES.map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('')}</select></label>
       <p class="cp-note">Two patients, two different skin complaints.</p>`}
       <p class="small muted">Training aid only. Supplements hands-on training.</p></div>
@@ -109,7 +112,7 @@ export function createCasePlayer({ R, store, bus }) {
   function close(silent) {
     if (!pkg) return;
     if (run && !run.done && !silent) store.append('run.abandoned', { ict: pkg.id, mode: run.mode, time: elapsed(), step: `P${stage() + 1}` });
-    closeGuide(); scene?.dispose(); scene = null; shown = null; pkg = null; run = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true;
+    closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true;
     R.setActive(false); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
   }
   const elapsed = () => Math.round((performance.now() - run.t0 - guideClock.total * 1000) / 100) / 10; // guide time is not counted
@@ -117,7 +120,7 @@ export function createCasePlayer({ R, store, bus }) {
   function start(mode, pick) {
     const c = pkg.CASES.find((x) => x.id === pick) || pkg.CASES[Math.floor(Math.random() * pkg.CASES.length)];
     const mix = mulberry32(Date.now() >>> 0);
-    setPatient(c); scene.present(true); guideClock.reset();
+    setPatient(c); scene.present(true); guideClock.reset(); algo.reset(); algoBtn.hidden = false;
     run = { mode, c, pick, a: pkg.newAnswers(), step: 0, log: [], t0: performance.now(), done: false, leaving: false, confirming: false, miss: '', fix: null, say: '', notes: [],
       view: 'menu', seq: 0, askedAt: {}, movedAt: 0, questions: shuffle(pkg.forCase(C().QUESTIONS, c), mix), protocols: C().PROTOCOLS };
     store.append('run.started', { ict: pkg.id, mode, practice: false });
@@ -404,7 +407,7 @@ export function createCasePlayer({ R, store, bus }) {
       ? `<h3>What needed a second try</h3>${missed.length ? items(missed) : '<p>Nothing. Clean run.</p>'}`
       : !missed.length ? '<h3>What you missed</h3><p>Nothing. Clean run.</p>'
         : `${failedList.length ? `<h3>Failed a measure</h3>${items(failedList)}` : ''}${notedList.length ? `<h3>Noted (does not change GO / NO-GO)</h3>${items(notedList)}` : ''}`;
-    tray.hidden = true; panel.classList.remove('wide');
+    tray.hidden = true; algoBtn.hidden = true; panel.classList.remove('wide');
     panel.innerHTML = `${header('')}
       <div class="cp-body"><p class="cp-stepn">${esc(run.c.label)}</p><h2 class="${evalRun ? (go ? 'ok' : 'bad') : ''}">${evalRun ? (go ? 'Practice GO' : 'Practice NO-GO') : 'Practice complete'}</h2>
       ${evalRun ? `<ul class="casemeasures">${v.map((m) => `<li class="${m.verdict === 'GO' ? 'ok' : 'bad'}"><b>${m.verdict}</b> ${esc(m.title)}</li>`).join('')}</ul>` : ''}
@@ -423,6 +426,7 @@ export function createCasePlayer({ R, store, bus }) {
       return;
     }
     if (act === 'guide') return openGuide();
+    if (act === 'algo' && !run.done) return algo.open({ pages: C().ADTMC_PAGES, from: C().ADTMC_SOURCE, protocol: run.a.protocol });
     if (act === 'leave' || (act === 'exit' && run.done)) return bus.emit('runner:exit');
     if (act === 'exit' || act === 'stay') { run.leaving = act === 'exit'; run.confirming = false; render(); if (run.leaving) panel.querySelector('[data-cp="stay"]').focus(); return; }
     if (act === 'again') { newRoom(); return run.mode === 'evaluation' ? start('evaluation') : welcome('instructional'); }
