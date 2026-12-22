@@ -1,9 +1,13 @@
 // casescene.js — the 3D side of a sick-call case: a patient seated on an exam table in PT uniform, boots and socks, with the
-// skin change on the forefeet (spec.site 'foot') or a boil under a dressing on the left knee ('knee'). spec comes from the
-// case (config.js). Visual and hit-testing only; no grading happens here.
+// skin change on the forefeet (spec.site 'foot'), a boil under a dressing on the left knee ('knee'), or nothing to see and a
+// belly to check ('belly': the patient can also lie back). spec comes from the case (config.js). Visual and hit-testing only;
+// no grading happens here.
 import { THREE, disposeTree, GLSL_NOISE } from './render.js';
-import { createCasualty, decodeHuman } from './casualty.js';
+import { createCasualty } from './casualty.js';
 import { dressPatient, PLAIN_SKIN } from './patientskin.js';
+import { turn, swing } from './rigpose.js';
+import { localSkin, sheet } from './skinsheet.js';
+import { createBelly } from './casebelly.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -14,15 +18,6 @@ const mat = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, 
 // Indices of the skin vertices owned by the bones whose names match.
 const skinOf = (cas, re) => { const want = new Set(cas.meta.bones.map((b, i) => (re.test(b.name) ? i : -1)).filter((i) => i >= 0)), out = []; cas.dominantBones.forEach((b, i) => { if (want.has(b)) out.push(i); }); return out; };
 const skinPts = (cas, re) => skinOf(cas, re).map((i) => V(...cas.fromCollider(i)));
-
-// Turn a bone by a world-space rotation.
-function turn(bone, delta) {
-  bone.parent.updateWorldMatrix(true, false);
-  const world = bone.getWorldQuaternion(new THREE.Quaternion()), parent = bone.parent.getWorldQuaternion(new THREE.Quaternion());
-  bone.quaternion.copy(parent.invert().multiply(delta.clone().multiply(world)));
-  bone.updateMatrixWorld(true);
-}
-const swing = (cas, bone, child, to) => turn(cas.bones[bone], new THREE.Quaternion().setFromUnitVectors(cas.jointWorld(child).sub(cas.jointWorld(bone)).normalize(), to.clone().normalize()));
 
 // Which way the fingers point and which way the palm faces, from the hand's own joints.
 function handFrame(cas, s) {
@@ -96,20 +91,36 @@ function seat(cas, along = {}) {
 }
 
 // `front` is the table's front edge: just behind the calves, so the legs hang clear of it.
-function examTable(front) {
+function examTable(front, back = -0.745) {
   const g = new THREE.Group(), box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const vinyl = mat(0x6f8a86, 0.55), frame = mat(0xd9d6cf, 0.4), steel = mat(0x9aa0a4, 0.3);
-  const back = -0.745, len = front - back, mid = back + len / 2;
+  const len = front - back, mid = back + len / 2;
   box(0.74, 0.07, len, vinyl, 0, SEAT - 0.035, mid);
   box(0.34, 0.004, len + 0.01, mat(0xf4f2ec, 0.95), 0, SEAT + 0.001, mid); // paper roll, just proud of the vinyl
   box(0.66, 0.34, len - 0.12, frame, 0, SEAT - 0.24, mid - 0.04);
-  [[-0.3, -0.68], [0.3, -0.68], [-0.3, front - 0.16], [0.3, front - 0.16]].forEach(([x, z]) => box(0.05, SEAT - 0.4, 0.05, steel, x, (SEAT - 0.4) / 2, z));
+  [[-0.3, back + 0.065], [0.3, back + 0.065], [-0.3, front - 0.16], [0.3, front - 0.16]].forEach(([x, z]) => box(0.05, SEAT - 0.4, 0.05, steel, x, (SEAT - 0.4) / 2, z));
   return g;
+}
+
+// A privacy curtain on a rail behind the table. It hangs bunched at one end until it is drawn.
+function privacyCurtain() {
+  const g = new THREE.Group(), geo = new THREE.PlaneGeometry(2.8, 1.62, 220, 1).translate(1.4, 0, 0), at = geo.getAttribute('position');
+  for (let i = 0; i < at.count; i++) at.setZ(i, 0.045 * Math.sin(at.getX(i) * 34) + 0.012 * Math.sin(at.getX(i) * 91));
+  geo.computeVertexNormals();
+  const cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xa9bfbd, roughness: 0.95, side: THREE.DoubleSide })), rail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.9, 12).rotateZ(Math.PI / 2), mat(0x9aa0a4, 0.3));
+  cloth.position.set(-1.4, 1.02, 0); rail.position.set(0, 1.85, 0); cloth.receiveShadow = true; g.add(cloth, rail); g.position.set(0.1, 0, -1.3);
+  const BUNCHED = 0.12, DRAW_S = 0.9; let on = false, gone = false; cloth.scale.x = BUNCHED;
+  return { group: g, dispose() { gone = true; },
+    draw(want) {
+      if (on === want) return; on = want; const from = cloth.scale.x, to = want ? 1 : BUNCHED, t0 = performance.now();
+      const frame = () => { if (gone || on !== want) return; const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - t0) / (DRAW_S * 1000)); cloth.scale.x = from + (to - from) * t * t * (3 - 2 * t); if (t < 1) requestAnimationFrame(frame); };
+      frame();
+    } };
 }
 
 // A shell over part of one lower leg or foot: the skin triangles that pass `keep`, pushed out by `pad`.
 function shell(cas, side, pad, keep) {
-  const idx = decodeHuman().idx, want = new RegExp(`^(calf|foot|ball)_${side}$`);
+  const idx = cas.idx, want = new RegExp(`^(calf|foot|ball)_${side}$`);
   const bones = new Set(cas.meta.bones.map((b, i) => (want.test(b.name) ? i : -1)).filter((i) => i >= 0));
   const pts = [], use = [];
   cas.dominantBones.forEach((b, i) => { pts.push(cas.fromCollider(i)); use.push(bones.has(b) && keep(pts[i])); });
@@ -241,35 +252,6 @@ void main(){
   return new THREE.Mesh(shell(cas, side, 0.0007, (p) => p[2] > from), m);
 }
 
-// Skin close to one spot, for laying small things on it: the triangles within `reach` of `at`, as a mesh rays can hit
-// quickly. onSkin(p) drops a point onto that skin along the spot's own direction, or returns null past the edge.
-function localSkin(cas, bones, at, out, reach) {
-  const own = new Set(cas.meta.bones.map((b, i) => (bones.includes(b.name) ? i : -1)).filter((i) => i >= 0)), idx = decodeHuman().idx, pos = [];
-  for (let t = 0; t < idx.length; t += 3) {
-    const tri = [idx[t], idx[t + 1], idx[t + 2]]; if (!tri.every((i) => own.has(cas.dominantBones[i]))) continue;
-    const pts = tri.map((i) => V(...cas.fromCollider(i))); if (pts.some((q) => q.distanceTo(at) < reach)) pts.forEach((q) => pos.push(q.x, q.y, q.z));
-  }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster();
-  return { drop(q) { ray.set(q.clone().addScaledVector(out, 0.08), out.clone().negate()); return ray.intersectObject(m, false)[0]?.point || null; }, dispose() { geo.dispose(); m.material.dispose(); } };
-}
-
-// A small sheet lying on the skin around `at`: w x h metres, raised by lift(s, t), coloured by color(s, t) → [r, g, b, a].
-// s and t run -1..1 across the sheet. Past the edge of the limb the sheet stops at the last skin it found.
-function sheet(skin, at, out, { w, h, n = 16, lift, color, material }) {
-  const u = V(1, 0, 0).addScaledVector(out, -out.x).normalize(), v = out.clone().cross(u), pos = [], col = [], idx = [];
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-    const s = (i / n) * 2 - 1, t = (j / n) * 2 - 1; let q = null;
-    for (let k = 1; k > 0 && !q; k -= 0.05) q = skin.drop(at.clone().addScaledVector(u, (s * k * w) / 2).addScaledVector(v, (t * k * h) / 2));
-    pos.push(...(q || at).clone().addScaledVector(out, lift(s, t)).toArray()); col.push(...color(s, t));
-    if (i < n && j < n) { const a = j * (n + 1) + i; idx.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); }
-  }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-  geo.setIndex(idx); geo.computeVertexNormals();
-  const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...material })); o.castShadow = false; o.receiveShadow = true;
-  return o;
-}
-
 // The left knee: a boil over the kneecap, a gauze dressing taped over it, and what a treatment looks like once applied.
 function kneeSite(cas) {
   const bones = ['thigh_l', 'calf_l'], joint = cas.jointWorld('calf_l'), out = V(0.05, 0.5, 0.86).normalize();
@@ -293,25 +275,28 @@ function kneeSite(cas) {
   return { at, boil, cover, cream, compress };
 }
 
-export function createCaseScene(R, spec = { site: 'foot', look: 'a' }) {
+// `body` = another patient's body (bodies.js); without one, the engine's own.
+export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
   const root = new THREE.Group(); R.scene.add(root);
-  const onKnee = spec.site === 'knee';
-  const cas = createCasualty(R, { skin: PLAIN_SKIN[spec.look] }); seat(cas, onKnee ? { l: 0.36 } : {}); // the left hand rests higher up, clear of the sore knee
+  const onKnee = spec.site === 'knee', onFoot = spec.site === 'foot';
+  const cas = createCasualty(R, { skin: PLAIN_SKIN[spec.look], body }); seat(cas, onKnee ? { l: 0.36 } : {}); // the left hand rests higher up, clear of the sore knee
   if (R.pad) R.pad.visible = false;
   const worn = new THREE.Group(); root.add(worn); // everything on the patient, so an empty room can hide it with them
   const skin = dressPatient(cas, spec.look); // textured look, loaded from our own site; the rig above still does the work
   const calves = skinPts(cas, /^calf_[lr]$/).filter((p) => p.y < SEAT - 0.02 && p.y > SEAT - 0.45);
-  root.add(examTable(Math.min(0.305, ...calves.map((p) => p.z - 0.008))));
+  const front = Math.min(0.305, ...calves.map((p) => p.z - 0.008)), belly = spec.site === 'belly' ? createBelly(cas, { seat: SEAT, front }) : null;
+  root.add(examTable(front, belly ? -0.98 : undefined)); const curtain = belly ? privacyCurtain() : null; if (belly) { root.add(belly.table, curtain.group); worn.add(belly.group); }
   const boots = [], socks = [], rashes = [];
   ['l', 'r'].forEach((s) => {
-    if (!onKnee) { const r = rash(cas, s); r.visible = false; rashes.push(r); worn.add(r); }
+    if (onFoot) { const r = rash(cas, s); r.visible = false; rashes.push(r); worn.add(r); }
     const ankle = cas.jointWorld(`foot_${s}`).y;
     const boot = footwear(cas, s, 'boot', 0x8c7650, 0.016, ankle + 0.17), sock = footwear(cas, s, 'sock', 0x4a4d45, 0.004, ankle + 0.11);
     sock.visible = false; boots.push(boot); socks.push(sock); worn.add(boot, sock);
   });
+  belly?.wear(boots); // the boots go with her legs when she lies back
   const knee = onKnee ? kneeSite(cas) : null; if (knee) worn.add(knee.boil, knee.cover, knee.cream, knee.compress);
   // A thin layer of cream over the toes, shown once a cream has been given.
-  const creams = onKnee ? [] : ['l', 'r'].map((s) => { const from = footBox(cas, s).max.z - 0.055, m = new THREE.MeshStandardMaterial({ color: 0xfbf8f0, roughness: 0.25, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8 });
+  const creams = !onFoot ? [] : ['l', 'r'].map((s) => { const from = footBox(cas, s).max.z - 0.055, m = new THREE.MeshStandardMaterial({ color: 0xfbf8f0, roughness: 0.25, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8 });
     const o = new THREE.Mesh(shell(cas, s, 0.0016, (p) => p[2] > from), m); o.visible = false; worn.add(o); return o; });
   const feet = ['ball_l', 'ball_r'].map((b) => cas.jointWorld(b)), mid = feet[0].clone().add(feet[1]).multiplyScalar(0.5);
   // The target sits to the camera's left of the subject so the patient shows to the right of the step panel.
@@ -320,8 +305,8 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }) {
   const aim = (sub, az, shift, lift = 0) => () => { const phone = window.innerWidth <= 700, s = phone ? 0 : shift; return [sub.x - Math.cos(az) * s, sub.y + (phone ? lift : 0), sub.z + Math.sin(az) * s]; };
   R.setPresets({
     full: { t: aim(V(0, 0.64, 0.1), 0.55, 0.4, 0.34), land: [0.55, 0.16, 3.25], port: [0.55, 0.2, 3.8] },
-    // The area being examined: both feet, or the left knee.
-    site: knee ? { t: aim(knee.at, 0.35, 0.11), land: [0.35, 0.5, 0.72], port: [0.35, 0.55, 0.95] }
+    // The area being examined: her belly while she lies back, both feet, or the left knee.
+    site: belly ? belly.view(aim) : knee ? { t: aim(knee.at, 0.35, 0.11), land: [0.35, 0.5, 0.72], port: [0.35, 0.55, 0.95] }
       : { t: aim(mid.clone().add(V(0, -0.1, 0)), 0.3, 0.14), land: [0.3, 0.62, 1.05], port: [0.3, 0.7, 1.3] },
   });
   R.controls.autoRotate = false;
@@ -372,18 +357,24 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }) {
       const last = joint(`index_03_${s}`), along = last.clone().sub(joint(`index_02_${s}`)).normalize();
       part(new THREE.BoxGeometry(0.024, 0.042, 0.024), 0x2f7f86, last.clone().addScaledVector(along, 0.008), along);
     },
+    cup(s) { // the specimen cup, upright in her palm
+      const at = joint(`hand_${s}`).lerp(joint(`middle_01_${s}`), 0.75).add(V(0, 0.052, 0));
+      part(new THREE.CylinderGeometry(0.028, 0.024, 0.052, 32), 0xe6d9a0, at); part(new THREE.CylinderGeometry(0.0305, 0.0305, 0.011, 32), 0x2f7f86, at.clone().add(V(0, 0.031, 0)));
+    },
     thermo() {
       const mouth = joint('head').add(V(0, -0.022, 0.108)), along = V(0.35, -0.3, 1).normalize();
       part(new THREE.CylinderGeometry(0.004, 0.004, 0.075, 12), 0xf4f2ec, mouth.clone().addScaledVector(along, 0.035), along);
       part(new THREE.BoxGeometry(0.02, 0.032, 0.012), 0x2f7f86, mouth.clone().addScaledVector(along, 0.078), along);
     },
   };
+  const facing = (x, y, z) => V(x, y, z).applyQuaternion(cas.root.quaternion); // an offset that turns with a patient who lies back
   const SPOTS = {
-    head: () => joint('head').add(V(0, 0.03, 0.1)), torso: () => joint('spine_03').add(V(0, 0, 0.13)),
+    head: () => joint('head').add(facing(0, 0.03, 0.1)), torso: () => joint('spine_03').add(facing(0, 0, 0.13)),
     arm: () => joint('upperarm_l').lerp(joint('lowerarm_l'), 0.5), hand: () => joint('hand_l'),
-    foot: () => feet[0].clone().add(V(0, 0.03, 0)), thigh: () => joint('thigh_l').lerp(joint('calf_l'), 0.5).add(V(0, 0.08, 0)),
+    foot: () => feet[0].clone().add(V(0, 0.03, 0)), thigh: () => joint('thigh_l').lerp(joint('calf_l'), 0.5).add(V(0, 0.08, 0)), chest: () => joint('neck_01').lerp(joint('spine_03'), 0.4),
     knee: () => (knee ? knee.at.clone() : joint('calf_l')),
   };
+  if (belly) ['belly', ...belly.areas].forEach((k) => { SPOTS[k] = () => belly.spot(k); });
   SPOTS.site = SPOTS[spec.site];
 
   return {
@@ -397,13 +388,15 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }) {
     present(on) { worn.visible = cas.root.visible = on; },
     // What is under a screen point: { item, part } for something worn, else { part } of the body, else null.
     pick(sx, sy) {
-      if (!worn.visible) return null;
+      if (!worn.visible || belly?.moving()) return null;
       const on = [...boots, ...socks, ...(knee ? [knee.cover] : [])].filter((g) => g.visible).flatMap((g) => g.children);
       const w = on.length ? R.raycast(on, sx, sy) : null, h = cas.hit(sx, sy);
       // The nearer of the two: a hand or a knee can be in front of a boot.
       const eye = R.camera.position, front = w && (!h || eye.distanceTo(V(...w.point)) <= eye.distanceTo(V(...h.point)) + 0.02);
+      if (front && belly) return { part: 'foot' }; // her boots stay on in this task
       if (front) { const item = w.object.userData.item; return item === 'dressing' ? { item, part: 'knee' } : { item: item === 'boot' ? 'boots' : 'socks', part: 'foot' }; }
       if (!h) return null;
+      const area = belly?.areaAt(V(...h.point), h.bone); if (area) return { part: 'belly', area };
       const part = h.part === 'forearm' ? 'hand' : h.part === 'leg' ? (h.point[1] < feet[0].y + 0.12 ? 'foot' : 'thigh') : h.part;
       if (knee && part === 'thigh') { // the sore knee is its own part (the model calls it part thigh, part leg); the other knee is nothing in particular
         if (V(...h.point).distanceTo(knee.at) < 0.07) return { part: 'knee', side: 'l' };
@@ -413,8 +406,9 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }) {
       return { part, side: near('r') < near('l') ? 'r' : 'l' };
     },
     // Show the treatment given: a cream on the area, or the compress on the knee.
-    treated(id) {
+    treated(id, given = []) {
       const cream = ['antifungal', 'steroid'].includes(id); creams.forEach((c) => (c.visible = cream));
+      belly?.compress(given.includes('compress'));
       if (knee) { knee.cream.visible = cream; knee.compress.visible = id === 'compress'; }
     },
     // Show the equipment for the readings taken so far; `setSide` remembers which arm or hand was used.
@@ -425,7 +419,13 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }) {
     },
     // Screen position of a body spot (used by keyboard placement and the tests).
     screenOf(part) { const p = R.project(SPOTS[part]()), r = R.canvas.getBoundingClientRect(); return [p.x + r.left, p.y + r.top]; },
+    // Belly check (site 'belly' only). posture: 'sitting' or 'lying', a short movement; `now` skips it. mark: areas already checked.
+    // press: the examiner's hand on one area for a moment, gloved or bare.
+    posture(name, now) { if (!belly) return; if (name !== belly.posture()) { gearRoot.visible = name === 'sitting'; belly.to(name, now); } },
+    get lying() { return belly?.posture() === 'lying'; }, get moving() { return !!belly?.moving(); },
+    curtain(drawn) { curtain?.draw(drawn); }, mark(areas) { belly?.mark(areas); }, press(area, gloved) { belly?.press(area, gloved); },
+    at: (name) => joint(name).toArray(), spot: (name) => SPOTS[name]().toArray(), // where things are, for the tests
     textured: () => skin.ready,
-    dispose() { skin.dispose(); R.controls.maxDistance = reach; if (R.pad) R.pad.visible = true; R.scene.remove(root); disposeTree(root); cas.dispose(); },
+    dispose() { belly?.dispose(); curtain?.dispose(); skin.dispose(); R.controls.maxDistance = reach; if (R.pad) R.pad.visible = true; R.scene.remove(root); disposeTree(root); cas.dispose(); },
   };
 }
