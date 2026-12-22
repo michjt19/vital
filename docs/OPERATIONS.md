@@ -79,6 +79,6 @@ GitHub disables scheduled workflows in a repo with no commits for 60 days. If th
 
 ## 9. Owner-only decisions (not automated)
 
-- Resend account, sending domain and key → enables reminder emails.
+- Resend account, sending domain and key → enables reminder emails. Before turning it on, add the reminder emails and Resend to About → Privacy.
 - Supabase Pro upgrade → daily backups, leaked-password protection, no pausing.
 - Medic Table lane sheets and current ICT source documents → official content.

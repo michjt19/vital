@@ -50,9 +50,9 @@ const r = await build({
   legalComments: 'none',
   define: {
     '__ALL_TASKS__': JSON.stringify(ALL_TASKS),
-    // About page and sign-in footer: one version (package.json) and the date this file was built (UTC).
+    // About page and sign-in footer: one version (package.json) and the moment this file was built (shown as the reader's local date).
     '__APP_VERSION__': JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version),
-    '__BUILD_DATE__': JSON.stringify(new Date().toISOString().slice(0, 10)),
+    '__BUILD_DATE__': JSON.stringify(new Date().toISOString()),
     '__PREVIEW__': JSON.stringify(PREVIEW),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),

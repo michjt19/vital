@@ -45,7 +45,8 @@ import { createCasePlayer } from './engine/caseplayer.js';
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 const SHORT_VERSION = APP_VERSION.split('.').slice(0, 2).join('.'); // 2.4.0 -> 2.4
-const fmtBuildDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
+// The reader's own calendar date: a UTC date reads as tomorrow on an evening in the US.
+const fmtBuildDate = (iso) => { const d = new Date(iso); return `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getFullYear()}`; };
 document.querySelectorAll('.appVer').forEach((el) => { el.textContent = `v${SHORT_VERSION}`; });
 const bus = createBus();
 // Sustainment cycle per package (D15): an ICT's ICTL SL1 frequency (looked up by its task number); skills have none.
@@ -789,9 +790,9 @@ $('#v-settings').addEventListener('click', (e) => {
 });
 function renderAbout() {
   crumbs(['About']);
-  const n = playable().length;
+  const n = ictIds().length; // ICTs only: Additional skills are not on the ICT list (D4)
   $('#abVer').textContent = [`Version ${SHORT_VERSION}`, BUILD_DATE && `Updated ${fmtBuildDate(BUILD_DATE)}`,
-    n ? `${n} task${n === 1 ? '' : 's'} available` : SOON, !R && '3D view unavailable on this device'].filter(Boolean).join(' · ');
+    n ? `${n} of ${ICTL_SL1.length} Skill Level 1 tasks available` : SOON, !R && '3D view unavailable on this device'].filter(Boolean).join(' · ');
 }
 
 // ---------- records print ----------
