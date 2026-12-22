@@ -27,11 +27,15 @@ def mock(ctx):
 def pick(pg, v): pg.click(f'#cpPanel [data-v="{v}"]')
 def run_(pg): return pg.evaluate('()=>__ICT.casePlayer.run')
 def ans(pg): return pg.evaluate('()=>__ICT.casePlayer.run.a')
-def drag(pg, tool, part):
+def drag(pg, tool, part, at=None): # at = an exact screen point instead of a body part
     settle(pg)
     b = pg.locator(f'#cpTray [data-tool="{tool}"]').bounding_box()
-    x, y = pg.evaluate(f'()=>__ICT.casePlayer.scene.screenOf("{part}")')
+    x, y = at or pg.evaluate(f'()=>__ICT.casePlayer.scene.screenOf("{part}")')
     pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); pg.mouse.down(); pg.mouse.move(x, y, steps=6); pg.mouse.up()
+def beside_hand(pg, lo, hi): # a point on the bare thigh whose nearest bit of hand is lo..hi px away
+    return pg.evaluate('''([lo,hi])=>{const s=__ICT.casePlayer.scene,[cx,cy]=s.screenOf('hand'),hand=[],leg=[];
+      for(let j=-110;j<=110;j+=4)for(let i=-130;i<=130;i+=4){const q=s.pick(cx+i,cy+j);if(q)(q.part==='hand'?hand:q.part==='thigh'?leg:[]).push([cx+i,cy+j])}
+      return leg.find(p=>{const d=Math.min(...hand.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1])));return d>=lo&&d<=hi})}''', [lo, hi])
 def settle(pg):
     # The software renderer flies the camera slowly; wait until it stops before aiming at the patient.
     pg.evaluate('''async()=>{let prev='',same=0;for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,250));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const v=__ICT.R.camera.position.toArray().map(n=>n.toFixed(3)).join();same=v===prev?same+1:0;if(same===3)return;prev=v}}''')
@@ -252,7 +256,12 @@ with sync_playwright() as p:
         x, y = pg.evaluate('()=>__ICT.casePlayer.scene.screenOf("site")'); pg.mouse.click(x, y); settle(pg)
         check('tapping the bare knee shows what is there', ans(pg)['looked'] and 'kneecap' in pg.inner_text('#cpPanel .cp-body') and locked(pg)); shot(pg, 'b3_look')
         ask(pg, *FLAGS['B']); check('patient B: red flags asked and looked at unlock next', not locked(pg), str(ans(pg)['asked'])); nxt(pg)
-        pg.evaluate('()=>__ICT.R.flyTo("full", null, true)'); settle(pg); vitals(pg)
+        pg.evaluate('()=>__ICT.R.flyTo("full", null, true)'); settle(pg)
+        # The hand rests on the thigh: the pulse oximeter counts just beside the hand, not farther off and not on the sore knee.
+        far, close = beside_hand(pg, 40, 48), beside_hand(pg, 8, 12)
+        for name, at in (('well off the hand', far), ('on the sore knee', pg.evaluate('()=>__ICT.casePlayer.scene.screenOf("knee")'))):
+            drag(pg, 'spo2', None, at); check(f'patient B: a pulse oximeter {name} is the wrong place', 'does not go there' in fix(pg) and ans(pg)['taken'] == [], fix(pg))
+        drag(pg, 'spo2', None, close); check('patient B: a pulse oximeter just beside the hand counts', ans(pg)['taken'] == ['spo2'] and not fix(pg), fix(pg)); shot(pg, 'b4_ox'); vitals(pg)
         check('patient B has their own readings', 'BP 116/74' in pg.inner_text('#cpPanel .cp-list') and not locked(pg), pg.inner_text('#cpPanel .cp-list')); nxt(pg)
         drag(pg, 'steroid', 'foot'); check('patient B: a cream on the boot is the wrong place, not a covered one', 'does not go there' in fix(pg) and 'knee' in fix(pg), fix(pg))
         drag(pg, 'compress', 'knee'); check('patient B: the self-care compress is rejected because the boil is over a joint', 'over a joint' in fix(pg) and ans(pg)['treatment'] == '', fix(pg)); shot(pg, 'b5_trap')

@@ -302,9 +302,10 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .orient div{flex:1 1 280px}.orient h2{font-size:16px}.orient p{margin:4px 0 0;color:var(--text-2);font-size:14px}
 @media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}#dKpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}#dKpis.six .kpi:last-child{grid-column:auto}}
 @media(max-width:620px){.hero{grid-template-columns:1fr}.hero .heroimg{width:100%;height:150px;order:-1}}
-/* ── Auth views ── */
-.auth-view{display:flex;min-height:100dvh;background:var(--bg)}
-.auth-aside{width:320px;flex-shrink:0;background:var(--bg-2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:2.5rem;gap:2rem}
+/* ── Auth views ── The page itself never scrolls (html,body above), so each screen here scrolls its own content. */
+#v-landing{height:100vh;height:100dvh;overflow-y:auto}
+.auth-view{display:flex;height:100vh;height:100dvh;background:var(--bg)}
+.auth-aside{width:320px;flex-shrink:0;background:var(--bg-2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:2.5rem;gap:2rem;overflow-y:auto}
 .auth-aside__brand{display:flex;text-decoration:none;color:var(--text)}
 .auth-aside__brand .wordmark{color:var(--text);width:140px}
 .auth-aside__brand .wordmark svg{width:100%;height:auto;overflow:visible}
@@ -314,12 +315,12 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .auth-aside__headline em{font-style:normal;color:var(--accent-text)}
 .auth-aside__body{color:var(--text-2);font-size:.9375rem;line-height:1.6;margin:0}
 .auth-aside__foot{display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-3)}
-.auth-main{flex:1;display:flex;align-items:center;justify-content:center;padding:2rem;background:var(--bg)}
-.auth-card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:1.25rem}
+.auth-main{flex:1;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;padding:2rem;background:var(--bg)}
+.auth-card{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;gap:1.25rem}
 .auth-card__kicker{font-size:.75rem;font-weight:600;letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase;margin:0}
 .auth-card h1{font-family:var(--font-display);font-size:1.75rem;margin:0;color:var(--text)}
 .auth-subtitle{color:var(--text-2);margin:0;font-size:.9375rem}
-.auth-error{background:var(--nogo-soft);color:var(--nogo);border-radius:var(--r);padding:.75rem 1rem;font-size:.875rem;margin:0}
+.auth-error{scroll-margin:1.5rem;background:var(--nogo-soft);color:var(--nogo);border-radius:var(--r);padding:.75rem 1rem;font-size:.875rem;margin:0}
 .form-group{display:flex;flex-direction:column;gap:.375rem}
 .form-group label{font-size:.875rem;font-weight:500;color:var(--text-2)}
 .form-group input,.form-group select{border:1px solid var(--border-2);border-radius:var(--r);padding:.625rem .875rem;font:inherit;font-size:.9375rem;background:var(--surface);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
@@ -341,7 +342,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
   .auth-view{flex-direction:column}
   .auth-aside{width:auto;padding:1.25rem 1.5rem;flex-direction:row;align-items:center;gap:1rem;border-right:none;border-bottom:1px solid var(--border)}
   .auth-aside__mid,.auth-aside__foot{display:none}
-  .auth-main{padding:1.25rem 1rem;align-items:flex-start}
+  .auth-main{padding:1.25rem 1rem}.auth-card{margin:0 auto auto}
   .form-row{grid-template-columns:1fr}
 }
 </style>
