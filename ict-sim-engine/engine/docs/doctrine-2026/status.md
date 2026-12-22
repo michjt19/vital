@@ -2,6 +2,17 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-22: 081-68W-0165 Gynecological Complaint built, waiting for Sam to play it (NOT live)
+
+- Three patients (D29): A period cramps (I-3, self-care), B positive test with left-sided pain (I-2, Provider Now), C infection with a fever
+  (I-4, Provider Now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`.
+- Reviewed by the medic trainer, compliance, consistency and code reviewers; fixes are in. Open questions for Sam: end of D29.
+- Changes the live skin task will get when this ships (version 0.5.0; grading and saved records unchanged): why / still to do / what this means
+  in Instruction, the learner's own order in the results, keyboard placement of items, his eyes and brows.
+- To go live after Sam's approval: add `gyn-0165` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes her
+  model files and the I pages.
+- Later: more findings to choose from in the note; a chaperone and provider who can be seen.
+
 ## 2026-12-16: 081-000-0037 Treat a Patient With Chest Injury shipped
 
 - Live (v1, D21): left chest GSW, seal, tension after the seal, burp, needle decompression, circulation (not in shock), DD 1380.

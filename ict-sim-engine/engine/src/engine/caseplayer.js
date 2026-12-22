@@ -213,7 +213,8 @@ export function createCasePlayer({ R, store, bus }) {
     // Instruction shows a green check for a finished step instead, so it does not repeat "Gloves are on".
     gloves: (a) => (coach() === a.gloves ? '' : part('Gloves', note(a.gloves ? 'Gloves are on.' : 'Your hands are bare.'))),
     ask: (a) => interview(a),
-    look: (a) => interview(a) + SECTION.examine(a),
+    // While she lies back the belly check comes first, so what she says as each area is pressed is in view.
+    look: (a) => (lying() ? SECTION.examine(a) + interview(a) : interview(a) + SECTION.examine(a)),
     talk: (a) => interview(a), // Evaluation only
     examine: (a) => (onBelly() ? bellyCheck(a) : (mine(C().REMOVALS).length ? part('Take off', `<div class="cp-chips">${mine(C().REMOVALS).map((x) => chip('remove', x.id, x.label, a[x.id] === true)).join('')}</div>`) : '')
       + part(a.looked ? 'What you see' : 'Examine', note(a.looked ? run.c.look : coach() ? care().tap : 'Tap the patient to examine an area.'))),
@@ -332,7 +333,7 @@ export function createCasePlayer({ R, store, bus }) {
   // Every pick goes through here. Instruction rejects a wrong one and explains; Evaluation accepts it.
   function choose(kind, value, extra) {
     if (!run || run.done) return false;
-    if (kind === 'posture') { run.fix = null; run.miss = ''; run.ok = ''; lie(value === 'lying'); render(); return true; } // never judged or recorded
+    if (kind === 'posture') { run.fix = null; run.miss = ''; run.ok = ''; lie(value === 'lying'); render(); panel.querySelector('.cp-body').scrollTop = 0; return true; } // never judged or recorded
     const a = run.a, wrong = pkg.judge(kind, value, run.c, a, extra);
     run.fix = null; run.miss = ''; run.ok = '';
     if (wrong) {

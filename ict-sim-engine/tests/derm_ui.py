@@ -304,7 +304,7 @@ with sync_playwright() as p:
         check('results keep failures apart from noted items', 'Failed a measure' in res and 'Noted (does not change GO / NO-GO)' in res and res.index('Wrong treatment') < res.index('Noted'), res)
 
         order = pg.locator('#cpPanel .cp-order li').all_inner_texts()
-        check('results show the learner\'s own order with the step that was out of order', [x for x in order if 'out of order' in x] == ['Decided the treatment step 2, out of order', 'Started the note step 4, out of order'] and order.index('Started the note step 4, out of order') < order.index('Decided the disposition step 3'), str(order))
+        check('results show the learner\'s own order with the step that was out of order; allergies never asked is a miss, not an order mistake', [x for x in order if 'out of order' in x] == ['Started the note step 4, out of order'] and order.index('Started the note step 4, out of order') < order.index('Decided the disposition step 3'), str(order))
         check('results say what the correct order was for this patient', 'send for the provider right away' in pg.inner_text('#cpPanel .cp-correct'))
         check('the review speaks about this patient only', 'J-9' in res and 'J-6' not in res and 'antifungal' not in res, res)
         evaluate_run(pg, 'B', 'refer'); finish_eval(pg, 'refer', 'provider', FOUND['B'])

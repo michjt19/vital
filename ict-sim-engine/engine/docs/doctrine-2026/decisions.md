@@ -396,9 +396,11 @@ Design: `docs/superpowers/specs/2026-12-21-gyn-0165-design.md`. Sources: TE&O 08
 - **Last period not asked = NO-GO (M1)** (p. 13 note 3; p. 14 note 5).
 - **Belly not checked = NO-GO (M1)**: the TE&O calls the abdominal exam critical. How it is done (order, depth) is never graded:
   `NEED SOURCE`, no sick-call technique is in hand.
+- **Protocol picked before asking what brings her in = noted**, never NO-GO (TE&O step 1a sets the order, not a fail). Builder's call.
 - **Privacy and a chaperone not offered = noted**, never NO-GO: the TE&O says a chaperone "should" be present, per local policy.
 - **Running the test without telling the provider = noted**, never NO-GO: ordering is left to local protocols (p. 14 note 7). Builder's call.
-- **Medicine given to B or C = NO-GO (M2).** A's warm compress is allowed, never required, and never replaces the ibuprofen.
+- **Medicine given to B or C = NO-GO (M2).** A's warm compress is allowed, never required, and never replaces the ibuprofen. On B or C a
+  compress is noted, never NO-GO: it is not a medicine, and sending her to the provider still counts as treatment held.
 - **A's activity changes are graded (M3)**: cardio at own pace and distance for 3 days, restroom access every hour (I-3).
 - **A recheck is required (M2); how often is not asked**: this TE&O gives no interval.
 - **A red flag does not wait (D27).** B: positive test and the left-sided pain. C: the discharge or the fever.
@@ -408,6 +410,14 @@ Design: `docs/superpowers/specs/2026-12-21-gyn-0165-design.md`. Sources: TE&O 08
 - **Both sick-call tasks, same day** (Sam: leave no question open in Instruction, grade the order in Evaluation, improve what can be
   improved). Instruction now says why each step matters, what is still to do and what the finding means. Evaluation results show the
   learner's own order beside the correct one. Skin task grading, IDs and saved records did not change.
+- **Pages I-1 to I-6 (pp. 102-111) join the ADTMC pop-up**, on the same basis as the J pages (D28).
+- **Waiting for Sam (2026-12-22, built this way until Sam decides):**
+  1. A: ibuprofen given without first asking about asthma, stomach bleeding and aspirin reactions = NO-GO (M2), like allergies
+     (contraindications come before any medicine, p. 14 note 5; ibuprofen's own, p. 183).
+  2. "Belly checked" means all four areas. No source in hand sets that number.
+  3. A sent higher than self-care stays NO-GO (M3), although p. 12 lets anyone send a patient higher; the coaching says so.
+  4. A recheck done after she is returned to duty still counts (D24). Changing it would change the skin task too.
+  5. `NEED SOURCE`: who tells B she is pregnant and who else is notified; reporting options after a sexual assault.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

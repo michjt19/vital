@@ -30,11 +30,11 @@ export const GUIDE_CONTROLS = [
   ['Instructor', 'Instructor / debug panel (voids GO for the run):', ['D']],
   ['Exit', 'The Exit button (top left). An unfinished run is logged as abandoned.'],
 ];
-// The controls of a sick-call task (caseplayer.js). It has no kit handles, holds or keyboard shortcuts, so it has its own list.
+// The controls of a sick-call task (caseplayer.js). It has no kit handles, holds or shortcut keys, so it has its own list.
 export const CASE_CONTROLS = [
   ['Look around', 'Drag on empty space (one finger on touch).'],
   ['Zoom', 'Scroll wheel, trackpad, or pinch.'],
-  ['Use an item', 'Drag it from the tray onto the patient, or tap it and then tap the patient.'],
+  ['Use an item', 'Drag it from the tray onto the patient, or tap it and then tap the patient. With a keyboard, press Enter on it and choose where it goes.'],
   ['Gloves and watch', 'Tap them in the tray. They are not placed on the patient.'],
   ['ADTMC', 'View ADTMC Algorithm (top right) opens the pamphlet pages for the protocol you picked, or the full list before you pick one. It keeps your place if you close it.'],
   ['Examine', 'When you are examining, tap clothing or a dressing to take it off and tap the skin to look closely.'],
