@@ -16,7 +16,8 @@ t('extra text refused', !deleteConfirmed('DELETE ME'));
 
 // dialog copy
 t('copy says permanent', /cannot be undone/.test(deleteAccountText(0)));
-t('copy names the security log', /security log, which no one can edit, keeps a note under your account ID/.test(deleteAccountText(0)));
+t('copy names the security log', /security log, which adds entries and never changes them, keeps a note under your account ID/.test(deleteAccountText(0)));
+t('copy says what the log keeps, report text included', /earlier entries: your account request and approval, any admin role you held and actions you took as an administrator, and changes administrators made to content reports you sent, including the report's text/.test(deleteAccountText(0)));
 t('no unsynced warning at 0', !/will be lost/.test(deleteAccountText(0)));
 t('unsynced warning plural', /3 records on this device have not reached your account yet and will be lost/.test(deleteAccountText(3)));
 t('unsynced warning singular', /1 record on this device has not/.test(deleteAccountText(1)));
