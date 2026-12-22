@@ -40,13 +40,9 @@ import nd from './ict/nd/index.js';
 import derm from './ict/derm/index.js';
 import { createCasePlayer } from './engine/caseplayer.js';
 
-// One version for the whole app (package.json, injected by build.mjs) and the date the file was built.
-// The dev server injects neither: it shows 'dev' and no date.
+// One version for the whole app (package.json, injected by build.mjs). The dev server does not inject it: it shows 'dev'.
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
-const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 const SHORT_VERSION = APP_VERSION.split('.').slice(0, 2).join('.'); // 2.4.0 -> 2.4
-// The reader's own calendar date: a UTC date reads as tomorrow on an evening in the US.
-const fmtBuildDate = (iso) => { const d = new Date(iso); return `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getFullYear()}`; };
 document.querySelectorAll('.appVer').forEach((el) => { el.textContent = `v${SHORT_VERSION}`; });
 const bus = createBus();
 // Sustainment cycle per package (D15): an ICT's ICTL SL1 frequency (looked up by its task number); skills have none.
@@ -223,12 +219,14 @@ function hydrateProfile() {
 let recoveryFailed = false, recoveryActive = false, recoveryTokensOk = false; // recoveryActive: this page load holds a live password-recovery session
 const LINK_ERROR_MSG = 'That link is invalid or has expired. Sign in or request a new link.';
 const AUTH_VIEWS = ['landing', 'login', 'register', 'reset-password'];
+const PUBLIC_PAGES = ['privacy', 'accessibility']; // readable before anyone has an account; both open #v-info
+let publicBack = 'landing'; // where a public page's back link goes: the sign-up form if it was opened from there
 
 function setAuthMode(authView) {
-  // authView: 'landing'|'login'|'register'|false
+  // authView: 'landing'|'login'|'register'|'reset-password'|'pending'|'info'|false
   const inAuth = !!authView;
   $('#shell').hidden = inAuth;
-  [...AUTH_VIEWS, 'pending'].forEach((id) => {
+  [...AUTH_VIEWS, 'pending', 'info'].forEach((id) => {
     const el = $(`#v-${id}`);
     if (el) el.hidden = authView !== id;
   });
@@ -250,12 +248,23 @@ function route() {
 
   // Auth views — no session required
   if (AUTH_VIEWS.includes(h)) {
-    setAuthMode(h);
+    setAuthMode(h); publicBack = h === 'register' ? h : 'landing';
     if (h === 'reset-password') {
       const f = resetFormState({ session: !!session, recoveryActive, recoveryFailed });
       $('#resetSubmit').disabled = !f.enabled;
       showAuthError('#resetMsg', f.msg);
     }
+    return;
+  }
+
+  // Privacy and accessibility — no session required; someone signed in and approved reads them on About
+  if (PUBLIC_PAGES.includes(h)) {
+    if (session && acctGate() === 'allow') { location.replace('#about'); return; }
+    setAuthMode('info');
+    // Signed in but not approved yet: back leads to the approval screen (route() shows it for any app page).
+    const [to, label] = session ? ['dashboard', 'Back'] : publicBack === 'register' ? ['register', 'Back to your request'] : ['landing', 'Back to the start page'];
+    $('#infoBack').href = '#' + to; $('#infoBack').textContent = label;
+    $('#v-info').scrollTop = 0; $(h === 'privacy' ? '#infoTitle' : '#infoAccessTitle').focus();
     return;
   }
 
@@ -788,12 +797,13 @@ $('#v-settings').addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const k = SEG_PREFS[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); if (k === 'viewAs') applyRoleNav();
 });
-function renderAbout() {
-  crumbs(['About']);
-  const n = ictIds().length; // ICTs only: Additional skills are not on the ICT list (D4)
-  $('#abVer').textContent = [`Version ${SHORT_VERSION}`, BUILD_DATE && `Updated ${fmtBuildDate(BUILD_DATE)}`,
-    n ? `${n} of ${ICTL_SL1.length} Skill Level 1 tasks available` : SOON, !R && '3D view unavailable on this device'].filter(Boolean).join(' · ');
-}
+function renderAbout() { crumbs(['About']); }
+$('#abPrivacyMore').addEventListener('click', (e) => {
+  const open = $('#abPrivacyAll').hidden;
+  $('#abPrivacyAll').hidden = !open; e.currentTarget.setAttribute('aria-expanded', open); e.currentTarget.textContent = `${open ? 'Hide' : 'Read'} full privacy details`;
+});
+// The public page (#privacy, #accessibility) shows About's own wording, so the two can never disagree.
+$('#infoPrivacy').innerHTML = $('#abPrivacyAll dl').outerHTML; $('#infoAccess').textContent = $('#abAccess').textContent;
 
 // ---------- records print ----------
 function printTranscript() {
@@ -1057,7 +1067,7 @@ $('#resetSubmit').addEventListener('click', async () => {
     session = s;
     if (event === 'PASSWORD_RECOVERY') { recoveryActive = true; if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }
     if (!s) { sync.setUser(null); recoveryActive = false; clearRoles(); }
-    if (!s && !AUTH_VIEWS.includes((location.hash || '').slice(1))) location.hash = '#landing';
+    if (!s && ![...AUTH_VIEWS, ...PUBLIC_PAGES].includes((location.hash || '').slice(1))) location.hash = '#landing';
     if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
   });
 })();

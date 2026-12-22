@@ -63,6 +63,15 @@ chk('--go on --bg',    GO,   BG,   4.5);
 chk('--nogo on --bg',  NOGO, BG,   4.5);
 chk('--warn on --bg',  WARN, BG,   4.5);
 
+// Landing and About banners (sage), light then dark theme, and the prototype strip (same in both)
+chk('--text on --sage',              TEXT,      '#DDE7E2', 4.5);
+chk('--sage-text on --sage',         '#33423C', '#DDE7E2', 4.5);
+chk('--sage-ink on --sage',          '#26382F', '#DDE7E2', 4.5);
+chk('dark --text on --sage',         '#e9edf2', '#1F2C27', 4.5);
+chk('dark --sage-text on --sage',    '#C2D1CA', '#1F2C27', 4.5);
+chk('dark --sage-ink on --sage',     '#DCE8E2', '#1F2C27', 4.5);
+chk('prototype strip',               '#EEF4F1', '#26382F', 4.5);
+
 // Primary button: white on ink (#141413) ≥ 4.5:1
 chk('--primary-ink on --primary', '#FFFFFF', TEXT, 4.5);
 
