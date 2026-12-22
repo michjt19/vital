@@ -417,7 +417,10 @@ Design: `docs/superpowers/specs/2026-12-21-gyn-0165-design.md`. Sources: TE&O 08
   2. "Belly checked" means all four areas. No source in hand sets that number.
   3. A sent higher than self-care stays NO-GO (M3), although p. 12 lets anyone send a patient higher; the coaching says so.
   4. A recheck done after she is returned to duty still counts (D24). Changing it would change the skin task too.
-  5. `NEED SOURCE`: who tells B she is pregnant and who else is notified; reporting options after a sexual assault.
+  5. A self-care patient is reviewed with the supervising NCO (pp. 11-12, D25). P. 14 note 4 says the supervising provider is consulted
+     before any Soldier leaves. Both sick-call tasks grade the NCO review.
+  6. Wording of the assault question: the I-3 red flag is sexual assault; the approved line says "an assault".
+  7. `NEED SOURCE`: who tells B she is pregnant and who else is notified; reporting options after a sexual assault.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
