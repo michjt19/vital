@@ -50,6 +50,8 @@ with sync_playwright() as p:
     check('pending: approval screen shown', pg.is_visible('#v-pending'))
     check('pending: app shell hidden', not pg.is_visible('#shell'))
     check('pending: deep link to a task still gated', (pg.evaluate("()=>{location.hash='#records'}"), pg.wait_for_timeout(400), pg.is_visible('#v-pending'))[2])
+    pg.evaluate("()=>{location.hash='#privacy'}"); pg.wait_for_timeout(300); check('pending: the privacy page can be read', pg.is_visible('#v-info'))
+    pg.click('#infoBack'); pg.wait_for_timeout(400); check('pending: its back link returns to the approval screen', pg.is_visible('#v-pending') and not pg.is_visible('#v-landing'))
     st['status'] = 'approved'; pg.click('#pendCheck'); pg.wait_for_timeout(800)
     check('approved after check: dashboard shown', pg.is_visible('#shell') and not pg.is_visible('#v-pending'))
     check('no page errors (pending)', not errs, '; '.join(errs)); ctx.close()

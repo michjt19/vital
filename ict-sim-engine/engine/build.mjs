@@ -50,9 +50,8 @@ const r = await build({
   legalComments: 'none',
   define: {
     '__ALL_TASKS__': JSON.stringify(ALL_TASKS),
-    // About page and sign-in footer: one version (package.json) and the date this file was built (UTC).
+    // Sign-in footer: one version (package.json).
     '__APP_VERSION__': JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version),
-    '__BUILD_DATE__': JSON.stringify(new Date().toISOString().slice(0, 10)),
     '__PREVIEW__': JSON.stringify(PREVIEW),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
@@ -96,6 +95,7 @@ fs.writeFileSync(`${OUT}/ict_sim_engine.html`, out);
 // files the app fetches from its own site
 fs.mkdirSync(`${OUT}/assets`, { recursive: true });
 fs.copyFileSync('src/assets/patient.json', `${OUT}/assets/patient.json`);
+fs.copyFileSync('src/assets/patient-cutout.webp', `${OUT}/assets/patient-cutout.webp`); // landing and About banners: a still of our own 3D patient
 fs.cpSync('src/assets/adtmc', `${OUT}/assets/adtmc`, { recursive: true }); // ADTMC page images (algoview.js)
 console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`, `· CSP ${scriptHashes.length} script hash(es)`);
 
