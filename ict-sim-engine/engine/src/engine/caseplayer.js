@@ -282,7 +282,7 @@ export function createCasePlayer({ R, store, bus }) {
     run.fix = null; run.miss = ''; run.ok = '';
     if (wrong) {
       // Wrong asks, removals and items are only ever noted. In Instruction every rejected pick is listed afterwards.
-      if (coach() || !pkg.ERRORS[wrong.code].critical) logError(wrong.code);
+      if (coach() || (!pkg.ERRORS[wrong.code].critical && !wrong.graded)) logError(wrong.code); // graded = the end grading reports it
       if (coach()) { run.fix = wrong; render(); return false; }
     }
     const inList = (list, v) => { if (!list.includes(v)) list.push(v); };

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 const K = await import('../engine/src/engine/casekit.js');
 const derm = (await import('../engine/src/ict/derm/index.js')).default;
-const TASKS = [derm];
+const gyn = (await import('../engine/src/ict/gyn/index.js')).default;
+const TASKS = [derm, gyn];
 
 test('the shared player names no task', () => {
   const src = readFileSync(new URL('../engine/src/engine/caseplayer.js', import.meta.url), 'utf8');
