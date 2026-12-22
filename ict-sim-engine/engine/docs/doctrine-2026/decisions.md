@@ -381,10 +381,11 @@ stored results are not regraded.
   give the medic the pamphlet, so it is there in Evaluation too.
 - Picking the protocol is graded, so before a pick it opens at the list of all 18, then keeps the learner's place while they
   browse. After a pick it opens that protocol. In Evaluation that is whatever was picked, right or wrong, and it says nothing about it;
-  Instruction corrects a wrong pick at the step itself (Claude's call, for Sam to confirm when playing it).
+  Instruction corrects a wrong pick at the step itself.
 - Reference only: it is never graded or recorded, and the run is not paused.
 - J-6: the chart gives 4-8 weeks for lotion, ointment, powder or spray; the instructions give one week for cream (README section 6 row 40).
   A line under the controls points to the cream instructions.
+- Sam approved this version (D26, D27 and D28) for the live site, 2026-12-21.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
