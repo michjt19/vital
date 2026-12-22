@@ -54,7 +54,7 @@ with sync_playwright() as p:
     check('training-aid notice is not repeated', low.count('training aid') == 1, low.count('training aid'))
     check('results are not proof of currency, certification or qualification', 'not proof of task currency, certification or qualification' in notice)
     check('prototype, not official, not endorsed', all(w in low for w in ('prototype', 'not an official', 'not endorsed')))
-    check('says where VITAL comes from', 'innovation fellowship' in low)
+    whole = pg.content().lower(); check('the fellowship is named nowhere in the site (Sam, 2026-12-21)', 'fellowship' not in whole and 'defense health' not in whole)
     check('accessibility is stated without claiming compliance', 'has not had a full accessibility check' in low and 'complies' not in low and 'compliant' not in low)
 
     # links work and stay inside VITAL
@@ -64,6 +64,11 @@ with sync_playwright() as p:
     check('Settings link opens Settings', pg.is_visible('#v-settings') and not pg.is_visible('#v-about'))
     pg.evaluate("location.hash='#privacy'"); pg.wait_for_selector('#v-about:not([hidden])')
     check('a signed-in reader who opens the public privacy page gets About', not pg.is_visible('#v-info') and pg.is_visible('#shell'))
+
+    # Help says the same about deletion, and points here
+    pg.evaluate("location.hash='#help'"); pg.wait_for_selector('#v-help:not([hidden])'); hlp = pg.locator('#v-help').text_content()
+    check('Help says the security log keeps entries after deletion', 'security log keeps some entries after that' in hlp and pg.locator('#v-help a[href="#about"]').count() == 1)
+    pg.evaluate("location.hash='#about'"); pg.wait_for_selector('#v-about:not([hidden])')
 
     # structure a screen reader follows
     lv = pg.eval_on_selector_all('#v-about h1,#v-about h2,#v-about h3', 'h=>h.map(x=>+x.tagName[1])')

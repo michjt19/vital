@@ -41,7 +41,7 @@ export const DELETE_WORD = 'DELETE';
 export const deleteConfirmed = (typed) => String(typed ?? '').trim() === DELETE_WORD;
 // Dialog body. n = records on this device that have not reached the account yet (they cannot be saved anywhere after).
 export function deleteAccountText(n) {
-  const base = "This permanently deletes your profile, training record, validation dates and content reports from VITAL's database and from this browser, and signs you out. It cannot be undone. VITAL's security log, which no one can edit, keeps a note under your account ID that the account was deleted, plus entries made before today, such as your account approval. Details: About → Privacy.";
+  const base = "This permanently deletes your profile, training record, validation dates and content reports from VITAL's database and from this browser, and signs you out. It cannot be undone. VITAL's security log, which adds entries and never changes them, keeps a note under your account ID that the account was deleted, plus earlier entries: your account request and approval, any admin role you held and actions you took as an administrator, and changes administrators made to content reports you sent, including the report's text. Details: About → Privacy.";
   return n > 0 ? `${base} ${n} record${n === 1 ? '' : 's'} on this device ${n === 1 ? 'has' : 'have'} not reached your account yet and will be lost.` : base;
 }
 // Run the server delete; only when it succeeds run cleanup (wipe this device, leave). On failure nothing local changes.
