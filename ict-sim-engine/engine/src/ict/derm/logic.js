@@ -1,19 +1,30 @@
 // ict/derm/logic.js — every grading rule for the sick-call case. Pure: no DOM.
 // answers: { gloves, vitals, looked, asked: [ids], protocol, treatment, relief: [ids], rechecked, interval,
-//            disposition, review, returnIf: [ids], activity, doc: {complaint, findings, protocol, treatment, disposition} }
-import { ERRORS, QUESTIONS, RELIEF, RETURN_IF, TREATMENTS, SIGS, INTERVALS, DISPOSITIONS, REVIEWS, ACTIVITY, PROTOCOLS, TOOLS, VITAL_TOOLS, RECHECK_ASKS } from './config.js';
+//            disposition, review, returnIf: [ids], activity, doc: {complaint, vitals, findings, protocol, treatment, disposition} }
+import { ERRORS, CARE, QUESTIONS, FINDINGS, RELIEF, RETURN_IF, TREATMENTS, SIGS, INTERVALS, DISPOSITIONS, REVIEWS, ACTIVITY, PROTOCOLS, TOOLS, VITAL_TOOLS, RECHECK_ASKS } from './config.js';
 
 const sameSet = (got, want) => got.length === want.length && want.every((v) => got.includes(v));
 const okIds = (list) => list.filter((x) => x.ok).map((x) => x.v);
 
-// Findings the learner has actually uncovered: by looking at the foot, or by asking about diabetes.
-export const revealed = (c, a) => c.findings.filter((f) => (f === 'diabetes' ? a.asked.includes('diabetes') : a.looked));
+// The items of a list that this patient is offered (an item with `for` belongs to certain protocols only).
+export const forCase = (list, c) => list.filter((x) => !x.for || x.for.includes(c.protocol));
+const flagQuestions = (c) => forCase(QUESTIONS, c).filter((q) => q.need === 'flag');
+// Where an item belongs on this patient, and the words for it.
+export const partsOf = (t, c) => (t.site ? [c.site] : t.parts);
+const whereOf = (t, c) => (t.site ? c.siteName : t.where);
+// The review's explanation of a miss, in this patient's words where CARE has them.
+export const coachText = (code, c) => CARE[c.protocol].coach[code] || ERRORS[code].coach;
+
+// Findings the learner has actually uncovered: by looking at the area, or by the question that brings it out.
+export const revealed = (c, a) => c.findings.filter((v) => { const f = FINDINGS.find((x) => x.v === v); return (a.looked && !f.askOnly) || (!!f.by && a.asked.includes(f.by)); });
+// The right entry for the first vital signs in the note: the full set, or 'none' when it was never completed.
+export const vitalsEntry = (a) => (a.vitals ? 'base' : 'none');
 
 // order: when each milestone was first reached, as a running count (1, 2, 3…), for the Evaluation order rules.
-export const newAnswers = () => ({ order: {}, gloves: false, vitals: false, looked: false, boots: false, socks: false, taken: [], retaken: [], symptoms: false, sig: '', noteOk: false, asked: [], protocol: '', treatment: '', relief: [], rechecked: false, interval: '', disposition: '', review: '', returnIf: [], activity: '', doc: {} });
+export const newAnswers = () => ({ order: {}, gloves: false, vitals: false, looked: false, boots: false, socks: false, dressing: false, taken: [], retaken: [], symptoms: false, sig: '', noteOk: false, asked: [], protocol: '', treatment: '', relief: [], rechecked: false, interval: '', disposition: '', review: '', returnIf: [], activity: '', doc: {} });
 
-// A medicine was given: anything picked at Treat except 'no medicine'.
-const gaveMedicine = (a) => !!a.treatment && a.treatment !== 'refer';
+// A medicine was given: anything picked at Treat except holding treatment or a warm compress.
+const gaveMedicine = (a) => !!a.treatment && !['refer', 'compress'].includes(a.treatment);
 
 // Errors for one stage (0 assess, 1 treat, 2 disposition, 3 document) → [{ code, step, detail? }].
 export function stageErrors(stage, c, a) {
@@ -21,28 +32,29 @@ export function stageErrors(stage, c, a) {
   // x came before y: both happened, x first. A milestone never reached is failed under its own rule, not here.
   const o = a.order || {}, before = (x, y) => !!o[x] && !!o[y] && o[x] < o[y];
   if (stage === 0) {
-    // Gloves count any time before the foot is examined. Put on after it is the same noted miss, never NO-GO.
+    // Gloves count any time before the area is examined. Put on after it is the same noted miss, never NO-GO.
     if (!a.gloves) add('DERM_NO_GLOVES');
-    else if (before('exam', 'gloves')) add('DERM_NO_GLOVES', 'put on after the exam');
+    else if (before('exam', 'gloves')) add('DERM_NO_GLOVES', 'put on after the exam started');
     if (!a.vitals) add('DERM_NO_VITALS');
-    QUESTIONS.filter((q) => ['M1', 'flag'].includes(q.need) && !a.asked.includes(q.id)).forEach((q) => add(q.need === 'flag' ? 'DERM_RED_FLAG_MISSED' : 'DERM_NOT_ASKED', q.label));
+    forCase(QUESTIONS, c).filter((q) => ['M1', 'flag'].includes(q.need) && !a.asked.includes(q.id)).forEach((q) => add(q.need === 'flag' ? 'DERM_RED_FLAG_MISSED' : 'DERM_NOT_ASKED', q.label));
     if (!a.looked) add('DERM_NOT_LOOKED');
     if (a.protocol !== c.protocol) add('DERM_PROTOCOL');
   }
   if (stage === 1) {
-    if (a.treatment !== c.treatment || (c.treatment === 'antifungal' && a.sig !== 'bid7')) add('DERM_TREATMENT');
+    if (a.treatment !== c.treatment || (c.sig && a.sig !== c.sig)) add('DERM_TREATMENT');
     // Allergies come before any medicine (D25). A patient given no medicine is not judged on it.
     if (gaveMedicine(a)) {
       if (!a.asked.includes('allergies')) add('DERM_NO_ALLERGY');
       else if (before('medicine', 'allergies')) add('DERM_NO_ALLERGY', 'asked after the medicine was given');
     }
     // Self-care patient: every correct piece of advice and nothing harmful. Referred patient: nothing harmful.
-    if (c.disposition === 'rtd' ? !sameSet(a.relief, okIds(RELIEF)) : a.relief.some((v) => !okIds(RELIEF).includes(v))) add('DERM_RELIEF');
+    const advice = okIds(forCase(RELIEF, c));
+    if (c.disposition === 'rtd' ? !sameSet(a.relief, advice) : a.relief.some((v) => !advice.includes(v))) add('DERM_RELIEF');
     if (before('treatment', 'protocol') || before('treatment', 'flags')) add('DERM_ORDER_TREAT');
     if (!a.rechecked) add('DERM_NO_RECHECK');
     // A recheck done before treatment does not count as one, so its interval is not judged either (both are M2).
     else if (before('recheck', 'treatment')) add('DERM_NO_RECHECK', 'done before treatment');
-    else if (a.interval !== '15') add('DERM_INTERVAL');
+    else if (a.interval !== c.interval) add('DERM_INTERVAL');
   }
   if (stage === 2) {
     if (before('disposition', 'treatment')) add('DERM_ORDER_DISPO');
@@ -56,12 +68,12 @@ export function stageErrors(stage, c, a) {
     const d = a.doc;
     if (before('note', 'disposition')) add('DERM_ORDER_NOTE');
     const found = revealed(c, a);
-    if (!d.complaint || (found.length && !d.findings?.length) || !d.protocol || !d.treatment || !d.disposition) add('DERM_DOC_MISSING');
+    if (!d.complaint || !d.vitals || (found.length && !d.findings?.length) || !d.protocol || !d.treatment || !d.disposition) add('DERM_DOC_MISSING');
     else {
       // Accuracy = the record matches what this learner uncovered and did. A decision that was wrong or never made is
       // already failed under its own measure, so it is not failed again here.
       const differs = (k) => a[k] !== '' && d[k] !== a[k];
-      const wrong = [d.complaint !== 'feet' && 'complaint', !sameSet(d.findings || [], found) && 'findings', differs('protocol') && 'protocol',
+      const wrong = [d.complaint !== c.noteComplaint && 'complaint', d.vitals !== vitalsEntry(a) && 'vital signs', !sameSet(d.findings || [], found) && 'findings', differs('protocol') && 'protocol',
         differs('treatment') && 'treatment', differs('disposition') && 'disposition'].filter(Boolean);
       if (wrong.length) add('DERM_DOC_WRONG', wrong.join(', '));
     }
@@ -70,11 +82,11 @@ export function stageErrors(stage, c, a) {
 }
 
 // The milestones the order rules compare. Each is stamped the first time it becomes true.
-export const milestones = (a) => ({
+export const milestones = (a, c) => ({
   gloves: !!a.gloves,
-  exam: !!a.looked,
+  exam: !!a.looked || !!a.dressing, // taking off the dressing already touches the sore area
   protocol: !!a.protocol,
-  flags: QUESTIONS.filter((q) => q.need === 'flag').every((q) => a.asked.includes(q.id)) && a.looked,
+  flags: flagQuestions(c).every((q) => a.asked.includes(q.id)) && a.looked,
   allergies: a.asked.includes('allergies'),
   medicine: gaveMedicine(a),
   treatment: !!a.treatment,
@@ -91,43 +103,44 @@ const bad = (code, why, right) => ({ code, why, right });
 // One judgement for one pick: null = correct, otherwise { code, why, right }. Instruction mode uses it to say
 // "Incorrect" at once; the same facts drive grading in stageErrors, so the two cannot disagree.
 export function judge(kind, value, c, a, extra) {
-  // extra = the step the question was asked at: the complaint questions ('ask') or the J-6 red flags ('look').
-  if (kind === 'ask') return QUESTIONS.find((q) => q.id === value)?.wrong ? bad('DERM_IRRELEVANT', 'That does not help with a skin complaint.', extra === 'look' ? 'Ask about diabetes and the immune system.' : 'Ask where it is, about pain, fever, medication and allergies.') : null;
-  if (kind === 'recheckAsk') return RECHECK_ASKS.find((q) => q.id === value)?.wrong ? bad('DERM_IRRELEVANT', 'That is not a symptom check.', 'Ask how the feet feel now and whether there are any new symptoms.') : null;
+  const care = CARE[c.protocol];
+  // extra = the step the question was asked at: the complaint questions ('ask') or the red flags ('look').
+  if (kind === 'ask') return QUESTIONS.find((q) => q.id === value)?.wrong ? bad('DERM_IRRELEVANT', 'That does not help with a skin complaint.', extra === 'look' ? care.flagAsks : 'Ask where it is, about pain, fever, medication and allergies.') : null;
+  if (kind === 'recheckAsk') return RECHECK_ASKS.find((q) => q.id === value)?.wrong ? bad('DERM_IRRELEVANT', 'That is not a symptom check.', 'Ask how it feels now and whether there are any new symptoms.') : null;
   if (kind === 'remove') {
-    if (value === 'top' || value === 'shorts') return bad('DERM_WRONG_REMOVE', 'You do not need that off for a foot complaint.', 'Take off the boots, then the socks.');
+    if (!c.expose.includes(value)) return bad('DERM_WRONG_REMOVE', care.remove.why, care.remove.right);
     return value === 'socks' && !a.boots ? bad('DERM_WRONG_REMOVE', 'The boots are still on.', 'Boots first, then socks.') : null;
   }
   if (kind === 'tool') {
-    const t = TOOLS.find((x) => x.id === value), part = extra;
-    if (!t.parts) return bad('DERM_WRONG_TOOL', `Not needed for this exam: ${t.label.toLowerCase()}.`, 'Gloves, BP cuff, pulse oximeter, thermometer, watch and the right medicine.');
-    if (t.parts.length && !t.parts.includes(part)) return bad('DERM_WRONG_TOOL', `The ${t.label.toLowerCase()} does not go there.`, `Place it on ${t.where}.`);
+    const t = TOOLS.find((x) => x.id === value), part = extra, parts = partsOf(t, c);
+    if (!parts) return bad('DERM_WRONG_TOOL', `Not needed for this exam: ${t.label.toLowerCase()}.`, 'Gloves, BP cuff, pulse oximeter, thermometer, watch and the right treatment.');
+    if (parts.length && !parts.includes(part)) return bad('DERM_WRONG_TOOL', `The ${t.label.toLowerCase()} does not go there.`, `Place it on ${whereOf(t, c)}.`);
     return null;
   }
   if (kind === 'protocol') return value === c.protocol ? null : bad('DERM_PROTOCOL', 'That protocol does not match the complaint.', label(PROTOCOLS, c.protocol));
-  if (kind === 'treatment') return value === c.treatment ? null : bad('DERM_TREATMENT', c.treatment === 'refer' ? 'This patient has a J-6 red flag.' : 'J-6 does not call for that here.', label(TREATMENTS, c.treatment));
-  if (kind === 'sig') return c.treatment === 'refer' || value === 'bid7' ? null : bad('DERM_TREATMENT', 'That is not the J-6 schedule.', label(SIGS, 'bid7'));
-  if (kind === 'relief') return RELIEF.find((r) => r.v === value)?.ok ? null : bad('DERM_RELIEF', 'That advice could make it worse.', 'Clean and dry, fresh socks, ventilated shoes, antifungal powder, covered feet in public, no shared shoes.');
-  if (kind === 'interval') return value === '15' ? null : bad('DERM_INTERVAL', 'That is not the interval for this stable patient.', label(INTERVALS, '15'));
-  if (kind === 'disposition') return value === c.disposition ? null : bad('DERM_DISPOSITION', c.disposition === 'provider' ? 'A J-6 red flag means a provider sees them now.' : 'There is no red flag here.', label(DISPOSITIONS, c.disposition));
+  if (kind === 'treatment') return value === c.treatment ? null : bad('DERM_TREATMENT', c.treatment === 'refer' ? care.flagWhy : `${c.protocol} does not call for that here.`, label(TREATMENTS, c.treatment));
+  if (kind === 'sig') return !c.sig || value === c.sig ? null : bad('DERM_TREATMENT', `That is not the ${c.protocol} schedule.`, label(SIGS, c.sig));
+  if (kind === 'relief') return RELIEF.find((r) => r.v === value)?.ok ? null : bad('DERM_RELIEF', 'That advice could make it worse.', care.relief);
+  if (kind === 'interval') return value === c.interval ? null : bad('DERM_INTERVAL', 'That is not the interval for this stable patient.', label(INTERVALS, c.interval));
+  if (kind === 'disposition') return value === c.disposition ? null : bad('DERM_DISPOSITION', c.disposition === 'provider' ? `${care.flagWhy} A provider sees them now.` : 'There is no red flag here.', label(DISPOSITIONS, c.disposition));
   if (kind === 'review') return value === 'nco' ? null : bad('DERM_NO_REVIEW', 'A self-care patient is reviewed before they leave.', label(REVIEWS, 'nco'));
   if (kind === 'returnIf') return RETURN_IF.find((r) => r.v === value)?.ok ? null : bad('DERM_RTD', 'They may need to be seen again.', 'Come back if it is not working, gets worse, or something new appears.');
-  if (kind === 'activity') return value === 'none' ? null : bad('DERM_RTD', 'J-6 gives no activity changes.', label(ACTIVITY, 'none'));
+  if (kind === 'activity') return value === 'none' ? null : bad('DERM_RTD', `${c.protocol} gives no activity changes.`, label(ACTIVITY, 'none'));
   return null;
 }
 
 // Has this instruction step been completed correctly? Next stays locked until it has.
 export function stepDone(id, c, a) {
-  const good = okIds(RELIEF);
+  const good = okIds(forCase(RELIEF, c));
   switch (id) {
     case 'gloves': return a.gloves;
-    // The complaint questions belong to the first step; the J-6 red-flag questions to the red-flag step ('look').
-    case 'ask': return QUESTIONS.filter((q) => q.need === 'M1' || q.need === 'M2').every((q) => a.asked.includes(q.id));
-    case 'look': return QUESTIONS.filter((q) => q.need === 'flag').every((q) => a.asked.includes(q.id)) && a.boots && a.socks && a.looked;
+    // The complaint questions belong to the first step; the red-flag questions to the red-flag step ('look').
+    case 'ask': return forCase(QUESTIONS, c).filter((q) => q.need === 'M1' || q.need === 'M2').every((q) => a.asked.includes(q.id));
+    case 'look': return flagQuestions(c).every((q) => a.asked.includes(q.id)) && c.expose.every((x) => a[x]) && a.looked;
     case 'vitals': return VITAL_TOOLS.every((t) => a.taken.includes(t));
     case 'protocol': return a.protocol === c.protocol;
-    case 'treat': return a.treatment === c.treatment && (c.treatment === 'refer' || (a.sig === 'bid7' && sameSet(a.relief, good))) && a.relief.every((v) => good.includes(v));
-    case 'recheck': return a.rechecked && a.interval === '15';
+    case 'treat': return a.treatment === c.treatment && (c.treatment === 'refer' || (a.sig === c.sig && sameSet(a.relief, good))) && a.relief.every((v) => good.includes(v));
+    case 'recheck': return a.rechecked && a.interval === c.interval;
     case 'disposition': return a.disposition === c.disposition && (c.disposition !== 'rtd' || (a.review === 'nco' && sameSet(a.returnIf, okIds(RETURN_IF)) && a.activity === 'none'));
     case 'note': return a.noteOk;
     default: return false;

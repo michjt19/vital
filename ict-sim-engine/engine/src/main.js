@@ -24,7 +24,7 @@ import { onboardDue, ONBOARD_EVENT } from './onboarding.js';
 import { createTour } from './tour.js';
 import { createRegistry, validatePackage, kindOf, taskNumberLabel, KIND_LABEL, shownStatus } from './engine/registry.js';
 import { canonId, canonFlags } from './engine/aliases.js';
-import { controlsHtml } from './engine/guide.js';
+import { controlsHtml, CASE_CONTROLS } from './engine/guide.js';
 import { createRenderer, disposeTree } from './engine/render.js';
 import { createRunner } from './engine/runner.js';
 import { stepTitle, errorTitle } from './engine/scoring.js';
@@ -234,8 +234,12 @@ function setAuthMode(authView) {
 }
 
 // ---------- router ----------
-// Help & tutorials "Controls": rendered from the Simulation Guide's list (guide.js) so both always match (D4 addendum).
+// Help & tutorials "Controls": rendered from the Simulation Guide's lists (guide.js) so both always match (D4 addendum).
+// Each list shows only while a task that uses it is switched on, so Help never describes controls nobody can reach.
 $('#helpCtl').innerHTML = controlsHtml(esc);
+$('#helpCaseCtl').innerHTML = controlsHtml(esc, CASE_CONTROLS);
+const livePlayers = registry.ids().filter(isActive).map((id) => isCase(registry.get(id).pkg));
+$('#helpHandsOn').hidden = !livePlayers.includes(false); $('#helpCase').hidden = !livePlayers.includes(true);
 const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'lanes', 'instructor', 'admin', 'help', 'settings', 'about'];
 let lastView = 'dashboard', lastArg = null, pendingMode = null, pendingLane = null;
 function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' + id; }

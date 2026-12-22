@@ -321,6 +321,34 @@ Design: `docs/superpowers/specs/2026-12-16-simple-ict-simulations-design.md`.
 - **Help and the tour** describe grading as this format does it: no quiz, no timer, graded when the run ends (D22, D24).
 - `derm-0125` is the only task switched on (`LIVE`, `src/catalog.js`), after Sam plays this version.
 
+## D26 — 081-68W-0125 two different patients (2026-12-21; Sam asked for a new Patient B and delegated the other calls)
+- **Patient A** is unchanged: athlete's foot, J-6, self-care, return to duty after NCO review.
+- **Patient B is a new patient with nothing in common with A** (was: the same feet plus diabetes). A boil over the left
+  kneecap under the patient's own dressing, penicillin allergy, normal vital signs. J-9 (Pam 40-7-21 pp. 128-129): over a
+  joint is a red flag, so no self-care and Provider Now. The trap is that the J-9 self-care (warm moist compress) looks right.
+  Compress, cream, antibiotic pills or return to duty = NO-GO.
+- **J-9 questions** (Instruction and Evaluation): worse on antibiotics (red-flag box, p. 129), fast growth and indwelling
+  medical device (decision point 1, p. 128). All mean Provider Now. The rest come from the exam (location, eschar,
+  cellulitis), the fever question or the vital signs. The app says "medical device inside your body" for indwelling.
+- **Reading D24 for J-9:** "the J-6 red flags" means the red flags of the patient's own protocol, and "before the foot exam"
+  means before the affected area is examined. For Patient B, gloves put on after the dressing is off are also late (noted).
+- **Advice for Patient B** (leave it alone) is optional in both modes; harmful advice is corrected in Instruction and fails M2
+  in Evaluation.
+- **Both patients are stable, so both are rechecked every 15 minutes** (D23). The TE&O says every 5 or 15 minutes "per
+  patient presentation" and no source in hand says which presentation gets 5. `NEED SOURCE` before any 5-minute patient.
+- **Recheck questions:** the wrong answers are now plainly unrelated to the visit. The old ones (headaches, appetite) were
+  fair symptom questions and were being marked wrong.
+- **The note records the first vital signs** (Pam section 11, minimum note). Vital signs not taken are recorded as "Not
+  taken, or not a full set". Wrong or blank fails M4. Pain level, current medications and history are also in the minimum
+  note and are not fields here. No booked follow-up field: J-6 sets no visit date, and "come back if" is already graded.
+- **Simulation Guide (D4)** is in this task too: same pop-up, this format's own controls, pauses the run; Evaluation shows
+  the time it was open. Help lists the controls of the tasks that are switched on.
+- **Source discrepancy, J-6 (pp. 122-123):** the text gives antifungal cream twice a day for one week; the flowchart gives
+  lotion, ointment, powder or spray twice a day for 4-8 weeks. Patient A is given cream, so one week is correct.
+- Both patients use the same 3D body; skin, hair and shirt differ.
+- Runs saved before 2026-12-21 with patient "B" were the earlier patient (athlete's foot and diabetes).
+- Sam plays this version before it goes live (D23).
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

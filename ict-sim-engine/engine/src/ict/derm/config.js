@@ -1,12 +1,14 @@
 // ict/derm/config.js — 081-68W-0125 Treat a Patient With Dermatological Complaint, as a sick-call case.
 // Sources: TE&O outline 081-68W-0125 (report date 27 Feb 2026, public release) for the measures and performance steps;
-// MEDCOM Pam 40-7-21 (ADTMC) J-6 for athlete's foot: red flags, treatment, prevention and return advice.
+// MEDCOM Pam 40-7-21 (ADTMC) J-6 for athlete's foot (pp. 122-123) and J-9 for boils (pp. 128-129): red flags, treatment and advice.
 // Patient lines, vital signs and findings are SIMULATED scenario values, not clinical thresholds.
+// Two different patients (Sam, 2026-12-21, D26): CASES holds what each one says, shows and needs; CARE holds the words that
+// belong to one protocol. A list item with `for` is offered only to patients on those protocols; one without is offered to all.
 // Sam ruled (2026-12-18): recheck interval 15 minutes for these stable patients; SF 600 style practice entry.
 // Sam ruled (2026-12-21, D25): allergies are checked before any medicine (Pam 40-7-21 p. 14 note 5) and a self-care patient is
 // reviewed with the supervising NCO before disposition (Pam pp. 11-12, Minor-Care Protocol). Missing either is NO-GO.
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const TASK = {
   id: '081-68W-0125', number: '081-68W-0125', verified: false, mos: ['68W'],
@@ -15,10 +17,10 @@ export const TASK = {
   conditions: 'You are a 68W Combat Medic Specialist assigned to a Battalion Aid Station or Medical Treatment Facility in a garrison or operational environment. The patient requires a dermatological exam. You have access to MEDCOM Pam 40-7-21 (ADTMC), local SOPs, medications, IV fluids, Class VIII medical supplies, and electronic medical record documentation systems.',
   standards: 'Treat a patient with dermatological complaint IAW MEDCOM Pam 40-7-21 (ADTMC) and local SOPs. Focused examination is completed based on chief complaint. Appropriate ADTMC protocol is identified and applied. Treatment is provided based on assessment findings. Patient disposition is determined and return-to-duty instructions are provided. All care is properly documented in the electronic medical record.',
   cautions: ['Failure to identify signs of sepsis, respiratory distress, or gangrene may result in serious patient harm or death. Immediately notify medical provider of any critical findings.', 'Ensure proper infection control procedures when examining patients with dermatological complaints. Monitor for signs of respiratory distress and sepsis.'],
-  refs: ['TE&O 081-68W-0125 Treat a Patient With Dermatological Complaint (27 Feb 2026)', 'MEDCOM Pam 40-7-21, Algorithm-Directed Troop Medical Care, J-6 and the screening and disposition rules (pp. 11-14)'],
+  refs: ['TE&O 081-68W-0125 Treat a Patient With Dermatological Complaint (27 Feb 2026)', 'MEDCOM Pam 40-7-21, Algorithm-Directed Troop Medical Care, J-6 (pp. 122-123), J-9 (pp. 128-129) and the screening and disposition rules (pp. 11-14)'],
   equipment: ['Exam gloves', 'Vital signs equipment', 'ADTMC (MEDCOM Pam 40-7-21)', 'SF 600 practice entry'],
-  scopeIn: ["Athlete's foot (J-6): one self-care patient and one with a red flag"],
-  scopeOut: ['The other J-protocols (not built yet)'],
+  scopeIn: ["Athlete's foot (J-6): a self-care patient", 'Boils (J-9): a patient with a red flag'],
+  scopeOut: ['The other J-protocols'],
 };
 
 export const MEASURES = [
@@ -37,21 +39,21 @@ export const ERRORS = {
   DERM_NO_GLOVES: E('M1', false, 'Gloves not put on', 'Put gloves on before you examine a skin complaint.'),
   DERM_NO_VITALS: E('M1', false, 'No baseline vital signs', 'Take a set of vital signs so your recheck has something to compare to.'),
   DERM_NOT_ASKED: E('M1', true, 'A required question was not asked', 'Ask about medication, fever, pain and where it is.'),
-  DERM_NOT_LOOKED: E('M1', true, 'Affected area not examined', 'Take the boot and sock off and look at the foot.'),
-  DERM_RED_FLAG_MISSED: E('M1', true, 'A J-6 red flag was not screened', 'J-6 red flags: diabetes, a weakened immune system, and significant erosions, ulcers or bad odor.'),
+  DERM_NOT_LOOKED: E('M1', true, 'Affected area not examined', 'Uncover the sore area and look at it.'),
+  DERM_RED_FLAG_MISSED: E('M1', true, 'A red flag was not screened', 'Screen every red flag the protocol lists.'),
   DERM_PROTOCOL: E('M1', true, 'Wrong ADTMC protocol', 'Match the protocol to the chief complaint and what you see.'),
-  DERM_TREATMENT: E('M2', true, 'Wrong treatment', 'J-6: antifungal cream twice a day for one week, unless a red flag sends the patient to a provider now.'),
+  DERM_TREATMENT: E('M2', true, 'Wrong treatment', 'Give what the protocol allows. If there is a red flag, hold treatment and send the patient to a provider now.'),
   DERM_NO_ALLERGY: E('M2', true, 'Allergies not checked before medicine', 'Ask about allergies before you give any medicine.'),
-  DERM_RELIEF: E('M2', true, 'Symptom relief and prevention advice incomplete or wrong', 'Keep feet clean and dry, change socks, wear ventilated shoes and alternate them, use antifungal powder daily, protect feet in public places, do not share shoes.'),
+  DERM_RELIEF: E('M2', true, 'Symptom relief and prevention advice incomplete or wrong', 'Give the advice the protocol lists, and nothing that could cause harm.'),
   DERM_NO_RECHECK: E('M2', true, 'Patient not rechecked', 'Recheck vital signs and symptoms.'),
   DERM_INTERVAL: E('M2', true, 'Wrong recheck interval', 'For this stable patient recheck every 15 minutes.'),
-  DERM_DISPOSITION: E('M3', true, 'Wrong disposition', "A J-6 red flag means Provider Now. With none, athlete's foot is self-care and return to duty."),
+  DERM_DISPOSITION: E('M3', true, 'Wrong disposition', 'Any red flag or abnormal vital sign means Provider Now. With none, minor care and return to duty.'),
   DERM_NO_REVIEW: E('M3', true, 'Self-care patient not reviewed with the supervising NCO', 'Review a self-care patient with your supervising NCO before they leave.'),
-  DERM_RTD: E('M3', true, 'Return-to-duty instructions or follow-up wrong or incomplete', 'Tell the patient to come back if the cream does not work, symptoms get worse, or new symptoms appear. No activity limits.'),
+  DERM_RTD: E('M3', true, 'Return-to-duty instructions or follow-up wrong or incomplete', 'Tell the patient to come back if the treatment does not work, symptoms get worse, or new symptoms appear. No activity limits.'),
   DERM_DOC_MISSING: E('M4', true, 'Documentation incomplete', 'Fill in every field.'),
   DERM_DOC_WRONG: E('M4', true, 'Documentation does not match the visit', 'Record what you found and what you actually did.'),
   // Evaluation order rules (decisions D24), following TE&O steps 1 → 2 → 3 → 4. Order inside the assessment is free.
-  DERM_ORDER_TREAT: E('M2', true, 'Treated before the assessment was finished', 'Pick the protocol and check the J-6 red flags before you treat.'),
+  DERM_ORDER_TREAT: E('M2', true, 'Treated before the assessment was finished', 'Pick the protocol and check its red flags before you treat.'),
   DERM_ORDER_DISPO: E('M3', true, 'Disposition decided before treatment', 'Treat first, then decide where the patient goes.'),
   DERM_ORDER_NOTE: E('M4', true, 'Note written before the disposition', 'Write the note after the disposition, so it records the whole visit.'),
   // Wrong picks that are noted for the learner and never fail a measure (Sam, 2026-12-18).
@@ -63,18 +65,22 @@ export const ERRORS = {
 // The opening question. Its reply is the case's complaint; the follow-ups appear after it. Never graded on its own.
 export const OPENER = { id: 'opener', label: 'So what brings you in today?' };
 
-// Questions the medic may ask, in the order an interview would offer them (order is not graded). need: 'M1' = required by TE&O step 1a note; 'M2' = required before medicine is given; 'flag' = J-6 red flag; none = context only.
+// Questions the medic may ask, in the order an interview would offer them (order is not graded). need: 'M1' = required by TE&O step 1a note; 'M2' = required before medicine is given; 'flag' = a red flag of the patient's protocol; none = context only.
 // The 'flag' questions are offered at the red-flag step, after the protocol; the rest at the first step. Off-topic ones at both.
 export const QUESTIONS = [
   { id: 'where', label: 'Where exactly is it?', need: 'M1' },
   { id: 'howlong', label: 'How long has this been going on?' },
   { id: 'pain', label: 'Is it painful? Could it be sunburn?', need: 'M1' },
-  { id: 'boots', label: 'What are your feet like during the day?' },
+  { id: 'boots', label: 'What are your feet like during the day?', for: ['J-6'] },
+  { id: 'start', label: 'Do you remember anything starting it?', for: ['J-9'] },
   { id: 'fever', label: 'Have you had a fever?', need: 'M1' },
   { id: 'meds', label: 'Are you taking any medication?', need: 'M1' },
   { id: 'allergies', label: 'Do you have any allergies?', need: 'M2' },
-  { id: 'diabetes', label: 'Do you have diabetes?', need: 'flag' },
-  { id: 'immune', label: 'Any condition or medicine that weakens your immune system?', need: 'flag' },
+  { id: 'diabetes', label: 'Do you have diabetes?', need: 'flag', for: ['J-6'] },
+  { id: 'immune', label: 'Any condition or medicine that weakens your immune system?', need: 'flag', for: ['J-6'] },
+  { id: 'antibiotics', label: 'Have you been taking antibiotics for it?', need: 'flag', for: ['J-9'] },
+  { id: 'spread', label: 'Has it grown fast, over hours?', need: 'flag', for: ['J-9'] },
+  { id: 'device', label: 'Do you have any medical device inside your body?', need: 'flag', for: ['J-9'] },
   { id: 'ears', label: 'Any ringing in your ears?', wrong: true },
   { id: 'vision', label: 'Has your vision changed?', wrong: true },
   { id: 'teeth', label: 'When was your last dental exam?', wrong: true },
@@ -93,22 +99,27 @@ export const TREATMENTS = [
   { v: 'antifungal', t: 'Antifungal cream' },
   { v: 'steroid', t: 'Steroid cream' },
   { v: 'antibiotic', t: 'Antibiotic by mouth' },
-  { v: 'refer', t: 'No medicine: a red flag is present' },
+  { v: 'compress', t: 'Warm, moist compress' },
+  { v: 'refer', t: 'Hold treatment: a red flag is present' },
 ];
 export const SIGS = [
   { v: 'once', t: 'One time only' },
   { v: 'bid7', t: 'Twice a day for one week' },
   { v: 'qid30', t: 'Four times a day for one month' },
+  { v: 'q4h', t: '20 minutes, every four hours' },
 ];
 export const RELIEF = [
-  { v: 'dry', t: 'Keep feet clean and dry', ok: true },
-  { v: 'socks', t: 'Change socks regularly', ok: true },
-  { v: 'shoes', t: 'Wear ventilated shoes and alternate pairs', ok: true },
-  { v: 'powder', t: 'Use antifungal powder daily', ok: true },
-  { v: 'public', t: 'Protect feet in public places', ok: true },
-  { v: 'noshare', t: 'Do not share shoes', ok: true },
-  { v: 'wrap', t: 'Wrap the feet airtight overnight', ok: false },
-  { v: 'share', t: 'Borrow a buddy’s shower shoes', ok: false },
+  { v: 'dry', t: 'Keep feet clean and dry', ok: true, for: ['J-6'] },
+  { v: 'socks', t: 'Change socks regularly', ok: true, for: ['J-6'] },
+  { v: 'shoes', t: 'Wear ventilated shoes and alternate pairs', ok: true, for: ['J-6'] },
+  { v: 'powder', t: 'Use antifungal powder daily', ok: true, for: ['J-6'] },
+  { v: 'public', t: 'Protect feet in public places', ok: true, for: ['J-6'] },
+  { v: 'noshare', t: 'Do not share shoes', ok: true, for: ['J-6'] },
+  { v: 'wrap', t: 'Wrap the feet airtight overnight', ok: false, for: ['J-6'] },
+  { v: 'share', t: 'Borrow a buddy’s shower shoes', ok: false, for: ['J-6'] },
+  { v: 'leave', t: 'Leave it alone: draining is done in the clinic', ok: true, for: ['J-9'] },
+  { v: 'squeeze', t: 'Squeeze it to drain it', ok: false, for: ['J-9'] },
+  { v: 'leftover', t: 'Take leftover antibiotics', ok: false, for: ['J-9'] },
 ];
 export const DISPOSITIONS = [
   { v: 'rtd', t: 'Self-care and return to duty' },
@@ -133,63 +144,128 @@ export const ACTIVITY = [
   { v: 'quarters', t: 'Quarters for 24 hours' },
 ];
 export const INTERVALS = [{ v: '5', t: 'Every 5 minutes' }, { v: '15', t: 'Every 15 minutes' }, { v: '60', t: 'Every hour' }, { v: 'none', t: 'No need to recheck' }];
-// What the medic can ask while rechecking; only 'now' is the symptom check.
-// The two distractor questions are draft wording (2026-12-19), pending SME review.
+// What the medic can ask while rechecking; only 'now' is the symptom check (its reply is the case's `now`). The other two
+// have nothing to do with a skin complaint or how the patient feels, so calling them wrong is always fair (D26).
 export const RECHECK_ASKS = [
-  { id: 'quarters', label: 'Have you had any headaches lately?', wrong: true, answer: 'No, not really.' },
-  { id: 'now', label: 'How do your feet feel now? Any new symptoms?', answer: 'Still itchy. No new symptoms.' },
-  { id: 'weekend', label: 'How has your appetite been?', wrong: true, answer: 'Normal, I guess.' },
+  { id: 'quarters', label: 'Are you left-handed?', wrong: true, answer: 'No, right-handed.' },
+  { id: 'now', label: 'How does it feel now? Any new symptoms?' },
+  { id: 'weekend', label: 'Do you wear glasses?', wrong: true, answer: 'Just for reading.' },
 ];
 
+// Chief complaints offered in the note.
+export const COMPLAINTS = [
+  { v: 'rash', t: 'Rash on the arms' },
+  { v: 'feet', t: 'Itchy, peeling feet' },
+  { v: 'lump', t: 'Sore lump on the knee' },
+  { v: 'blister', t: 'Friction blisters' },
+];
+// by = the question that uncovers the finding; askOnly = looking does not show it.
 export const FINDINGS = [
-  { v: 'peeling', t: 'Peeling, cracked skin between the toes' },
-  { v: 'redness', t: 'Mild redness' },
-  { v: 'ulcer', t: 'Ulcer or bad odor' },
-  { v: 'noulcer', t: 'No ulcer, no bad odor' },
-  { v: 'diabetes', t: 'Diabetic' },
+  { v: 'peeling', t: 'Peeling, cracked skin between the toes', for: ['J-6'] },
+  { v: 'redness', t: 'Mild redness', for: ['J-6'] },
+  { v: 'ulcer', t: 'Ulcer or bad odor', for: ['J-6'] },
+  { v: 'noulcer', t: 'No ulcer, no bad odor', for: ['J-6'] },
+  { v: 'diabetes', t: 'Diabetic', by: 'diabetes', askOnly: true, for: ['J-6'] },
+  { v: 'lump', t: 'Firm, red, tender lump', for: ['J-9'] },
+  { v: 'joint', t: 'Over a joint', by: 'where', for: ['J-9'] },
+  { v: 'eschar', t: 'Black center or red streaks', for: ['J-9'] },
+  { v: 'noeschar', t: 'No black center, no red streaks', for: ['J-9'] },
+  { v: 'allergy', t: 'Allergic to penicillin', by: 'allergies', askOnly: true, for: ['J-9'] },
   { v: 'fever', t: 'Fever' },
 ];
 
-const COMMON = {
-  complaint: '“My feet itch and the skin between my toes is peeling.”',
-  vitals: 'HR 72 · BP 118/76 · RR 14 · SpO2 99% · Temp 98.4 °F (simulated)',
-  recheck: 'Stable: vital signs still normal, still itching, no new symptoms.',
-  look: 'Peeling, cracked skin with mild redness between the toes. No ulcer, no bad odor.',
-  protocol: 'J-6',
-  findings: ['peeling', 'redness', 'noulcer'],
+// The words that belong to one protocol. coach replaces the general ERRORS wording for a patient on it.
+export const CARE = {
+  'J-6': {
+    lookHow: 'Ask about the J-6 red flags, then take off only what you need and tap a foot to look closely.',
+    tap: 'Tap a bare foot on the patient to look closely.',
+    covered: { why: 'The foot is still covered.', right: 'Take off the boots and socks first.' },
+    remove: { why: 'You do not need that off for a foot complaint.', right: 'Take off the boots, then the socks.' },
+    flagAsks: 'Ask about diabetes and the immune system.',
+    flagWhy: 'This patient has a J-6 red flag.',
+    relief: 'Clean and dry, fresh socks, ventilated shoes, antifungal powder, covered feet in public, no shared shoes.',
+    coach: {
+      DERM_NOT_LOOKED: 'Take the boot and sock off and look at the foot.',
+      DERM_RED_FLAG_MISSED: 'J-6 red flags: diabetes, a weakened immune system, and significant erosions, ulcers or bad odor.',
+      DERM_TREATMENT: 'J-6: antifungal cream twice a day for one week, unless a red flag sends the patient to a provider now.',
+      DERM_RELIEF: 'Keep feet clean and dry, change socks, wear ventilated shoes and alternate them, use antifungal powder daily, protect feet in public places, do not share shoes.',
+      DERM_DISPOSITION: "A J-6 red flag means Provider Now. With none, athlete's foot is self-care and return to duty.",
+    },
+  },
+  'J-9': {
+    lookHow: 'Ask about the J-9 red flags, then take off only what you need and tap the sore knee to look closely.',
+    tap: 'Tap the bare knee on the patient to look closely.',
+    recheckHow: 'A red flag does not wait: the provider is told right away. While you wait, take the vital signs again, ask about symptoms, and set how often you will recheck.',
+    covered: { why: 'The knee is still covered.', right: 'Take off the dressing first.' },
+    remove: { why: 'You do not need that off for a knee complaint.', right: 'Take off the dressing.' },
+    flagAsks: 'Ask about antibiotics, fast growth and medical devices inside the body.',
+    flagWhy: 'The boil is over a joint. That is a J-9 red flag.',
+    relief: 'Leave it alone. A boil is drained in the clinic.',
+    coach: {
+      DERM_NOT_LOOKED: 'Take the dressing off and look at the knee.',
+      DERM_RED_FLAG_MISSED: 'J-9 red flags: over a joint, over the tailbone or on the palm; a black center; getting worse on antibiotics; fever or other body-wide signs (SIRS). Fast growth, spreading skin infection or a medical device inside the body also mean Provider Now.',
+      DERM_TREATMENT: 'J-9 minor care is a warm, moist compress for 20 minutes every four hours. With a red flag, hold treatment and get a provider now. Set up for incision and drainage if the provider asks.',
+      DERM_RELIEF: 'Tell the patient to leave the boil alone. Draining is done in the clinic by trained staff.',
+      DERM_DISPOSITION: 'A boil over a joint is a J-9 red flag: Provider Now, even when the vital signs are normal.',
+    },
+  },
 };
-const ANSWERS = {
-  ears: 'No. Why?', vision: 'No, I see fine.', teeth: 'A few months ago, I think.', sleep: 'Not that I know of.',
-  howlong: 'About a week.', where: 'Between my toes, both feet.', pain: 'No, it just itches and burns a little. Not sunburn.',
-  fever: 'No fever.', meds: 'No, nothing.', allergies: 'None that I know of.', diabetes: 'No.', immune: 'No.', boots: 'Boots all day, socks usually damp.',
-};
-export const CASES = [
-  { id: 'A', label: 'Patient A', ...COMMON, answers: ANSWERS, treatment: 'antifungal', disposition: 'rtd' },
-  { id: 'B', label: 'Patient B', ...COMMON, answers: { ...ANSWERS, diabetes: 'Yes. I’m diabetic.' }, treatment: 'refer', disposition: 'provider', findings: [...COMMON.findings, 'diabetes'] },
-];
 
-// The instrument tray. parts = where on the patient the item belongs ([] = anywhere); vital = reading it gives;
-// recheck = its reading at the recheck, a little different but still normal, as real repeat readings are;
+// expose = what comes off, in order; site = the part to examine and treat, siteName = its words in a sentence.
+// readings = [first, recheck] for each vital-sign item: a little different but still normal, as real repeat readings are.
+// vitalsNote = the note's choices for the first set of vital signs; 'base' is the right one, and must match readings.
+// scene = how the 3D patient looks. Both patients are stable, so Sam's 15-minute recheck applies to both (D23).
+export const CASES = [
+  { id: 'A', label: 'Patient A', protocol: 'J-6', treatment: 'antifungal', sig: 'bid7', interval: '15', disposition: 'rtd',
+    complaint: '“My feet itch and the skin between my toes is peeling.”', noteComplaint: 'feet',
+    look: 'Peeling, cracked skin with mild redness between the toes. No ulcer, no bad odor.', findings: ['peeling', 'redness', 'noulcer'],
+    expose: ['boots', 'socks'], site: 'foot', siteName: 'the feet', now: 'Still itchy. No new symptoms.',
+    answers: { ears: 'No. Why?', vision: 'No, I see fine.', teeth: 'A few months ago, I think.', sleep: 'Not that I know of.',
+      howlong: 'About a week.', where: 'Between my toes, both feet.', pain: 'No, it just itches and burns a little. Not sunburn.',
+      fever: 'No fever.', meds: 'No, nothing.', allergies: 'None that I know of.', diabetes: 'No.', immune: 'No.', boots: 'Boots all day, socks usually damp.' },
+    readings: { cuff: ['BP 118/76', 'BP 118/78'], spo2: ['HR 72, SpO2 99%', 'HR 76, SpO2 98%'], thermo: ['Temp 98.4 °F', 'Temp 98.6 °F'], watch: ['RR 14', 'RR 16'] },
+    vitalsNote: [{ v: 'high', t: 'BP 138/86, HR 72, RR 14, SpO2 99%, 98.4 °F' }, { v: 'base', t: 'BP 118/76, HR 72, RR 14, SpO2 99%, 98.4 °F' }, { v: 'hot', t: 'BP 118/76, HR 92, RR 14, SpO2 99%, 100.8 °F' }],
+    scene: { site: 'foot', look: 'a' } },
+  { id: 'B', label: 'Patient B', protocol: 'J-9', treatment: 'refer', sig: '', interval: '15', disposition: 'provider',
+    complaint: '“I’ve got a sore, red lump and it isn’t going away.”', noteComplaint: 'lump',
+    look: 'A firm, red, tender lump over the left kneecap, about 2 cm across. Nothing draining, no black center, no red streaks.', findings: ['lump', 'joint', 'noeschar', 'allergy'],
+    expose: ['dressing'], site: 'knee', siteName: 'the lump on the knee', now: 'Still sore, about the same. No new symptoms.',
+    answers: { ears: 'No, nothing like that.', vision: 'No, it’s fine.', teeth: 'Last spring.', sleep: 'My roommate says no.',
+      howlong: 'Three days, maybe four.', where: 'Right on the front of my left knee. I put a dressing over it.', pain: 'Yeah, it’s sore. Maybe a 3 out of 10. It’s not sunburn.',
+      fever: 'No. No chills either.', meds: 'I’m not on anything.', allergies: 'Penicillin. I broke out in hives.', start: 'Not really. I was kneeling a lot at the range.',
+      antibiotics: 'No, I haven’t taken anything.', spread: 'No, it came up slowly.', device: 'No, nothing like that.' },
+    readings: { cuff: ['BP 116/74', 'BP 118/76'], spo2: ['HR 80, SpO2 98%', 'HR 78, SpO2 99%'], thermo: ['Temp 98.8 °F', 'Temp 98.9 °F'], watch: ['RR 16', 'RR 15'] },
+    vitalsNote: [{ v: 'base', t: 'BP 116/74, HR 80, RR 16, SpO2 98%, 98.8 °F' }, { v: 'hot', t: 'BP 116/74, HR 98, RR 16, SpO2 98%, 101.2 °F' }, { v: 'high', t: 'BP 136/84, HR 80, RR 16, SpO2 98%, 98.8 °F' }],
+    scene: { site: 'knee', look: 'b' } },
+];
+// Added to every patient's vital-signs choices, for a learner who did not take a full first set.
+export const VITALS_NONE = { v: 'none', t: 'Not taken, or not a full set' };
+
+// The instrument tray. parts = where on the patient the item belongs ([] = anywhere); site = it belongs on the area being
+// treated, which differs by patient; vital = it gives a reading (the values are the case's `readings`);
 // coach = Instruction-only words after the sign, for an item whose use is not obvious from its name.
 // self = used by the medic, not placed on the patient: tapping it in the tray uses it (gloves go on, the watch times breaths).
 export const TOOLS = [
   { id: 'shears', label: 'Shears' },
   { id: 'gloves', label: 'Exam gloves', parts: [], self: true },
   { id: 'tourniquet', label: 'Tourniquet' },
-  { id: 'spo2', label: 'Pulse oximeter', parts: ['hand'], where: 'a finger', vital: 'HR 72, SpO2 99%', recheck: 'HR 76, SpO2 98%', sign: 'Pulse and oxygen' },
+  { id: 'spo2', label: 'Pulse oximeter', parts: ['hand'], where: 'a finger', vital: true, sign: 'Pulse and oxygen' },
   { id: 'antibiotic', label: 'Antibiotic pills', treat: true, parts: ['head'], where: 'the mouth' },
-  { id: 'cuff', label: 'BP cuff', parts: ['arm'], where: 'the upper arm', vital: 'BP 118/76', recheck: 'BP 122/78', sign: 'Blood pressure' },
-  { id: 'antifungal', label: 'Antifungal cream', treat: true, parts: ['foot'], where: 'the feet' },
+  { id: 'cuff', label: 'BP cuff', parts: ['arm'], where: 'the upper arm', vital: true, sign: 'Blood pressure' },
+  { id: 'antifungal', label: 'Antifungal cream', treat: true, site: true },
   { id: 'needle', label: 'Chest needle' },
-  { id: 'thermo', label: 'Thermometer', parts: ['head'], where: 'the mouth', vital: 'Temp 98.4 °F', recheck: 'Temp 98.6 °F', sign: 'Temperature' },
-  { id: 'steroid', label: 'Steroid cream', treat: true, parts: ['foot'], where: 'the feet' },
-  { id: 'watch', label: 'Watch', parts: [], self: true, vital: 'RR 14', recheck: 'RR 16', sign: 'Breathing rate', coach: 'tap the watch to count breaths' },
+  { id: 'thermo', label: 'Thermometer', parts: ['head'], where: 'the mouth', vital: true, sign: 'Temperature' },
+  { id: 'compress', label: 'Warm compress', treat: true, site: true },
+  { id: 'steroid', label: 'Steroid cream', treat: true, site: true },
+  { id: 'watch', label: 'Watch', parts: [], self: true, vital: true, sign: 'Breathing rate', coach: 'tap the watch to count breaths' },
 ];
 export const VITAL_TOOLS = ['cuff', 'spo2', 'thermo', 'watch'];
+// Which of these is right to take off is the case's `expose`.
 export const REMOVALS = [
-  { id: 'top', label: 'PT shirt', wrong: true },
+  { id: 'top', label: 'PT shirt' },
   { id: 'boots', label: 'Boots' },
-  { id: 'shorts', label: 'Shorts', wrong: true },
+  { id: 'shorts', label: 'Shorts' },
+  { id: 'dressing', label: 'Dressing', for: ['J-9'] },
   { id: 'socks', label: 'Socks' },
 ];
 
@@ -214,9 +290,9 @@ export const FLOW = [
   { id: 'ask', stage: 0, title: 'Ask about the complaint', how: 'Start with what brings them in. Then ask where it is, whether it hurts (not sunburn), about fever, medication and allergies.' },
   { id: 'protocol', stage: 0, title: 'Pick the protocol', how: 'Name the ADTMC protocol that matches the chief complaint.' },
   { id: 'gloves', stage: 0, title: 'Glove up', how: 'Infection control before you touch the patient. Click Exam gloves in the tray.' },
-  { id: 'look', stage: 0, title: 'Check for red flags', how: 'Ask about the J-6 red flags, then take off only what you need and tap a foot to look closely.' },
+  { id: 'look', stage: 0, title: 'Check for red flags', how: 'Ask about the red flags, then uncover the area and look closely.' }, // CARE.lookHow is shown instead
   { id: 'vitals', stage: 0, title: 'Take vital signs', how: 'Take blood pressure, pulse and oxygen, temperature and breathing rate. Drag each item onto the right place on the patient.' },
-  { id: 'treat', stage: 1, title: 'Treat', how: 'Give what the protocol allows for this patient: the medicine, how often, and the advice.' },
+  { id: 'treat', stage: 1, title: 'Treat', how: 'Give what the protocol allows for this patient: the treatment, how often, and the advice. If there is a red flag, hold treatment.' },
   { id: 'recheck', stage: 1, title: 'Recheck', how: 'Take the vital signs again, ask about symptoms, and set how often you will recheck.' },
   { id: 'disposition', stage: 2, title: 'Decide where they go', how: 'Choose the disposition. If they return to duty, review them with your supervising NCO first, then give return instructions and any activity changes.' },
   { id: 'note', stage: 3, title: 'Write the note', how: 'Record what you found and what you did.' },

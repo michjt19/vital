@@ -1,24 +1,57 @@
 // patientskin.js — dresses the sick-call patient in the textured model baked by tools/bake_patient.py.
 // Appearance only: hit testing, poses and grading still use the casualty rig underneath. The file is fetched from
 // the app's own site; if it cannot be loaded the plain casualty stays on screen and a warning is logged.
-import { THREE } from './render.js';
+import { THREE, GLSL_NOISE } from './render.js';
 
 export const PATIENT_URL = 'assets/patient.json';
 let file = null; // one download for the whole session, shared by every case that uses it
 const fetchPatient = () => file || (file = fetch(PATIENT_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { file = null; throw e; }));
 
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
+// How each patient looks ('a' and 'b' in the case's scene.look). Same model and textures, different person: skin, hair and shirt.
 // Per part: which texture (the PT shirt and shorts are plain cloth), a tint, and cut-out hair.
-const LOOK = {
+const LOOK_A = {
   body: { map: 'body', color: 0xe9d3c2, roughness: 0.62 }, shirt: { color: 0x5b5e63, roughness: 0.92, double: true },
   shorts: { color: 0x202228, roughness: 0.92, double: true }, eyes: { map: 'eyes', roughness: 0.2 },
   hair: { map: 'hair', cutout: true }, brows: { map: 'brows', cutout: true }, lashes: { map: 'lashes', cutout: true },
+};
+const LOOKS = {
+  a: LOOK_A,
+  b: { ...LOOK_A, body: { ...LOOK_A.body, color: 0x9d8069 }, shirt: { ...LOOK_A.shirt, color: 0x1c1d21 },
+    hair: { crop: 0x120e0c }, brows: { ...LOOK_A.brows, color: 0x3a2e27 } },
 };
 
 function material(look, map) {
   const m = new THREE.MeshStandardMaterial({ map, color: look.color ?? 0xffffff, roughness: look.roughness ?? 0.8 });
   if (look.double || look.cutout) m.side = THREE.DoubleSide;
   if (look.cutout) { m.alphaTest = 0.35; m.alphaToCoverage = true; }
+  return m;
+}
+
+// Close-cropped hair: instead of a hair mesh, the scalp under it is shaded. A head point is scalp when some part of the
+// hair is closest to it; the shading fades out between scalp and skin points, which gives a soft hairline.
+function cropped(body, hair) {
+  const h = hair.getAttribute('position'), b = body.getAttribute('position'), key = (i) => `${b.getX(i).toFixed(5)},${b.getY(i).toFixed(5)},${b.getZ(i).toFixed(5)}`;
+  let low = Infinity; for (let i = 0; i < h.count; i++) low = Math.min(low, h.getY(i));
+  const near = [], scalp = new Set(); for (let i = 0; i < b.count; i++) if (b.getY(i) > low - 0.02) near.push(i); // the head only
+  for (let i = 0; i < h.count; i++) {
+    let best = near[0], d = Infinity;
+    for (const k of near) { const q = (b.getX(k) - h.getX(i)) ** 2 + (b.getY(k) - h.getY(i)) ** 2 + (b.getZ(k) - h.getZ(i)) ** 2; if (q < d) { d = q; best = k; } }
+    scalp.add(key(best)); // by position, because points on a texture seam are stored twice
+  }
+  // Blend each head point with its neighbours a few times: fills gaps at the temples and evens out the hairline.
+  let w = new Map(near.map((i) => [key(i), scalp.has(key(i)) ? 1 : 0])); const next = new Map([...w.keys()].map((k) => [k, new Set()])), idx = body.index.array;
+  for (let t = 0; t < idx.length; t += 3) { const tri = [idx[t], idx[t + 1], idx[t + 2]].map(key); if (tri.every((k) => next.has(k))) tri.forEach((k) => tri.forEach((q) => q !== k && next.get(k).add(q))); }
+  for (let pass = 0; pass < 3; pass++) w = new Map([...w].map(([k, v]) => { const n = [...next.get(k)]; return [k, n.length ? v * 0.4 + 0.6 * (n.reduce((a, q) => a + w.get(q), 0) / n.length) : v]; }));
+  body.setAttribute('scalp', new THREE.Float32BufferAttribute(Array.from({ length: b.count }, (_, i) => w.get(key(i)) || 0), 1));
+}
+function stubble(m, color) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uHair = { value: new THREE.Color(color) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float scalp; varying float vScalp; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvScalp = scalp; vRest = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vScalp; varying vec3 vRest; uniform vec3 uHair;\n${GLSL_NOISE}`)
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat grain = vnoise(vRest * 900.0); diffuseColor.rgb = mix(diffuseColor.rgb, uHair, smoothstep(0.3, 0.7, vScalp + (grain - 0.5) * 0.25) * (0.8 + 0.2 * grain));');
+  };
   return m;
 }
 
@@ -32,7 +65,10 @@ function hemmed(m) {
 }
 
 // Adds the textured meshes to `cas`, bound to its skeleton so they take the same pose. Returns { ready, dispose }.
-export function dressPatient(cas) {
+// The plain model stands in until the textures load (or if they never do); this keeps its skin close to the same person's.
+export const PLAIN_SKIN = { a: undefined, b: 0x85593f }; // undefined = the model's own colour
+
+export function dressPatient(cas, who = 'a') {
   const meshes = [];
   let gone = false;
   const skin = { ready: false, dispose() { gone = true; meshes.forEach((o) => { o.removeFromParent(); o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); }); cas.mesh.visible = true; } };
@@ -42,7 +78,7 @@ export function dressPatient(cas) {
     if (data.bones.join() !== bones) throw new Error('patient skeleton does not match the casualty');
     const loader = new THREE.TextureLoader();
     return Promise.all(Object.entries(data.parts).map(async ([name, p]) => {
-      const look = LOOK[name], map = look.map ? await loader.loadAsync(data.textures[look.map]) : null;
+      const look = LOOKS[who][name], map = look.map ? await loader.loadAsync(data.textures[look.map]) : null;
       if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bytes(p.pos)), 3));
@@ -53,12 +89,14 @@ export function dressPatient(cas) {
       geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(p.idx)), 1));
       geo.computeVertexNormals();
       const m = material(look, map), mesh = new THREE.SkinnedMesh(geo, p.cut ? hemmed(m) : m);
-      mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+      mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = name;
       return mesh;
     }));
   }).then((made) => {
     if (!made) return;
     if (gone) return made.forEach((o) => { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); });
+    const named = Object.fromEntries(Object.keys(LOOK_A).map((k) => [k, made.find((o) => o.name === k)]));
+    if (LOOKS[who].hair.crop) { cropped(named.body.geometry, named.hair.geometry); stubble(named.body.material, LOOKS[who].hair.crop); named.hair.visible = false; }
     made.forEach((o) => { cas.mesh.parent.add(o); o.bind(cas.mesh.skeleton, cas.mesh.bindMatrix); meshes.push(o); });
     cas.mesh.visible = false; skin.ready = true;
   }).catch((e) => console.warn('[patient] textured model not loaded, showing the plain one:', e.message || e));

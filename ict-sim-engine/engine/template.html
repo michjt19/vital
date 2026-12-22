@@ -483,8 +483,10 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
         <li><b>Print the transcript</b> from My training, then validate hands-on on a trainer/manikin. The transcript is a practice record, not a sign-off.</li>
         <li><b>Record ICT credit</b> in your unit's training system IAW unit SOP. Records are saved to each Soldier's VITAL account automatically.</li></ol></div>
       <div class="helpgrid">
-        <div class="card"><h2 style="margin-bottom:14px">Controls</h2><dl class="ctl" id="helpCtl"><!-- filled from src/engine/guide.js GUIDE_CONTROLS: the same list as the Simulation Guide --></dl>
-          <dl class="ctl"><dt>Simulation Guide</dt><dd>Some tasks have this button during the run. It lists these controls and pauses the run while open.</dd></dl></div>
+        <div class="card"><h2 style="margin-bottom:14px">Controls</h2><!-- both lists are filled from src/engine/guide.js: the same lists as the Simulation Guide -->
+          <div id="helpCase"><h3>Sick-call tasks</h3><dl class="ctl" id="helpCaseCtl"></dl></div>
+          <div id="helpHandsOn"><h3>Hands-on tasks</h3><dl class="ctl" id="helpCtl"></dl></div>
+          <dl class="ctl"><dt>Simulation Guide</dt><dd>Every task has this button during the run. It lists that task's controls and pauses the run while open.</dd></dl></div>
         <div class="card"><h2 style="margin-bottom:14px">How you're graded</h2>
           <p class="small" style="font-size:14px"><b>Evaluation</b> mirrors GO / NO-GO: no hints and no corrections. Order counts. The whole run is graded when you end it, and one failed measure makes it a NO-GO.</p>
           <p class="small" style="font-size:14px"><b>Instruction</b> coaches you step by step and corrects a wrong choice right away. Use it to learn; it is never scored GO.</p>
@@ -897,7 +899,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 .cp-sel{display:block;margin:12px 0 4px;font-size:14px;color:var(--text-2)}.cp-sel select{display:block;width:100%;margin-top:4px}
 .cp-list{list-style:none;padding:0;margin:0}.cp-list li{font-size:14px;padding:7px 10px 7px 34px;position:relative;border-bottom:1px solid var(--border)}.cp-list li::before{content:"";position:absolute;left:6px;top:11px;width:16px;height:16px;border-radius:50%;border:2px solid var(--border-2)}.cp-list li.ok::before{background:var(--go);border-color:var(--go)}
 .cp-fix{background:var(--nogo-soft);border-left:4px solid var(--nogo);border-radius:var(--r-sm);padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.45}.cp-fix strong{color:var(--nogo)}.cp-fix span{display:block;margin-top:4px;font-weight:600}
-.cp-panel header .linkbtn{min-width:44px;min-height:44px;text-align:left}
+.cp-panel header .linkbtn{min-width:44px;min-height:44px;text-align:left}.cp-panel header .cp-guide{margin-left:auto;margin-right:12px}
 .cp-body section:not(:empty):not([hidden])~section:not(:empty):not([hidden]){border-top:1px solid var(--border);margin-top:4px;padding-top:18px}
 .cp-miss,.cp-leave,.cp-said-ok{border:1px solid var(--border-2);border-radius:var(--r-sm);padding:10px 12px;margin:8px 0 0;font-size:14px;line-height:1.45;background:var(--warn-soft)}.cp-said-ok{background:var(--go-soft)}
 .cp-leave span{display:flex;gap:8px;margin-top:8px}.cp-leave button{min-height:44px}
@@ -906,7 +908,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 .cp-summary{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);padding:2px 12px;margin-top:12px;font-size:14px;line-height:1.45}.cp-summary p{margin:8px 0}
 html[data-theme=light] .cp-panel input{color-scheme:light}
 .cp-pairs{display:grid;grid-template-columns:1fr 1fr;gap:6px;list-style:none;margin:0;padding:0}.cp-pairs li{border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 9px;font-size:13px;line-height:1.35}.cp-pairs li.ok{border-color:var(--go);background:var(--go-soft)}.cp-pairs b,.cp-pairs span{display:block}
-@media(min-width:701px){.cp-panel.wide{width:min(760px,calc(100vw - 24px))}section[data-step=note]{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;row-gap:8px;align-content:start}section[data-step=note]>p,section[data-step=note]>.row{grid-column:1/-1}section[data-step=note]>label.fld{grid-column:1;margin:0}section[data-step=note]>p{margin:0}section[data-step=note] select{min-height:36px;padding:4px 12px}section[data-step=note]{row-gap:6px}section[data-step=note]>fieldset{grid-column:2;grid-row:3/span 4;margin:0}}
+@media(min-width:701px){.cp-panel.wide{width:min(760px,calc(100vw - 24px))}section[data-step=note]{display:grid;grid-template-columns:1.2fr 1fr;column-gap:24px;row-gap:8px;align-content:start}section[data-step=note]>p{grid-column:1/-1}section[data-step=note]>.row{grid-column:2;grid-row:7;align-self:end;margin:0}section[data-step=note]>label.fld{grid-column:1;margin:0}section[data-step=note]>p{margin:0}section[data-step=note] select{min-height:36px;padding:4px 12px}section[data-step=note]{row-gap:6px}section[data-step=note]>fieldset{grid-column:2;grid-row:3/span 4;margin:0}}
 .cp-recap{list-style:none;margin:8px 0;padding:0;font-size:14px}.cp-recap li{padding:3px 0}.cp-recap li span{display:inline-block;width:18px;font-weight:700;color:var(--go)}.cp-recap li.again span,.cp-recap small{color:var(--warn)}
 .cp-body>.cp-note{margin:0 0 14px}.cp-brief{margin:0 0 14px;font-size:14px;color:var(--text-2)}.cp-brief summary{cursor:pointer;font-weight:600;color:var(--text)}.cp-brief p{margin:8px 0 0;line-height:1.5}
 .cp-asks{gap:6px}.cp-asks .cp-chip{min-height:36px;font-size:14px}.cp-said{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.cp-said li{font-size:14px;line-height:1.35}.cp-said b{font-weight:600}.cp-said .cp-reply{padding:2px 0 0;font-size:13px}
