@@ -5,21 +5,21 @@
 //   +Z = fingers (wrist → fingertips) · +Y = back of the hand (dorsal) · −Y = palm · +X = Y × Z
 // Geometry is built once per (side, pose) and cached. Rendered gloved (nitrile) — BSI is on before any contact.
 import { THREE } from './render.js';
-import { HUMAN_META } from '../assets/human.js';
-import { decodeHuman } from './casualty.js';
+import { defaultBody } from './bodies.js';
 
 // Flexion in degrees per segment [01, 02, 03]. Positive = toward the palm. Kept modest: the CC0 rig weights the distal
 // segments of the ring/little fingers largely to their 01 bone, so deep curls fold them as one straight stick (reviewed visually).
 export const HAND_POSES = {
   relaxed: { index: [12, 14, 8], middle: [14, 16, 8], ring: [18, 20, 10], pinky: [20, 22, 12], thumb: [0, 8, 8] },
-  palpate: { index: [6, 6, 2], middle: [6, 6, 2], ring: [16, 8, 4], pinky: [20, 8, 4], thumb: [0, 6, 6] }, // two-finger pulse check, others relaxed // two-finger pulse check
+  palpate: { index: [6, 6, 2], middle: [6, 6, 2], ring: [16, 8, 4], pinky: [20, 8, 4], thumb: [0, 6, 6] }, // two-finger pulse check, others relaxed
+  flat: { index: [5, 5, 2], middle: [5, 5, 2], ring: [6, 5, 2], pinky: [8, 5, 2], thumb: [0, 4, 4] }, // fingers together and level: pressing on a belly
 };
 const FORE_KEEP_M = 0.11; // distal forearm kept as the glove cuff (the cut end is capped — see capOpenEnds)
 const cache = {};
 
 export function handGeometry(side = 'r', pose = 'palpate') {
   const key = side + pose; if (cache[key]) return cache[key];
-  const D = decodeHuman(), meta = HUMAN_META, names = meta.bones.map((b) => b.name), bi = (n) => names.indexOf(`${n}_${side}`);
+  const D = defaultBody(), meta = D.meta, names = meta.bones.map((b) => b.name), bi = (n) => names.indexOf(`${n}_${side}`);
   if (bi('hand') < 0) throw new Error(`hands.js: bone hand_${side} missing from human asset`);
   const handSet = new Set(['hand', 'thumb_01', 'thumb_02', 'thumb_03', ...['index', 'middle', 'ring', 'pinky'].flatMap((f) => [1, 2, 3].map((k) => `${f}_0${k}`))].map(bi));
   const fore = bi('lowerarm'), wristRest = new THREE.Vector3(...meta.bones[bi('hand')].head);

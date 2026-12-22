@@ -1,39 +1,35 @@
 """bake_human.py — build the engine's casualty asset from MakeHuman CC0 data (MPFB2 repository).
 
-Output: src/assets/human.js (inline base64 buffers + JSON metadata), deterministic.
+Usage: python bake_human.py <mpfb2 data dir> [--sex male|female] [--out file]
+Output, deterministic: male = src/assets/human.js (inline base64 buffers + JSON metadata, part of the page); female =
+src/assets/human-f.json (the same data, fetched from our own site by a task that needs her; engine/bodies.js).
 Coordinates: MakeHuman rest space in meters (y up, +z anterior, patient's right = -x).
-Pipeline: base mesh -> macro targets (young adult male, athletic) -> joints (CUBE strategy) ->
+Pipeline: base mesh -> macro targets (young adult, athletic; bodyshape.py) -> joints (CUBE strategy) ->
 game_engine skin weights (top 4) -> garment/eye/hair masks -> landmark vertices -> poses (bone local quats).
 """
-import gzip, json, base64, math, sys
+import argparse, json, base64, math, pathlib
 import numpy as np
 from scipy.optimize import minimize
+from bodyshape import apply_shape
 
-D = '/home/claude/assets_src/mpfb2/src/mpfb/data'
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/engine/src/assets/human.js'
+ap = argparse.ArgumentParser(); ap.add_argument('data'); ap.add_argument('--sex', choices=['male', 'female'], default='male'); ap.add_argument('--out')
+ARGS = ap.parse_args()
+D = ARGS.data
+OUT = pathlib.Path(ARGS.out or pathlib.Path(__file__).resolve().parent.parent / 'src/assets' / ('human.js' if ARGS.sex == 'male' else 'human-f.json'))
 
 # ---------------- mesh ----------------
 V, faces, g = [], [], None
-for line in open(f'{D}/3dobjs/base.obj'):
+for line in open(f'{D}/3dobjs/base.obj', encoding='utf-8'):
     if line.startswith('v '): V.append([float(x) for x in line.split()[1:4]])
     elif line.startswith('g '): g = line.split()[1]
     elif line.startswith('f '): faces.append((g, [int(t.split('/')[0]) - 1 for t in line.split()[1:]]))
 V = np.array(V)
 
-def target(path, w):
-    for ln in gzip.open(f'{D}/targets/macrodetails/{path}.target.gz', 'rt').read().splitlines():
-        if not ln or ln[0] == '#': continue
-        p = ln.split(); V[int(p[0])] += w * np.array([float(p[1]), float(p[2]), float(p[3])])
-
-for race in ('african', 'asian', 'caucasian'): target(f'{race}-male-young', 1 / 3)
-target('universal-male-young-maxmuscle-averageweight', 0.42)          # athletic
-target('universal-male-young-averagemuscle-minweight', 0.25)          # lean
-target('height/male-young-averagemuscle-averageweight-maxheight', 0.18)
-target('proportions/male-young-averagemuscle-averageweight-idealproportions', 0.6)
+apply_shape(V, D, ARGS.sex)
 V *= 0.1  # decimeters -> meters
 
 # ---------------- skeleton ----------------
-rig = json.load(open(f'{D}/rigs/standard/rig.game_engine.json'))
+rig = json.load(open(f'{D}/rigs/standard/rig.game_engine.json', encoding='utf-8'))
 group_verts = {}
 for gname, idx in faces:
     group_verts.setdefault(gname, set()).update(idx)
@@ -67,7 +63,7 @@ tris = np.array(tris, dtype=np.uint16)
 N = len(P)
 
 # ---------------- weights ----------------
-W = json.load(open(f'{D}/rigs/standard/weights.game_engine.json'))['weights']
+W = json.load(open(f'{D}/rigs/standard/weights.game_engine.json', encoding='utf-8'))['weights']
 per = [dict() for _ in range(N)]
 for b, lst in W.items():
     if b not in bidx: continue
@@ -256,44 +252,45 @@ for s in 'rl':
             set_world(base, b_, qmul(qaxis(ax, curl[k]), Wq[b_]))
 POSES = {'supine': base}
 
-# IO target: right hand resting on the umbilicus, elbow at the side (humeral internal rotation)
-umb = P[L['umbilicus']]
-J0, _ = joints(base)
-palm_local = P[L['palm_r']] - head['hand_r']
-hand_target = umb + np.array([0, 0.012, 0.03])
-pn_rest = palm_normal_rest('r')
-def io_pose(x):
-    fl, ad, tw, el, pr, hf = x
-    loc = dict(base)
-    upw = np.array([-math.sin(0.05 + ad), -math.cos(0.05 + ad) * math.cos(fl), math.sin(fl)]); upw /= np.linalg.norm(upw)
-    Wu = qmul(qaxis(upw, tw), qalign(bonedir('upperarm_r'), upw)); set_world(loc, 'upperarm_r', Wu)
-    hinge = qrot(Wu, np.cross(bonedir('upperarm_r'), bonedir('lowerarm_r'))); hinge /= np.linalg.norm(hinge)
-    Wl = qmul(qaxis(hinge, el), Wu)
-    fdir = qrot(Wl, bonedir('lowerarm_r'))
-    Wl = qmul(qaxis(fdir, pr), Wl); set_world(loc, 'lowerarm_r', Wl)
-    hinge_h = qrot(Wl, np.cross(bonedir('lowerarm_r'), pn_rest))
-    set_world(loc, 'hand_r', qmul(qaxis(hinge_h, hf), Wl))
-    return loc
-def io_cost(x):
-    loc = io_pose(x); J, Wq = joints(loc)
-    palm = J['hand_r'] + qrot(Wq['hand_r'], palm_local)
-    pn = qrot(Wq['hand_r'], pn_rest)
-    elbow = J['lowerarm_r']
-    c = np.sum((palm - hand_target) ** 2) * 400
-    c += (1 + pn @ np.array([0, 0, 1.0])) * 0.6          # palm faces the body (-z)
-    c += max(0, elbow[0] - (head['upperarm_r'][0] + 0.02)) ** 2 * 300   # elbow stays lateral, at the side
-    c += max(0, elbow[2] - 0.12) ** 2 * 100
-    c += 0.002 * (x[0] ** 2 + x[1] ** 2 + x[5] ** 2)
-    return c
-best = None
-for tw0 in (-1.6, -0.8, 0.0, 0.8):
-    for el0 in (1.2, 1.6, 2.0):
-        r = minimize(io_cost, [0.15, -0.05, tw0, el0, 0.0, 0.0], method='Nelder-Mead', options={'maxiter': 4000, 'xatol': 1e-5, 'fatol': 1e-8})
-        if best is None or r.fun < best.fun: best = r
-POSES['io_target'] = io_pose(best.x)
-Jt, Wt = joints(POSES['io_target'])
-palm_t = Jt['hand_r'] + qrot(Wt['hand_r'], palm_local)
-print('IO solve cost', round(best.fun, 5), 'palm err cm', round(float(np.linalg.norm(palm_t - hand_target) * 100), 2), 'params', np.round(best.x, 3))
+# IO target (male only, for the IO task): right hand resting on the umbilicus, elbow at the side (humeral internal rotation)
+if ARGS.sex == 'male':
+    umb = P[L['umbilicus']]
+    J0, _ = joints(base)
+    palm_local = P[L['palm_r']] - head['hand_r']
+    hand_target = umb + np.array([0, 0.012, 0.03])
+    pn_rest = palm_normal_rest('r')
+    def io_pose(x):
+        fl, ad, tw, el, pr, hf = x
+        loc = dict(base)
+        upw = np.array([-math.sin(0.05 + ad), -math.cos(0.05 + ad) * math.cos(fl), math.sin(fl)]); upw /= np.linalg.norm(upw)
+        Wu = qmul(qaxis(upw, tw), qalign(bonedir('upperarm_r'), upw)); set_world(loc, 'upperarm_r', Wu)
+        hinge = qrot(Wu, np.cross(bonedir('upperarm_r'), bonedir('lowerarm_r'))); hinge /= np.linalg.norm(hinge)
+        Wl = qmul(qaxis(hinge, el), Wu)
+        fdir = qrot(Wl, bonedir('lowerarm_r'))
+        Wl = qmul(qaxis(fdir, pr), Wl); set_world(loc, 'lowerarm_r', Wl)
+        hinge_h = qrot(Wl, np.cross(bonedir('lowerarm_r'), pn_rest))
+        set_world(loc, 'hand_r', qmul(qaxis(hinge_h, hf), Wl))
+        return loc
+    def io_cost(x):
+        loc = io_pose(x); J, Wq = joints(loc)
+        palm = J['hand_r'] + qrot(Wq['hand_r'], palm_local)
+        pn = qrot(Wq['hand_r'], pn_rest)
+        elbow = J['lowerarm_r']
+        c = np.sum((palm - hand_target) ** 2) * 400
+        c += (1 + pn @ np.array([0, 0, 1.0])) * 0.6          # palm faces the body (-z)
+        c += max(0, elbow[0] - (head['upperarm_r'][0] + 0.02)) ** 2 * 300   # elbow stays lateral, at the side
+        c += max(0, elbow[2] - 0.12) ** 2 * 100
+        c += 0.002 * (x[0] ** 2 + x[1] ** 2 + x[5] ** 2)
+        return c
+    best = None
+    for tw0 in (-1.6, -0.8, 0.0, 0.8):
+        for el0 in (1.2, 1.6, 2.0):
+            r = minimize(io_cost, [0.15, -0.05, tw0, el0, 0.0, 0.0], method='Nelder-Mead', options={'maxiter': 4000, 'xatol': 1e-5, 'fatol': 1e-8})
+            if best is None or r.fun < best.fun: best = r
+    POSES['io_target'] = io_pose(best.x)
+    Jt, Wt = joints(POSES['io_target'])
+    palm_t = Jt['hand_r'] + qrot(Wt['hand_r'], palm_local)
+    print('IO solve cost', round(best.fun, 5), 'palm err cm', round(float(np.linalg.norm(palm_t - hand_target) * 100), 2), 'params', np.round(best.x, 3))
 
 # ---------------- export ----------------
 def b64(a): return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
@@ -305,9 +302,12 @@ meta = {
     'poses': {k: {b: [round(float(v), 6) for v in q] for b, q in p.items()} for k, p in POSES.items()},
     'counts': {'verts': int(N), 'tris': int(len(tris))},
 }
-with open(OUT, 'w') as f:
-    f.write('// Generated by tools/bake_human.py from MakeHuman CC0 assets. Do not edit by hand.\n')
-    f.write(f'export const HUMAN_META = {json.dumps(meta, separators=(",", ":"))};\n')
-    f.write(f'export const HUMAN_BUF = {{ pos: "{b64(P.astype(np.float32))}", idx: "{b64(tris)}", si: "{b64(SI)}", sw: "{b64(SW)}", mask: "{b64(M)}", fs: "{b64(np.clip(FS*10000,-32000,32000).astype(np.int16))}", fp: "{b64(np.clip(FP*10000,-32000,32000).astype(np.int16))}", fh: "{b64(np.clip(FH*10000,-32000,32000).astype(np.int16))}" }};\n')
-print('verts', N, 'tris', len(tris), 'landmarks', L)
-import os; print('bytes', os.path.getsize(OUT))
+buf = {'pos': b64(P.astype(np.float32)), 'idx': b64(tris), 'si': b64(SI), 'sw': b64(SW), 'mask': b64(M), **{k: b64(np.clip(F * 10000, -32000, 32000).astype(np.int16)) for k, F in (('fs', FS), ('fp', FP), ('fh', FH))}}
+compact = json.dumps(meta, separators=(',', ':'))
+if ARGS.sex == 'male':
+    text = ('// Generated by tools/bake_human.py from MakeHuman CC0 assets. Do not edit by hand.\n' f'export const HUMAN_META = {compact};\n'
+            'export const HUMAN_BUF = { ' + ', '.join(f'{k}: "{v}"' for k, v in buf.items()) + ' };\n')
+else:
+    text = json.dumps({'meta': meta, 'buf': buf}, separators=(',', ':'))
+OUT.write_text(text, encoding='utf-8', newline='\n')
+print('verts', N, 'tris', len(tris), 'landmarks', L, 'bytes', OUT.stat().st_size)

@@ -131,7 +131,7 @@ test('each patient answers every question they can be asked, and the shared list
     for (const q of pkg.forCase(C.QUESTIONS, c)) assert.ok(c.answers[q.id], `${c.id} ${q.id}`);
     assert.deepEqual(Object.keys(c.answers).filter((id) => !has(C.QUESTIONS, id)), []);
     for (const f of c.findings) assert.ok(has(C.FINDINGS, f), `${c.id} ${f}`);
-    for (const area of C.AREAS) assert.ok(c.belly[area.v], `${c.id} ${area.v}`);
+    for (const area of C.AREAS) assert.ok(c.belly[area.v], `${c.id} ${area.v}`); assert.ok(c.feel && c.chaperone, c.id);
     assert.ok(has(C.COMPLAINTS, c.noteComplaint) && has(C.TREATMENTS, c.treatment) && has(C.DISPOSITIONS, c.disposition) && has(C.PROTOCOLS, c.protocol) && has(C.LMP, c.lmp) && has(C.HCG, c.hcg));
     assert.ok(!c.sig || has(C.SIGS, c.sig)); assert.deepEqual(sorted(pkg.forCase(C.QUESTIONS, c).filter((q) => q.need === 'flag').map((q) => q.id)), sorted(FLAGS[c.id]));
     for (const code of Object.keys(C.CARE[c.protocol].coach)) assert.ok(pkg.ERRORS[code], code);
@@ -159,7 +159,7 @@ test('copy: no other ICT, no undressing, no reviewer wording, no crude words', (
   assert.doesNotMatch(text, /081-68W-(?!0165)|081-000|undress|take off (her|your)|\bSME\b|verified by|reviewed by/i);
   assert.deepEqual(C.REMOVALS, []); assert.equal(pkg.TASK.verified, false);
   assert.equal(C.QUESTIONS.find((q) => q.id === 'assault').label, 'I ask everyone this: did someone hurt you, or was this from an assault?');
-  assert.match(C.CARE['I-3'].assault, /tell the provider at once.*do not leave her alone.*female medic or provider/i);
+  assert.match(C.CARE['I-3'].askNotes.assault, /tell the provider at once.*do not leave her alone.*female medic or provider/i);
 });
 test('the ADTMC pages: every protocol has its page images, in pamphlet order (D28)', () => {
   const P = C.ADTMC_PAGES, file = (src) => new URL(`../engine/src/${src}`, import.meta.url);
@@ -168,4 +168,13 @@ test('the ADTMC pages: every protocol has its page images, in pamphlet order (D2
   assert.deepEqual(P.map((x) => x.t), C.PROTOCOLS.map((x) => x.t));
   for (const p of P) for (const k of ['algorithm', 'instructions']) { const b = readFileSync(file(p[k].src)); assert.equal(b.toString('latin1', 8, 12), 'WEBP', p[k].src); assert.ok(b.length > 30000, p[k].src); }
   assert.match(C.ADTMC_SOURCE, /MEDCOM Pam 40-7-21/);
+});
+test('her 3D body: same skeleton and faces as the current one, its own shape, clothes and hair', async () => {
+  const read = (f) => JSON.parse(readFileSync(new URL(`../engine/src/assets/${f}`, import.meta.url), 'utf8'));
+  const { HUMAN_META, HUMAN_BUF } = await import('../engine/src/assets/human.js'), f = read('human-f.json'), t = read('patient-f.json'), names = HUMAN_META.bones.map((b) => b.name);
+  assert.deepEqual(f.meta.bones.map((b) => b.name), names); assert.deepEqual(t.bones, names); assert.deepEqual(Object.keys(f.buf), Object.keys(HUMAN_BUF));
+  assert.equal(f.buf.idx, HUMAN_BUF.idx); assert.equal(f.buf.pos.length, HUMAN_BUF.pos.length); assert.notEqual(f.buf.pos, HUMAN_BUF.pos);
+  assert.ok(Number.isInteger(f.meta.landmarks.umbilicus)); assert.ok(f.meta.poses.supine);
+  for (const p of ['body', 'shirt', 'shorts', 'eyes', 'brows', 'lashes', 'ponytail', 'short']) assert.ok(t.parts[p]?.tris > 0, p);
+  assert.match(f.meta.license, /CC0/); assert.match(t.license, /CC0/); assert.equal(pkg.BODY, 'assets/human-f.json');
 });

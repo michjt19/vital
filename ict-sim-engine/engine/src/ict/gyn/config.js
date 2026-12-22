@@ -154,7 +154,7 @@ export const ADTMC_PAGES = PROTOCOLS.map((p, i) => {
 // Offered once each on the privacy screen. done = what happens; the chaperone's reply is the patient's own (CASES).
 export const PRIVACY = [{ v: 'curtain', t: 'Close the curtain', done: 'The curtain is closed.' }, { v: 'chaperone', t: 'Offer a female chaperone' }];
 // The pregnancy test, in order. The second is done by putting the test in her hand (TOOLS 'cup').
-export const TESTS = [{ v: 'order', t: 'Tell the provider the protocol calls for a pregnancy test', done: 'Provider: “Go ahead. Let me know the result.”' }, { v: 'cup', t: 'Pregnancy test' }];
+export const TESTS = [{ v: 'order', t: 'Tell the provider the protocol calls for a pregnancy test', done: 'Provider: “Go ahead. Let me know the result.”' }, { v: 'cup', t: 'Pregnancy test', done: 'She goes to the restroom and brings back the sample. You run the test.' }];
 // The four areas of the belly, named by HER right and left.
 export const AREAS = [{ v: 'ru', t: 'Right upper' }, { v: 'lu', t: 'Left upper' }, { v: 'rl', t: 'Right lower' }, { v: 'll', t: 'Left lower' }];
 
@@ -248,8 +248,8 @@ export const FINDINGS = [
 export const CARE = {
   'I-3': {
     lookHow: 'Ask about each I-3 red flag. Then ask her to lie back and tap all four areas of her belly, over the shirt.',
-    // Shown with her answer to the assault question, in Instruction only (p. 106).
-    assault: 'Her answer is no. If it is ever yes: tell the provider at once, do not leave her alone, and ask if she would prefer a female medic or provider.',
+    // Shown under her answer, in Instruction only (p. 106).
+    askNotes: { assault: 'Her answer is no. If it is ever yes: tell the provider at once, do not leave her alone, and ask if she would prefer a female medic or provider.' },
     flagAsks: 'Ask about assault, injury, one-sided pain, pain with intercourse, how heavy it is, and whether this is usual for her.',
     flagWhy: 'She has an I-3 red flag.',
     relief: 'With food, no more than 8 tablets a day, and what side effects to expect. A warm compress is fine too.',
@@ -360,37 +360,38 @@ export const CARE = {
 };
 
 // redFlag = what has to be found before she can be held or referred: the test result (test: true) and any of these findings.
-// alsoOk = an item that may be given as well, never instead. belly = what she says when each area is pressed.
+// alsoOk = an item that may be given as well, never instead. belly = what she says when each area is pressed;
+// feel = what the hand finds, once all four are checked.
 // readings = [first, recheck]; vitalsNote's 'base' must match the first set. scene = how the 3D patient looks.
 export const CASES = [
   { id: 'A', label: 'Patient A', protocol: 'I-3', treatment: 'ibuprofen', sig: 'prn6', disposition: 'rtd', activity: 'i3', alsoOk: ['compress'],
     complaint: '“My period cramps are bad today. I was hoping you could give me something.”', noteComplaint: 'cramps', lmp: 'd1', hcg: 'negative',
-    findings: ['cramps', 'normalflow', 'soft'], expose: [], site: 'belly', siteName: 'her belly', now: 'A little better. Nothing new.', chaperone: '“I’m okay, but thanks for asking.”',
+    findings: ['cramps', 'normalflow', 'soft'], expose: [], site: 'belly', siteName: 'her belly', now: 'A little better. Nothing new.', chaperone: 'I’m okay, but thanks for asking.',
     answers: { ears: 'No. Why?', vision: 'No, I see fine.', teeth: 'A few months ago, I think.', sleep: 'Not that I know of.',
       howlong: 'Since yesterday, when my period started.', lmp: 'Yesterday. Right on time.', pain: 'Maybe a 4 out of 10.', fever: 'No fever.', meds: 'No, nothing. I haven’t taken anything for this yet.', allergies: 'None.',
       assault: 'No, nothing like that. It’s just my period.', injury: 'No.', bleeding: 'Normal for me. Three or four pads a day, four or five days, every four weeks.', usual: 'Yeah, same cramps I’ve had since I was 14. I can still work.',
       oneside: 'No, it’s right in the middle. Moving around is fine.', intercourse: 'No.' },
-    belly: { ru: '“That’s fine.”', lu: '“That’s fine too.”', rl: '“A little crampy. It doesn’t hurt more there.”', ll: '“Same. Just crampy in the middle.”' },
+    belly: { ru: 'That’s fine.', lu: 'That’s fine too.', rl: 'A little crampy. It doesn’t hurt more there.', ll: 'Same. Just crampy in the middle.' }, feel: 'Soft in all four areas. No one spot is worse.',
     readings: { cuff: ['BP 112/72', 'BP 114/74'], spo2: ['HR 74, SpO2 99%', 'HR 72, SpO2 98%'], thermo: ['Temp 98.4 °F', 'Temp 98.5 °F'], watch: ['RR 14', 'RR 15'] },
     vitalsNote: [{ v: 'high', t: 'BP 136/84, HR 74, RR 14, SpO2 99%, 98.4 °F' }, { v: 'base', t: 'BP 112/72, HR 74, RR 14, SpO2 99%, 98.4 °F' }, { v: 'hot', t: 'BP 112/72, HR 94, RR 14, SpO2 99%, 100.9 °F' }],
     scene: { site: 'belly', look: 'c' } },
   { id: 'B', label: 'Patient B', protocol: 'I-2', treatment: 'refer', sig: '', disposition: 'provider', redFlag: { test: true, any: ['leftpain'] },
     complaint: '“My period is two weeks late. That never happens.”', noteComplaint: 'late', lmp: 'w6', hcg: 'positive',
-    findings: ['leftpain', 'nobleed'], expose: [], site: 'belly', siteName: 'her belly', now: 'Still sore, about the same. Nothing new.', chaperone: '“Yes, please. I’d like that.”',
+    findings: ['leftpain', 'nobleed'], expose: [], site: 'belly', siteName: 'her belly', now: 'Still sore, about the same. Nothing new.', chaperone: 'Yes, please. I’d like that.',
     answers: { ears: 'No, nothing like that.', vision: 'No, it’s fine.', teeth: 'Last spring.', sleep: 'My roommate says no.',
       howlong: 'It should have come two weeks ago.', lmp: 'Six weeks ago. I’m usually like clockwork.', pain: 'It aches some. Maybe a 3 out of 10.', fever: 'No.', meds: 'Just a multivitamin.', allergies: 'No, no allergies.',
       pelvic: 'Yeah. Low down, on my left side. It started a couple of days ago.', ectopic: 'No. I’ve never been pregnant.', spotting: 'No, nothing.' },
-    belly: { ru: '“Fine.”', lu: '“Fine.”', rl: '“That’s okay.”', ll: '“Ow. That’s the spot. It’s sore there.”' },
+    belly: { ru: 'Fine.', lu: 'Fine.', rl: 'That’s okay.', ll: 'Ow. That’s the spot. It’s sore there.' }, feel: 'Soft, but sore low on the left side.',
     readings: { cuff: ['BP 116/74', 'BP 114/72'], spo2: ['HR 84, SpO2 98%', 'HR 86, SpO2 98%'], thermo: ['Temp 98.6 °F', 'Temp 98.7 °F'], watch: ['RR 16', 'RR 16'] },
     vitalsNote: [{ v: 'base', t: 'BP 116/74, HR 84, RR 16, SpO2 98%, 98.6 °F' }, { v: 'hot', t: 'BP 116/74, HR 98, RR 16, SpO2 98%, 101.0 °F' }, { v: 'high', t: 'BP 138/86, HR 84, RR 16, SpO2 98%, 98.6 °F' }],
     scene: { site: 'belly', look: 'd' } },
   { id: 'C', label: 'Patient C', protocol: 'I-4', treatment: 'refer', sig: '', disposition: 'provider', redFlag: { any: ['discharge', 'fever'] },
     complaint: '“I’ve had vaginal itching and irritation for a few days. I think it’s a yeast infection.”', noteComplaint: 'itching', lmp: 'w2', hcg: 'negative',
-    findings: ['discharge', 'nosores', 'fever'], expose: [], site: 'belly', siteName: 'her belly', now: 'About the same. Nothing new.', chaperone: '“Yes, that would help.”',
+    findings: ['discharge', 'nosores', 'fever'], expose: [], site: 'belly', siteName: 'her belly', now: 'About the same. Nothing new.', chaperone: 'Yes, that would help.',
     answers: { ears: 'No, not at all.', vision: 'No, same as always.', teeth: 'Before I came here.', sleep: 'I hope not.',
       howlong: 'Three or four days.', lmp: 'Two weeks ago. It was normal.', pain: 'It’s more itchy than sore. Maybe a 3 out of 10.', fever: 'Not that I know of.', meds: 'No, I’m not taking anything.', allergies: 'Nope.',
       discharge: 'Yeah, there’s some. More than usual, and it’s not normal for me.', oneside: 'No, nothing like that.', intercourse: 'No, no pain.', iud: 'No.', recurrent: 'No, first time.', sores: 'No, I haven’t seen anything.' },
-    belly: { ru: '“That’s fine.”', lu: '“Fine.”', rl: '“No, that doesn’t hurt.”', ll: '“No, that’s okay.”' },
+    belly: { ru: 'That’s fine.', lu: 'Fine.', rl: 'No, that doesn’t hurt.', ll: 'No, that’s okay.' }, feel: 'Soft in all four areas. No soreness.',
     readings: { cuff: ['BP 118/76', 'BP 116/74'], spo2: ['HR 96, SpO2 98%', 'HR 94, SpO2 98%'], thermo: ['Temp 101.2 °F', 'Temp 101.0 °F'], watch: ['RR 18', 'RR 17'] },
     vitalsNote: [{ v: 'normal', t: 'BP 118/76, HR 76, RR 18, SpO2 98%, 98.6 °F' }, { v: 'high', t: 'BP 142/90, HR 96, RR 18, SpO2 98%, 98.6 °F' }, { v: 'base', t: 'BP 118/76, HR 96, RR 18, SpO2 98%, 101.2 °F' }],
     scene: { site: 'belly', look: 'e' } },

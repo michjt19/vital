@@ -1,30 +1,46 @@
-// patientskin.js — dresses the sick-call patient in the textured model baked by tools/bake_patient.py.
-// Appearance only: hit testing, poses and grading still use the casualty rig underneath. The file is fetched from
-// the app's own site; if it cannot be loaded the plain casualty stays on screen and a warning is logged.
+// patientskin.js — dresses the sick-call patient in a textured model baked by tools/bake_patient.py.
+// Appearance only: hit testing, poses and grading still use the casualty rig underneath. The files are fetched from
+// the app's own site; if his cannot be loaded the plain casualty stays on screen and a warning is logged. Her plain model is
+// never shown (its painted-on uniform looks skin-tight): the player waits for her file instead (caseplayer.js, pkg.BODY).
 import { THREE, GLSL_NOISE } from './render.js';
 
-export const PATIENT_URL = 'assets/patient.json';
-let file = null; // one download for the whole session, shared by every case that uses it
-const fetchPatient = () => file || (file = fetch(PATIENT_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { file = null; throw e; }));
+const MALE = 'assets/patient.json', FEMALE = 'assets/patient-f.json';
+const files = new Map(); // one download for the whole session, shared by every case that uses it
+function fetchPatient(url) {
+  if (!files.has(url)) files.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { files.delete(url); throw e; }));
+  return files.get(url);
+}
 
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
-// How each patient looks ('a' and 'b' in the case's scene.look). Same model and textures, different person: skin, hair and shirt.
-// Per part: which texture (the PT shirt and shorts are plain cloth), a tint, and cut-out hair.
+// How each patient looks (the case's scene.look). a and b share one model, c, d and e another: different skin, hair and shirt.
+// Per part of the file: which texture (the PT shirt and shorts are plain cloth), a tint, and cut-out hair. Parts not listed here
+// (the other hair styles) are not made.
 const LOOK_A = {
   body: { map: 'body', color: 0xe9d3c2, roughness: 0.62 }, shirt: { color: 0x5b5e63, roughness: 0.92, double: true },
   shorts: { color: 0x202228, roughness: 0.92, double: true }, eyes: { map: 'eyes', roughness: 0.2 },
-  hair: { map: 'hair', cutout: true }, brows: { map: 'brows', cutout: true }, lashes: { map: 'lashes', cutout: true },
+  hair: { map: 'hair', cutout: true }, brows: { map: 'brows', fade: true }, lashes: { map: 'lashes', cutout: true },
 };
 const LOOKS = {
   a: LOOK_A,
   b: { ...LOOK_A, body: { ...LOOK_A.body, color: 0x9d8069 }, shirt: { ...LOOK_A.shirt, color: 0x1c1d21 },
     hair: { crop: 0x120e0c }, brows: { ...LOOK_A.brows, color: 0x3a2e27 } },
 };
+const { hair: _short, ...HER } = LOOK_A;
+const herLook = (skin, shirt, hair, color, brows) => ({ ...HER, body: { ...HER.body, color: skin }, shirt: { ...HER.shirt, color: shirt }, brows: { ...HER.brows, color: brows }, [hair]: { map: hair, cutout: true, color } });
+Object.assign(LOOKS, {
+  c: herLook(0xf0dccd, 0x5b5e63, 'ponytail', 0xffffff, 0x4a3022),
+  d: herLook(0xa98a72, 0x1c1d21, 'short', 0x6a5f59, 0x1d1512),
+  e: herLook(0xd9bfa6, 0x5b5e63, 'ponytail', 0x6b574a, 0x2a1c15),
+});
+const isHer = (who) => ['c', 'd', 'e'].includes(who), fileOf = (who) => (isHer(who) ? FEMALE : MALE);
+// Fetch what these looks need before the room is shown. Rejects if a file does not load.
+export const loadLooks = (looks) => Promise.all([...new Set(looks.map(fileOf))].map(fetchPatient));
 
 function material(look, map) {
   const m = new THREE.MeshStandardMaterial({ map, color: look.color ?? 0xffffff, roughness: look.roughness ?? 0.8 });
   if (look.double || look.cutout) m.side = THREE.DoubleSide;
   if (look.cutout) { m.alphaTest = 0.35; m.alphaToCoverage = true; }
+  if (look.fade) { m.transparent = true; m.depthWrite = false; } // thin hairs lying on the skin: blended, not cut out
   return m;
 }
 
@@ -65,20 +81,21 @@ function hemmed(m) {
 }
 
 // Adds the textured meshes to `cas`, bound to its skeleton so they take the same pose. Returns { ready, dispose }.
-// The plain model stands in until the textures load (or if they never do); this keeps its skin close to the same person's.
+// His plain model stands in until the textures load (or if they never do); this keeps its skin close to the same person's.
 export const PLAIN_SKIN = { a: undefined, b: 0x85593f }; // undefined = the model's own colour
 
 export function dressPatient(cas, who = 'a') {
   const meshes = [];
   let gone = false;
+  if (isHer(who)) cas.mesh.visible = false;
   const skin = { ready: false, dispose() { gone = true; meshes.forEach((o) => { o.removeFromParent(); o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); }); cas.mesh.visible = true; } };
-  fetchPatient().then((data) => {
+  fetchPatient(fileOf(who)).then((data) => {
     if (gone) return null;
     const bones = cas.mesh.skeleton.bones.map((b) => b.name).join();
     if (data.bones.join() !== bones) throw new Error('patient skeleton does not match the casualty');
     const loader = new THREE.TextureLoader();
-    return Promise.all(Object.entries(data.parts).map(async ([name, p]) => {
-      const look = LOOKS[who][name], map = look.map ? await loader.loadAsync(data.textures[look.map]) : null;
+    return Promise.all(Object.entries(LOOKS[who]).map(async ([name, look]) => {
+      const p = data.parts[name], map = look.map ? await loader.loadAsync(data.textures[look.map]) : null;
       if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bytes(p.pos)), 3));
@@ -95,10 +112,10 @@ export function dressPatient(cas, who = 'a') {
   }).then((made) => {
     if (!made) return;
     if (gone) return made.forEach((o) => { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); });
-    const named = Object.fromEntries(Object.keys(LOOK_A).map((k) => [k, made.find((o) => o.name === k)]));
-    if (LOOKS[who].hair.crop) { cropped(named.body.geometry, named.hair.geometry); stubble(named.body.material, LOOKS[who].hair.crop); named.hair.visible = false; }
+    const named = Object.fromEntries(made.map((o) => [o.name, o]));
+    if (LOOKS[who].hair?.crop) { cropped(named.body.geometry, named.hair.geometry); stubble(named.body.material, LOOKS[who].hair.crop); named.hair.visible = false; }
     made.forEach((o) => { cas.mesh.parent.add(o); o.bind(cas.mesh.skeleton, cas.mesh.bindMatrix); meshes.push(o); });
     cas.mesh.visible = false; skin.ready = true;
-  }).catch((e) => console.warn('[patient] textured model not loaded, showing the plain one:', e.message || e));
+  }).catch((e) => console.warn(`[patient] textured model not loaded${isHer(who) ? '' : ', showing the plain one'}:`, e.message || e));
   return skin;
 }

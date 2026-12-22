@@ -1,18 +1,30 @@
-"""bake_patient.py — build the textured sick-call patient from MakeHuman CC0 assets.
+"""bake_patient.py — build the textured sick-call patients from MakeHuman CC0 assets.
 
-Usage: python bake_patient.py <mpfb2 data dir> <makehuman_system_assets dir>
-Output: src/assets/patient.json, a file the app fetches from its own site. It only changes what the patient looks like:
-hit testing, poses and landmarks still come from src/assets/human.js, and both use the same body shape and skeleton.
+Usage: python bake_patient.py <mpfb2 data dir> <makehuman_system_assets dir> [--sex male|female] [--out file]
+Output: src/assets/patient.json (male) or patient-f.json (female), files the app fetches from its own site. They only change what
+the patient looks like: hit testing, poses and landmarks still come from bake_human.py's file for the same sex (run that first),
+and both use the same body shape (bodyshape.py) and skeleton.
+Data: MPFB2 as in bodyshape.py, and makehuman_system_assets_cc0.zip (files2.makehumancommunity.org, CC0 1.0;
+sha256 b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107).
 Needs numpy; textures are resized with the Chromium that Playwright (the test runner) already installs.
 """
-import base64, gzip, io, json, pathlib, sys
+import argparse, base64, io, json, pathlib
 import numpy as np
 from playwright.sync_api import sync_playwright
+from bodyshape import apply_shape
 
-D, A = map(pathlib.Path, sys.argv[1:3])
+ap = argparse.ArgumentParser(); ap.add_argument('data', type=pathlib.Path); ap.add_argument('assets', type=pathlib.Path); ap.add_argument('--sex', choices=['male', 'female'], default='male'); ap.add_argument('--out')
+ARGS = ap.parse_args()
+D, A = ARGS.data, ARGS.assets
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-human = (ROOT / 'src/assets/human.js').read_text(encoding='utf-8')
-META = json.loads(human.split('export const HUMAN_META = ', 1)[1].split(';\n', 1)[0])
+if ARGS.sex == 'male':
+    human = (ROOT / 'src/assets/human.js').read_text(encoding='utf-8')
+    META = json.loads(human.split('export const HUMAN_META = ', 1)[1].split(';\n', 1)[0])
+else:
+    META = json.loads((ROOT / 'src/assets/human-f.json').read_text(encoding='utf-8'))['meta']
+# What differs between the two: hair pieces (part name -> hair/<folder>) and the skin picture.
+HAIR = {'male': {'hair': 'short01'}, 'female': {'ponytail': 'ponytail01', 'short': 'afro01'}}[ARGS.sex]
+SKIN = {'male': 'skins/young_caucasian_male/young_lightskinned_male_diffuse.png', 'female': 'skins/young_caucasian_female/young_lightskinned_female_diffuse.png'}[ARGS.sex]
 ORDER = [b['name'] for b in META['bones']]
 BI = {n: i for i, n in enumerate(ORDER)}
 
@@ -31,17 +43,9 @@ def read_obj(path):
     return np.array(V), np.array(VT), faces
 
 
-# ---------------- body shape: the same targets as bake_human.py ----------------
+# ---------------- body shape: the same as bake_human.py's ----------------
 V, VT, FACES = read_obj(D / '3dobjs/base.obj')
-def target(path, w):
-    for ln in gzip.open(D / f'targets/macrodetails/{path}.target.gz', 'rt').read().splitlines():
-        if ln and ln[0] != '#':
-            p = ln.split(); V[int(p[0])] += w * np.array([float(x) for x in p[1:4]])
-for race in ('african', 'asian', 'caucasian'): target(f'{race}-male-young', 1 / 3)
-target('universal-male-young-maxmuscle-averageweight', 0.42)
-target('universal-male-young-averagemuscle-minweight', 0.25)
-target('height/male-young-averagemuscle-averageweight-maxheight', 0.18)
-target('proportions/male-young-averagemuscle-averageweight-idealproportions', 0.6)
+apply_shape(V, D, ARGS.sex)
 
 # ---------------- skin weights for every base vertex ----------------
 W = json.load(open(D / 'rigs/standard/weights.game_engine.json', encoding='utf-8'))['weights']
@@ -79,6 +83,7 @@ def proxy(folder, name):
             ax = 'xyz'.index(t[0][0]); scale[ax] = abs(V[int(t[1])][ax] - V[int(t[2])][ax]) / float(t[3])
         elif t[0] == 'verts': mode = 'verts'
         elif t[0] == 'delete_verts': mode = 'delete'
+        elif t[0][0].isalpha(): continue  # other keywords (material, z_depth, ...): some files put one between 'verts' and its list
         elif mode == 'verts':
             if len(t) == 1: refs.append(([int(t[0])], [1.0], [0, 0, 0]))
             else: refs.append(([int(x) for x in t[:3]], [float(x) for x in t[3:6]], [float(x) for x in t[6:9]]))
@@ -148,6 +153,15 @@ for i, p in enumerate(suit_pos):
         continue
     if name.startswith('thigh'): cut[i] = along(name, p) - HEM
     elif name.startswith(('calf', 'foot', 'ball')): cut[i] = 1.0
+if ARGS.sex == 'female': # her thighs fill the trouser legs: ease them out so the shorts hang loose and no skin comes through when she sits
+    EASE, normal = 0.13, np.zeros((len(suit_pos), 3)) # EASE in decimetres
+    for f in suit_faces:
+        ids = [v for v, _ in f]; n = np.cross(suit_pos[ids[1]] - suit_pos[ids[0]], suit_pos[ids[2]] - suit_pos[ids[0]])
+        for v in ids: normal[v] += n
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+    for i in range(len(suit_pos)):
+        name = dom(suit_w[i])
+        if is_trousers[i] and name.startswith('thigh'): suit_pos[i] += normal[i] * EASE * min(1, max(0, along(name, suit_pos[i]) / 0.3))
 shorts_keep = lambda ids: is_trousers[ids[0]] and min(cut[i] for i in ids) <= 0
 shirt_keep = lambda ids: not is_trousers[ids[0]] and min(cut[i] for i in ids) <= 0
 
@@ -165,31 +179,57 @@ body = part(V, weights, VT, body_faces, keep=lambda ids: not all(covered(i) for 
 parts = {'body': body,
          'shirt': part(suit_pos, suit_w, suit_vt, suit_faces, cut=cut, keep=shirt_keep),
          'shorts': part(suit_pos, suit_w, suit_vt, suit_faces, cut=cut, keep=shorts_keep)}
-for key, folder, name in (('eyes', 'eyes/low-poly', 'low-poly'), ('hair', 'hair/short01', 'short01'),
+for key, folder, name in (('eyes', 'eyes/low-poly', 'low-poly'), *((k, f'hair/{n}', n) for k, n in HAIR.items()),
                           ('brows', 'eyebrows/eyebrow001', 'eyebrow001'), ('lashes', 'eyelashes/eyelashes01', 'eyelashes01')):
     pos, wts, vt, faces, _ = proxy(folder, name)
     if key == 'eyes': wts = [{BI['head']: 1.0}] * len(pos)
     parts[key] = part(pos, wts, vt, faces)
 
 # ---------------- textures, resized in the browser ----------------
-TEX = {'body': ('skins/young_caucasian_male/young_lightskinned_male_diffuse.png', 2048, False),
-       'eyes': ('eyes/materials/brown_eye.png', 256, False),
-       'hair': ('hair/short01/short01_diffuse.png', 512, True),
+TEX = {'body': (SKIN, 2048, False),
+       'eyes': ('eyes/materials/brownlight_eye.png', 256, False),
+       **{k: (f"hair/{n}/{'afro_diffuse' if n == 'afro01' else n + '_diffuse'}.png", 512, True) for k, n in HAIR.items()},
        'brows': ('eyebrows/eyebrow001/eyebrow001.png', 512, True),
        'lashes': ('eyelashes/eyelashes01/eyelashes01.png', 512, True)}
-JS = '''async ([src, size, alpha]) => { const i = new Image(); i.src = src; await i.decode();
-  const k = Math.min(1, size / Math.max(i.width, i.height)), c = document.createElement('canvas');
-  c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+JS = '''async ([src, size, alpha, used, limbs, plain]) => { const i = new Image(); i.src = src; await i.decode();
+  const k = Math.min(1, size / Math.max(i.width, i.height)), c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = Math.round(i.width * k); c.height = Math.round(i.height * k);
+  if (used) { // keep only the parts of the picture that are on screen; the rest becomes one flat skin colour
+    g.lineWidth = 10; g.lineJoin = 'round'; g.beginPath();
+    for (let t = 0; t < used.length; t += 6) { for (let q = 0; q < 6; q += 2) g[q ? 'lineTo' : 'moveTo'](used[t + q] * c.width, (1 - used[t + q + 1]) * c.height); g.closePath(); }
+    g.fill(); g.stroke(); g.globalCompositeOperation = 'source-in'; g.drawImage(i, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data, m = [0, 0, 0]; let n = 0;
+    for (let p = 0; p < d.length; p += 64) if (d[p + 3] > 250) { n++; for (let q = 0; q < 3; q++) m[q] += d[p + q]; }
+    g.globalCompositeOperation = 'destination-over'; g.fillStyle = `rgb(${m.map((v) => Math.round(v / n)).join()})`; g.fillRect(0, 0, c.width, c.height);
+    // The picture has strongly reddened knees, shins and elbows. On a sick-call patient that reads as a finding, so the broad
+    // colour of the arms and legs is evened out to their average; the fine detail stays.
+    const W = c.width, H = c.height, copy = (filter) => { const o = document.createElement('canvas'); o.width = W; o.height = H; const x = o.getContext('2d'); x.filter = filter; return [o, x]; };
+    const [mask, mg] = copy('none'); mg.lineWidth = 10; mg.lineJoin = 'round'; mg.beginPath();
+    for (let t = 0; t < limbs.length; t += 6) { for (let q = 0; q < 6; q += 2) mg[q ? 'lineTo' : 'moveTo'](limbs[t + q] * W, (1 - limbs[t + q + 1]) * H); mg.closePath(); } mg.fill(); mg.stroke();
+    const M = mg.getImageData(0, 0, W, H).data, pic = g.getImageData(0, 0, W, H), P = pic.data, tone = [0, 0, 0]; let count = 0;
+    for (let p = 0; p < P.length; p += 4) if (M[p + 3] > 250) { count++; for (let q = 0; q < 3; q++) tone[q] += P[p + q]; }
+    const [only, og] = copy('none'); og.drawImage(c, 0, 0); og.globalCompositeOperation = 'destination-in'; og.drawImage(mask, 0, 0);
+    const [soft, sg] = copy('blur(28px)'); sg.drawImage(only, 0, 0); const B = sg.getImageData(0, 0, W, H).data; // blurred with its own coverage, so edges are not darkened
+    for (let p = 0; p < P.length; p += 4) if (M[p + 3] > 0) for (let q = 0; q < 3; q++) P[p + q] += 0.85 * (M[p + 3] / 255) * (tone[q] / count - B[p + q]);
+    g.globalCompositeOperation = 'source-over'; g.putImageData(pic, 0, 0);
+  } else g.drawImage(i, 0, 0, c.width, c.height);
+  if (plain) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); } // shape only; the look gives the colour
   return alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.86); }'''
+# The female skin picture is a whole unclothed body. Only the skin the clothes leave bare is drawn, so only that part is kept.
+def uvs(keep): return [round(float(x), 5) for f in body_faces for k in range(1, len(f) - 1) if keep([v for v, _ in (f[0], f[k], f[k + 1])]) for _, t in (f[0], f[k], f[k + 1]) for x in VT[t]]
+LIMB = ('upperarm', 'lowerarm', 'hand', 'thigh', 'calf', 'foot', 'ball', 'index', 'middle', 'ring', 'pinky', 'thumb')
+bare = uvs(lambda ids: not all(covered(v) for v in ids))
+limbs = uvs(lambda ids: not all(covered(v) for v in ids) and all(dom(weights[v]).startswith(LIMB) for v in ids))
 textures = {}
+HER = ARGS.sex == 'female'
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page()
     for key, (path, size, alpha) in TEX.items():
-        textures[key] = pg.evaluate(JS, ['data:image/png;base64,' + base64.b64encode((A / path).read_bytes()).decode(), size, alpha])
+        textures[key] = pg.evaluate(JS, ['data:image/png;base64,' + base64.b64encode((A / path).read_bytes()).decode(), size, alpha, bare if HER and key == 'body' else None, limbs, HER and key == 'brows'])
     b.close()
 
-out = ROOT / 'src/assets/patient.json'
+out = pathlib.Path(ARGS.out or ROOT / 'src/assets' / ('patient.json' if ARGS.sex == 'male' else 'patient-f.json'))
 out.write_text(json.dumps({'license': 'CC0 1.0 — MakeHuman system assets and MPFB2 base mesh', 'bones': ORDER, 'parts': parts, 'textures': textures},
-                          separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
+                          separators=(',', ':'), ensure_ascii=False), encoding='utf-8', newline='\n')
 print({k: (v['verts'], v['tris']) for k, v in parts.items()})
 print({k: round(len(v) / 1e6, 2) for k, v in textures.items()}, 'total MB', round(out.stat().st_size / 1e6, 2))

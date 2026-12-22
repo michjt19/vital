@@ -106,9 +106,10 @@ http.createServer((req, res) => {
     });
     return;
   }
-  if (req.url === '/assets/patient.json') {
+  const model = /^\/assets\/(patient\.json|patient-f\.json|human-f\.json)$/.exec(req.url); // 3D patients
+  if (model) {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(fs.readFileSync('src/assets/patient.json'));
+    res.end(fs.readFileSync(`src/assets/${model[1]}`));
     return;
   }
   if (req.url === '/assets/patient-cutout.webp') { // landing and About banners
