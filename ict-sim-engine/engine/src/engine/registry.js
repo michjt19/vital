@@ -31,6 +31,15 @@ export function validatePackage(p) {
   need(p.MODES?.evaluation && p.MODES?.instructional, 'Both evaluation and instructional modes required');
   if (p.kind !== 'orientation') need(Array.isArray(p.TASK?.equipment) && p.TASK.equipment.length > 0, 'TASK.equipment missing');
   need(Array.isArray(p.STEPS) && p.STEPS.length > 0, 'No steps');
+  // Sick-call case packages (engine/caseplayer.js) have patients and grading rules instead of 3D steps and a quiz.
+  if (p.player === 'case') {
+    need(Array.isArray(p.CASES) && p.CASES.length > 0, 'No cases');
+    need(typeof p.stageErrors === 'function' && typeof p.newAnswers === 'function', 'Case grading functions missing');
+    const mids = new Set((p.MEASURES || []).map((m) => m.id));
+    need(mids.size > 0, 'ICT MEASURES missing (D17 L2)');
+    Object.entries(p.ERRORS || {}).forEach(([c, e]) => need(e.title && e.coach && typeof e.critical === 'boolean' && mids.has(e.measure), `Error ${c} incomplete`));
+    return { ok: issues.length === 0, issues, warn };
+  }
   need(typeof p.createScene === 'function', 'createScene() missing');
   need(typeof p.newState === 'function', 'newState() missing');
   const toolIds = new Set((p.TOOLS || []).map((t) => t.id));
@@ -69,7 +78,6 @@ export function validatePackage(p) {
   (p.OBJECTIVES || []).forEach((o) => o.steps.forEach((id) => need(stepIds.has(id), `Objective maps to unknown step ${id}`)));
   Object.values(p.ERRORS || {}).forEach((e) => need(e.title && e.coach && typeof e.critical === 'boolean', 'Error definition incomplete'));
   if (p.kind === 'orientation') need(p.STEPS?.every((s) => s.control), 'Orientation steps must name the control they teach');
-  if (!p.TASK?.verified && p.kind !== 'orientation') warn.push('Content not verified against the source publication (SME sign-off pending)');
   return { ok: issues.length === 0, issues, warn };
 }
 

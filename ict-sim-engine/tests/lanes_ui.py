@@ -45,10 +45,8 @@ with sync_playwright() as p:
     ctx, pg, errs, calls = open_ctx(b, init_events=LEGACY)
 
     # ---------- 1. nudge ----------
-    pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dNudge:not([hidden])', timeout=15000)
-    check('nudge: idle 9 days', '9 days' in pg.inner_text('#dNudge'), pg.inner_text('#dNudge'))
-    pg.click('[data-nudge-x]')
-    check('nudge: "Not today" hides it and remembers today', pg.locator('#dNudge').is_hidden() and pg.evaluate("JSON.parse(localStorage.getItem('ictse.prefs.v1')).nudgeX.idle") == time.strftime('%Y-%m-%d'))
+    pg.goto(URL + '#dashboard'); pg.wait_for_selector('#v-dashboard:not([hidden])', timeout=15000)
+    check('nudge: no come-back banner after 9 idle days', pg.locator('#dNudge').is_hidden(), pg.locator('#dNudge').text_content())
 
     # ---------- 2. legacy section-lane record still reads back ----------
     pg.goto(URL + '#lanes'); pg.wait_for_selector('#lnHist .vlist', timeout=10000)

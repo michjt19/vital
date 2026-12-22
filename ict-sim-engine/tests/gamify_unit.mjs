@@ -49,7 +49,7 @@ test('badges: each trigger', () => {
   assert.equal(get([done('tq'), done('io')])['all-68w'], true);
   assert.equal(G.badges([done('tq')], { ids68W: [], now: ctx.now }).find((x) => x.id === 'all-68w').earned, false);
 });
-test('badges: ICT-named badges (Task Complete, Sharpshooter) count ICTs only; habit badges count all practice (D4 addendum)', () => {
+test('badges: ICT-named badges (First ICT Checked Off, Sharpshooter) count ICTs only; habit badges count all practice (D4 addendum)', () => {
   const ctx = { ids68W: ['io'], ictIds: ['io'], now: at('2026-12-12') };
   const get = (events) => Object.fromEntries(G.badges(events, ctx).map((b) => [b.id, b.earned]));
   const sk = [ev('2026-12-01', true, 'skill'), ev('2026-12-02', true, 'skill'), ev('2026-12-03', true, 'skill'), { type: 'ict.completed', ict: 'skill', ts: at('2026-12-03') }];

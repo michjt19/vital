@@ -276,6 +276,117 @@ already ruled).
   seal + 420 s and the final reassessment follows it; CIE-07 needs tension breath sounds to have been revealed;
   CIE-18 is scored at needle withdrawal.
 
+## D22 — Simple ICT simulations (2026-12-16; Sam, approved directly)
+Design: `docs/superpowers/specs/2026-12-16-simple-ict-simulations-design.md`.
+- Every ICT is: TE&O Task / Conditions / Standards, pick a skill or Random, Instruction or Evaluation, perform it on the 3D
+  model, GO / NO-GO per TE&O measure. One Evaluation GO on any skill checks off the ICT. No end-of-run quiz.
+- **D20 stands** on this format: every performance step of the governing skill sheet is performed by the learner and scored
+  ("all performance steps with 100% accuracy"). No step is auto-performed.
+- **Suspends D19 Q4/Q14** on this format: no keep-or-convert branch. Reassess = bleeding and distal pulse. The shock check
+  and wound classification are not steps of the windlass run.
+- **Replaces the wave plan** in `build-workflow.md`: Massive Hemorrhage becomes the template first (windlass, Sam plays it,
+  then the other skills), then IO and Chest Injury move onto it, then new ICTs. Sam plays each ICT before it ships.
+- Live v1 packages are unchanged until Sam approves their replacement.
+
+## D23 — Fresh start, one ICT at a time (2026-12-18; Sam, approved directly)
+- All live ICT and additional-skill packages are off the live site (`ACTIVE_PACKAGES`, `src/catalog.js`); code is kept.
+- Rebuild in the order of the ICTL SL1 list, one at a time; Sam plays each before it ships.
+- Follow the TE&O performance steps; add small context between steps where needed.
+- Every ICT is standalone for training: never depend on or refer to another ICT.
+- 081-68W-0125 (first): MEDCOM Pam 40-7-21 confirmed; recheck interval 15 minutes for its stable patients; documentation is
+  an SF 600 style practice entry.
+
+## D24 — 081-68W-0125 Instruction and Evaluation (2026-12-20; Sam, approved directly)
+- **Step order (Instruction):** ask about the complaint → pick the protocol → glove up → check the J-6 red flags (ask about
+  diabetes and the immune system, expose and look) → vital signs → treat → recheck → disposition → note. Follows TE&O
+  1a (name the protocol from the chief complaint) then 1b (apply it).
+- **Evaluation is a test:** a brief (with conditions and standards), then a list of actions in alphabetical order, no
+  distractors. Each opens its own screen; any order, reopenable; End encounter grades the whole run. No step names,
+  progress, hints or corrections.
+- **Order rules (Evaluation), following TE&O steps 1 → 2 → 3 → 4** (amended by D27)**:** treatment before the protocol is picked or before the
+  red flags are checked fails M2; a recheck done before treatment does not count (M2); disposition before treatment
+  fails M3; the note before the disposition fails M4. Order inside the assessment is free. A rule applies only when
+  both actions happened; a missing action fails under its own rule.
+- **Watch:** tapped in the tray to count breaths; not placed on the patient.
+- **Gloves (Evaluation):** tapped in the tray any time before the foot exam; they then show as on. Gloves put on
+  after the exam are noted ("Gloves not put on", put on after the exam), never NO-GO, same as no gloves.
+
+## D25 — 081-68W-0125 goes live (2026-12-21; Sam, approved directly)
+- **Allergies:** asked before any medicine is given (Pam 40-7-21 p. 14, note 5). Not asked, or asked after the medicine, fails M2.
+  A patient given no medicine is not judged on it (amended by D27: noted, never failed). In Instruction it is one of the first-step questions.
+- **Supervisor review:** a self-care patient is reviewed with the supervising NCO before disposition (Pam pp. 11-12,
+  Minor-Care Protocol). Missing or wrong fails M3. Not asked for Provider Now, where a provider sees the patient.
+- **No "pending SME verification" wording anywhere in the app:** only finished tasks ship. `TASK.verified` stays in source as
+  the record of clinical SME sign-off (D10) and is never set without it.
+- **Help and the tour** describe grading as this format does it: no quiz, no timer, graded when the run ends (D22, D24).
+- `derm-0125` is the only task switched on (`LIVE`, `src/catalog.js`), after Sam plays this version.
+
+## D26 — 081-68W-0125 two different patients (2026-12-21; Sam asked for a new Patient B and delegated the other calls)
+- **Patient A** is unchanged: athlete's foot, J-6, self-care, return to duty after NCO review.
+- **Patient B is a new patient with nothing in common with A** (was: the same feet plus diabetes). A boil over the left
+  kneecap under the patient's own dressing, penicillin allergy, normal vital signs. J-9 (Pam 40-7-21 pp. 128-129): over a
+  joint is a red flag, so no self-care and Provider Now. The trap is that the J-9 self-care (warm moist compress) looks right.
+  Compress, cream, antibiotic pills or return to duty = NO-GO.
+- **J-9 questions** (Instruction and Evaluation): worse on antibiotics (red-flag box, p. 129), fast growth and indwelling
+  medical device (decision point 1, p. 128). All mean Provider Now. The rest come from the exam (location, eschar,
+  cellulitis), the fever question or the vital signs. The app says "medical device inside your body" for indwelling.
+- **Reading D24 for J-9:** "the J-6 red flags" means the red flags of the patient's own protocol, and "before the foot exam"
+  means before the affected area is examined. For Patient B, gloves put on after the dressing is off are also late (noted).
+- **Advice for Patient B** (leave it alone) is optional in both modes; harmful advice is corrected in Instruction and fails M2
+  in Evaluation.
+- **Both patients are stable, so both are rechecked every 15 minutes** (D23). The TE&O says every 5 or 15 minutes "per
+  patient presentation" and no source in hand says which presentation gets 5. `NEED SOURCE` before any 5-minute patient.
+- **Recheck questions:** the wrong answers are now plainly unrelated to the visit. The old ones (headaches, appetite) were
+  fair symptom questions and were being marked wrong.
+- **The note records the first vital signs** (Pam section 11, minimum note). Vital signs not taken are recorded as "Not
+  taken, or not a full set". Wrong or blank fails M4. Pain level, current medications and history are also in the minimum
+  note and are not fields here. No booked follow-up field: J-6 sets no visit date, and "come back if" is already graded.
+- **Simulation Guide (D4)** is in this task too: same pop-up, this format's own controls, pauses the run; Evaluation shows
+  the time it was open. Help lists the controls of the tasks that are switched on.
+- **Source discrepancy, J-6 (pp. 122-123):** the text gives antifungal cream twice a day for one week; the flowchart gives
+  lotion, ointment, powder or spray twice a day for 4-8 weeks. Patient A is given cream, so one week is correct.
+- Both patients use the same 3D body; skin, hair and shirt differ.
+- Runs saved before 2026-12-21 with patient "B" were the earlier patient (athlete's foot and diabetes).
+- Sam plays this version before it goes live (D23).
+
+## D27 — 081-68W-0125 grading rulings (2026-12-21; Sam delegated these calls: "doctrine and … most appropriate and realistic")
+Amends D24's order rules and the 2026-12-18 ruling that missing vital signs are only noted. Applies to runs from this version on;
+stored results are not regraded.
+- **A red flag does not wait.** Pam 40-7-21: a red flag is Provider Now automatically (p. 14) and immediately (p. 128). TE&O
+  WARNING: notify the provider immediately of any critical findings. In Evaluation, a red-flag patient (B) may have treatment
+  held, and be sent to the provider, in either order, as soon as the red flag is found (by asking where it is, or by
+  looking). The other questions and the vital signs can follow, and a recheck while waiting counts. Holding (M2) or referring
+  (M3) and only finding the red flag afterwards is NO-GO; never finding it, or never asking a red-flag question, is NO-GO
+  (M1). "Hold treatment" also needs the protocol picked first. Any other treatment needs the whole screen first: required
+  questions (current medication among them, p. 14 note 5), protocol, red flags and vital signs.
+- **Referred with nothing given = treatment held**, whether or not "Hold treatment" was tapped (J-9, p. 129).
+- **What is given cannot be taken back.** In Evaluation every item given is kept. A wrong item given before the right pick, or before
+  "Hold treatment", fails M2, and the allergy rule covers it. The brief says so, and the Treat screen lists what was given.
+- **"Evacuate to higher care"** now reads "Evacuate without telling a provider": Provider Now can include transport (p. 11), so the
+  old wording was arguable.
+- **No first vital signs = NO-GO (M1), both patients.** Vital signs are recorded at every encounter (p. 225), and any abnormal
+  one means Provider Now (p. 14, note 10). Patient A must have them before treatment (M2). Gloves stay a note.
+- **Recheck every 5 minutes is noted, never NO-GO, both patients.** TE&O 2c allows 5 or 15. 15 stays the taught answer for a stable
+  patient (D23). Every hour, or no recheck, is still NO-GO. A recheck before the first vital signs does not count.
+- **Allergies never asked, no medicine given:** noted, never NO-GO (p. 7 section 11: allergies are in the minimum note). With a
+  medicine it stays NO-GO (D25).
+
+## D28 — 081-68W-0125 ADTMC pages in the simulation, "Doctrine based" wording (2026-12-21; Sam, approved directly)
+- **No reviewer wording in the app.** Nothing in the app says a task was reviewed or verified by anyone. Where a label is needed it reads
+  "Doctrine based". The internal `verified` flag and Sam's sign-off are unchanged.
+- **MEDCOM Pam 40-7-21 is public** (Sam, 2026-12-21), so its pages may be shown in the app. The pamphlet's own text authorizes local
+  reproduction (paragraph 16, p. 8) and carries no distribution statement that we found.
+- **"View ADTMC Algorithm"** is on every step in Instruction and Evaluation, for both patients. It opens the pamphlet's own page images
+  inside the simulation: J-1 to J-18, algorithm and instructions (pp. 112-147), unedited except for trimmed margins. TE&O conditions
+  give the medic the pamphlet, so it is there in Evaluation too.
+- Picking the protocol is graded, so before a pick it opens at the list of all 18, then keeps the learner's place while they
+  browse. After a pick it opens that protocol. In Evaluation that is whatever was picked, right or wrong, and it says nothing about it;
+  Instruction corrects a wrong pick at the step itself.
+- Reference only: it is never graded or recorded, and the run is not paused.
+- J-6: the chart gives 4-8 weeks for lotion, ointment, powder or spray; the instructions give one week for cream (README section 6 row 40).
+  A line under the controls points to the cream instructions.
+- Sam approved this version (D26, D27 and D28) for the live site, 2026-12-21.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

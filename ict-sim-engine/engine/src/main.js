@@ -24,7 +24,7 @@ import { onboardDue, ONBOARD_EVENT } from './onboarding.js';
 import { createTour } from './tour.js';
 import { createRegistry, validatePackage, kindOf, taskNumberLabel, KIND_LABEL, shownStatus } from './engine/registry.js';
 import { canonId, canonFlags } from './engine/aliases.js';
-import { controlsHtml } from './engine/guide.js';
+import { controlsHtml, CASE_CONTROLS } from './engine/guide.js';
 import { createRenderer, disposeTree } from './engine/render.js';
 import { createRunner } from './engine/runner.js';
 import { stepTitle, errorTitle } from './engine/scoring.js';
@@ -37,6 +37,8 @@ import mh from './ict/mh/index.js';
 import ci from './ict/ci/index.js';
 import orient from './ict/orient/index.js';
 import nd from './ict/nd/index.js';
+import derm from './ict/derm/index.js';
+import { createCasePlayer } from './engine/caseplayer.js';
 
 // One version for the whole app (package.json, injected by build.mjs) and the date the file was built.
 // The dev server injects neither: it shows 'dev' and no date.
@@ -68,7 +70,7 @@ bus.on('store:append', (e) => { if (!['run.completed', 'practice.completed', 'ic
   const fresh = newlyEarned(badges(store.view, badgeCtx()), store.view); if (!fresh.length) return;
   fresh.forEach((b) => store.append('achievement.earned', { badge: b.id }));
   sync.push().then(() => sync.push()); // a push already in flight did not include these; send them right after it
-  announce(`Badge earned: ${fresh.map((b) => b.label).join(', ')}`);
+  announce(`New badge${fresh.length > 1 ? 's' : ''}: ${fresh.map((b) => b.label).join(' and ')}`);
 });
 window.addEventListener('online', () => syncSoon());
 // Back in view (tab switch, phone unlock): pick up records made on other devices. At most once a minute.
@@ -81,6 +83,8 @@ const registry = createRegistry();
 // ICTs and Additional skills (D4). The orientation is NOT registered: it is not an ICT or a skill, never listed, and
 // launched only from the end of the first-run tour (route ORIENT_ROUTE). It is still checked against the contract here.
 [io, mh, ci, tq, nd].forEach((p) => registry.register(p));
+// Sick-call case tasks are registered only once switched on, so a build without them behaves exactly as before.
+[derm].filter((p) => ACTIVE_PACKAGES.includes(p.id)).forEach((p) => registry.register(p));
 const orientCheck = validatePackage(orient);
 if (!orientCheck.ok) console.error('[registry] orientation quarantined:', orientCheck.issues);
 const ORIENT_ROUTE = 'orientation';
@@ -99,6 +103,8 @@ let R;
 try { R = createRenderer($('#gl')); }
 catch (err) { $('#fatal').hidden = false; $('#fatal').textContent = 'WebGL failed to start — the 3D simulator needs a WebGL-capable browser. Catalog and records still work. ' + err.message; }
 const runner = R ? createRunner({ R, store, bus }) : null;
+const casePlayer = R ? createCasePlayer({ R, store, bus }) : null;
+const isCase = (p) => p?.player === 'case';
 
 // Inject favicon as inline data URI (no network call)
 const faviconEl = document.getElementById('favicon');
@@ -228,8 +234,12 @@ function setAuthMode(authView) {
 }
 
 // ---------- router ----------
-// Help & tutorials "Controls": rendered from the Simulation Guide's list (guide.js) so both always match (D4 addendum).
+// Help & tutorials "Controls": rendered from the Simulation Guide's lists (guide.js) so both always match (D4 addendum).
+// Each list shows only while a task that uses it is switched on, so Help never describes controls nobody can reach.
 $('#helpCtl').innerHTML = controlsHtml(esc);
+$('#helpCaseCtl').innerHTML = controlsHtml(esc, CASE_CONTROLS);
+const livePlayers = registry.ids().filter(isActive).map((id) => isCase(registry.get(id).pkg));
+$('#helpHandsOn').hidden = !livePlayers.includes(false); $('#helpCase').hidden = !livePlayers.includes(true);
 const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'lanes', 'instructor', 'admin', 'help', 'settings', 'about'];
 let lastView = 'dashboard', lastArg = null, pendingMode = null, pendingLane = null;
 function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' + id; }
@@ -252,7 +262,7 @@ function route() {
   if (!session) { location.hash = '#landing'; return; }
   // Pending or not-approved account: only the approval screen (the server already refuses all data).
   const gate = acctGate();
-  if (gate !== 'allow') { if (runner?.active) runner.close(); setAuthMode('pending'); renderPending(gate); return; }
+  if (gate !== 'allow') { if (runner?.active) runner.close(); casePlayer?.close(); setAuthMode('pending'); renderPending(gate); return; }
 
   setAuthMode(false);
 
@@ -275,10 +285,16 @@ function route() {
     const id = h.slice(4), r = registry.get(id);
     if (!r || !r.validation.ok || !isActive(id) || !runner) { location.hash = '#catalog'; return; }
     if (lane && !pendingLane) abandonLane(); // reached a task some other way (back button, link): the lane is over
+    if (isCase(r.pkg)) {
+      if (casePlayer.active && casePlayer.pkg.id === id) return;
+      if (!pendingMode) { location.replace('#task-' + id); return; } // the task page is where a mode is chosen
+      casePlayer.open(r.pkg, { mode: pendingMode }); pendingMode = null; pendingLane = null; return;
+    }
     if (!runner.active || runner.pkg.id !== id) runner.open(r.pkg, { mode: pendingMode, lane: pendingLane }); pendingMode = null; pendingLane = null;
     return;
   }
   if (runner?.active) runner.close(false);
+  casePlayer?.close();
   if (lane) abandonLane();
   const i = h.indexOf('-'), view0 = i < 0 ? h : h.slice(0, i), arg = i < 0 ? null : h.slice(i + 1);
   const v = VIEWS.includes(view0) ? view0 : 'dashboard'; lastView = v; lastArg = arg;
@@ -352,9 +368,9 @@ function renderDashboard() {
   else if (r) {
     const p = r.p, pk = registry.get(r.id).pkg, fresh = p.status === 'not-started';
     const verb = { overdue: 'Overdue — sustain now', 'in-progress': 'Continue training', due: 'Sustain soon', 'not-started': 'Recommended next' }[p.status];
-    $('#dNext').innerHTML = `<div><p class="kicker">${verb}</p><h2>${esc(pk.TASK.title)}</h2><p class="meta"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(pk.TASK.mos.join(' / '))} · ${pk.STEPS.length} steps</p>
-      <div class="nextstats">${chip(p.status)}<span>Eval GO <b>${p.evalGo}/${p.evalRuns}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.lastPlayed ? `<span>Last ${fmtAgo(p.lastPlayed)}</span>` : ''}</div>
-      <div class="row">${fresh ? `<button class="primary" data-launch="${pk.id}" data-mode="instructional">Practice (guided)</button><button data-launch="${pk.id}" data-mode="evaluation">Evaluate</button>` : `<button class="primary" data-launch="${pk.id}" data-mode="evaluation">Evaluate (GO / NO-GO)</button><button data-launch="${pk.id}" data-mode="instructional">Practice</button>`}<a class="btn quiet" href="#task-${pk.id}">Details</a></div></div>
+    $('#dNext').innerHTML = `<div><p class="kicker">${verb}</p><h2>${esc(pk.TASK.title)}</h2><p class="meta"><span class="mono">${esc(taskNumberLabel(pk))}</span></p>
+      <div class="nextstats">${chip(p.status)}</div>
+      <div class="row">${fresh ? `<button class="primary" data-launch="${pk.id}" data-mode="instructional">Practice (guided)</button><button data-launch="${pk.id}" data-mode="evaluation">Evaluate</button>` : `<button class="primary" data-launch="${pk.id}" data-mode="evaluation">Evaluate</button><button data-launch="${pk.id}" data-mode="instructional">Practice</button>`}<a class="btn quiet" href="#task-${pk.id}">Details</a></div></div>
       ${heroImg(pk, 240).replace('<img', '<img class="heroimg"')}`;
   } else $('#dNext').innerHTML = '<div><p class="kicker">All current</p><h2>Every available ICT is GO and current.</h2><div class="row"><a class="btn" href="#catalog">Browse catalog</a></div></div>';
   const acts = store.activity(6);
@@ -386,8 +402,8 @@ function catalogEntries(grp) {
 function catCard(it, tag) {
   const pk = it.pk.pkg, v = it.pk.validation;
   return `<li class="tcard live"><div class="tim">${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(taskNumberLabel(pk))}</p><p class="ttl">${esc(it.title)}</p>
-      <div class="tags">${chip(it.status, isSkill(pk))}${reviewBadge(pk.id)}<span class="tag">${esc(tag)}</span></div>
-      <div class="tf"><span class="small">3D · ${pk.STEPS.length} steps${v.ok ? '' : ' · <b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`;
+      <div class="tags">${chip(it.status, isSkill(pk))}${reviewBadge(pk.id)}${isSkill(pk) ? `<span class="tag">${esc(tag)}</span>` : ''}</div>
+      <div class="tf"><span class="small">${v.ok ? '' : '<b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`;
 }
 function renderCatalog() {
   crumbs(['Task catalog']);
@@ -405,7 +421,7 @@ function renderCatalog() {
   const hit = (code) => (i) => !q || `${code} ${i.title} ${i.region} ${taskNumberLabel(i.pk.pkg)}`.toLowerCase().includes(q);
   const items = all.filter(hit(grp.code));
   const sAll = catalogEntries(ADDITIONAL_SKILLS), skills = sAll.filter(hit('additional skill non-ict'));
-  $('#catSummary').textContent = `${grp.code} · ${grp.name} · ${all.length} ICT${all.length === 1 ? '' : 's'}${sAll.length ? ` · ${sAll.length} additional skill${sAll.length === 1 ? '' : 's'}` : ''}${q ? ` · ${items.length + skills.length} matching “${catQuery.trim()}”` : ''}`;
+  $('#catSummary').textContent = `${grp.code} · ${grp.name}${sAll.length ? ` · ${sAll.length} additional skill${sAll.length === 1 ? '' : 's'}` : ''}${q ? ` · ${items.length + skills.length} matching “${catQuery.trim()}”` : ''}`;
   $('#catList').innerHTML = items.length ? items.map((it) => catCard(it, grp.code)).join('') : `<li class="empty">${q ? 'No ICTs match.' : 'No ICTs delivered yet.'}</li>`;
   // Additional skills (Non-ICTs): own section after the ICTs, never mixed into the ICT list (D4).
   $('#catSkillsSec').hidden = !sAll.length;
@@ -418,11 +434,12 @@ function renderTask(id) {
   if (!r || !isTask(r.pkg) || !isActive(id)) { location.hash = '#catalog'; return; }
   const pk = r.pkg, t = pk.TASK, p = store.progress(pk.id), v = r.validation, li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join('');
   crumbs(['<a href="#catalog" class="lnk">Task catalog</a>', t.short]);
+  if (isCase(pk)) { renderCaseTask(pk); return; }
   const sk = isSkill(pk); // Additional skill: no "Sustain by" / due status (D4 addendum)
   const facts = [['Status', chip(shownStatus(pk, p.status), sk)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ...(sk ? [] : [['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']]), ['Confidence gain', (() => { const c = confidencePairs(store.view, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
   $('#taskBody').innerHTML = `
     <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
-      <p class="badges">${t.verified ? '<span class="badge ok">SME verified</span>' : '<span class="badge warn">Pending SME verification</span>'}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
+      <p class="badges">${t.verified ? '<span class="badge ok">Doctrine based</span>' : ''}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
       <p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div><div class="tdimg">${heroImg(pk, 300)}</div></div>
     <div class="tdgrid"><div class="stack">
       <div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
@@ -442,6 +459,21 @@ function renderTask(id) {
       <div class="card"><h2>Scope</h2><h3>Included</h3><ul class="cautions small">${li(t.scopeIn)}</ul><h3 style="margin-top:10px">Not included</h3><ul class="cautions small">${li(t.scopeOut)}</ul></div>
       <div class="callout"><b>Training aid only.</b> Supplements hands-on training. Real care follows current guidelines and unit SOP.</div>
     </div></div>`;
+  $('#tdTitle').focus({ preventScroll: true });
+}
+// Task page for a sick-call case: the TE&O Task / Conditions / Standards and the two ways to run it (no kit, no quiz).
+function renderCaseTask(pk) {
+  const t = pk.TASK;
+  $('#taskBody').innerHTML = `<div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span></p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
+      <p class="badges"><span class="badge">Doctrine based</span>${reviewBadge(pk.id)}</p><p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div></div>
+    <div class="tdgrid"><div class="stack"><div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
+      <div class="card" style="border-color:color-mix(in srgb,var(--nogo) 35%,transparent)"><h2 class="bad">Cautions</h2><ul class="cautions">${t.cautions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="card"><h2>References</h2><ul class="reflist">${t.refs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+    <div class="stack"><div class="card"><h2>Start</h2><div class="launch">
+        <button class="opt" data-launch="${pk.id}" data-mode="instructional"><b>Instruction</b><small>Coached step by step. Start here the first time.</small></button>
+        <button class="opt primary" data-launch="${pk.id}" data-mode="evaluation"><b>Evaluation</b><small>No help, no hints. Test yourself as if it were the real thing.</small></button></div>
+        <p class="small" style="margin-top:12px"><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></p></div>
+      <div class="callout"><b>Training aid only.</b> Supplements hands-on training. Real care follows current guidelines and unit SOP.</div></div></div>`;
   $('#tdTitle').focus({ preventScroll: true });
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-launch]'); if (b && !b.disabled) launch(b.dataset.launch, b.dataset.mode); });
@@ -524,7 +556,7 @@ function renderInstructor() {
   $('#insPkg').innerHTML = ids.map((id) => { const p = registry.get(id).pkg; return `<option value="${id}"${id === insPkg ? ' selected' : ''}>${esc(p.TASK.short)}${kindOf(p) === 'skill' ? ' (Additional skill)' : ''}</option>`; }).join('');
   const pk = registry.get(insPkg).pkg, keys = [...new Set(Object.values(pk.MODES).flatMap((m) => Object.keys(m.tol || {})))];
   $('#insTol').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Tolerance</th>${Object.values(pk.MODES).map((m) => `<th class="num">${esc(m.label)}</th>`).join('')}</tr></thead><tbody>${keys.map((k) => `<tr><td class="mono">${esc(k)}</td>${Object.values(pk.MODES).map((m) => `<td class="num mono">${m.tol?.[k] ?? '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  $('#insQn').textContent = `${pk.QUESTION_BANK.length} items · ${pk.QUIZ?.perAttempt || 10} per attempt · 100% to pass`;
+  $('#insQn').textContent = !pk.QUESTION_BANK.length ? 'This task has no knowledge check.' : `${pk.QUESTION_BANK.length} items · ${pk.QUIZ?.perAttempt || 10} per attempt · 100% to pass`;
   $('#insQ').innerHTML = pk.QUESTION_BANK.map((q) => { const st = pk.STEPS.find((s) => s.id === q.step);
     return `<li><div class="qm"><span class="tag">${esc(q.id)}</span><span class="tag">${esc(q.step)} · ${esc(st?.title || '?')}</span></div><p><b>${esc(q.q)}</b></p><p class="ans">✓ ${esc(q.c[q.a])}</p><p class="small">${esc(q.why)}</p></li>`; }).join('');
 }
@@ -687,7 +719,7 @@ $('#admRefresh').addEventListener('click', () => loadRoles().then(() => { if (!$
 // A lane runs existing ICTs back to back in evaluation mode. The runner tags each run with the lane session; the lane
 // result is computed from those run events (lanes.js), so the after-action review is identical on every device.
 function startLane(def) {
-  const bad = validateLane(def, ictIds(), skillIds()); if (bad) return bad; // new lanes: ICTs only (D4 addendum, D12)
+  const bad = validateLane(def, ictIds().filter((id) => !isCase(registry.get(id).pkg)), skillIds()); if (bad) return bad; // new lanes: ICTs only (D4 addendum, D12)
   if (!runner) return 'The 3D simulator is unavailable in this browser.';
   const seed = (Date.now() ^ 0x9e3779b9) >>> 0, order = laneOrder(def.tasks, def.randomize, seed), sessionId = newUuid();
   store.append('lane.started', { session: sessionId, lane: def.id || QUICK_LANE_ID, title: def.title.trim(), order, limit: def.timeLimitSec ?? null, randomize: !!def.randomize, seed, source: def.source || 'self' });
@@ -710,7 +742,7 @@ function renderLanes(arg) {
   const ids = playable();
   const had = new Set($$('#lqTasks [data-lq]').filter((c) => c.checked).map((c) => c.dataset.lq));
   const box = (id) => `<label><input type="checkbox" data-lq="${id}"${had.has(id) ? ' checked' : ''}><span>${esc(ictName(id))}</span></label>`;
-  const ic = ids.filter((id) => kindOf(registry.get(id).pkg) === 'ict'); // lanes are built from ICT scenarios only (D4 addendum, D12)
+  const ic = ids.filter((id) => kindOf(registry.get(id).pkg) === 'ict' && !isCase(registry.get(id).pkg)); // lanes are built from ICT scenarios only (D4 addendum, D12)
   $('#lqTasks').innerHTML = ic.length ? `<p class="small lqgrp"><b>ICTs</b></p>${ic.map(box).join('')}` : `<p class="empty small">${SOON}</p>`;
   const h = laneHistory(store.view).slice(0, 15);
   $('#lnHist').innerHTML = h.length ? `<ul class="vlist">${h.map((x) => `<li><div><b>${esc(x.title)}</b><small>${fmtDate(x.ts)}${x.time != null ? ' · ' + mmss(x.time) : ''}${x.limit ? ' of ' + mmss(x.limit) + ' limit' : ''}</small></div><span>${laneChip(x.status)}${x.status === 'go' || x.status === 'nogo' ? ` <a class="btn sm" href="#lanes-${esc(x.session)}">Review</a>` : ''}</span></li>`).join('')}</ul>` : '<p class="empty">No lanes run yet.</p>';
@@ -1027,4 +1059,4 @@ $('#resetSubmit').addEventListener('click', async () => {
     if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
   });
 })();
-window.__ICT = { bus, store, registry, orient, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; } };
+window.__ICT = { bus, store, registry, orient, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; }, casePlayer };

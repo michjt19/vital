@@ -1,6 +1,6 @@
 ---
 name: compliance-reviewer
-description: Read-only gate that checks VITAL content and UI for training-aid framing, no certification or qualification claims, licensing (no reproduced Deployed Medicine or Fieldcraft text), PII, distribution statements, and the offline/no-network rule. Use before Sam's approval on every content change and on every UI copy change.
+description: Read-only gate that checks VITAL content and UI for training-aid framing, no certification or qualification claims, licensing (no reproduced Deployed Medicine or Fieldcraft text), PII, distribution statements, and the own-site-files rule (no third-party hosts). Use before Sam's approval on every content change and on every UI copy change.
 tools: Read, Grep, Glob
 model: sonnet
 ---
@@ -26,7 +26,7 @@ files; you return PASS or FIX with exact locations.
 4. **Forms.** VITAL never reproduces or mimics DA 7442, DA 7741/7742 as official forms, or DD 1380 as
    a fillable record of real care.
 5. **PII / data.** No real names, units, DODIDs or patient data in content or examples.
-6. **Offline.** No network calls, CDNs or external resources added to the build (CLAUDE.md).
+6. **Own files only.** No CDNs, third-party hosts or external resources added; assets load from the app's own site (CLAUDE.md).
 7. **Test scenarios.** Nothing resembles a CMSD Table IV scenario.
 
 # Output

@@ -14,7 +14,9 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 
 // Test-only build: every task switched on, written to dist-test/ (CI deploys dist/ and never sets this).
 const ALL_TASKS = process.env.VITAL_ALL_TASKS === '1';
-const OUT = ALL_TASKS ? 'dist-test' : 'dist';
+// Local preview of tasks not yet live, e.g. VITAL_PREVIEW=derm-0125 (comma separated). Never deployed.
+const PREVIEW = (process.env.VITAL_PREVIEW || '').split(',').filter(Boolean);
+const OUT = ALL_TASKS || PREVIEW.length ? 'dist-test' : 'dist';
 
 // --- font embedding ---
 const FONT_DIR = 'assets/fonts';
@@ -51,6 +53,7 @@ const r = await build({
     // About page and sign-in footer: one version (package.json) and the date this file was built (UTC).
     '__APP_VERSION__': JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version),
     '__BUILD_DATE__': JSON.stringify(new Date().toISOString().slice(0, 10)),
+    '__PREVIEW__': JSON.stringify(PREVIEW),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
   },
@@ -79,7 +82,7 @@ const CSP = [
   "img-src 'self' data: blob:",
   'font-src data:',
   "media-src 'self' data: blob:",
-  `connect-src https://${supa.host} wss://${supa.host}`,
+  `connect-src 'self' https://${supa.host} wss://${supa.host}`, // 'self': our own asset files
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -90,6 +93,10 @@ const CSP = [
 if (!out.includes('content="__CSP__"')) { console.error('ERROR: CSP placeholder missing from template.html'); process.exit(1); }
 out = out.replace('content="__CSP__"', () => `content="${CSP}"`); // the meta sits outside every <script>: hashes stay valid
 fs.writeFileSync(`${OUT}/ict_sim_engine.html`, out);
+// files the app fetches from its own site
+fs.mkdirSync(`${OUT}/assets`, { recursive: true });
+fs.copyFileSync('src/assets/patient.json', `${OUT}/assets/patient.json`);
+fs.cpSync('src/assets/adtmc', `${OUT}/assets/adtmc`, { recursive: true }); // ADTMC page images (algoview.js)
 console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`, `· CSP ${scriptHashes.length} script hash(es)`);
 
 // Write index.html redirect so GitHub Pages root resolves to the engine

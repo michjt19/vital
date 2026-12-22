@@ -107,18 +107,17 @@ input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus)}
 .empty{color:var(--text-3)}
 
 /* ── Status chips ── */
-.st{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--font);padding:5px 10px;border-radius:var(--r-pill);white-space:nowrap;background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
-.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.st-complete{color:var(--go);background:var(--go-soft);border-color:transparent}
-.st-due{color:var(--warn);background:var(--warn-soft);border-color:transparent}
-.st-overdue{color:var(--nogo);background:var(--nogo-soft);border-color:transparent}
+.st{display:inline-block;font:600 13px/1.3 var(--font);white-space:nowrap;color:var(--text-2)}
+.st-complete{color:var(--go)}
+.st-due{color:var(--warn)}
+.st-overdue{color:var(--nogo)}
 .nudge{grid-column:span 12;order:-2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px;border-radius:var(--r-lg);background:var(--info-soft);border:1px solid color-mix(in srgb,var(--info) 30%,transparent);font-size:15px}.nudge p{margin:0;flex:1 1 260px}.nudge .row{margin:0}
 .lanestrip{display:grid;gap:2px;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-lg);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);font-size:14px}
 label.inline{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-weight:500}
 .laneverdict{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:10px}
 .checks input[type=checkbox],label.inline input[type=checkbox]{min-height:0;width:18px;height:18px;padding:0;margin:2px 0 0;flex:none}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 16px}.checks label{display:flex;gap:8px;align-items:flex-start;font-size:14px;min-height:32px}.checks input{margin-top:3px}
-.st-in-progress{color:var(--info);background:var(--info-soft);border-color:transparent}
+.st-in-progress{color:var(--info)}
 .st-planned{color:var(--text-3)}
 
 /* ── Tags / badges ── */
@@ -387,7 +386,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
         <section id="catSkillsSec" class="catsec" aria-labelledby="catSkillsT" hidden><h2 id="catSkillsT">Additional skills (Non-ICTs)</h2>
           <p class="small" id="catSkillsSub">Supporting skills that are not Individual Critical Tasks. They have no ICT task number and do not count toward ICT readiness.</p>
           <ul id="catSkills" class="catgrid"></ul></section>
-        <p class="small" style="margin-top:18px">Shows the delivered ICTs for the MOS in your profile, then Additional skills (Non-ICTs). Each package passes the engine contract check at load. A training aid that supplements hands-on instruction.</p></div>
+        <p class="small" style="margin-top:18px">Training aid only. VITAL supplements hands-on training and evaluation by qualified trainers; it does not replace them.</p></div>
     </section>
 
 <!-- ===== TASK DETAIL ===== -->
@@ -414,6 +413,10 @@ ol.stepl b{display:block;font-size:14px;font-weight:600;color:var(--text)}ol.ste
 .launch .opt{display:block;text-align:left;padding:14px 16px;border:1px solid var(--border-2);border-radius:var(--r-lg);background:var(--surface-2);cursor:pointer;width:100%;font-weight:400;min-height:auto;border-radius:var(--r-lg)}
 .launch .opt b{display:block;font-size:15px;font-family:var(--font-display);font-weight:700}.launch .opt small{display:block;color:var(--text-2);font-size:13px;margin-top:3px}
 .launch .opt.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);border-radius:var(--r-lg)}.launch .opt.primary small{color:rgba(255,255,255,.65)}
+.launch .opt{transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease,border-color .15s ease}
+.launch .opt:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 2px 4px rgba(20,20,19,.07);background:var(--hover);border-color:var(--text-3)}
+.launch .opt.primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
+.launch .opt:active:not(:disabled){transform:translateY(0);box-shadow:none}
 .cautions{margin:0;padding-left:18px}.cautions li{margin:4px 0}
 @media(max-width:980px){.tdhead,.tdgrid{grid-template-columns:1fr}.tdhead .tdimg{order:-1;height:180px}.cs{grid-template-columns:1fr}}
 </style>
@@ -473,20 +476,21 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 </style>
     <section id="v-help" class="view" hidden aria-labelledby="helpTitle">
       <div class="pagehead"><div><p class="kicker">Help</p><h1 id="helpTitle" tabindex="-1">Help &amp; tutorials</h1><p class="sub">How the simulator works, how you are graded, and every control.</p></div></div>
-      <div class="card orient" id="helpTour" style="margin-bottom:16px"><span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>Guided tour</h2><p>A two-minute walk through the app: Home, the task catalog, your record, practice lanes and Settings. Inside any run, the Simulation Guide button lists every control.</p></div><div class="row" style="margin:0"><button type="button" data-act="tour">Take the tour</button></div></div>
+      <div class="card orient" id="helpTour" style="margin-bottom:16px"><span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>Guided tour</h2><p>A two-minute walk through the app: Home, the task catalog, your record, practice lanes and Settings. Each run opens with a short brief before it starts.</p></div><div class="row" style="margin:0"><button type="button" data-act="tour">Take the tour</button></div></div>
       <div class="card" style="margin-bottom:16px"><h2 style="margin-bottom:12px">Instructor quick-start: running a session</h2><ol class="steps-doc">
         <li><b>Instructional run</b> — hints and coaching; repeat until the sequence is clean.</li>
-        <li><b>Evaluation run</b> — GO / NO-GO under standard tolerances. Safety-critical errors end the run.</li>
-        <li><b>Knowledge check</b> — 10 random items, 100% to pass; misses route to targeted practice and a fresh test.</li>
-        <li><b>Print the completion record</b> (ICTs) and validate hands-on on a trainer/manikin. Sign GO / NO-GO. Additional skills print a practice record with no sign-off.</li>
+        <li><b>Evaluation run</b> — GO / NO-GO with no hints. The whole run is graded when the Soldier ends it.</li>
+        <li><b>Print the transcript</b> from My training, then validate hands-on on a trainer/manikin. The transcript is a practice record, not a sign-off.</li>
         <li><b>Record ICT credit</b> in your unit's training system IAW unit SOP. Records are saved to each Soldier's VITAL account automatically.</li></ol></div>
       <div class="helpgrid">
-        <div class="card"><h2 style="margin-bottom:14px">Controls</h2><dl class="ctl" id="helpCtl"><!-- filled from src/engine/guide.js GUIDE_CONTROLS: the same list as the Simulation Guide --></dl>
-          <dl class="ctl"><dt>Simulation Guide</dt><dd>Button in every run: lists these controls and pauses the run while open. Graded runs show the paused time in the after-action review.</dd></dl></div>
+        <div class="card"><h2 style="margin-bottom:14px">Controls</h2><!-- both lists are filled from src/engine/guide.js: the same lists as the Simulation Guide -->
+          <div id="helpCase"><h3>Sick-call tasks</h3><dl class="ctl" id="helpCaseCtl"></dl></div>
+          <div id="helpHandsOn"><h3>Hands-on tasks</h3><dl class="ctl" id="helpCtl"></dl></div>
+          <dl class="ctl"><dt>Simulation Guide</dt><dd>Every task has this button during the run. It lists that task's controls and pauses the run while open.</dd></dl></div>
         <div class="card"><h2 style="margin-bottom:14px">How you're graded</h2>
-          <p class="small" style="font-size:14px"><b>Evaluation mode</b> (default) mirrors GO / NO-GO: no hints, standard tolerances, timer on. Sequence is enforced and safety-critical errors end the run immediately as NO-GO.</p>
-          <p class="small" style="font-size:14px"><b>Instructional mode</b> coaches you: hints, wider tolerances, no failure. Use it to learn; it is never scored GO.</p>
-          <p class="small" style="font-size:14px">After a GO you take a <b>10-question knowledge check</b> drawn from a 15–25 item bank. <b>100% is required.</b> Miss any and you get targeted practice on only the related steps, then a fresh test.</p></div>
+          <p class="small" style="font-size:14px"><b>Evaluation</b> mirrors GO / NO-GO: no hints and no corrections. Order counts. The whole run is graded when you end it, and one failed measure makes it a NO-GO.</p>
+          <p class="small" style="font-size:14px"><b>Instruction</b> coaches you step by step and corrects a wrong choice right away. Use it to learn; it is never scored GO.</p>
+          <p class="small" style="font-size:14px">One Evaluation GO checks off the task in VITAL. It is a practice result, not a hands-on validation.</p></div>
         <div class="card faq"><h2 style="margin-bottom:8px">FAQ</h2>
           <details><summary>Does this replace hands-on training?</summary><p>No. It is a training aid that supplements hands-on instruction and sign-off by a qualified trainer. Real patient care follows current guidelines and your unit SOP.</p></details>
           <details><summary>Where is my data stored?</summary><p>In your VITAL account. Your training records and profile (name, rank, MOS, unit) save to your account as you train, so they follow you to any device you sign in on. VITAL is an online platform and needs an internet connection. You can delete your account and its records in Settings → Account. Never enter SSN or DoD ID. Export your record as xAPI from My training.</p></details>
@@ -565,7 +569,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
         <div class="card"><h2 style="margin-bottom:10px">What VITAL is</h2><p class="small" style="font-size:14px">VITAL (Virtual Individual Task Assessment &amp; Learning) is browser-based practice for the 68W Skill Level 1 Individual Critical Tasks. It is built for Soldiers who want repetitions between hands-on sessions, and for the trainers who run them.</p></div>
         <div class="card"><h2 style="margin-bottom:10px">How training works</h2><ul class="reflist"><li><b>Instruction</b>: step through the task in order, with guidance at each step.</li><li><b>Evaluation</b>: perform the task without prompts and receive a practice GO / NO-GO against the task's performance measures. This is not an official evaluation.</li><li><b>After-action review</b>: see what you missed, then practice the steps that need work.</li></ul></div>
         <div class="card"><h2 style="margin-bottom:10px">Sources</h2><p class="small" style="font-size:14px">Task content is written from, and cites, these publications. VITAL cites licensed material and does not reproduce it.</p><ul class="reflist"><li>Individual Critical Task List, 68W Skill Levels 1–4 (08 Apr 2026) and the ICT task outlines (Mar 2026)</li><li>TC 8-800, Combat Medic Training, Certification, and Qualification (07 Dec 2026)</li><li>DA Form 7741 (Medical) and DA Form 7742 (Trauma) grade sheets (Dec 2021), used as sources for performance measures</li><li>Tactical Combat Casualty Care (TCCC) Guidelines, CoTCCC / JTS (01 May 2026), CC BY-NC-ND 4.0: cited, not reproduced</li><li>MEDCOM Pam 40-7-21, Algorithm Directed Troop Medical Care (ADTMC) (13 Nov 2019)</li><li>Joint Trauma System Clinical Practice Guidelines, edition cited on each task</li></ul></div>
-        <div class="card"><h2 style="margin-bottom:10px">Content review</h2><p class="small" style="font-size:14px">Each task is checked against its sources, then reviewed for training-aid wording, licensing and consistency with the rest of VITAL before release. Subject-matter-expert sign-off is in progress, and not every task has completed it yet.</p><p class="small" style="font-size:14px">A task marked “⚠ Under review” is being revised after a report. If something looks wrong, use <b>Report an issue with this task</b> on the task page.</p></div>
+        <div class="card"><h2 style="margin-bottom:10px">Doctrine based</h2><p class="small" style="font-size:14px">Each task is built from the publications listed on this page.</p><p class="small" style="font-size:14px">A task marked “⚠ Under review” is being revised after a report. If something looks wrong, use <b>Report an issue with this task</b> on the task page.</p></div>
         <div class="card" id="abPrivacy"><h2 style="margin-bottom:10px">Privacy &amp; your data</h2><p class="small" style="font-size:14px">VITAL stores your name, rank, MOS, unit, sign-in email and training results. They are saved to VITAL's database (Supabase, United States), protected by row-level security, and kept in your browser while you are signed in.</p><p class="small" style="font-size:14px">Only you see your training record. Administrators see the name, rank, MOS, unit and sign-in email you registered with so they can approve your account. They do not see your training results.</p><p class="small" style="font-size:14px">Signing out removes your data from this device. You can delete your account and every record stored with it at any time in Settings → Account. VITAL's security log cannot be edited by anyone. It keeps a note, under your account ID only, that the account was deleted, and the entries made before then: account approval decisions, and admin changes to the status of content reports you sent (which include the report's text). The log does not hold your name, email or training results.</p></div>
         <div class="card"><h2 style="margin-bottom:10px">Requirements &amp; accessibility</h2><ul class="reflist"><li>A current desktop or mobile browser with WebGL (3D graphics) turned on.</li><li>An internet connection. VITAL is an online platform.</li><li>In Settings: text size, reduce motion, Clinical or Dark theme, and a battery-saver graphics mode.</li></ul></div>
         <div class="card"><h2 style="margin-bottom:10px">Support</h2><ul class="reflist"><li><b>Content problems</b>: use <b>Report an issue with this task</b> on the task page. The VITAL admin sees the report, not your name.</li><li><b>Account access or approval</b>: contact your VITAL administrator.</li><li><b>Deleting your account</b>: Settings → Account → Delete account.</li><li><b>Using VITAL</b>: see Help &amp; tutorials.</li></ul></div>
@@ -814,6 +818,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
   <p class="small">About: <b id="issueWhere"></b>. Reports go to the VITAL admin without your name. Do not include patient or personal information.</p>
   <label class="small" for="issueNote">Note (optional)</label><textarea id="issueNote" maxlength="500" rows="4" style="width:100%"></textarea><p class="small muted" id="issueCount" aria-live="polite"></p>
   <p class="small" id="issueMsg" role="status"></p><div class="row"><button id="issueSend" class="primary">Send report</button><button id="issueCancel">Cancel</button></div></div></div>
+<div id="algoDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="algoT"><div class="box"><div class="algo-top"><h2 id="algoT">ADTMC Algorithm</h2><button id="algoClose" type="button">Close</button></div><div class="algo-bar"><label for="algoPick">Protocol<select id="algoPick"></select></label><div class="algo-tabs" role="group" aria-label="Page"><button type="button" data-algo="algorithm" aria-pressed="true">Algorithm</button><button type="button" data-algo="instructions" aria-pressed="false">Instructions</button></div></div><p class="small" id="algoHint">For reference only. Looking here does not pick the protocol for your patient.</p><p class="small" id="algoNote"></p><div class="algo-page" id="algoPage" tabindex="0" role="region" aria-label="Pamphlet page"><p class="small" id="algoMsg" role="status"></p><div id="algoList" class="algo-list"></div><img id="algoImg" alt="" hidden></div><p class="small muted algo-foot"><span id="algoSrc"></span><span>Training aid only. Supplements hands-on training.</span></p></div></div>
 <div id="simGuideDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="sgT"><div class="box"><p class="kicker" id="sgKicker">Run paused</p><h2 id="sgT">Simulation Guide</h2><p class="small" id="sgNote"></p><dl class="ctl" id="sgList"></dl><div id="sgTask"></div><p class="small muted">Training aid only — supplements hands-on training.</p><div class="row"><button id="sgClose" class="primary" type="button">Close</button></div></div></div>
 <div id="exitDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="exT"><div class="box"><p class="kicker">Leave task</p><h2 id="exT">Exit this task?</h2><p class="small">An unfinished run is logged as abandoned. Completed runs and tests stay in your record.</p><div class="row"><button id="exitLeave" class="primary">Exit task</button><button id="exitStay">Stay</button></div></div></div>
 
@@ -836,6 +841,12 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 #hud .hbtns button{min-height:38px;padding:6px 10px;font-size:13px;background:transparent;border-color:transparent;color:var(--text-2);border-radius:var(--r-pill)}#hud .hbtns button:hover{background:var(--hover);color:var(--text)}
 #simGuideBtn{flex:none;min-height:38px;padding:6px 14px;font:600 13px var(--font);color:var(--accent-text);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:var(--r-pill);white-space:nowrap}#simGuideBtn:hover{border-color:var(--accent)}
 @media(max-width:600px){#simGuideBtn{white-space:normal;line-height:1.1;max-width:84px;padding:4px 10px;font-size:12px}}
+/* ADTMC pages: a white pamphlet page in a soft frame. The page scrolls; the controls above it stay put. */
+#algoDlg .box{width:min(900px,100%);height:calc(100dvh - 32px);display:flex;flex-direction:column;padding:18px 22px 14px}.algo-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.algo-top h2{margin:0}.algo-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:10px 0}#algoDlg .algo-bar label{flex:1 1 260px;min-width:0;margin:0}.algo-bar select{width:100%;min-width:0}
+.algo-tabs{display:flex;gap:4px;padding:4px;background:var(--bg-2);border:1px solid var(--border);border-radius:999px}.algo-tabs button{min-height:36px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--text-2);box-shadow:none}.algo-tabs button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+#algoDlg p.small{margin:0 0 8px}#algoDlg p.small:empty{display:none}#algoDlg .algo-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;margin:8px 0 0}.algo-page{flex:1;min-height:0;overflow:auto;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r-lg)}.algo-page img{display:block;width:100%;min-width:620px;height:auto;background:#fff}.algo-page img[hidden]{display:none}#algoDlg .algo-page p{padding:20px;margin:0}
+.algo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;padding:14px}.algo-list[hidden]{display:none}.algo-list .cp-chip{width:100%;min-height:44px;text-align:left;justify-content:flex-start}
+.cp-algo{position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:999px;box-shadow:var(--shadow-lg);font-weight:600;font-size:14px}.cp-algo[hidden]{display:none}.cp-algo .ico{width:20px;height:20px}
 #simGuideDlg .box{width:min(600px,100%);max-height:calc(100vh - 32px);overflow-y:auto}#simGuideDlg .ctl{margin:12px 0}#simGuideDlg h3{font:600 12px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;margin:18px 0 8px;color:var(--text-3)}#simGuideDlg ul{margin:0;padding-left:20px;font-size:14px;color:var(--text-2)}
 #hud .hbtns button{gap:6px}#hud .hbtns .ico{width:18px;height:18px}#dbgBtn[aria-pressed=true]{background:var(--info-soft)!important;color:var(--info)!important}#soundBtn[aria-pressed=false]{color:var(--text-3)!important}#soundBtn[aria-pressed=false] span{text-decoration:line-through}
 #prog{display:none}
@@ -881,6 +892,51 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 #dbg{position:fixed;top:76px;right:10px;bottom:112px;width:min(320px,calc(100vw - 20px));z-index:8;overflow:auto;background:var(--surface);border:1px solid color-mix(in srgb,var(--info) 50%,transparent);border-radius:var(--r-xl);padding:16px;font:13px/1.5 var(--font);box-shadow:var(--shadow-lg)}
 #dbg header{display:flex;justify-content:space-between;align-items:center;gap:8px}#dbg header b{color:var(--info)}#dbg button{min-height:36px;padding:4px 12px;font-size:13px}
 #dbg label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;font-family:var(--mono);font-size:12px}#dbg input[type=number]{width:90px;min-height:32px;padding:4px 6px;font:13px var(--mono)}
+#case{position:fixed;inset:0;z-index:6;pointer-events:none;font-size:15px}#case>*{pointer-events:auto}
+.cp-panel{position:absolute;top:12px;left:12px;bottom:12px;width:min(384px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:14px 20px 16px}
+.cp-panel header{display:flex;justify-content:space-between;align-items:center}
+.cp-rail{display:flex;gap:4px;list-style:none;margin:12px 0 8px;padding:0}.cp-rail li{flex:1;height:5px;border-radius:3px;background:var(--border)}.cp-rail li.d{background:var(--go)}.cp-rail li.c{background:var(--accent)}
+.cp-stepn{margin:0;font-size:13px;color:var(--text-3)}.cp-panel h2{font:700 23px/1.2 var(--font-display);letter-spacing:-.01em;margin:2px 0 6px}.cp-panel h2.ok{color:var(--go)}.cp-panel h2.bad{color:var(--nogo)}
+.cp-panel h3{font:600 14px var(--font);margin:18px 0 6px}.cp-how{margin:0 0 18px;color:var(--text-2);font-size:14px;line-height:1.5}
+.cp-body{flex:1;overflow-y:auto;margin:6px -6px 0;padding:4px 6px}.cp-body .ititle,.cp-body .ititle+p{margin:4px 0}
+/* Step parts: every step is a stack of parts, each a small caps label over its controls. One text size (14px) for controls and notes, 13px for secondary lines, and the same gap between parts on every step. */
+.cp-part{margin:0 0 18px}.cp-part:last-child{margin-bottom:6px}.cp-label{margin:0 0 8px;font:600 11.5px/1.3 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}.cp-label span{font-weight:400;letter-spacing:0;text-transform:none}.cp-note{margin:0;font-size:14px;line-height:1.5;color:var(--text-2)}.cp-part select{display:block;width:100%;min-height:40px;margin:0}.cp-slot{display:flex;align-items:center;min-height:44px;padding:8px 12px;border:1.5px dashed var(--border-2);border-radius:var(--r);font-size:14px;color:var(--text-3)}.cp-slot.on{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text);font-weight:600}.cp-or{margin:8px 0;font-size:13px;color:var(--text-3)}.cp-rows{display:flex;flex-direction:column;gap:2px}.cp-rows .cp-row{margin:0;padding:5px 8px;font-size:14px;line-height:1.35;border-color:transparent}.cp-rows .cp-row:hover{background:var(--hover)}.cp-rows .cp-row.on{border-color:transparent;background:var(--accent-soft)}.cp-stack{flex-direction:column;align-items:stretch}.cp-stack .cp-chip{width:100%}.cp-part>.cp-reply{margin-top:8px;padding:0;font-size:13px}
+.cp-chips{display:flex;flex-wrap:wrap;gap:6px}.cp-chip{min-height:36px;padding:6px 12px;font:500 14px/1.3 var(--font);text-align:left;border-radius:var(--r)}.cp-chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+.cp-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:4px 0;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;line-height:1.4}.cp-row input{flex:none;width:16px;height:16px;min-height:0;padding:0;margin:2px 0 0;accent-color:var(--accent)}.cp-row.on{border-color:var(--accent);background:var(--accent-soft)}
+.cp-sel{display:block;margin:12px 0 4px;font-size:14px;color:var(--text-2)}.cp-sel select{display:block;width:100%;margin-top:4px}
+.cp-list{list-style:none;padding:0;margin:0}.cp-list li{font-size:14px;padding:7px 10px 7px 34px;position:relative;border-bottom:1px solid var(--border)}.cp-list li::before{content:"";position:absolute;left:6px;top:11px;width:16px;height:16px;border-radius:50%;border:2px solid var(--border-2)}.cp-list li.ok::before{background:var(--go);border-color:var(--go)}
+.cp-fix{background:var(--nogo-soft);border-left:4px solid var(--nogo);border-radius:var(--r-sm);padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.45}.cp-fix strong{color:var(--nogo)}.cp-fix span{display:block;margin-top:4px;font-weight:600}
+.cp-panel header .linkbtn{min-width:44px;min-height:44px;text-align:left}.cp-panel header .cp-guide{margin-left:auto;margin-right:12px}
+.cp-body section:not(:empty):not([hidden])~section:not(:empty):not([hidden]){border-top:1px solid var(--border);margin-top:4px;padding-top:18px}
+.cp-miss,.cp-leave,.cp-said-ok{border:1px solid var(--border-2);border-radius:var(--r-sm);padding:10px 12px;margin:8px 0 0;font-size:14px;line-height:1.45;background:var(--warn-soft)}.cp-said-ok{background:var(--go-soft)}
+.cp-leave span{display:flex;gap:8px;margin-top:8px}.cp-leave button{min-height:44px}
+.cp-done{margin:0 0 6px;font-weight:600;font-size:14px;color:var(--go)}
+.cp-asks{display:flex;flex-direction:column;gap:2px}.cp-asks .cp-chip{width:100%;flex:none;justify-content:flex-start;min-height:26px;padding:2px 10px;font-size:13px;line-height:1.2}.cp-reply{margin:0;padding:1px 11px 2px;font-size:12.5px;line-height:1.3;color:var(--text-2)}
+.cp-summary{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);padding:2px 12px;margin-top:12px;font-size:14px;line-height:1.45}.cp-summary p{margin:8px 0}
+html[data-theme=light] .cp-panel input{color-scheme:light}
+.cp-pairs{display:grid;grid-template-columns:.93fr 1.07fr;gap:6px;list-style:none;margin:0;padding:0}.cp-pairs li{border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 7px;font-size:13px;line-height:1.35}.cp-pairs li.ok{border-color:var(--go);background:var(--go-soft)}.cp-pairs b,.cp-pairs span{display:block}
+@media(min-width:701px){.cp-panel.wide{width:min(760px,calc(100vw - 24px))}section[data-step=note]{display:grid;grid-template-columns:1.2fr 1fr;column-gap:24px;row-gap:8px;align-content:start}section[data-step=note]>p{grid-column:1/-1}section[data-step=note]>.row{grid-column:2;grid-row:7;align-self:end;margin:0}section[data-step=note]>label.fld{grid-column:1;margin:0}section[data-step=note]>p{margin:0}section[data-step=note] select{min-height:36px;padding:4px 12px}section[data-step=note]{row-gap:6px}section[data-step=note]>fieldset{grid-column:2;grid-row:3/span 4;margin:0}}
+.cp-recap{list-style:none;margin:8px 0;padding:0;font-size:14px}.cp-recap li{padding:3px 0}.cp-recap li span{display:inline-block;width:18px;font-weight:700;color:var(--go)}.cp-recap li.again span,.cp-recap small{color:var(--warn)}
+.cp-body>.cp-note{margin:0 0 14px}.cp-brief{margin:0 0 14px;font-size:14px;color:var(--text-2)}.cp-brief summary{cursor:pointer;font-weight:600;color:var(--text)}.cp-brief p{margin:8px 0 0;line-height:1.5}
+.cp-asks{gap:6px}.cp-asks .cp-chip{min-height:36px;font-size:14px}.cp-said{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.cp-said li{font-size:14px;line-height:1.35}.cp-said b{font-weight:600}.cp-said .cp-reply{padding:2px 0 0;font-size:13px}
+.cp-panel footer{display:flex;justify-content:space-between;gap:8px;padding-top:12px;border-top:1px solid var(--border);margin-top:8px}
+.cp-tray{position:absolute;left:408px;right:12px;bottom:12px;display:flex;justify-content:center;gap:4px;padding:8px;background:linear-gradient(180deg,var(--surface),var(--bg-2));border:1px solid var(--border-2);border-radius:var(--r-lg);box-shadow:var(--shadow-lg),inset 0 2px 0 var(--raised);overflow-x:auto}
+.cp-tool{flex:1;max-width:92px;min-width:66px;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:8px 3px;border-radius:var(--r);border-color:transparent;background:transparent;font:500 11.5px/1.2 var(--font);cursor:grab;touch-action:none}.cp-tool svg{width:32px;height:32px;flex:none}.cp-tool:hover{background:var(--hover)}.cp-tool.held{background:var(--accent-soft);border-color:var(--accent)}.cp-tool.placed{position:relative;cursor:default;color:var(--text-3)}.cp-tool.placed:hover{background:transparent}.cp-tool.placed::after{content:"\2713";position:absolute;top:4px;right:8px;font:700 13px/1 var(--font);color:var(--go)}
+.cp-ghost{position:fixed;left:0;top:0;width:48px;height:48px;pointer-events:none;color:var(--accent-text);background:var(--surface);border:1px solid var(--accent);border-radius:50%;box-shadow:var(--shadow-lg);padding:8px}.cp-ghost svg{width:30px;height:30px}
+.casemeasures{list-style:none;padding:0}.casemeasures li{margin:6px 0}.casemeasures .ok b{color:var(--go)}.casemeasures .bad b{color:var(--nogo)}
+/* Phones: patient on top, then the whole tray, then the step panel. --cp-sheet is the panel height, --cp-tray the two-row tray. */
+@media(max-width:700px){
+  body.in-case{--cp-sheet:40dvh;--cp-tray:134px}body.in-case #gl{height:calc(100dvh - var(--cp-sheet) - var(--cp-tray) - 16px)}
+  #case{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:8px}#case>[hidden]{display:none}
+  .cp-panel{position:static;order:2;flex:none;width:100%;height:var(--cp-sheet);overflow-y:auto;padding:10px 14px 0}
+  .cp-algo{top:8px;right:8px;font-size:13px;padding:0 14px 0 11px}#algoDlg{padding:8px}#algoDlg .box{height:calc(100dvh - 16px);padding:12px 12px 10px}
+  .cp-panel h2{font-size:19px}.cp-rail{margin:8px 0 6px}.cp-body{flex:none;overflow:visible}.cp-fix{scroll-margin-bottom:68px}
+  .cp-panel footer{position:sticky;bottom:0;background:var(--surface);margin-top:auto;padding:8px 0 10px}
+  .cp-tray{position:static;order:1;flex:none;height:var(--cp-tray);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:0;padding:4px}
+  .cp-tool{min-width:0;max-width:none;min-height:0;padding:5px 0;gap:3px;font-size:10px}.cp-tool svg{width:26px;height:26px}
+}
+.cp-body .fld{display:block}.cp-body .fld select,.cp-body .fld input{display:block;width:100%}.cp-body .fchecks{border:0;padding:0}.cp-body .fchecks label{display:block;padding:3px 0}.cp-body .fchecks input{display:inline;width:auto;min-height:0}
+@media(prefers-reduced-motion:no-preference){.cp-fix{animation:cpin .18s ease-out}@keyframes cpin{from{opacity:0;translate:0 6px}}}
 #dbg pre{white-space:pre-wrap;background:var(--bg-2);padding:8px;border-radius:var(--r-sm);font:12px var(--mono);border:1px solid var(--border)}#dbgCal{color:var(--warn);font-family:var(--mono);font-size:12px}
 </style>
 <header id="hud" hidden>
@@ -900,6 +956,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 <section id="inst" aria-live="polite" hidden></section>
 <nav id="tray" aria-label="Kit" hidden></nav>
 <div id="readout" hidden></div>
+<aside id="case" aria-label="Patient encounter" hidden></aside>
 <aside id="dbg" hidden aria-label="Instructor and debug panel">
   <header><b>Instructor / debug</b><button id="dbgClose" aria-label="Close instructor panel">✕</button></header>
   <p class="small">Never default. Every override is logged and voids GO for the run.</p>

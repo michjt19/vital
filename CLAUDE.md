@@ -2,7 +2,7 @@
 
 ## Non-negotiables
 
-- **Offline single file**: `npm run build` in `ict-sim-engine/engine/` produces `dist/ict_sim_engine.html` — one file, no network calls, no CDN links, no external resources.
+- **Online website, own files only**: the app is served as a website (decided by Sam, Dec 2026; it replaces the offline single-file rule). `npm run build` in `ict-sim-engine/engine/` produces `dist/ict_sim_engine.html`, which may load its own assets (3D models, textures) from the same site. No CDN links or third-party hosts.
 - **No new runtime libraries**: devDependencies used only at build time are fine; nothing that ships at runtime beyond esbuild, three.js, and the embedded fonts.
 - **No hidden behavior**: every validator, tolerance, timer, and step logic must be auditable in source. No silent fallbacks that change outcomes.
 - **Stable IDs**: element `id`, `data-nav`, `data-act`, `data-launch`, `data-f`, `data-mos`, `data-k`, `data-v`, `data-text` attributes, event names, and stored-record formats never change without a migration.

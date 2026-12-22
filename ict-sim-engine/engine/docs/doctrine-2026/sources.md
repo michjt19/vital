@@ -19,7 +19,7 @@ the librarian updates it (search + date checked) before the content proceeds.
 | DA Form 7741 (Medical) / DA Form 7742 (Trauma) grade sheets | DEC 2021 (still in use, per Sam) | 2026-12-14 | Distribution unlimited | `grade-sheets/` |
 | DA Form 7442 Tables tracking sheet | DEC 2026 | 2026-12-14 | Contains PII fields; VITAL never reproduces it | `army/` |
 | FY27 68W ICTL training calendar (MEDDAC-AK) | FY27 | — | Unit example | `army/` |
-| MEDCOM Pam 40-7-21 ADTMC | 13 Nov 2019 | 2026-12-14 (edition cited by outlines) | Distribution unlimited | `adtmc/` |
+| MEDCOM Pam 40-7-21 ADTMC | 13 Nov 2019 | 2026-12-14 (edition cited by outlines) | Public (Sam, 2026-12-21); no distribution statement found in the pamphlet. Pages 112-147 are shown in the app (D28) | `adtmc/` |
 | Combat Medic Specialist Fieldcraft — Fieldcraft II (Part 3 of 3), Ch. 22–30 | 1st ed. (released 31 Jan 2024) | 2026-12-14 | **All rights reserved** — reference only | `fieldcraft/` |
 | Fieldcraft Part 1 *Limited Primary Care* | 1st ed. (Oct 2023) | not in hand (host unreachable) | All rights reserved | — |
 | Fieldcraft Part 2 *Fieldcraft I* (incl. Ch. 20 Shock) | **unpublished** | 2026-12-14 | — | — |

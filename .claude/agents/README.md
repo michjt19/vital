@@ -25,7 +25,7 @@ approver** for all content and workflows (decisions log D10). No role may mark c
 | `casualty-physiology-modeler` | Vitals and findings over time and in response to actions; TC 8-800 2-45c consistency | Physiology data |
 | `assessment-designer` | Scoring: critical criteria, timers, points, 85% line, rating bands, knowledge checks, AAR feedback | Scoring data |
 | `sim-engineer` | Implements packages, lanes, UI and migrations within CLAUDE.md non-negotiables | Code |
-| `compliance-reviewer` | Training-aid wording, no certification claims, licensing (no reproduced licensed text), PII, offline rule | No (report) |
+| `compliance-reviewer` | Training-aid wording, no certification claims, licensing (no reproduced licensed text), PII, own-site-files rule | No (report) |
 | `consistency-auditor` | Cross-checks every artifact against every other: decisions ↔ sources ↔ ICTL ↔ packages ↔ scenarios ↔ scoring ↔ UI copy ↔ docs | No (report) |
 | `qa-verifier` | Build, tests, run the app, confirm behavior and records/migrations before ship | Tests only |
 

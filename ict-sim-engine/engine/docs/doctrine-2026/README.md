@@ -191,6 +191,8 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 37 | 081-000-0125 C-8: CMC Module 6 | Module 6 includes a Wound Closure Device card (`SC-26 15 MAY 2025`); it is not in the 081-000-0125 measures, standards or Tab C | Out of the ICT measures (D12); not built unless Sam asks. Card ID collides with M15 (row 26) |
 | 38 | 081-000-0049 C-3: DA 7742 10e(4)/10f(4) | Sheet: consider TQ conversion if evacuation delayed >2 h; TCCC 2026 §6g(2): convert as soon as possible when the three criteria are met, effort within 2 h | **D1**: TCCC §6g(2) wording; 0-point item, no scoring impact |
 | 39 | 081-000-0049 C-7: CMC M5 TTA checklist (30 MAY 26) | C item "Verbalized the meaning of MARCH PAWS"; TC 8-800 2-44: no verbalization | **D11**: knowledge item is selected/typed in VITAL, never a substitute for performing a skill |
+| 40 | 081-68W-0125: MEDCOM Pam 40-7-21 J-6 (pp. 122-123) | Text: antifungal cream twice a day for one week; flowchart: lotion, ointment, powder or spray twice a day for 4-8 weeks | **D26**: the patient is given cream, so one week |
+| 41 | 081-68W-0125 step 2c | Recheck every 5 or 15 minutes "per patient presentation"; no source in hand says which presentation gets 5 | **D23**, **D26**, **D27**: 15 minutes is taught for the two stable patients and 5 is noted, not failed; `NEED SOURCE` before any 5-minute patient |
 
 ## 7. What we still don't have
 
