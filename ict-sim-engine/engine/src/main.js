@@ -938,7 +938,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- auth form handlers ----------
-function showAuthError(id, msg) { const el = $(id); el.textContent = msg; el.hidden = !msg; }
+// The message sits above the form, so bring it into view when the form is scrolled down to its button.
+function showAuthError(id, msg) { const el = $(id); el.textContent = msg; el.hidden = !msg; if (msg) el.scrollIntoView({ block: 'nearest' }); }
 
 $('#authToLogin').addEventListener('click', () => { location.hash = '#login'; });
 $('#authToRegister').addEventListener('click', () => { location.hash = '#register'; });

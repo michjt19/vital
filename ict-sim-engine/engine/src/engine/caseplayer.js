@@ -310,11 +310,18 @@ export function createCasePlayer({ R, store, bus }) {
 
   // A near miss counts: the closest part of the patient within 48 px of the release point, nearest ring first.
   // It only forgives the aim. A wrong body part or wrong item is still judged as wrong.
-  function nearest(sx, sy) {
-    for (const r of [0, 16, 32, 48]) for (let k = 0; k < (r ? 12 : 1); k++) {
-      const hit = scene.pick(sx + r * Math.cos((k * Math.PI) / 6), sy + r * Math.sin((k * Math.PI) / 6)); if (hit) return hit;
+  function nearest(sx, sy, rings = [0, 16, 32, 48], want = () => true) {
+    for (const r of rings) for (let k = 0; k < (r ? 12 : 1); k++) {
+      const hit = scene.pick(sx + r * Math.cos((k * Math.PI) / 6), sy + r * Math.sin((k * Math.PI) / 6)); if (hit && want(hit)) return hit;
     }
     return null;
+  }
+  // Where a released item landed. An item with a `margin` (config TOOLS) also counts on its own part when released that
+  // close beside it. A release on the area being treated always stays there.
+  function landed(t, sx, sy) {
+    const hit = nearest(sx, sy);
+    if (!t.margin || !hit || hit.part === run.c.site || t.parts.includes(hit.part)) return hit;
+    return nearest(sx, sy, [t.margin / 2, t.margin], (h) => t.parts.includes(h.part)) || hit;
   }
 
   // Gloves go on your own hands, so picking them in the tray puts them on; nothing is placed on the patient.
@@ -337,7 +344,7 @@ export function createCasePlayer({ R, store, bus }) {
   // An item released over the patient. Medicines and the compress also record the treatment given.
   function drop(id, sx, sy) {
     if (run.done || placed(id)) return;
-    const hit = nearest(sx, sy), t = C().TOOLS.find((x) => x.id === id);
+    const t = C().TOOLS.find((x) => x.id === id), hit = landed(t, sx, sy);
     run.miss = hit ? '' : `${t.label}: that missed the patient. Put it on the patient.`;
     if (!hit) return render();
     const c = run.c, parts = pkg.partsOf(t, c);

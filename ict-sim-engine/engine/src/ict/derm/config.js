@@ -259,12 +259,13 @@ export const VITALS_NONE = { v: 'none', t: 'Not taken, or not a full set' };
 // The instrument tray. parts = where on the patient the item belongs ([] = anywhere); site = it belongs on the area being
 // treated, which differs by patient; vital = it gives a reading (the values are the case's `readings`);
 // coach = Instruction-only words after the sign, for an item whose use is not obvious from its name.
+// margin = px around that part that still count as it, for a small part resting on a big one (a hand on the thigh).
 // self = used by the medic, not placed on the patient: tapping it in the tray uses it (gloves go on, the watch times breaths).
 export const TOOLS = [
   { id: 'shears', label: 'Shears' },
   { id: 'gloves', label: 'Exam gloves', parts: [], self: true },
   { id: 'tourniquet', label: 'Tourniquet' },
-  { id: 'spo2', label: 'Pulse oximeter', parts: ['hand'], where: 'a finger', vital: true, sign: 'Pulse and oxygen' },
+  { id: 'spo2', label: 'Pulse oximeter', parts: ['hand'], margin: 16, where: 'a finger', vital: true, sign: 'Pulse and oxygen' },
   { id: 'antibiotic', label: 'Antibiotic pills', treat: true, parts: ['head'], where: 'the mouth' },
   { id: 'cuff', label: 'BP cuff', parts: ['arm'], where: 'the upper arm', vital: true, sign: 'Blood pressure' },
   { id: 'antifungal', label: 'Antifungal cream', treat: true, site: true },
