@@ -10,6 +10,8 @@
 // whole run is graded when the learner ends the encounter, including the order rules in the package's logic.
 import { $, esc, shuffle, mulberry32, mmss } from './util.js';
 import { createCaseScene } from './casescene.js';
+import { loadBody } from './bodies.js';
+import { loadLooks } from './patientskin.js';
 import { entryHtml, collectEntry } from './docentry.js';
 import { measureVerdicts, runGo, errorTitle } from './scoring.js';
 import { orderReview } from './casekit.js';
@@ -29,11 +31,15 @@ const ICONS = {
   shears: svg('<circle cx="9" cy="23" r="4"/><circle cx="23" cy="23" r="4"/><path d="M12 20 24 4M20 20 8 4"/>'),
   tourniquet: svg('<rect x="3" y="13" width="26" height="7" rx="2"/><path d="M12 9l8 15M21 13v7"/>'),
   compress: svg('<rect x="4" y="15" width="24" height="12" rx="3"/><path d="M4 21h24M10 11c-2-2 2-4 0-7M16 11c-2-2 2-4 0-7M22 11c-2-2 2-4 0-7"/>'),
+  cup: svg('<path d="M7 9h13l-1.6 18H8.6z"/><path d="M5.5 5h16v4h-16zM8 17h11.3"/><rect x="24" y="12" width="5" height="15" rx="2"/><path d="M26.5 16v4"/>'),
+  ibuprofen: svg('<rect x="6" y="11" width="13" height="17" rx="3"/><path d="M8 11V6h9v5M9.5 19h6"/><circle cx="25" cy="25" r="3.5"/><path d="M22.5 25h5"/>'),
+  fluconazole: svg('<rect x="4" y="7" width="24" height="18" rx="3"/><rect x="11" y="13" width="10" height="6" rx="3"/><path d="M16 13v6"/>'),
+  metronidazole: svg('<rect x="4" y="7" width="24" height="18" rx="3"/><circle cx="11" cy="13" r="2"/><circle cx="21" cy="13" r="2"/><circle cx="11" cy="20" r="2"/><circle cx="21" cy="20" r="2"/>'),
   needle: svg('<path d="M5 27l8-8M11 15l6 6 9-9-6-6zM22 10l5-5M20 4l8 8"/>'),
 };
 
 export function createCasePlayer({ R, store, bus }) {
-  let pkg = null, scene = null, run = null, drag = null, held = null;
+  let pkg = null, scene = null, run = null, drag = null, held = null, body = null, loading = null;
   const wrap = $('#case'), C = () => pkg.CONTENT;
   const coach = () => run.mode === 'instructional';
   const flow = () => C().FLOW;
@@ -59,7 +65,7 @@ export function createCasePlayer({ R, store, bus }) {
   // The room is empty until a run starts, so the opening screen never shows which patient is coming.
   let shown = null;
   function setPatient(c) {
-    if (!scene || shown !== c.id) { scene?.dispose(); scene = createCaseScene(R, c.scene); shown = c.id; }
+    if (!scene || shown !== c.id) { scene?.dispose(); scene = createCaseScene(R, c.scene, body); shown = c.id; }
   }
   function newRoom() { scene?.dispose(); scene = null; shown = null; setPatient(pkg.CASES[0]); scene.present(false); R.flyTo('full', null, true); }
 
@@ -89,10 +95,21 @@ export function createCasePlayer({ R, store, bus }) {
   function open(p, opts = {}) {
     close(true); pkg = p;
     document.body.classList.add('in-ict', 'in-case'); wrap.hidden = false;
-    $('#gl').hidden = false; R.setActive(true); newRoom(); // unhide and size the canvas before framing
     store.append('ict.opened', { ict: pkg.id });
     // Both modes open on a short brief. Instruction lets the learner choose the patient; Evaluation draws one at random.
-    welcome(opts.mode === 'evaluation' ? 'evaluation' : 'instructional');
+    const mode = opts.mode === 'evaluation' ? 'evaluation' : 'instructional';
+    if (pkg.BODY) getPatient(mode); else enter(mode);
+  }
+  function enter(mode) { $('#gl').hidden = false; R.setActive(true); newRoom(); welcome(mode); } // unhide and size the canvas before framing
+
+  // A task with its own 3D patient (pkg.BODY) fetches the model first. Nothing starts, and no other patient is shown, until it is here.
+  function getPatient(mode) {
+    const mine = {}; loading = mine; body = null;
+    const say = (title, text, retry) => { panel.innerHTML = `${header(mode)}<div class="cp-body"><h2 role="status">${esc(title)}</h2><p class="cp-how">${esc(text)}</p></div><footer><span></span>${retry ? `<button type="button" class="primary" data-cp="retry" data-mode="${mode}">Try again</button>` : ''}</footer>`; };
+    say('Getting the patient ready…', 'This takes a moment the first time.'); panel.querySelector('[data-cp="exit"]').focus();
+    Promise.all([loadBody(pkg.BODY), loadLooks(pkg.CASES.map((c) => c.scene.look))]).then(
+      ([b]) => { if (loading !== mine) return; loading = null; body = b; enter(mode); },
+      (e) => { if (loading !== mine) return; loading = null; console.warn('[patient] not loaded:', e.message || e); say('The patient did not load', 'Check your connection, then try again.', true); panel.querySelector('[data-cp="retry"]').focus(); });
   }
 
   // No run exists yet: nothing is timed or recorded until Start is pressed.
@@ -115,7 +132,7 @@ export function createCasePlayer({ R, store, bus }) {
   function close(silent) {
     if (!pkg) return;
     if (run && !run.done && !silent) store.append('run.abandoned', { ict: pkg.id, mode: run.mode, time: elapsed(), step: `P${stage() + 1}` });
-    closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true;
+    closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; body = null; loading = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true;
     R.setActive(false); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
   }
   const elapsed = () => Math.round((performance.now() - run.t0 - guideClock.total * 1000) / 100) / 10; // guide time is not counted
@@ -168,19 +185,38 @@ export function createCasePlayer({ R, store, bus }) {
     const off = run.questions.filter((q) => q.wrong && !a.asked.includes(q.id));
     const shown = [...on.slice(0, off.length ? 2 : 3), ...off.slice(0, on.length ? 1 : 3)].map((q) => q.id);
     const next = flags || a.asked.includes(C().OPENER.id) ? run.questions.filter((q) => shown.includes(q.id)) : [C().OPENER];
-    const said = [...a.asked].reverse().filter((id) => run.askedAt[id] === screen).map((id) => `<li><b>${esc(all.find((q) => q.id === id).label)}</b><p class="cp-reply">${esc(reply(id))}</p></li>`).join('');
+    const said = [...a.asked].reverse().filter((id) => run.askedAt[id] === screen).map((id) => `<li><b>${esc(all.find((q) => q.id === id).label)}</b><p class="cp-reply">${esc(reply(id))}</p>${coach() && care().askNotes?.[id] ? `<p class="cp-note">${esc(care().askNotes[id])}</p>` : ''}</li>`).join('');
     return part('Questions', `<div class="cp-asks">${next.map((q) => chip('ask', q.id, q.label, false)).join('')}</div>`)
       + (said ? part('What the patient said', `<ul class="cp-said">${said}</ul>`, 'newest first') : '');
   }
 
+  // A short exchange: what was done or asked, and what came of it. Newest first, like the questions.
+  const said = (label, list) => (list.length ? part(label, `<ul class="cp-said">${list.map(([b, t]) => `<li><b>${esc(b)}</b><p class="cp-reply">${esc(t)}</p></li>`).join('')}</ul>`, list.length > 1 ? 'newest first' : '') : '');
+  const onBelly = () => run.c.site === 'belly', lying = () => !!scene?.lying;
+
+  // Belly check (a patient whose site is 'belly'): she lies back, then each area is tapped on her or in the panel.
+  function bellyCheck(a) {
+    const four = C().AREAS, name = (v) => four.find((x) => x.v === v).t, down = lying();
+    const pads = `<div class="cp-areas">${four.map((x) => chip('belly', x.v, x.t, a.belly.includes(x.v))).join('')}</div>`;
+    return part('Belly check', `<div class="cp-chips">${chip('posture', down ? 'sitting' : 'lying', down ? 'Let her sit up' : 'Ask her to lie back', false)}</div>${down ? pads : ''}`, down ? 'her right and left' : 'over her shirt')
+      + (a.looked ? part('What you feel', note(run.c.feel)) : '') + said('When you press', [...a.belly].reverse().map((v) => [name(v), run.c.belly[v]]));
+  }
+  // A picture of the test, so the result is read off the test as well as said.
+  const cassette = (positive) => `<svg class="cp-hcg" viewBox="0 0 150 46" aria-hidden="true"><rect x="1" y="1" width="148" height="44" rx="12" fill="#fff" stroke="currentColor" stroke-opacity=".35"/><rect x="50" y="13" width="58" height="20" rx="4" fill="#f4f1ea" stroke="currentColor" stroke-opacity=".35"/><circle cx="26" cy="23" r="8" fill="#ece7dc" stroke="currentColor" stroke-opacity=".35"/><path d="M66 15v16" stroke="#b03a4c" stroke-width="3"/>${positive ? '<path d="M90 15v16" stroke="#b03a4c" stroke-width="3"/>' : ''}<text x="66" y="42" font-size="8" text-anchor="middle" fill="currentColor">C</text><text x="90" y="42" font-size="8" text-anchor="middle" fill="currentColor">T</text></svg>`;
+
   const SECTION = {
+    privacy: (a) => part('Privacy', `<div class="cp-chips cp-stack">${C().PRIVACY.map((x) => chip('privacy', x.v, x.t, a.privacy.includes(x.v))).join('')}</div>`)
+      + said('What happens', [...a.privacy].reverse().map((v) => { const x = C().PRIVACY.find((q) => q.v === v); return [x.t, x.done || run.c.chaperone]; })),
+    test: (a) => { const [tell, cup] = C().TESTS, result = C().HCG.find((x) => x.v === run.c.hcg).t;
+      return part('Provider', `<div class="cp-chips">${chip('test', tell.v, tell.t, a.test.includes(tell.v))}</div>${a.test.includes(tell.v) ? `<p class="cp-reply">${esc(tell.done)}</p>` : ''}`)
+        + part('Pregnancy test', a.test.includes(cup.v) ? `<p class="cp-reply">${esc(cup.done)}</p><div class="cp-result">${cassette(run.c.hcg === 'positive')}<b>Result: ${esc(result)}</b></div>` : '<div class="cp-slot">Drag the pregnancy test from the tray into her hand</div>', a.test.includes(cup.v) ? 'result is simulated' : ''); },
     // Instruction shows a green check for a finished step instead, so it does not repeat "Gloves are on".
     gloves: (a) => (coach() === a.gloves ? '' : part('Gloves', note(a.gloves ? 'Gloves are on.' : 'Your hands are bare.'))),
     ask: (a) => interview(a),
     look: (a) => interview(a) + SECTION.examine(a),
     talk: (a) => interview(a), // Evaluation only
-    examine: (a) => (mine(C().REMOVALS).length ? part('Take off', `<div class="cp-chips">${mine(C().REMOVALS).map((x) => chip('remove', x.id, x.label, a[x.id] === true)).join('')}</div>`) : '')
-      + part(a.looked ? 'What you see' : 'Examine', note(a.looked ? run.c.look : coach() ? care().tap : 'Tap the patient to examine an area.')),
+    examine: (a) => (onBelly() ? bellyCheck(a) : (mine(C().REMOVALS).length ? part('Take off', `<div class="cp-chips">${mine(C().REMOVALS).map((x) => chip('remove', x.id, x.label, a[x.id] === true)).join('')}</div>`) : '')
+      + part(a.looked ? 'What you see' : 'Examine', note(a.looked ? run.c.look : coach() ? care().tap : 'Tap the patient to examine an area.'))),
     vitals: (a) => part('Vital signs', coach() || a.taken.length ? vitalsList(a.taken) : note('No readings yet.'), 'readings are simulated'),
     // Instruction only, after the right pick: the protocol's summary, using the same wording the review uses.
     protocol: (a) => part('ADTMC protocol', select('protocol', run.protocols, a.protocol, 'ADTMC protocol') + (coach() && a.protocol === run.c.protocol
@@ -193,7 +229,8 @@ export function createCasePlayer({ R, store, bus }) {
       const showSig = !coach() || (pickedOne && needsSig), showAdvice = !coach() || (pickedOne && sigOk);
       // Evaluation lists everything given: a later pick, or holding treatment, does not take it back.
       const shown = (a.given.length ? a.given : [a.treatment]).map((v) => C().TREATMENTS.find((t) => t.v === v)?.t).join(', then ');
-      const slot = `<div class="cp-slot${pickedOne ? ' on' : ''}">${pickedOne ? esc(shown) : 'Drag a treatment from the tray onto the patient'}</div>`;
+      const any = pickedOne || a.given.length > 0; // an extra item (alsoOk) can be given before the treatment itself
+      const slot = `<div class="cp-slot${any ? ' on' : ''}">${any ? esc(shown) : 'Drag a treatment from the tray onto the patient'}</div>`;
       return part('Treatment', `${slot}<p class="cp-or">or</p><div class="cp-chips">${chip('treatment', 'refer', C().TREATMENTS.find((t) => t.v === 'refer').t, a.treatment === 'refer')}</div>`)
         + (showSig ? part('How often', select('sig', C().SIGS, a.sig, 'How often')) : '')
         + (showAdvice ? part('Advice to give', `<div class="cp-rows">${rows('relief', mine(C().RELIEF), a.relief, true)}</div>`, coach() && !needsSig ? 'optional: tick any that help' : 'tick each one that helps') : '');
@@ -264,13 +301,14 @@ export function createCasePlayer({ R, store, bus }) {
 
   // The patient, the note's wide layout and the tray: the same in both modes.
   function renderScene() {
-    scene.gear(at('vitals') ? run.a.taken : at('recheck') ? run.a.retaken : []);
-    scene.treated(run.a.treatment);
+    scene.gear(at('vitals') ? run.a.taken : at('recheck') ? run.a.retaken : at('test') && run.a.test?.includes('cup') ? ['cup'] : []);
+    scene.treated(run.a.treatment, run.a.given);
+    if (onBelly()) { scene.mark(run.a.belly); scene.curtain(run.a.privacy.includes('curtain')); }
     const writing = at('note'); // the note opens as a wide form over the scene
-    panel.classList.toggle('wide', writing); tray.hidden = writing;
+    panel.classList.toggle('wide', writing); panel.classList.toggle('more', writing && !!C().NOTE_EXTRA); tray.hidden = writing;
     // A placed vital-sign item is shown as in use (greyed, with a check) and does nothing until the next set of readings.
     tray.innerHTML = C().TOOLS.map((t) => { const on = placed(t.id);
-      return `<button type="button" class="cp-tool${held === t.id ? ' held' : ''}${on ? ' placed' : ''}" data-tool="${t.id}"${on ? ` aria-disabled="true" title="${t.id === 'gloves' ? 'Gloves are on' : `${esc(t.label)} ${t.self ? 'already used' : 'is on the patient'}`}"` : ''}>${ICONS[t.id]}<span>${esc(t.label)}</span></button>`; }).join('');
+      return `<button type="button" class="cp-tool${held === t.id ? ' held' : ''}${on ? ' placed' : ''}" data-tool="${t.id}"${on ? ` aria-disabled="true" title="${t.id === 'gloves' ? 'Gloves are on' : `${esc(t.label)} ${t.self || t.test ? 'already used' : 'is on the patient'}`}"` : ''}>${ICONS[t.id]}<span>${esc(t.label)}</span></button>`; }).join('');
   }
 
   const logError = (code, detail) => run.log.push({ step: `P${pkg.ERRORS[code].measure.slice(1)}`, code, critical: pkg.ERRORS[code].critical, at: run.step, ...(detail ? { detail } : {}) }); // `at` (screen) is for the recap only; it is not stored
@@ -278,6 +316,7 @@ export function createCasePlayer({ R, store, bus }) {
   // Every pick goes through here. Instruction rejects a wrong one and explains; Evaluation accepts it.
   function choose(kind, value, extra) {
     if (!run || run.done) return false;
+    if (kind === 'posture') { run.fix = null; run.miss = ''; run.ok = ''; lie(value === 'lying'); render(); return true; } // never judged or recorded
     const a = run.a, wrong = pkg.judge(kind, value, run.c, a, extra);
     run.fix = null; run.miss = ''; run.ok = '';
     if (wrong) {
@@ -301,6 +340,9 @@ export function createCasePlayer({ R, store, bus }) {
     mark(); render(); return true;
   }
 
+  // She lies back for the belly check only, and sits up again when the learner leaves it. The camera goes with her.
+  function lie(down) { if (onBelly() && scene && scene.lying !== down) { scene.posture(down ? 'lying' : 'sitting'); R.flyTo(down ? 'site' : 'full'); } }
+
   // Stamps each milestone (pkg.milestones) with a running count the first time it is reached, for the order rules.
   function mark() {
     const o = run.a.order;
@@ -315,7 +357,7 @@ export function createCasePlayer({ R, store, bus }) {
   // again or moved to another arm or hand. The baseline (Take vital signs) and the recheck (Recheck) are separate sets.
   const readings = () => (at('vitals') ? run.a.taken : at('recheck') ? run.a.retaken : null);
   // Gloves, once on, stay on for the whole encounter and show as used on every screen.
-  const placed = (id) => (id === 'gloves' ? run.a.gloves : !!C().TOOLS.find((x) => x.id === id)?.vital && !!readings()?.includes(id));
+  const placed = (id) => (id === 'gloves' ? run.a.gloves : C().TOOLS.find((x) => x.id === id)?.test ? run.a.test.includes(id) : !!C().TOOLS.find((x) => x.id === id)?.vital && !!readings()?.includes(id));
 
   function useTool(id) {
     const a = run.a, t = C().TOOLS.find((x) => x.id === id);
@@ -366,6 +408,13 @@ export function createCasePlayer({ R, store, bus }) {
     const c = run.c, parts = pkg.partsOf(t, c);
     if (t.site && hit.part === c.site && c.expose.includes(hit.item)) { if (coach()) run.fix = care().covered; else run.miss = care().covered.why; run.say = ''; render(); return; }
     if (notNow(t)) return;
+    if (t.test) { // the pregnancy test counts only on its own screen
+      if (!at('test')) {
+        if (!coach()) return void nothingYet('Run a pregnancy test');
+        logError(C().CODES.wrongTool); run.fix = { why: 'Not yet.', right: 'The pregnancy test has its own step.' }; return render();
+      }
+      if (parts.includes(hit.part)) { if (hit.side) scene.setSide(id, hit.side); return choose('test', id, true); }
+    }
     if (!t.treat) { if (hit.side) scene.setSide(id, hit.side); return choose('tool', id, hit.part); }
     if (!at('treat')) {
       if (!coach()) return void nothingYet('Give treatment');
@@ -380,11 +429,19 @@ export function createCasePlayer({ R, store, bus }) {
     if (held) { const id = held; held = null; drop(id, sx, sy); render(); return; }
     const hit = scene.pick(sx, sy); if (!hit) return;
     const examining = at('look') || at('examine');
+    if (onBelly()) { // a tap that is not on her belly, or before she lies back, is said plainly and never recorded
+      if (!examining) return;
+      if (!scene.lying) { run.miss = 'Ask her to lie back first.'; return render(); }
+      if (hit.area) return void pressBelly(hit.area);
+      run.miss = 'Tap one of the four areas of her belly.'; return render();
+    }
     if (hit.item) return void (examining && choose('remove', hit.item));
     if (!examining) return;
     if (hit.part === run.c.site && uncovered()) { run.a.looked = true; run.fix = null; run.say = ''; mark(); R.flyTo('site'); render(); return; }
     const cover = C().TAP_REMOVES?.[hit.part]; if (cover) choose('remove', cover);
   }
+
+  function pressBelly(area) { scene.press(area, run.a.gloves); choose('belly', area, true); }
 
   function commitNote() {
     run.a.doc = collectEntry(panel, docFields());
@@ -403,14 +460,14 @@ export function createCasePlayer({ R, store, bus }) {
     run.fix = null; held = null;
     if (!pkg.stepDone(cur().id, run.c, run.a)) return;
     if (run.step === flow().length - 1) return finish();
-    run.step++; run.say = ''; run.movedAt = performance.now();
-    R.flyTo(at('look') && uncovered() ? 'site' : 'full'); render();
+    run.step++; run.say = ''; run.movedAt = performance.now(); lie(false);
+    R.flyTo(at('look') && uncovered() && !onBelly() ? 'site' : 'full'); render();
   }
 
   // Evaluation: open an action's screen, or go back to the list.
   function openView(view) {
-    run.view = view; run.say = ''; run.miss = ''; run.ok = ''; held = null;
-    R.flyTo(view === 'examine' && uncovered() ? 'site' : 'full'); render();
+    run.view = view; run.say = ''; run.miss = ''; run.ok = ''; held = null; lie(false);
+    R.flyTo(view === 'examine' && uncovered() && !onBelly() ? 'site' : 'full'); render();
     panel.querySelector('.cp-body button, .cp-body select, .cp-body input')?.focus();
   }
 
@@ -448,7 +505,7 @@ export function createCasePlayer({ R, store, bus }) {
     const b = e.target.closest('[data-cp]'); if (!b || !pkg) return;
     const act = b.dataset.cp;
     if (!run) { // welcome screen
-      if (act === 'exit') bus.emit('runner:exit'); else if (act === 'begin') start(b.dataset.mode, panel.querySelector('#cpCase')?.value);
+      if (act === 'exit') bus.emit('runner:exit'); else if (act === 'begin') start(b.dataset.mode, panel.querySelector('#cpCase')?.value); else if (act === 'retry') getPatient(b.dataset.mode);
       return;
     }
     if (act === 'guide') return openGuide();
@@ -465,9 +522,11 @@ export function createCasePlayer({ R, store, bus }) {
     // Ending the encounter is final, so it asks first. It never says what is missing.
     if (act === 'end' && !coach()) { run.confirming = true; run.leaving = false; render(); return panel.querySelector('[data-cp="stay"]').focus(); }
     if (act === 'go' && !coach()) { run.confirming = false; return finish(); }
-    if (act === 'prev' && coach()) { run.step--; run.fix = null; R.flyTo('full'); return render(); }
+    if (act === 'prev' && coach()) { run.step--; run.fix = null; lie(false); R.flyTo('full'); return render(); }
     if (act === 'note') return commitNote();
-    if (act === 'pick') choose(b.dataset.kind, b.dataset.v, b.dataset.kind === 'ask' ? here() : undefined); // judge words an off-topic ask for its screen
+    if (act === 'pick' && b.dataset.kind === 'belly') return pressBelly(b.dataset.v);
+    // Kinds kept as a list (LISTS) are only ever added to here; an off-topic ask is worded for the screen it was asked on.
+    if (act === 'pick') choose(b.dataset.kind, b.dataset.v, b.dataset.kind === 'ask' ? here() : C().LISTS?.includes(b.dataset.kind) || undefined);
   });
   panel.addEventListener('change', (e) => {
     if (!run || run.done) return;
