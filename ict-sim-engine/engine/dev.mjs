@@ -116,7 +116,7 @@ http.createServer((req, res) => {
     res.end(fs.readFileSync('src/assets/patient-cutout.webp'));
     return;
   }
-  const page = /^\/assets\/adtmc\/(j-\d+-(?:algorithm|instructions)\.webp)$/.exec(req.url); // ADTMC page images
+  const page = /^\/assets\/adtmc\/([ij]-\d+-(?:algorithm|instructions)\.webp)$/.exec(req.url); // ADTMC page images
   if (page && fs.existsSync(`src/assets/adtmc/${page[1]}`)) {
     res.writeHead(200, { 'Content-Type': 'image/webp' });
     res.end(fs.readFileSync(`src/assets/adtmc/${page[1]}`));

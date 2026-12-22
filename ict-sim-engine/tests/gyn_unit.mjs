@@ -161,3 +161,11 @@ test('copy: no other ICT, no undressing, no reviewer wording, no crude words', (
   assert.equal(C.QUESTIONS.find((q) => q.id === 'assault').label, 'I ask everyone this: did someone hurt you, or was this from an assault?');
   assert.match(C.CARE['I-3'].assault, /tell the provider at once.*do not leave her alone.*female medic or provider/i);
 });
+test('the ADTMC pages: every protocol has its page images, in pamphlet order (D28)', () => {
+  const P = C.ADTMC_PAGES, file = (src) => new URL(`../engine/src/${src}`, import.meta.url);
+  // I-5 and I-6 print the text and the chart on one page.
+  assert.deepEqual(P.map((x) => [x.v, x.instructions.page, x.algorithm.page]), [['I-1', 102, 103], ['I-2', 104, 105], ['I-3', 106, 107], ['I-4', 108, 109], ['I-5', 110, 110], ['I-6', 111, 111]]);
+  assert.deepEqual(P.map((x) => x.t), C.PROTOCOLS.map((x) => x.t));
+  for (const p of P) for (const k of ['algorithm', 'instructions']) { const b = readFileSync(file(p[k].src)); assert.equal(b.toString('latin1', 8, 12), 'WEBP', p[k].src); assert.ok(b.length > 30000, p[k].src); }
+  assert.match(C.ADTMC_SOURCE, /MEDCOM Pam 40-7-21/);
+});

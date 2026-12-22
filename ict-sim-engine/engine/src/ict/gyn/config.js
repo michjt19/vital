@@ -142,6 +142,15 @@ export const PROTOCOLS = [
   'Request for PAP or Routine Pelvic Examination', 'Request for Information on Contraception',
 ].map((t, i) => ({ v: `I-${i + 1}`, t: `I-${i + 1} ${t}` }));
 
+// The pamphlet's own pages for I-1 to I-6 (pp. 102-111), shown by "View ADTMC Algorithm" (decisions D28). I-1 to I-4 have their
+// instructions, then their algorithm on the next page. I-5 and I-6 print both on one page, so both tabs show that page.
+export const ADTMC_SOURCE = 'MEDCOM Pam 40-7-21, 13 November 2019';
+const onePage = 'The pamphlet prints the instructions and the algorithm for this protocol on one page.';
+export const ADTMC_PAGES = PROTOCOLS.map((p, i) => {
+  const src = (kind) => `assets/adtmc/i-${i + 1}-${kind}.webp`, instructions = { src: src('instructions'), page: i < 5 ? 102 + 2 * i : 111 };
+  return { ...p, instructions, ...(i < 4 ? { algorithm: { src: src('algorithm'), page: 103 + 2 * i } } : { algorithm: instructions, note: onePage }) };
+});
+
 // Offered once each on the privacy screen. done = what happens; the chaperone's reply is the patient's own (CASES).
 export const PRIVACY = [{ v: 'curtain', t: 'Close the curtain', done: 'The curtain is closed.' }, { v: 'chaperone', t: 'Offer a female chaperone' }];
 // The pregnancy test, in order. The second is done by putting the test in her hand (TOOLS 'cup').
