@@ -84,7 +84,7 @@ export const ORDER = [
   { key: 'disposition', step: 3, label: 'Decided the disposition' },
   { key: 'note', step: 4, label: 'Started the note' },
 ];
-export const ORDER_CODES = { DERM_NO_GLOVES: 'gloves', DERM_NO_ALLERGY: 'treatment', DERM_ORDER_TREAT: 'treatment', DERM_NO_RECHECK: 'recheck', DERM_ORDER_DISPO: 'disposition', DERM_ORDER_NOTE: 'note' };
+export const ORDER_CODES = { DERM_NO_GLOVES: 'gloves', DERM_NO_ALLERGY: { late: 'treatment' }, DERM_ORDER_TREAT: 'treatment', DERM_NO_RECHECK: 'recheck', DERM_ORDER_DISPO: 'disposition', DERM_ORDER_NOTE: 'note' };
 
 // The opening question. Its reply is the case's complaint; the follow-ups appear after it. Never graded on its own.
 export const OPENER = { id: 'opener', label: 'So what brings you in today?' };

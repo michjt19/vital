@@ -155,7 +155,7 @@ export function remaining(id, c, a) {
       if (c.disposition !== 'rtd') return [];
       return [...(a.review !== 'nco' ? ['choose who reviews the patient with you'] : []), ...(!sameSet(a.returnIf, okIds(RETURN_IF)) ? ['tick when to come back'] : []), ...(a.activity !== 'none' ? ['choose the activity changes'] : [])];
     }
-    case 'note': return a.noteOk ? [] : ['fill in every field, then check the note'];
+    case 'note': return a.noteOk ? [] : ['fill in every field, then submit the entry'];
     default: return ['finish this step'];
   }
 }

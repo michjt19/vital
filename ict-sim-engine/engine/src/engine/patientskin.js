@@ -3,6 +3,7 @@
 // the app's own site; if his cannot be loaded the plain casualty stays on screen and a warning is logged. Her plain model is
 // never shown (its painted-on uniform looks skin-tight): the player waits for her file instead (caseplayer.js, pkg.BODY).
 import { THREE, GLSL_NOISE } from './render.js';
+import { HUMAN_META } from '../assets/human.js';
 
 const MALE = 'assets/patient.json', FEMALE = 'assets/patient-f.json';
 const files = new Map(); // one download for the whole session, shared by every case that uses it
@@ -33,8 +34,22 @@ Object.assign(LOOKS, {
   e: herLook(0xd9bfa6, 0x5b5e63, 'ponytail', 0x6b574a, 0x2a1c15),
 });
 const isHer = (who) => ['c', 'd', 'e'].includes(who), fileOf = (who) => (isHer(who) ? FEMALE : MALE);
-// Fetch what these looks need before the room is shown. Rejects if a file does not load.
-export const loadLooks = (looks) => Promise.all([...new Set(looks.map(fileOf))].map(fetchPatient));
+// The pictures inside a file, decoded once and shared by every scene that uses them.
+const pictures = new Map(), images = new THREE.ImageLoader();
+function picture(file, data, name) {
+  const key = `${file}#${name}`;
+  if (!pictures.has(key)) pictures.set(key, images.loadAsync(data.textures[name]).catch(() => { pictures.delete(key); throw new Error(`${key} is damaged`); }));
+  return pictures.get(key);
+}
+// Get everything these looks need before the room is shown: the file, its skeleton and every picture. Rejects if any of it is
+// missing or damaged (and forgets the file, so it can be fetched again), so a run never starts without its patient.
+export const loadLooks = (looks) => Promise.all([...new Set(looks)].map(async (who) => {
+  const file = fileOf(who), data = await fetchPatient(file);
+  try {
+    if (data.bones.join() !== HUMAN_META.bones.map((b) => b.name).join()) throw new Error(`${file}: a different skeleton`);
+    await Promise.all(Object.values(LOOKS[who]).filter((look) => look.map).map((look) => picture(file, data, look.map)));
+  } catch (e) { files.delete(file); throw e; }
+}));
 
 function material(look, map) {
   const m = new THREE.MeshStandardMaterial({ map, color: look.color ?? 0xffffff, roughness: look.roughness ?? 0.8 });
@@ -93,10 +108,9 @@ export function dressPatient(cas, who = 'a') {
     if (gone) return null;
     const bones = cas.mesh.skeleton.bones.map((b) => b.name).join();
     if (data.bones.join() !== bones) throw new Error('patient skeleton does not match the casualty');
-    const loader = new THREE.TextureLoader();
     return Promise.all(Object.entries(LOOKS[who]).map(async ([name, look]) => {
-      const p = data.parts[name], map = look.map ? await loader.loadAsync(data.textures[look.map]) : null;
-      if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
+      const p = data.parts[name], map = look.map ? new THREE.Texture(await picture(fileOf(who), data, look.map)) : null;
+      if (map) { map.needsUpdate = true; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bytes(p.pos)), 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bytes(p.uv)), 2));

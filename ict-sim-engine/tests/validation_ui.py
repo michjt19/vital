@@ -58,7 +58,7 @@ with sync_playwright() as p:
     check('past expiration shows Expired immediately', 'Expired' in pg.inner_text('#recVal'))
     # edit first entry
     pg.click('[data-val-edit="v1"]'); check('edit: form filled', pg.input_value('#vExp') == D(20) and pg.inner_text('#vSave') == 'Save changes')
-    pg.fill('#vExp', D(200)); pg.click('#vSave'); pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry updated.'", timeout=5000)
+    pg.fill('#vExp', D(200)); pg.click('#vSave'); pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry updated.'&&document.getElementById('recVal').innerText.includes('Current')", timeout=5000)  # the list re-renders after the message
     check('edit: PATCH applied, now Current', st['log'][-1][0] == 'PATCH' and 'Current' in pg.inner_text('#recVal'), st['log'][-1])
     # Home card: only the expired one is within 60 days now
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dVal:not([hidden])', timeout=10000)

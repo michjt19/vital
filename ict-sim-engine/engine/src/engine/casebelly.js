@@ -16,7 +16,8 @@ const SHIRT = 0.014; // how far the loose PT shirt stands off the skin
 const MOVE_S = 0.9, PRESS_S = 1.4; // seconds to lie back or sit up, and for the hand to press; display only, never graded
 const LEG_REST = 0.72, KNEE_UP = 0.2; // length of the pull-out leg rest (m); how far the thighs slope up to the knee roll (sine)
 
-export function createBelly(cas, { seat, front }) {
+// onSettled = called each time she has stopped moving.
+export function createBelly(cas, { seat, front, onSettled = () => {} }) {
   const navelAt = () => V(...cas.fromCollider(cas.meta.landmarks.umbilicus));
   const facing = (x, y, z) => V(x, y, z).applyQuaternion(cas.root.quaternion); // x = her left, y = toward her head, z = out of her front
   const group = new THREE.Group(), table = new THREE.Group(), bones = Object.entries(cas.bones);
@@ -67,7 +68,7 @@ export function createBelly(cas, { seat, front }) {
     set(at.sitting); carry(); cas.bakeCollider(); furniture(0);
   }
 
-  const settled = () => { carry(); cas.bakeCollider(); furniture(state === 'lying' ? 1 : 0); show(); };
+  const settled = () => { carry(); cas.bakeCollider(); furniture(state === 'lying' ? 1 : 0); show(); onSettled(); };
   function to(name, now) {
     state = name; pressing = null; hands.forEach((h) => { h.visible = false; });
     if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) { move = null; set(at[name]); return settled(); }

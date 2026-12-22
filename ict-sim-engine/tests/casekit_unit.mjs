@@ -53,7 +53,7 @@ for (const pkg of TASKS) {
   test(`${pkg.id}: the order list names milestones the grading really stamps`, () => {
     const keys = Object.keys(pkg.milestones(pkg.newAnswers(), pkg.CASES[0]));
     for (const o of C.ORDER) { assert.ok(keys.includes(o.key), o.key); assert.ok(o.label); assert.ok([1, 2, 3, 4].includes(o.step), o.key); }
-    for (const [code, key] of Object.entries(C.ORDER_CODES)) { assert.ok(pkg.ERRORS[code], code); assert.ok(C.ORDER.some((o) => o.key === key), key); }
+    for (const [code, key] of Object.entries(C.ORDER_CODES)) { assert.ok(pkg.ERRORS[code], code); assert.ok(C.ORDER.some((o) => o.key === (key.late || key)), code); }
   });
 }
 
@@ -74,6 +74,17 @@ test('orderReview lists what was done in the order it was done, beside its TE&O 
     { label: 'Protocol', step: 1, broke: false }, { label: 'Note', step: 4, broke: false }, { label: 'Treatment', step: 2, broke: false }]);
   assert.deepEqual(K.orderReview(ORDER, { note: 1, protocol: 2 }, [{ code: 'X_NOTE' }], codes).map((x) => [x.label, x.broke]), [['Note', true], ['Protocol', false]]);
   assert.deepEqual(K.orderReview(ORDER, {}, [{ code: 'X_NOTE' }], codes), []);
+});
+test('orderReview: something never done does not put another step out of order; something done late does', () => {
+  const ORDER = [{ key: 'treatment', label: 'Treatment', step: 2 }], codes = { X_ASK: { late: 'treatment' } }, broke = (e) => K.orderReview(ORDER, { treatment: 1 }, [e], codes)[0].broke;
+  assert.equal(broke({ code: 'X_ASK' }), false); assert.equal(broke({ code: 'X_ASK', detail: 'asked after the medicine was given' }), true);
+});
+test('both tasks: "still to do" on the note names the button that is there', () => { for (const pkg of TASKS) assert.deepEqual(pkg.remaining('note', pkg.CASES[0], pkg.newAnswers()), ['fill in every field, then submit the entry'], pkg.id); });
+test('both tasks: never asking about allergies is not an order mistake', () => {
+  for (const [C, code, detail] of [[derm.CONTENT, 'DERM_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ORDER', 'told after the test'], [gyn.CONTENT, 'GYN_NO_NSAID_CHECK', 'asked after the medicine was given']]) {
+    const order = Object.fromEntries(C.ORDER.map((o, i) => [o.key, i + 1])), bad = (e) => K.orderReview(C.ORDER, order, [e], C.ORDER_CODES).filter((x) => x.broke).length;
+    assert.equal(bad({ code }), 0, code); assert.equal(bad({ code, detail }), 1, code);
+  }
 });
 
 test('decided: a red-flag patient sent to the provider with nothing given had treatment held (D27)', () => {

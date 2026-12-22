@@ -37,7 +37,7 @@ export const CASE_CONTROLS = [
   ['Use an item', 'Drag it from the tray onto the patient, or tap it and then tap the patient.'],
   ['Gloves and watch', 'Tap them in the tray. They are not placed on the patient.'],
   ['ADTMC', 'View ADTMC Algorithm (top right) opens the pamphlet pages for the protocol you picked, or the full list before you pick one. It keeps your place if you close it.'],
-  ['Examine', 'When you are examining, tap clothing or a dressing to take it off and tap the skin to look closely. For a belly check, tap each of the four areas.'],
+  ['Examine', 'When you are examining, tap clothing or a dressing to take it off and tap the skin to look closely.'],
   ['Exit', 'The Exit button (top left). An unfinished run is logged as abandoned.'],
 ];
 

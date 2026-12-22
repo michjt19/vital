@@ -132,7 +132,7 @@ export function createCasePlayer({ R, store, bus }) {
   function close(silent) {
     if (!pkg) return;
     if (run && !run.done && !silent) store.append('run.abandoned', { ict: pkg.id, mode: run.mode, time: elapsed(), step: `P${stage() + 1}` });
-    closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; body = null; loading = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true;
+    closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; body = null; loading = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true; tray.hidden = true; panel.classList.remove('wide', 'more');
     R.setActive(false); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
   }
   const elapsed = () => Math.round((performance.now() - run.t0 - guideClock.total * 1000) / 100) / 10; // guide time is not counted
@@ -229,7 +229,7 @@ export function createCasePlayer({ R, store, bus }) {
       const showSig = !coach() || (pickedOne && needsSig), showAdvice = !coach() || (pickedOne && sigOk);
       // Evaluation lists everything given: a later pick, or holding treatment, does not take it back.
       const shown = a.given.length || a.treatment !== 'refer' ? (a.given.length ? a.given : [a.treatment]).map((v) => C().TREATMENTS.find((t) => t.v === v)?.t).join(', then ') : 'No medicine given';
-      const any = pickedOne || a.given.length > 0; // an extra item (alsoOk) can be given before the treatment itself
+      const any = pickedOne || a.given.length > 0; // an extra item can be given before the treatment itself
       const slot = `<div class="cp-slot${any ? ' on' : ''}">${any ? esc(shown) : 'Drag a treatment from the tray onto the patient'}</div>`;
       return part('Treatment', `${slot}<p class="cp-or">or</p><div class="cp-chips">${chip('treatment', 'refer', C().TREATMENTS.find((t) => t.v === 'refer').t, a.treatment === 'refer')}</div>`)
         + (showSig ? part('How often', select('sig', C().SIGS, a.sig, 'How often')) : '')
@@ -271,14 +271,30 @@ export function createCasePlayer({ R, store, bus }) {
       : `<section data-step="${key}">${SECTION[key](run.a)}</section>`;
     panel.innerHTML = `${header('evaluation')}
       <h2>${menu ? 'Choose an action' : esc(C().ACTIONS.find((x) => x.id === view).label)}</h2>
-      <div class="cp-body" data-key="${key}">${body}</div>${run.ok && !run.miss ? `<p class="cp-said-ok" role="status">${esc(run.ok)}</p>` : ''}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.confirming ? '<p class="cp-leave" role="alert">End the encounter and score it? You can’t change it after.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="go">End encounter</button></span></p>' : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
+      <div class="cp-body" data-key="${key}">${whereTo()}${body}</div>${run.ok && !run.miss ? `<p class="cp-said-ok" role="status">${esc(run.ok)}</p>` : ''}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.confirming ? '<p class="cp-leave" role="alert">End the encounter and score it? You can’t change it after.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="go">End encounter</button></span></p>' : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
       <footer>${menu ? '<span></span><button type="button" class="primary" data-cp="end">End encounter</button>' : '<button type="button" data-cp="menu">Back to actions</button><span></span>'}</footer>`;
     if (at('note')) restoreNote();
     panel.querySelector('.cp-body').scrollTop = top;
     panel.querySelector('.cp-miss, .cp-leave')?.scrollIntoView({ block: 'nearest' });
   }
 
-  function render() {
+  // Every pick redraws the panel, which drops the keyboard's place in it. For a learner using the keyboard, put it back on the
+  // same control, or on the first one if that control is gone. Mouse and touch are left alone.
+  let byKey = false;
+  wrap.addEventListener('keydown', () => { byKey = true; }, true);
+  wrap.addEventListener('pointerdown', () => { byKey = false; }, true);
+  wrap.addEventListener('click', (e) => { if (e.detail === 0) byKey = true; }, true);
+  function keepPlace() {
+    const el = document.activeElement, d = el.dataset; if (!byKey || !wrap.contains(el)) return () => {};
+    const is = (name, v) => `[data-${name}="${CSS.escape(v)}"]`, value = el.matches('input') ? `[value="${CSS.escape(el.value)}"]` : '';
+    const same = d.tool ? [is('tool', d.tool)] : d.f ? [is('f', d.f) + value] : d.kind ? [is('kind', d.kind) + (d.v ? is('v', d.v) : value), is('kind', d.kind)] : d.cp ? [is('cp', d.cp) + (d.view ? is('view', d.view) : '')] : [];
+    return () => {
+      if (wrap.contains(document.activeElement)) return;
+      for (const s of [...same, '.cp-body button, .cp-body select, .cp-body input', 'footer .primary']) { const n = wrap.querySelector(s); if (n && !n.disabled) return n.focus({ preventScroll: true }); }
+    };
+  }
+  function render() { const back = keepPlace(); draw(); back(); }
+  function draw() {
     if (!coach()) { renderEval(); return renderScene(); }
     const top = panel.querySelector('.cp-body')?.scrollTop || 0, key = cur().id;
     const moved = panel.querySelector('.cp-body')?.dataset.key !== key; // on phones the whole panel scrolls
@@ -290,7 +306,7 @@ export function createCasePlayer({ R, store, bus }) {
       <p class="cp-stepn">${esc(partName())} · Step ${step + 1} of ${count}</p><h2>${esc(cur().title)}</h2>
       ${coach() && ready ? `<p class="cp-done" role="status"><span aria-hidden="true">✓</span> ${esc(doneText(cur().id))}</p>` : ''}
       ${coach() ? howTo(key, ready) : ''}
-      <div class="cp-body" data-key="${key}">${coach() ? why(key, ready) : ''}<section data-step="${key}">${SECTION[key](run.a)}</section></div>${fix || (coach() ? stillToDo() : '')}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
+      <div class="cp-body" data-key="${key}">${whereTo()}${coach() ? why(key, ready) : ''}<section data-step="${key}">${SECTION[key](run.a)}</section></div>${fix || (coach() ? stillToDo() : '')}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
       <footer>${coach() ? `<button type="button" data-cp="prev"${run.step ? '' : ' disabled'}>Previous step</button>` : '<span></span>'}<button type="button" class="primary" data-cp="next"${ready ? '' : ' disabled'}>${last ? 'Finish' : 'Next step'}</button></footer>`;
     if (at('note')) restoreNote();
     panel.querySelector('.cp-body').scrollTop = top;
@@ -329,8 +345,8 @@ export function createCasePlayer({ R, store, bus }) {
     if (kind === 'recheckAsk') { const q = C().RECHECK_ASKS.find((x) => x.id === value); run.say = q.answer || run.c.now; if (!q.wrong) a.symptoms = true; }
     if (kind === 'remove' && !wrong) { a[value] = true; scene.remove(value); if (value === run.c.expose.at(-1)) R.flyTo('site'); }
     if (kind === 'tool' && !wrong) useTool(value);
-    // An item that is allowed but is not this patient's treatment (alsoOk) is kept as given; it never becomes the treatment.
-    const extraItem = kind === 'treatment' && !!run.c.alsoOk?.includes(value);
+    // An item the task marks `extra` (TREATMENTS) is kept as given; it never becomes the treatment decision.
+    const extraItem = kind === 'treatment' && !!C().TREATMENTS.find((t) => t.v === value).extra;
     if (['protocol', 'sig', 'interval', 'activity', 'disposition', 'review', 'treatment'].includes(kind) && !extraItem) a[kind] = value;
     if (kind === 'treatment' && value !== 'refer') inList(a.given, value);
     if (['relief', 'returnIf', ...(C().LISTS || [])].includes(kind)) a[kind] = extra ? [...new Set([...a[kind], value])] : a[kind].filter((v) => v !== value);
@@ -375,10 +391,10 @@ export function createCasePlayer({ R, store, bus }) {
     return null;
   }
   // Where a released item landed. An item with a `margin` (config TOOLS) also counts on its own part when released that
-  // close beside it. A release on the area being treated always stays there.
+  // close beside it. A release on the area being treated stays there, except on her belly, which her hands rest against.
   function landed(t, sx, sy) {
     const hit = nearest(sx, sy);
-    if (!t.margin || !hit || hit.part === run.c.site || t.parts.includes(hit.part)) return hit;
+    if (!t.margin || !hit || (hit.part === run.c.site && !onBelly()) || t.parts.includes(hit.part)) return hit;
     return nearest(sx, sy, [t.margin / 2, t.margin], (h) => t.parts.includes(h.part)) || hit;
   }
 
@@ -388,7 +404,7 @@ export function createCasePlayer({ R, store, bus }) {
     const t = C().TOOLS.find((x) => x.id === id);
     if (placed(id)) return;
     if (t.self) { held = null; return notNow(t) || choose('tool', id); }
-    held = id; render();
+    held = id; run.keyed = false; render();
   }
 
   // Vital-sign items count only at Take vital signs and Recheck, as treatment counts only at Treat. At any other step
@@ -404,8 +420,10 @@ export function createCasePlayer({ R, store, bus }) {
     if (run.done || placed(id)) return;
     const t = C().TOOLS.find((x) => x.id === id), hit = landed(t, sx, sy);
     run.miss = hit ? '' : `${t.label}: that missed the patient. Put it on the patient.`;
-    if (!hit) return render();
-    const c = run.c, parts = pkg.partsOf(t, c);
+    if (hit) place(t, hit); else render();
+  }
+  function place(t, hit) {
+    const id = t.id, c = run.c, parts = pkg.partsOf(t, c);
     if (t.site && hit.part === c.site && c.expose.includes(hit.item)) { if (coach()) run.fix = care().covered; else run.miss = care().covered.why; run.say = ''; render(); return; }
     if (notNow(t)) return;
     if (t.test) { // the pregnancy test counts only on its own screen
@@ -422,6 +440,17 @@ export function createCasePlayer({ R, store, bus }) {
     }
     if (parts.includes(hit.part)) { if (choose('treatment', id) && !coach()) render(); } else choose('tool', id, hit.part);
   }
+
+  // Without a pointer: an item picked up with the keyboard asks where it goes. Every place in this task is offered, so choosing
+  // one is judged exactly like letting go of the item there. Clothing or a dressing still covers what is under it.
+  function places() {
+    const list = new Map(); C().TOOLS.forEach((t) => (pkg.partsOf(t, run.c) || []).forEach((p) => list.has(p) || list.set(p, t.site ? run.c.siteName : t.where)));
+    return [...list];
+  }
+  const whereTo = () => (held && run.keyed ? part(`Where does the ${toolName(held).toLowerCase().replace(/^bp/, 'BP')} go?`, `<div class="cp-chips">${places().map(([p, name]) => `<button type="button" class="cp-chip" data-cp="place" data-v="${p}">${esc(name[0].toUpperCase() + name.slice(1))}</button>`).join('')}</div>`, 'Esc puts it back') : '');
+  function pickUp(id) { if (placed(id)) return; selectTool(id); run.keyed = held === id; if (run.keyed) { render(); panel.querySelector('[data-cp="place"]').focus(); } }
+  function putBack() { const id = held; held = null; render(); tray.querySelector(`[data-tool="${id}"]`)?.focus(); }
+  function placeOn(p) { const t = C().TOOLS.find((x) => x.id === held); held = null; place(t, { part: p, side: 'l', item: p === run.c.site ? run.c.expose.find((x) => !run.a[x]) : undefined }); tray.querySelector(`[data-tool="${t.id}"]`)?.focus(); }
 
   const uncovered = () => run.c.expose.every((x) => run.a[x]);
   function tapPatient(sx, sy) {
@@ -524,6 +553,7 @@ export function createCasePlayer({ R, store, bus }) {
     if (act === 'go' && !coach()) { run.confirming = false; return finish(); }
     if (act === 'prev' && coach()) { run.step--; run.fix = null; lie(false); R.flyTo('full'); return render(); }
     if (act === 'note') return commitNote();
+    if (act === 'place') return held && placeOn(b.dataset.v);
     if (act === 'pick' && b.dataset.kind === 'belly') return pressBelly(b.dataset.v);
     // Kinds kept as a list (LISTS) are only ever added to here; an off-topic ask is worded for the screen it was asked on.
     if (act === 'pick') choose(b.dataset.kind, b.dataset.v, b.dataset.kind === 'ask' ? here() : C().LISTS?.includes(b.dataset.kind) || undefined);
@@ -537,7 +567,10 @@ export function createCasePlayer({ R, store, bus }) {
     if (!ok) render(); // rejected: put the control back
   });
 
-  // Tray: drag an item onto the patient, or tap it and then tap the patient (keyboard and touch).
+  // Arrow keys on a closed list pick each entry they pass, and every pick here is judged. So the arrows open the list, and Enter picks.
+  panel.addEventListener('keydown', (e) => { const s = e.target; if (['ArrowDown', 'ArrowUp'].includes(e.key) && !e.altKey && s.matches('select[data-kind]') && s.showPicker) { e.preventDefault(); s.showPicker(); } });
+
+  // Tray: drag an item onto the patient, or tap it and then tap the patient. With a keyboard, pick it up and choose where it goes.
   tray.addEventListener('pointerdown', (e) => {
     const t = e.target.closest('[data-tool]'); if (!t || !run || run.done) return;
     e.preventDefault(); if (placed(t.dataset.tool)) return;
@@ -557,7 +590,9 @@ export function createCasePlayer({ R, store, bus }) {
     held = null;
     if (document.elementFromPoint(e.clientX, e.clientY)?.id === 'gl') drop(d.id, e.clientX, e.clientY);
   });
-  tray.addEventListener('keydown', (e) => { const t = e.target.closest('[data-tool]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectTool(t.dataset.tool); } });
+  tray.addEventListener('keydown', (e) => { const t = e.target.closest('[data-tool]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickUp(t.dataset.tool); } });
+  tray.addEventListener('click', (e) => { const t = e.target.closest('[data-tool]'); if (t && e.detail === 0 && run && !run.done) pickUp(t.dataset.tool); }); // a screen reader's press: no pointer, no key
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape' && run && !run.done && held && run.keyed) { e.preventDefault(); e.stopPropagation(); putBack(); } });
   // A tap on the model (not a drag to orbit).
   let down = null;
   $('#gl').addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });

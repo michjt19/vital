@@ -36,8 +36,9 @@ export function recheckMiss(a, selfCare) {
 export const andMore = (verb, list) => (list.length ? [`${verb} ${list.length > 1 ? `${list.slice(0, -1).join(', ')} and ` : ''}${list.at(-1)}`] : []);
 
 // The Evaluation results' "Your order": what the learner did, in the order they first did it, each with its TE&O step and
-// whether it broke an order rule. list = the task's ORDER, codes = { error code: milestone key }. Shown only, never graded here.
+// whether it broke an order rule. list = the task's ORDER, codes = { error code: milestone key }, or { error code: { late: key } } for
+// an error that is an order mistake only when it says how it was late (detail). Shown only, never graded here.
 export function orderReview(list, order, errors, codes) {
-  const broke = new Set(errors.map((e) => codes[e.code]).filter(Boolean));
+  const broke = new Set(errors.map((e) => (codes[e.code]?.late ? e.detail && codes[e.code].late : codes[e.code])).filter(Boolean));
   return list.filter((x) => order[x.key]).sort((x, y) => order[x.key] - order[y.key]).map((x) => ({ label: x.label, step: x.step, broke: broke.has(x.key) }));
 }

@@ -8,11 +8,11 @@ const { validatePackage } = await import('../engine/src/engine/registry.js');
 const C = pkg.CONTENT, byId = (id) => pkg.CASES.find((c) => c.id === id), [A, B, CC] = ['A', 'B', 'C'].map(byId);
 const sorted = (l) => [...l].sort();
 
-const FLAGS = { A: ['assault', 'injury', 'oneside', 'intercourse', 'bleeding', 'usual'], B: ['pelvic', 'ectopic', 'spotting'], C: ['discharge', 'oneside', 'intercourse', 'iud', 'recurrent', 'sores'] };
+const FLAGS = { A: ['assault', 'injury', 'oneside', 'intercourse', 'bleeding', 'usual'], B: ['pelvic', 'ectopic', 'spotting'], C: ['discharge', 'sidepain', 'intercourse', 'iud', 'recurrent', 'sores'] };
 // A complete, correct visit. The note is written by honest() below.
 function good(c) {
   const a = { ...pkg.newAnswers(), gloves: true, vitals: true, rechecked: true, symptoms: true, noteOk: true, privacy: ['curtain', 'chaperone'], test: ['order', 'cup'], belly: ['ru', 'lu', 'rl', 'll'],
-    taken: [...C.VITAL_TOOLS], retaken: [...C.VITAL_TOOLS], asked: ['opener', 'lmp', 'pain', 'fever', 'meds', 'allergies', ...FLAGS[c.id]], protocol: c.protocol, treatment: c.treatment, disposition: c.disposition };
+    taken: [...C.VITAL_TOOLS], retaken: [...C.VITAL_TOOLS], asked: ['opener', 'lmp', 'pain', 'fever', 'meds', 'allergies', ...(c.id === 'A' ? ['nsaid'] : []), ...FLAGS[c.id]], protocol: c.protocol, treatment: c.treatment, disposition: c.disposition };
   if (c.id === 'A') Object.assign(a, { given: ['ibuprofen'], sig: 'prn6', relief: ['food', 'max', 'stomach'], review: 'nco', activity: 'i3', returnIf: ['noresponse', 'worse', 'new'] });
   pkg.settle(a, c); a.doc = honest(c, a); return a;
 }
@@ -46,6 +46,8 @@ const miss = [ // [patients, what was missed, code, measures that become NO-GO]
   ['ABC', (a) => { a.gloves = false; }, 'GYN_NO_GLOVES', []],
   ['BC', drop('asked', 'allergies'), 'GYN_ALLERGY_NOTED', []],
   ['A', drop('asked', 'allergies'), 'GYN_NO_ALLERGY', ['M2']],
+  ['A', drop('asked', 'nsaid'), 'GYN_NO_NSAID_CHECK', ['M2']], // contraindications come before a medicine (Pam p. 14 note 5; ibuprofen's, p. 183)
+  ['BC', (a) => { a.given = ['compress']; }, 'GYN_COMPRESS', []], // D29: a MEDICINE is NO-GO; a compress is not one
   ['B', (a) => { a.given = ['ibuprofen']; }, 'GYN_TREATMENT', ['M2']],
   ['C', (a) => { a.given = ['fluconazole']; }, 'GYN_TREATMENT', ['M2']],
   ['A', (a) => { a.sig = 'q4h4'; }, 'GYN_TREATMENT', ['M2']],
@@ -74,8 +76,39 @@ test('A: a warm compress is allowed, never required, never instead of ibuprofen'
   assert.deepEqual(codes(A, { ...good(A), relief: [...good(A).relief, 'heat'] }), []);
   assert.equal(pkg.judge('treatment', 'compress', A, good(A)), null); assert.equal(pkg.judge('relief', 'heat', A, good(A)), null);
   assert.deepEqual(failed(A, { ...good(A), given: ['compress'], treatment: '' }), ['M2']);
-  assert.ok(pkg.judge('treatment', 'compress', B, good(B)), 'not for a patient with a red flag');
+  const no = pkg.judge('treatment', 'compress', B, good(B)); assert.equal(no.code, 'GYN_COMPRESS'); assert.ok(no.graded, 'the end grading notes it, once');
+  assert.deepEqual(pkg.remaining('treat', A, { ...good(A), given: ['compress'], treatment: '' }), ['give the medicine I-3 lists (the compress is an extra)']);
 });
+test('B and C: a compress never stands for the treatment, so sending her to the provider still counts as held', () => {
+  for (const c of [B, CC]) { const a = { ...good(c), given: ['compress'], treatment: '' }; assert.deepEqual(codes(c, a), ['GYN_COMPRESS'], c.id); assert.deepEqual(failed(c, a), []); }
+  assert.ok(C.TREATMENTS.find((t) => t.v === 'compress').extra, 'the player keeps it apart from the treatment decision');
+});
+test('A: the ibuprofen question comes before the ibuprofen, and only she is asked it', () => {
+  const late = pkg.allErrors(A, { ...good(A), order: { medicine: 1, nsaid: 2 } }); assert.deepEqual(late.map((e) => [e.code, e.detail]), [['GYN_NO_NSAID_CHECK', 'asked after the medicine was given']]);
+  assert.deepEqual(codes(A, { ...good(A), asked: good(A).asked.filter((q) => q !== 'nsaid'), given: [], treatment: 'refer' }).filter((x) => x === 'GYN_NO_NSAID_CHECK'), [], 'no medicine, nothing to check');
+  const q = C.QUESTIONS.find((x) => x.id === 'nsaid'); assert.match(q.label, /asthma.*stomach bleeding.*aspirin or ibuprofen/); assert.deepEqual(q.for, ['I-3']);
+  assert.ok(pkg.remaining('ask', A, { ...good(A), asked: ['opener'] })[0].includes(q.topic)); assert.ok(!pkg.remaining('ask', B, { ...good(B), asked: ['opener'] })[0].includes(q.topic));
+});
+test('the measures are worded as the ICTL words them', () => {
+  const ictl = JSON.parse(readFileSync(new URL('../engine/docs/doctrine-2026/ictl-68w-2026-04.json', import.meta.url), 'utf8')), t = (Array.isArray(ictl) ? ictl : ictl.tasks).find((x) => x.number === '081-68W-0165');
+  assert.deepEqual(pkg.MEASURES.map((m) => `${m.title}.`), t.performanceMeasures); assert.equal(pkg.TASK.title, t.title);
+});
+test('Instruction leaves nothing open: when to tell the provider, what counts as abnormal, what to feel for, who sees her', () => {
+  const [i3, i2, i4] = ['I-3', 'I-2', 'I-4'].map((k) => C.CARE[k]), why = (id) => C.FLOW.find((f) => f.id === id).why;
+  for (const x of [i2.means.look, i4.means.look]) assert.match(x, /Tell the provider now.*while the provider is on the way/, 'a red flag does not wait (D27)');
+  assert.match(i2.means.test, /report it to the provider/i);
+  assert.match(i4.means.vitals, /100\.4.*over 90/); assert.match(why('vitals'), /100\.4.*97.*60.*90.*20.*93.*130\/80/, 'the ranges on Pam p. 13');
+  assert.match(i3.means.ask, /5 or 6.*AEM.*7 or more.*provider/); assert.match(i3.means.look, /pad every 2 hours.*21.*35 days/);
+  for (const x of [i3, i2, i4]) assert.match(x.lookHow, /hard instead of soft.*one spot or off to one side/);
+  assert.match(why('disposition'), /Provider Now.*AEM Now.*self-care/);
+  assert.ok(C.RELIEF.find((r) => r.v === 'stay').for.includes('I-2')); assert.match(i2.relief, /stay/i);
+  assert.match(i3.means.privacy, /no to a chaperone/); for (const x of [i2, i4]) assert.match(x.means.privacy, /chaperone.*stays/);
+  assert.match(i3.whyBy.treat, /NSAID.*with food.*7 days/); assert.match(i3.dispoWhy.aem, /always send a patient higher.*p\. 12/); assert.match(i3.dispoWhy.provider, /p\. 12/);
+  assert.match(i3.coach.GYN_RED_FLAG_MISSED, /10 days when not on birth control/); assert.match(i3.dispoWhy.aem, /25.*21 or over 35 days.*worse/);
+  for (const x of [i2, i4]) assert.match(x.order, /privacy.*gloves/i);
+});
+test('the brief says there is no private exam in the simulation', () => assert.match(pkg.TASK.conditions, /In this simulation you do not do a pelvic, genital or breast exam: a provider does that\. She stays in uniform\.$/));
+test('Help for the other sick-call task does not mention a belly check', async () => { const g = await import('../engine/src/engine/guide.js'); assert.doesNotMatch(JSON.stringify(g.CASE_CONTROLS), /belly/i); assert.match(JSON.stringify(C.CONTROLS), /belly/i); });
 test('A: the whole assessment comes before the ibuprofen, the test and the last period included', () => {
   const ok = { complaint: 1, questions: 2, protocol: 3, test: 4, flags: 5, vitals: 6, allergies: 2, treatment: 7, medicine: 7, recheck: 8, disposition: 9, note: 10 };
   const run = (order) => failed(A, { ...good(A), order: { ...ok, ...order } });

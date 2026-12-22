@@ -283,9 +283,10 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
   const cas = createCasualty(R, { skin: PLAIN_SKIN[spec.look], body }); seat(cas, onKnee ? { l: 0.36 } : {}); // the left hand rests higher up, clear of the sore knee
   if (R.pad) R.pad.visible = false;
   const worn = new THREE.Group(); root.add(worn); // everything on the patient, so an empty room can hide it with them
+  let waiting = null; // equipment to fit once she has stopped moving (gear)
   const skin = dressPatient(cas, spec.look); // textured look, loaded from our own site; the rig above still does the work
   const calves = skinPts(cas, /^calf_[lr]$/).filter((p) => p.y < SEAT - 0.02 && p.y > SEAT - 0.45);
-  const front = Math.min(0.305, ...calves.map((p) => p.z - 0.008)), belly = spec.site === 'belly' ? createBelly(cas, { seat: SEAT, front }) : null;
+  const front = Math.min(0.305, ...calves.map((p) => p.z - 0.008)), belly = spec.site === 'belly' ? createBelly(cas, { seat: SEAT, front, onSettled: () => waiting && gear(waiting) }) : null;
   root.add(examTable(front, belly ? -0.98 : undefined)); const curtain = belly ? privacyCurtain() : null; if (belly) { root.add(belly.table, curtain.group); worn.add(belly.group); }
   const boots = [], socks = [], rashes = [];
   ['l', 'r'].forEach((s) => {
@@ -379,6 +380,14 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
   if (belly) ['belly', ...belly.areas].forEach((k) => { SPOTS[k] = () => belly.spot(k); });
   SPOTS.site = SPOTS[spec.site];
 
+  // Everything is fitted to where her arm, hand and mouth are, so while she is lying back or sitting up it waits until she stops.
+  function gear(ids) {
+    if (belly?.moving()) { waiting = ids; return; }
+    waiting = null; gearRoot.children.forEach((o) => { o.geometry.dispose(); o.material.dispose(); }); gearRoot.clear();
+    if (!ids.includes('cup')) cupHold.release(); // before anything else is fitted to her hand or arm
+    ids.forEach((id) => GEAR[id]?.(side[id] || 'l'));
+  }
+
   return {
     // Remove a layer: 'boots' shows the socks; 'socks' shows bare feet; 'dressing' shows the boil.
     remove(id) {
@@ -415,11 +424,7 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
     },
     // Show the equipment for the readings taken so far; `setSide` remembers which arm or hand was used.
     setSide(id, s) { side[id] = s; },
-    gear(ids) {
-      gearRoot.children.forEach((o) => { o.geometry.dispose(); o.material.dispose(); }); gearRoot.clear();
-      if (!ids.includes('cup')) cupHold.release(); // before anything else is fitted to her hand or arm
-      ids.forEach((id) => GEAR[id]?.(side[id] || 'l'));
-    },
+    gear,
     // Screen position of a body spot (used by keyboard placement and the tests).
     screenOf(part) { const p = R.project(SPOTS[part]()), r = R.canvas.getBoundingClientRect(); return [p.x + r.left, p.y + r.top]; },
     // Belly check (site 'belly' only). posture: 'sitting' or 'lying', a short movement; `now` skips it. mark: areas already checked.

@@ -28,8 +28,10 @@ export const revealed = (c, a) => c.findings.filter((v) => {
 // positive test AND pain). Never true for a patient without a red flag.
 const redFlagFound = (c, a) => !!c.redFlag && (!c.redFlag.test || a.tested) && c.redFlag.any.some((f) => revealed(c, a).includes(f));
 
-// A medicine was given: anything except a warm compress.
-const gaveMedicine = (a) => givenItems(a).some((v) => v !== 'compress');
+// A warm compress is an extra: never a medicine, never the treatment decision.
+const isExtra = (v) => !!TREATMENTS.find((t) => t.v === v)?.extra;
+const medicines = (a) => givenItems(a).filter((v) => !isExtra(v)), gaveMedicine = (a) => medicines(a).length > 0;
+const decision = (c, a) => decided(c, { ...a, given: medicines(a) }); // so a compress alone still counts as treatment held (D27)
 // Advice that could do harm: neither right for her nor allowed.
 const harmful = (v) => { const r = RELIEF.find((x) => x.v === v); return !r.ok && !r.optional; };
 
@@ -56,13 +58,17 @@ export function stageErrors(stage, c, a) {
     if (!gaveMedicine(a) && !a.asked.includes('allergies')) add('GYN_ALLERGY_NOTED'); // with a medicine it is GYN_NO_ALLERGY
   }
   if (stage === 1) {
-    // Something that is allowed but is not her treatment (alsoOk) neither counts as the treatment nor against it.
-    const treatment = decided(c, a), extra = givenItems(a).filter((v) => v !== treatment && !c.alsoOk?.includes(v));
+    const treatment = decision(c, a), extra = medicines(a).filter((v) => v !== treatment);
     if (treatment !== c.treatment || (c.sig && a.sig !== c.sig)) add('GYN_TREATMENT');
     else if (extra.length) add('GYN_TREATMENT', `${extra.map((v) => label(TREATMENTS, v)).join(', ')} was also given`);
+    if (givenItems(a).some((v) => isExtra(v) && !c.alsoOk?.includes(v))) add('GYN_COMPRESS');
     if (gaveMedicine(a)) {
       if (!a.asked.includes('allergies')) add('GYN_NO_ALLERGY');
       else if (before('medicine', 'allergies')) add('GYN_NO_ALLERGY', 'asked after the medicine was given');
+      if (medicines(a).includes('ibuprofen') && forCase(QUESTIONS, c).some((q) => q.id === 'nsaid')) {
+        if (!a.asked.includes('nsaid')) add('GYN_NO_NSAID_CHECK');
+        else if (before('medicine', 'nsaid')) add('GYN_NO_NSAID_CHECK', 'asked after the medicine was given');
+      }
     }
     // Self-care patient: every correct piece of advice and nothing harmful. Referred patient: nothing harmful.
     if (a.relief.some(harmful) || (selfCare && !okIds(forCase(RELIEF, c)).every((v) => a.relief.includes(v)))) add('GYN_RELIEF');
@@ -87,7 +93,7 @@ export function stageErrors(stage, c, a) {
     else {
       // Accuracy = the record matches what this learner uncovered and did. A decision that was wrong or never made is already
       // failed under its own measure, so it is not failed again here.
-      const did = { ...a, treatment: decided(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k];
+      const did = { ...a, treatment: decision(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k];
       const wrong = [d.complaint !== c.noteComplaint && 'complaint', d.vitals !== vitalsEntry(a) && 'vital signs', ...NOTE_EXTRA.map((x) => d[x.id] !== x.answer(c, a) && x.label[0].toLowerCase() + x.label.slice(1)), !sameSet(d.findings || [], found) && 'findings',
         differs('protocol') && 'protocol', differs('treatment') && 'treatment', differs('disposition') && 'disposition'].filter(Boolean);
       if (wrong.length) add('GYN_DOC_WRONG', wrong.join(', '));
@@ -111,6 +117,7 @@ export const milestones = (a, c) => ({
   redFlag: redFlagFound(c, a),
   vitals: !!a.vitals,
   allergies: a.asked.includes('allergies'),
+  nsaid: a.asked.includes('nsaid'),
   medicine: gaveMedicine(a),
   treatment: !!a.treatment,
   recheck: a.rechecked,
@@ -137,7 +144,8 @@ export function judge(kind, value, c, a, extra) {
     return null;
   }
   if (kind === 'protocol') return value === c.protocol ? null : bad('GYN_PROTOCOL', 'That protocol does not match her complaint.', label(PROTOCOLS, c.protocol));
-  if (kind === 'treatment') return value === c.treatment || c.alsoOk?.includes(value) ? null : bad('GYN_TREATMENT', c.treatment === 'refer' ? care.flagWhy : value === 'refer' ? 'There is no red flag here.' : `${c.protocol} does not call for that here.`, label(TREATMENTS, c.treatment));
+  if (kind === 'treatment' && isExtra(value)) return c.alsoOk?.includes(value) ? null : bad('GYN_COMPRESS', `${care.flagWhy} ${c.protocol} does not list a warm compress.`, label(TREATMENTS, c.treatment), { graded: true });
+  if (kind === 'treatment') return value === c.treatment ? null : bad('GYN_TREATMENT', c.treatment === 'refer' ? care.flagWhy : value === 'refer' ? 'There is no red flag here.' : `${c.protocol} does not call for that here.`, label(TREATMENTS, c.treatment));
   if (kind === 'sig') return !c.sig || value === c.sig ? null : bad('GYN_TREATMENT', 'That is not how this medicine is given here.', label(SIGS, c.sig));
   if (kind === 'relief') return harmful(value) ? bad('GYN_RELIEF', 'That advice could make it worse.', care.relief) : null;
   if (kind === 'disposition') return value === c.disposition ? null : bad('GYN_DISPOSITION', care.dispoWhy[value], label(DISPOSITIONS, c.disposition));
@@ -153,14 +161,14 @@ export function remaining(id, c, a) {
   const topics = (list) => andMore('ask about', list.filter((q) => !a.asked.includes(q.id)).map((q) => q.topic));
   switch (id) {
     case 'privacy': return [...(a.privacy.includes('curtain') ? [] : ['close the curtain']), ...(a.privacy.includes('chaperone') ? [] : ['offer a chaperone'])];
-    case 'ask': return topics(QUESTIONS.filter((q) => q.need === 'M1' || q.need === 'M2'));
+    case 'ask': return topics(forCase(QUESTIONS, c).filter((q) => q.need === 'M1' || q.need === 'M2'));
     case 'protocol': return a.protocol === c.protocol ? [] : ['pick the protocol that matches the complaint'];
     case 'gloves': return a.gloves ? [] : ['put on the exam gloves'];
     case 'test': return [...(a.test.includes('order') ? [] : ['tell the provider']), ...(a.tested ? [] : ['put the pregnancy test in her hand'])];
     case 'look': return [...topics(flagQuestions(c)), ...andMore('check her belly:', AREAS.filter((x) => !a.belly.includes(x.v)).map((x) => x.t.toLowerCase()))];
     case 'vitals': return signs(a.taken);
     case 'treat': {
-      if (a.treatment !== c.treatment) return ['decide the treatment'];
+      if (a.treatment !== c.treatment) return [givenItems(a).some(isExtra) ? `give the medicine ${c.protocol} lists (the compress is an extra)` : 'decide the treatment'];
       const left = okIds(forCase(RELIEF, c)).filter((v) => !a.relief.includes(v)).length, self = c.treatment !== 'refer';
       return [...(self && a.sig !== c.sig ? ['choose how often'] : []), ...(self && left ? [`tick the advice she needs (${left} more)`] : []), ...(a.relief.some(harmful) ? ['untick advice that could do harm'] : [])];
     }

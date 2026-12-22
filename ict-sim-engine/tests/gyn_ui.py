@@ -1,6 +1,6 @@
 # gyn_ui.py — 081-68W-0165 in the all-tasks test build, over a local web server (her 3D body is a file the app fetches).
 # Run via: bash ict-sim-engine/tests/check.sh gyn_ui.py
-import os, re, sys, functools, threading, http.server
+import os, re, sys, json, functools, threading, http.server
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 sys.stdout.reconfigure(encoding='utf-8')
@@ -9,8 +9,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR
 
 # Parts, so they can run side by side: load = getting her body from the site, scene = the 3D patient on her own, a / b / c = coached
-# run of each patient, evalA-C = a correct Evaluation of each, early / ibuprofen / nobelly = Evaluations that differ, edge = taps and items that must not count, app = pamphlet, keyboard, phone.
-PARTS = sys.argv[1:] or ['load', 'scene', 'a', 'b', 'c', 'evalA', 'evalB', 'evalC', 'early', 'ibuprofen', 'nobelly', 'edge', 'app']
+# run of each patient, evalA-C = a correct Evaluation of each, early / ibuprofen / nobelly = Evaluations that differ, edge = taps and items that must not count,
+# pose = going back a step while she lies down, app = pamphlet, keyboard, phone.
+PARTS = sys.argv[1:] or ['load', 'scene', 'a', 'b', 'c', 'evalA', 'evalB', 'evalC', 'early', 'ibuprofen', 'nobelly', 'edge', 'pose', 'app']
 def want(x): return x in PARTS
 fails = []
 def check(name, cond, extra=''):
@@ -72,7 +73,8 @@ def start(pg, mode, case):
         pg.evaluate(f'()=>{{window.__rnd=Math.random;Math.random=()=>{ {"A": 0.1, "B": 0.5, "C": 0.9}[case] }}}'); pg.click('#cpPanel [data-cp="begin"]'); pg.evaluate('()=>{Math.random=window.__rnd}')
     else: pg.select_option('#cpCase', case); pg.click('#cpPanel [data-cp="begin"]')
     pg.wait_for_function('()=>__ICT.casePlayer.scene.textured()', timeout=60000); settle(pg)
-FLAGS = {'A': ('assault', 'injury', 'oneside', 'intercourse', 'bleeding', 'usual'), 'B': ('pelvic', 'ectopic', 'spotting'), 'C': ('discharge', 'oneside', 'intercourse', 'iud', 'recurrent', 'sores')}
+ASK = {'A': ('lmp', 'pain', 'fever', 'meds', 'allergies', 'nsaid'), 'B': ('lmp', 'pain', 'fever', 'meds', 'allergies'), 'C': ('lmp', 'pain', 'fever', 'meds', 'allergies')}
+FLAGS = {'A': ('assault', 'injury', 'oneside', 'intercourse', 'bleeding', 'usual'), 'B': ('pelvic', 'ectopic', 'spotting'), 'C': ('discharge', 'sidepain', 'intercourse', 'iud', 'recurrent', 'sores')}
 P = {'A': dict(proto='I-3', complaint='cramps', lmp='d1', hcg='negative', found=('cramps', 'normalflow', 'soft'), treat='ibuprofen', dispo='rtd'),
      'B': dict(proto='I-2', complaint='late', lmp='w6', hcg='positive', found=('leftpain', 'nobleed'), treat='refer', dispo='provider'),
      'C': dict(proto='I-4', complaint='itching', lmp='w2', hcg='negative', found=('discharge', 'nosores', 'fever'), treat='refer', dispo='provider')}
@@ -103,7 +105,7 @@ def coached(pg, case):
     def step(name): seen.append(h2(pg)); check(f'{case}: {name}: how and why are shown, Next is locked, and it says what is left', locked(pg) and 'Why.' in body(pg) and 'Still to do:' in body(pg) and pg.locator('#cpPanel .cp-how').count() == 1, body(pg)[:300]); check(f'{case}: {name}: no empty section', full(pg)); shot(pg, f'{case.lower()}_{len(seen):02d}')
     def done(name): check(f'{case}: {name}: done, it says what it means for her and Next opens', not locked(pg) and 'What this means.' in body(pg) and 'Still to do' not in body(pg), body(pg)[-300:]); shot(pg, f'{case.lower()}_{len(seen):02d}_done'); nxt(pg)
     step('privacy'); pick(pg, 'curtain'); check(f'{case}: one of two is not enough', locked(pg)); pick(pg, 'chaperone'); done('privacy')
-    step('questions'); ask(pg, 'off'); check(f'{case}: an off-topic question is corrected', 'Incorrect' in fix(pg)); ask(pg, 'lmp', 'pain', 'fever', 'meds', 'allergies'); done('questions')
+    step('questions'); ask(pg, 'off'); check(f'{case}: an off-topic question is corrected', 'Incorrect' in fix(pg)); ask(pg, *ASK[case]); done('questions')
     step('protocol'); pg.select_option('#cpPanel [data-kind="protocol"]', 'I-1'); check(f'{case}: the wrong protocol is corrected with the right one', x['proto'] in fix(pg) and ans(pg)['protocol'] == '')
     pg.select_option('#cpPanel [data-kind="protocol"]', x['proto']); done('protocol')
     step('gloves'); pg.click('#cpTray [data-tool="gloves"]'); done('gloves')
@@ -148,7 +150,7 @@ def evaluate_(pg, case, name, give=None, skip=(), early=False):
     check(f'{name}: ten actions in alphabetical order and no hints', len(names) == 10 and names == sorted(names) and pg.locator('#cpPanel .cp-stepn, #cpPanel .cp-rail, #cpPanel .cp-how, #cpPanel .cp-why, #cpPanel .cp-left').count() == 0, str(names))
     do('privacy', lambda: (pick(pg, 'curtain'), pick(pg, 'chaperone'))); pg.click('#cpTray [data-tool="gloves"]')
     if early: do('talk', lambda: ask(pg, 'discharge' if case == 'C' else 'pelvic')); do('protocol', lambda: pg.select_option('#cpPanel [data-kind="protocol"]', x['proto'])); do('test', test); do('treat', treat); do('disposition', dispo)
-    do('talk', lambda: ask(pg, 'lmp', 'pain', 'fever', 'meds', 'allergies', *FLAGS[case]))
+    do('talk', lambda: ask(pg, *ASK[case], *FLAGS[case]))
     if not early: do('protocol', lambda: pg.select_option('#cpPanel [data-kind="protocol"]', x['proto'])); do('test', test)
     do('examine', lambda: belly(pg)); do('vitals', lambda: vitals(pg))
     if not early: do('treat', treat)
@@ -183,6 +185,20 @@ with sync_playwright() as p:
         pg.click('#cpPanel [data-cp="exit"]'); open_task(pg, 'instructional', 'derm-0125')
         check('and the skin task still has its own', shape(pg) == him and bodies(pg) == 1)
         pg.click('#cpPanel [data-cp="exit"]')
+        # a picture inside her file is damaged: nothing starts, and Try again fetches a good one
+        f = open(os.path.join(os.path.dirname(url2pathname(urlparse(URL).path)), 'assets/patient-f.json'), encoding='utf-8').read(); bad = json.loads(f); bad['textures']['body'] = 'data:image/webp;base64,AAAA'
+        q = b.new_context(viewport={'width': 1280, 'height': 800}); login_stub(q); mock(q); g = q.new_page(); skip_onb(g, 'light'); set_mos(g)
+        open_task(g, 'instructional', 'derm-0125'); g.click('#cpPanel [data-cp="begin"]'); g.wait_for_selector('#cpTray [data-tool]'); g.click('#cpPanel [data-cp="exit"]'); g.click('#cpPanel [data-cp="leave"]')
+        q.route('**/assets/patient-f.json', lambda r: r.abort()); open_task(g, 'instructional', ready=False); g.wait_for_selector('#cpPanel [data-cp="retry"]', timeout=30000)
+        check('the last task’s tray is not left on that screen', not g.is_visible('#cpTray'))
+        q.unroute('**/assets/patient-f.json'); q.route('**/assets/patient-f.json', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(bad))); g.click('#cpPanel [data-cp="retry"]')
+        g.wait_for_function('()=>!document.querySelector("#cpPanel").innerText.includes("Getting the patient ready")', timeout=30000)
+        check('a damaged picture of her: it says she did not load, before anything starts', 'The patient did not load' in g.inner_text('#cpPanel') and g.locator('#cpPanel [data-cp="begin"]').count() == 0)
+        q.unroute('**/assets/patient-f.json')
+        if g.locator('#cpPanel [data-cp="retry"]').count(): g.click('#cpPanel [data-cp="retry"]')
+        g.wait_for_selector('#cpPanel [data-cp="begin"]', timeout=30000); g.select_option('#cpCase', 'B')
+        check('Patient B is whole in the first picture after Start, never boots on an empty table', g.evaluate('()=>{document.querySelector("#cpPanel [data-cp=begin]").click();return new Promise(r=>requestAnimationFrame(()=>r(__ICT.casePlayer.scene.textured())))}'))
+        q.close()
 
     if want('scene'):
         open_task(pg, 'instructional')
@@ -246,7 +262,32 @@ with sync_playwright() as p:
         start(pg, 'evaluation', 'A'); act(pg, 'treat'); drag(pg, 'ibuprofen', 'head'); drag(pg, 'compress', 'belly'); check('ibuprofen, then compress: still ibuprofen', ans(pg)['treatment'] == 'ibuprofen' and ans(pg)['given'] == ['ibuprofen', 'compress']); back(pg)
         act(pg, 'test'); drag(pg, 'cup', 'hand'); check('Evaluation accepts the test without telling the provider', ans(pg)['tested'] and miss(pg) == ''); back(pg)
         pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]'); ev = last(pg); ev = ev.get('payload', ev); codes = [e['code'] for e in ev['errorLog']]
-        check('and it is noted once, not twice', codes.count('GYN_NO_ORDER') == 1, str(codes)); exit_(pg)
+        check('and it is noted once, not twice', codes.count('GYN_NO_ORDER') == 1, str(codes)); check('what was never done does not put another step out of order', 'Ran the pregnancy test step 1\n' in pg.inner_text('#cpPanel .cp-order') + '\n', pg.inner_text('#cpPanel .cp-order')); exit_(pg)
+        start(pg, 'evaluation', 'B'); act(pg, 'treat'); drag(pg, 'compress', 'belly'); check('B: a compress is kept as given, not as the treatment', ans(pg)['given'] == ['compress'] and ans(pg)['treatment'] == '', str(ans(pg)['given'])); back(pg)
+        # a release just beside her hand, over her shirt, still counts as her hand
+        act(pg, 'test'); pick(pg, 'order'); settle(pg)
+        beside = pg.evaluate('''()=>{const s=__ICT.casePlayer.scene,[x,y]=s.screenOf('hand');for(let r=6;r<90;r+=2)for(let k=0;k<48;k++){const a=k*Math.PI/24,px=x+r*Math.cos(a),py=y+r*Math.sin(a);if(s.pick(px,py)?.part!=='belly')continue;
+            for(const q of [8,16])for(let j=0;j<12;j++)if(s.pick(px+q*Math.cos(j*Math.PI/6),py+q*Math.sin(j*Math.PI/6))?.part==='hand')return [px,py]}return null}''')
+        box = pg.locator('#cpTray [data-tool="cup"]').bounding_box(); pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.mouse.down(); pg.mouse.move(*beside, steps=6); pg.mouse.up()
+        check('the test released just beside her hand is in her hand', ans(pg)['tested'], str(beside)); back(pg)
+        pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]'); ev = last(pg); ev = ev.get('payload', ev); codes = [e['code'] for e in ev['errorLog']]
+        check('B: the compress is noted once', codes.count('GYN_COMPRESS') == 1, str(codes)); exit_(pg)
+
+    if want('pose'):
+        # Going back a step while she is lying down: whatever is put on her has to wait until she sits, or it hangs in the air.
+        start(pg, 'instructional', 'A'); at = lambda n: pg.evaluate(f'()=>__ICT.casePlayer.scene.at("{n}")')
+        far = lambda p, q: sum((x - y) ** 2 for x, y in zip(p, q)) ** 0.5
+        item = lambda geo: pg.evaluate('(g)=>{let p=null;__ICT.R.scene.traverse(o=>{const k=o.geometry?.parameters;if(k&&o.geometry.type===g[0]&&k[g[1]]===g[2])p=o.position.toArray()});return p}', geo)
+        CUP, THERMO = ['CylinderGeometry', 'radiusTop', 0.028], ['BoxGeometry', 'height', 0.032]
+        pick(pg, 'curtain'); pick(pg, 'chaperone'); nxt(pg); ask(pg, *ASK['A']); nxt(pg); pg.select_option('#cpPanel [data-kind="protocol"]', 'I-3'); nxt(pg); pg.click('#cpTray [data-tool="gloves"]'); nxt(pg)
+        rest = at('hand_l'); pick(pg, 'order'); drag(pg, 'cup', 'hand'); hold, cup = at('hand_l'), item(CUP); check('she holds the cup', cup and far(cup, hold) < 0.13 and far(hold, rest) > 0.005, f'{cup} {hold} {rest}'); nxt(pg)
+        check('without the cup her hand is back where it was', far(at('hand_l'), rest) < 1e-4)
+        pick(pg, 'lying'); settle(pg); pg.click('#cpPanel [data-cp="prev"]'); settle(pg)
+        check('back to the test from lying down: the cup is in her hand', item(CUP) and far(item(CUP), cup) < 1e-3 and far(at('hand_l'), hold) < 1e-3, f'{item(CUP)} {cup}'); shot(pg, 'pose_cup'); nxt(pg)
+        check('and her arm goes back to rest', far(at('hand_l'), rest) < 1e-3, f"{at('hand_l')} {rest}")
+        ask(pg, *FLAGS['A']); belly(pg); nxt(pg); vitals(pg); thermo = item(THERMO); check('the thermometer is at her mouth', thermo and far(thermo, at('head')) < 0.25)
+        pg.click('#cpPanel [data-cp="prev"]'); settle(pg); pick(pg, 'lying'); settle(pg); nxt(pg)
+        check('back to the vital signs from lying down: it is still at her mouth', item(THERMO) and far(item(THERMO), thermo) < 1e-3, f'{item(THERMO)} {thermo}'); shot(pg, 'pose_vitals'); exit_(pg)
 
     if want('app'):
         start(pg, 'instructional', 'A'); pg.click('#cpAlgo'); check('the pamphlet opens at its list of six', pg.locator('#algoList [data-algo-v]').count() == 6 and pg.input_value('#algoPick') == '')
@@ -254,14 +295,28 @@ with sync_playwright() as p:
             if pg.input_value('#algoPick') != v: pg.select_option('#algoPick', v)
             pg.click(f'#algoDlg [data-algo="{tab}"]'); pg.wait_for_function('()=>{const i=document.querySelector("#algoImg");return !i.hidden&&i.naturalWidth>1000}', timeout=20000); check(f'{v} {tab} is page {page}', pg.inner_text('#algoSrc').endswith(f'page {page}'), pg.inner_text('#algoSrc'))
         shot(pg, 'pamphlet'); pg.keyboard.press('Escape')
-        # keyboard only: privacy, the questions, the test and the belly check
+        # keyboard only: privacy, the questions, the test, the belly check and the vital signs
         def key(sel): pg.focus(sel); pg.keyboard.press('Enter'); settle(pg)
+        on = lambda: pg.evaluate('()=>{const e=document.activeElement;return e.dataset.v||e.dataset.tool||e.dataset.cp||e.tagName}') # where the keyboard is now
         cp = lambda v: f'#cpPanel [data-v="{v}"]'
-        key(cp('curtain')); key(cp('chaperone')); pg.wait_for_timeout(520); key('#cpPanel [data-cp="next"]'); check('keyboard: privacy', h2(pg) == STEPS[1]); ask(pg, 'lmp', 'pain', 'fever', 'meds', 'allergies'); nxt(pg)
-        pg.select_option('#cpPanel [data-kind="protocol"]', 'I-3'); nxt(pg); key('#cpTray [data-tool="gloves"]'); nxt(pg); key(cp('order')); key('#cpTray [data-tool="cup"]'); tap(pg, 'hand'); check('keyboard: the test is picked up from the tray', ans(pg)['tested']); nxt(pg)
+        key(cp('curtain')); key(cp('chaperone')); pg.wait_for_timeout(520); key('#cpPanel [data-cp="next"]'); check('keyboard: privacy', h2(pg) == STEPS[1]); key(cp('opener')); check('keyboard: after a question the keyboard is on the next one', on() in offered(pg), on())
+        for q in ASK['A']:
+            while q not in ans(pg)['asked']: key(cp(q if q in offered(pg) else next(v for v in offered(pg) if v not in OFF)))
+        pg.wait_for_timeout(520); key('#cpPanel [data-cp="next"]')
+        pg.focus('#cpPanel [data-kind="protocol"]'); [(pg.keyboard.press('ArrowDown'), pg.wait_for_timeout(150)) for _ in range(4)]; check('keyboard: moving through the list picks nothing yet', ans(pg)['protocol'] == '' and fix(pg) == '', fix(pg)); pg.keyboard.press('Enter'); pg.wait_for_timeout(300); check('keyboard: the protocol is picked with the arrow keys and Enter', ans(pg)['protocol'] == 'I-3', f"{ans(pg)['protocol']} {fix(pg)}"); pg.wait_for_timeout(520); key('#cpPanel [data-cp="next"]')
+        key('#cpTray [data-tool="gloves"]'); pg.wait_for_timeout(520); key('#cpPanel [data-cp="next"]'); key(cp('order')); key('#cpTray [data-tool="cup"]'); shot(pg, 'app_place')
+        check('keyboard: a picked-up item asks where it goes, and offers every place', 'where does the pregnancy test go?' in body(pg).lower() and pg.locator('#cpPanel [data-cp="place"]').evaluate_all('els=>els.map(e=>e.dataset.v)') == ['hand', 'head', 'arm', 'belly'] and on() == 'hand', body(pg)[:400] + on())
+        pg.keyboard.press('Escape'); settle(pg); check('keyboard: Escape puts it back', pg.locator('#cpPanel [data-cp="place"]').count() == 0 and not ans(pg)['tested'] and on() == 'cup', on())
+        key('#cpTray [data-tool="cup"]'); key('#cpPanel [data-cp="place"][data-v="head"]'); check('keyboard: the wrong place is corrected', 'does not go there' in fix(pg), fix(pg))
+        key('#cpTray [data-tool="cup"]'); key('#cpPanel [data-cp="place"][data-v="hand"]'); check('keyboard: the test goes in her hand', ans(pg)['tested']); pg.wait_for_timeout(520); key('#cpPanel [data-cp="next"]')
         key(cp('lying'))
-        for v in ('ru', 'lu', 'rl', 'll'): key(cp(v))
-        check('keyboard: the whole belly check', ans(pg)['looked'] is True, str(ans(pg)['belly'])); exit_(pg)
+        for v in ('ru', 'lu', 'rl', 'll'): key(cp(v)); check(f'keyboard: still on {v} after pressing it', on() == v, on())
+        check('keyboard: the whole belly check', ans(pg)['looked'] is True, str(ans(pg)['belly']))
+        for q in FLAGS['A']:
+            while q not in ans(pg)['asked']: key(cp(q if q in offered(pg) else next(v for v in offered(pg) if v not in OFF)))
+        pg.wait_for_timeout(520); key('#cpPanel [data-cp="next"]')
+        for t, place in (('cuff', 'arm'), ('spo2', 'hand'), ('thermo', 'head')): key(f'#cpTray [data-tool="{t}"]'); key(f'#cpPanel [data-cp="place"][data-v="{place}"]')
+        key('#cpTray [data-tool="watch"]'); check('keyboard: a full set of vital signs', ans(pg)['vitals'] is True, str(ans(pg)['taken'])); exit_(pg)
         ph = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); login_stub(ph); mock(ph); m = ph.new_page(); skip_onb(m, 'light'); set_mos(m); m.on('pageerror', lambda e: errs.append(str(e)))
         start(m, 'evaluation', 'B'); shot(m, 'phone_menu')
         wide = lambda: m.evaluate('()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll("#cpPanel button,#cpPanel select,#cpTray button")].every(e=>{const r=e.getBoundingClientRect();return !r.width||(r.left>=-1&&r.right<=innerWidth+1)})')

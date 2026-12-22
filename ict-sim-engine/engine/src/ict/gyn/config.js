@@ -14,7 +14,7 @@ export const TASK = {
   id: '081-68W-0165', number: '081-68W-0165', verified: false, mos: ['68W'],
   title: 'Treat a Patient with Gynecological Complaint', short: 'Gynecological complaint',
   summary: 'A sick-call visit: ask plainly and privately, run the pregnancy test, catch the patient who cannot wait, treat, decide where she goes and document it.',
-  conditions: 'You are a 68W Combat Medic Specialist assigned to a Battalion Aid Station or Medical Treatment Facility in a garrison or operational environment. A patient presents with a gynecological complaint and requires a gynecological examination. You have access to MEDCOM Pam 40-7-21 (ADTMC), local SOPs, medications, Class VIII medical supplies, and electronic medical record documentation systems.',
+  conditions: 'You are a 68W Combat Medic Specialist assigned to a Battalion Aid Station or Medical Treatment Facility in a garrison or operational environment. A patient presents with a gynecological complaint and requires a gynecological examination. You have access to MEDCOM Pam 40-7-21 (ADTMC), local SOPs, medications, Class VIII medical supplies, and electronic medical record documentation systems. In this simulation you do not do a pelvic, genital or breast exam: a provider does that. She stays in uniform.', // last two sentences are VITAL's own; the TE&O's prerequisite task (0250) and MOPP 4 line are left out
   standards: 'Treat a female patient with gynecological complaint IAW MEDCOM Pam 40-7-21 (ADTMC) and local SOPs. The correct ADTMC gynecological protocol is identified and applied based on chief complaint. Focused assessment identifies red flag conditions requiring immediate provider notification. Appropriate treatment and symptomatic relief measures are provided within scope of practice. Patient disposition is correctly determined, return-to-duty or follow-up instructions are provided, and all care is properly documented in the electronic medical record.',
   cautions: ['Failure to identify signs of sepsis, or pregnancy may result in serious patient harm or death. Immediately notify medical provider of any critical findings.', 'Ensure proper infection control procedures when examining patients with gynecological complaints. Monitor for signs of fever and pregnancy.'],
   refs: ['TE&O 081-68W-0165 Treat a Patient with Gynecological Complaint (27 Feb 2026)', 'MEDCOM Pam 40-7-21, Algorithm-Directed Troop Medical Care, I-2 (pp. 104-105), I-3 (pp. 106-107), I-4 (pp. 108-109), the screening and disposition rules (pp. 11-14) and ibuprofen (p. 183)'],
@@ -24,10 +24,10 @@ export const TASK = {
 };
 
 export const MEASURES = [
-  { id: 'M1', title: 'Performed focused assessment using the appropriate ADTMC protocol for gynecological complaints' },
+  { id: 'M1', title: 'Performed focused assessment using appropriate ADTMC protocol for gynecological complaints' },
   { id: 'M2', title: 'Provided gynecological focused treatment' },
-  { id: 'M3', title: 'Identified patient disposition and return-to-duty instructions' },
-  { id: 'M4', title: 'Completed documentation of the medical encounter' },
+  { id: 'M3', title: 'Identified patient disposition and return to duty instructions' },
+  { id: 'M4', title: 'Completed documentation of medical encounter IAW ADTMC or local SOPs' },
 ];
 export const STEPS = MEASURES.map((m, i) => ({ id: `P${i + 1}`, title: ['Assess', 'Treat', 'Disposition', 'Document'][i], ref: `TE&O 081-68W-0165 step ${i + 1}` }));
 export const OBJECTIVES = MEASURES.map((m, i) => ({ text: m.title, steps: [`P${i + 1}`] }));
@@ -49,9 +49,11 @@ export const ERRORS = {
   GYN_ALLERGY_NOTED: E('M1', false, 'Allergies not asked', 'Ask every patient about allergies and record them. The provider needs to know.'), // no medicine given (D27)
   GYN_TREATMENT: E('M2', true, 'Wrong treatment', 'Give what the protocol allows. If there is a red flag, hold treatment and send her to a provider now.'),
   GYN_NO_ALLERGY: E('M2', true, 'Allergies not checked before medicine', 'Ask about allergies before you give any medicine.'), // Pam p. 14 note 5
+  GYN_NO_NSAID_CHECK: E('M2', true, 'Did not check that ibuprofen is safe for her', 'Before ibuprofen, ask about asthma, stomach bleeding, and any bad reaction to aspirin or another NSAID.'), // contraindications before a medicine, Pam p. 14 note 5; ibuprofen's own, p. 183
+  GYN_COMPRESS: E('M2', false, 'Warm compress used on a patient with a red flag', 'This protocol does not list a warm compress. With a red flag, hold treatment and get a provider now.'), // only a medicine is a NO-GO (D29)
   GYN_RELIEF: E('M2', true, 'Advice incomplete or wrong', 'Give the advice the protocol lists, and nothing that could cause harm.'),
   GYN_NO_RECHECK: E('M2', true, 'Patient not rechecked', 'Recheck vital signs and symptoms.'), // TE&O 2c
-  GYN_DISPOSITION: E('M3', true, 'Wrong disposition', 'Any red flag or abnormal vital sign means Provider Now. With none, minor care and return to duty.'),
+  GYN_DISPOSITION: E('M3', true, 'Wrong disposition', 'A red flag or an abnormal vital sign means Provider Now. An item in the chart’s second diamond means AEM Now. With neither, self-care and return to duty.'),
   GYN_NO_REVIEW: E('M3', true, 'Self-care patient not reviewed with the supervising NCO', 'Review a self-care patient with your supervising NCO before she leaves.'), // Pam pp. 11-12
   GYN_RTD: E('M3', true, 'Return-to-duty instructions or follow-up wrong or incomplete', 'Give the protocol’s activity changes, and tell her to come back if the medicine is not controlling it, symptoms get worse, or something new appears.'),
   GYN_DOC_MISSING: E('M4', true, 'Documentation incomplete', 'Fill in every field.'),
@@ -76,7 +78,7 @@ export const LISTS = ['privacy', 'test', 'belly'];
 export const CONTROLS = [
   ['Look around', 'Drag on empty space (one finger on touch).'],
   ['Zoom', 'Scroll wheel, trackpad, or pinch.'],
-  ['Use an item', 'Drag it from the tray onto the patient, or tap it and then tap the patient.'],
+  ['Use an item', 'Drag it from the tray onto the patient, or tap it and then tap the patient. With a keyboard, press Enter on it and choose where it goes.'],
   ['Gloves and watch', 'Tap them in the tray. They are not placed on the patient.'],
   ['Pregnancy test', 'Put it in her hand. She takes it to the restroom and brings back the sample.'],
   ['Belly check', 'Ask her to lie back, then tap each of the four areas over her shirt. Buttons in the panel do the same thing.'],
@@ -100,7 +102,8 @@ export const ORDER = [
   { key: 'disposition', step: 3, label: 'Decided the disposition' },
   { key: 'note', step: 4, label: 'Started the note' },
 ];
-export const ORDER_CODES = { GYN_NO_PRIVACY: 'privacy', GYN_ORDER_PROTOCOL: 'protocol', GYN_NO_GLOVES: 'gloves', GYN_NO_ORDER: 'test', GYN_NO_ALLERGY: 'treatment', GYN_ORDER_TREAT: 'treatment', GYN_NO_RECHECK: 'recheck', GYN_ORDER_DISPO: 'disposition', GYN_ORDER_NOTE: 'note' };
+// { late: key } = only when it was done too late; never done at all is its own miss, not an order mistake.
+export const ORDER_CODES = { GYN_NO_PRIVACY: 'privacy', GYN_ORDER_PROTOCOL: 'protocol', GYN_NO_GLOVES: 'gloves', GYN_NO_ORDER: { late: 'test' }, GYN_NO_ALLERGY: { late: 'treatment' }, GYN_NO_NSAID_CHECK: { late: 'treatment' }, GYN_ORDER_TREAT: 'treatment', GYN_NO_RECHECK: 'recheck', GYN_ORDER_DISPO: 'disposition', GYN_ORDER_NOTE: 'note' };
 
 export const OPENER = { id: 'opener', label: 'So what brings you in today?' };
 
@@ -111,10 +114,11 @@ export const QUESTIONS = [
   { id: 'lmp', label: 'When did your last period start?', need: 'M1', topic: 'her last period' },
   { id: 'pain', label: 'How bad is the pain, from 0 to 10?', need: 'M1', topic: 'how bad the pain is' },
   { id: 'fever', label: 'Have you had a fever?', need: 'M1', topic: 'fever' },
-  { id: 'meds', label: 'Are you taking any medication?', need: 'M1', topic: 'medication' },
+  { id: 'meds', label: 'Are you taking any medication, birth control included?', need: 'M1', topic: 'medication' },
   { id: 'allergies', label: 'Do you have any allergies?', need: 'M2', topic: 'allergies' },
+  { id: 'nsaid', label: 'Any asthma, stomach bleeding, or a bad reaction to aspirin or ibuprofen?', need: 'M2', for: ['I-3'], topic: 'asthma, stomach bleeding and aspirin reactions' }, // p. 183
   // I-2 red flags (p. 105): a positive test AND pelvic pain, an ectopic pregnancy before, or bleeding.
-  { id: 'pelvic', label: 'Is any of that pain low in your belly?', need: 'flag', for: ['I-2'], topic: 'pain low in the belly' },
+  { id: 'pelvic', label: 'Any pain low in your belly?', need: 'flag', for: ['I-2'], topic: 'pain low in the belly' },
   { id: 'ectopic', label: 'Have you ever had an ectopic pregnancy, one outside the womb?', need: 'flag', for: ['I-2'], topic: 'a past ectopic pregnancy' },
   { id: 'spotting', label: 'Any bleeding or spotting?', need: 'flag', for: ['I-2'], topic: 'bleeding' },
   // I-3 red flags and decision points (p. 107).
@@ -122,14 +126,15 @@ export const QUESTIONS = [
   { id: 'injury', label: 'Any injury to your belly or hips?', need: 'flag', for: ['I-3'], topic: 'injury' },
   { id: 'bleeding', label: 'How heavy is it, how many days does it last, and how often does it come?', need: 'flag', for: ['I-3'], topic: 'how heavy and how regular her periods are' },
   { id: 'usual', label: 'Are these your usual cramps, and can you still do your job?', need: 'flag', for: ['I-3'], topic: 'whether this is usual for her' },
+  { id: 'oneside', label: 'Is any of the pain off to one side?', need: 'flag', for: ['I-3'], topic: 'one-sided pain' },
   // I-3 and I-4 (pp. 107, 109).
-  { id: 'oneside', label: 'Any pain low in your belly, off to one side or when you exercise?', need: 'flag', for: ['I-3', 'I-4'], topic: 'one-sided pain' },
   { id: 'intercourse', label: 'Any pain with intercourse?', need: 'flag', for: ['I-3', 'I-4'], topic: 'pain with intercourse' },
   // I-4 (p. 109).
+  { id: 'sidepain', label: 'Any pain low in your belly, off to one side or when you exercise?', need: 'flag', for: ['I-4'], topic: 'one-sided pain' },
   { id: 'discharge', label: 'Any discharge that is not normal for you?', need: 'flag', for: ['I-4'], topic: 'discharge' },
   { id: 'iud', label: 'Do you have an IUD?', need: 'flag', for: ['I-4'], topic: 'an IUD' },
   { id: 'recurrent', label: 'Have you had this before, or been treated for it?', need: 'flag', for: ['I-4'], topic: 'having had this before' },
-  { id: 'sores', label: 'Any sores or lumps?', need: 'flag', for: ['I-4'], topic: 'sores or lumps' },
+  { id: 'sores', label: 'Any sores or lumps in the genital area?', need: 'flag', for: ['I-4'], topic: 'sores or lumps' },
   { id: 'ears', label: 'Any ringing in your ears?', wrong: true },
   { id: 'vision', label: 'Has your vision changed?', wrong: true },
   { id: 'teeth', label: 'When was your last dental exam?', wrong: true },
@@ -158,11 +163,12 @@ export const TESTS = [{ v: 'order', t: 'Tell the provider the protocol calls for
 // The four areas of the belly, named by HER right and left.
 export const AREAS = [{ v: 'ru', t: 'Right upper' }, { v: 'lu', t: 'Left upper' }, { v: 'rl', t: 'Right lower' }, { v: 'll', t: 'Left lower' }];
 
+// extra = never the treatment decision: right beside it for one patient (CASES alsoOk), only noted for the others.
 export const TREATMENTS = [
   { v: 'ibuprofen', t: 'Ibuprofen 200 mg tablets' },
   { v: 'fluconazole', t: 'Fluconazole' },
   { v: 'metronidazole', t: 'Metronidazole' },
-  { v: 'compress', t: 'Warm compress' },
+  { v: 'compress', t: 'Warm compress', extra: true },
   { v: 'refer', t: 'Hold treatment: a red flag is present' },
 ];
 // prn6 = ADTMC drug instructions, p. 183; "for up to 7 days", I-3 chart, p. 107.
@@ -183,7 +189,7 @@ export const RELIEF = [
   { v: 'nonsaid', t: 'Do not take ibuprofen or naproxen', ok: true, for: ['I-2'] }, // p. 104
   { v: 'noalcohol', t: 'Do not drink alcohol', ok: true, for: ['I-2'] }, // p. 104
   { v: 'motrin', t: 'Take ibuprofen if the pain gets worse', for: ['I-2'] },
-  { v: 'stay', t: 'Stay here: a provider will see you now', ok: true, for: ['I-4'] },
+  { v: 'stay', t: 'Stay here: a provider will see you now', ok: true, for: ['I-2', 'I-4'] },
   { v: 'otc', t: 'Try a yeast cream from the store first', for: ['I-4'] },
 ];
 export const DISPOSITIONS = [
@@ -247,26 +253,28 @@ export const FINDINGS = [
 // patient; dispoWhy = why a wrong disposition is wrong for her; coach replaces the general ERRORS wording.
 export const CARE = {
   'I-3': {
-    lookHow: 'Ask about each I-3 red flag. Then ask her to lie back and tap all four areas of her belly, over the shirt.',
-    // Shown under her answer, in Instruction only (p. 106).
-    askNotes: { assault: 'Her answer is no. If it is ever yes: tell the provider at once, do not leave her alone, and ask if she would prefer a female medic or provider.' },
+    askHow: 'Start with what brings her in. Then ask about her last period, how bad the pain is, fever, medication, allergies, and anything that makes a pain reliever unsafe for her.',
+    lookHow: 'Ask about each I-3 red flag. Then ask her to lie back and tap all four areas of her belly, over the shirt. Feel for a belly that is hard instead of soft (ADTMC p. 55), and for pain in one spot or off to one side.',
+    // Shown under her answer, in Instruction only (pp. 106, 183).
+    askNotes: { nsaid: 'A yes to any of these means no ibuprofen until a provider decides (ADTMC p. 183).', assault: 'Her answer is no. If it is ever yes: tell the provider at once, do not leave her alone, and ask if she would prefer a female medic or provider.' },
     flagAsks: 'Ask about assault, injury, one-sided pain, pain with intercourse, how heavy it is, and whether this is usual for her.',
     flagWhy: 'She has an I-3 red flag.',
     relief: 'With food, no more than 8 tablets a day, and what side effects to expect. A warm compress is fine too.',
-    dispoWhy: { aem: 'AEM Now is for a new problem, failed self-care, pain that began after age 25, or heavy or irregular bleeding. She has none of these.', provider: 'There is no red flag here, and her vital signs are normal.', evac: 'There is no red flag here, and a provider is always told before anyone is evacuated.' },
-    order: 'Finish the assessment (privacy, questions, protocol, gloves, pregnancy test, red flags and belly, vital signs). Then treat, recheck, decide the disposition, and write the note last.',
+    dispoWhy: { aem: 'AEM Now is for a new problem, failed self-care, pain that began after age 25, a cycle under 21 or over 35 days, heavy bleeding, cramps getting worse, or pain that stops her working. She has none of these. On the job you may always send a patient higher if something worries you (ADTMC p. 12).', provider: 'There is no red flag here, and her vital signs are normal. On the job you may always send a patient higher if something worries you (ADTMC p. 12).', evac: 'There is no red flag here, and a provider is always told before anyone is evacuated.' },
+    order: 'Finish the assessment (privacy, questions, protocol, gloves, telling the provider, pregnancy test, red flags and belly, vital signs). Then treat, recheck, decide the disposition, and write the note last.',
     whyBy: {
       test: '"Check hCG" is the first box on the I-3 chart. Bleeding does not rule out pregnancy, and pregnancy with bleeding needs to be seen right away (ADTMC p. 106).',
       look: 'Any I-3 red flag means Provider Now. Some change the answer to AEM Now. You can only send her back to duty after all of them are ruled out (ADTMC p. 107).',
+      treat: 'For cramps, I-3 allows an NSAID such as ibuprofen, as needed, with food, for up to 7 days. A warm compress may be added (ADTMC p. 107).',
     },
     means: {
-      privacy: 'She knows the visit is private and that she has a choice. You can ask hard questions now.',
-      ask: 'Period cramps, pain 4 of 10. Her period started yesterday, on time. No fever, no medicines, no allergies.',
+      privacy: 'She said no to a chaperone. If you are a different gender, your local policy may still require one for the exam. She knows the visit is private, so you can ask hard questions now.',
+      ask: 'Period cramps, pain 4 of 10. Pain of 5 or 6 goes to an AEM, 7 or more to a provider (ADTMC p. 13). Her period started yesterday, on time. No fever, no medicines, no allergies, and nothing that rules out ibuprofen.',
       protocol: 'I-3 covers period problems. Its page tells you what to rule out and what you may give.',
       gloves: 'You are ready to handle the sample and examine her.',
-      test: 'Negative. Pregnancy is ruled out as a red flag, and ibuprofen is still possible.',
-      look: 'Same cramps since her teens, normal flow, no pain to one side, and her belly is soft. No red flag so far.',
-      vitals: 'All four are normal. With no red flag and a negative test, this is a self-care patient.',
+      test: 'Negative. No pregnancy red flag today, and ibuprofen is still possible.',
+      look: 'Same cramps since her teens, no pain to one side, belly soft. Her flow is normal: heavy is more than one pad every 2 hours, and irregular is a cycle under 21 or over 35 days (ADTMC p. 107). No red flag so far.',
+      vitals: 'All four are normal. With no red flag, nothing on the AEM list and a negative test, this is a self-care patient.',
       treat: 'She knows how much to take, how often, the daily limit and what side effects to expect.',
       recheck: 'Nothing got worse and her vital signs are still normal, so you can decide the disposition.',
       disposition: 'Self-care, reviewed with your NCO, with the I-3 activity changes and clear reasons to come back.',
@@ -274,33 +282,33 @@ export const CARE = {
     },
     coach: {
       GYN_NO_TEST: '"Check hCG" is the first box on the I-3 chart. Bleeding does not rule out pregnancy.',
-      GYN_RED_FLAG_MISSED: 'I-3 red flags: sexual assault, trauma, severe pain, pregnancy. Pain off to one side, pain with intercourse, bleeding after menopause or for more than 10 days also mean Provider Now. New, worsening, heavy or irregular bleeding or pain that stops her working means AEM Now.',
+      GYN_RED_FLAG_MISSED: 'I-3 red flags: sexual assault, trauma, severe pain, pregnancy. Pain off to one side, pain with intercourse, and bleeding after menopause or for more than 10 days when not on birth control also mean Provider Now. A new problem, failed self-care, pain that began after age 25, a cycle under 21 or over 35 days, heavy bleeding, cramps getting worse, or pain that stops her working means AEM Now.',
       GYN_TREATMENT: 'I-3 cramps: ibuprofen 200 mg, 2 tablets every 6 hours as needed, with food, for up to 7 days. A warm compress may be added.',
       GYN_RELIEF: 'Take it with food, no more than 8 tablets (1,600 mg) in a day, and it can cause heartburn, stomach pain or dizziness.',
-      GYN_DISPOSITION: 'No red flag, normal vital signs and a negative test: self-care and return to duty.',
+      GYN_DISPOSITION: 'No red flag, normal vital signs and a negative test: self-care and return to duty. On the job you may always send a patient higher if something worries you (ADTMC p. 12). This practice grades the I-3 answer.',
       GYN_RTD: 'I-3: cardio at her own pace and distance for 3 days, and restroom access every hour. Come back if the medicine is not controlling it, symptoms get worse, or something new appears.',
     },
   },
   'I-2': {
-    lookHow: 'Ask about each I-2 red flag. Then ask her to lie back and tap all four areas of her belly, over the shirt.',
+    lookHow: 'Ask about each I-2 red flag. Then ask her to lie back and tap all four areas of her belly, over the shirt. Feel for a belly that is hard instead of soft (ADTMC p. 55), and for pain in one spot or off to one side.',
     recheckHow: 'The provider is told right away. While you wait, take the vital signs again and ask how she feels.',
     flagAsks: 'Ask about pain low in the belly, a past ectopic pregnancy, and bleeding.',
     flagWhy: 'A positive test with pain low on one side is an I-2 red flag.',
-    relief: 'No alcohol, and no ibuprofen or naproxen.',
+    relief: 'Have her stay. No alcohol, and no ibuprofen or naproxen.',
     dispoWhy: { aem: 'AEM Now is for a positive test with no other symptoms. She has pain low on the left side.', rtd: 'A positive test with pain low on one side is an I-2 red flag.', evac: 'The provider has to know. A positive test with pain low on one side is an I-2 red flag.' },
-    order: 'Ask what brings her in, pick the protocol, run the pregnancy test and find the pain on the left side. Then hold treatment and send for the provider right away. Finish the questions, red flags and vital signs, recheck while you wait, and write the note last.',
+    order: 'Offer privacy, ask what brings her in, pick the protocol, put gloves on, tell the provider, run the pregnancy test and find the pain on the left side. Then hold treatment and send for the provider right away. Finish the questions, red flags and vital signs, recheck while you wait, and write the note last.',
     whyBy: {
       test: '"Check hCG" is the first box on the I-2 chart, and it decides everything after it. A late period alone does not tell you.',
       look: 'With a positive test, pain low in the belly, a past ectopic pregnancy or bleeding is a red flag: Provider Now. An ectopic pregnancy can be life-threatening.',
       treat: 'With a red flag the provider decides the treatment, not you. I-2 also says no ibuprofen or other NSAIDs.',
     },
     means: {
-      privacy: 'She knows the visit is private and that she has a choice. You can ask hard questions now.',
+      privacy: 'She asked for a chaperone, so a female chaperone joins you and stays for the exam (not shown here). She knows the visit is private, so you can ask hard questions now.',
       ask: 'Two weeks late, last period 6 weeks ago, and some pain. A last period over 28 days ago means the provider is contacted (ADTMC p. 13).',
       protocol: 'I-2 covers a suspected pregnancy. Its page tells you what to rule out next.',
       gloves: 'You are ready to handle the sample and examine her.',
-      test: 'Positive. Now pain, bleeding or a past ectopic pregnancy would make this an emergency.',
-      look: 'A positive test and pain low on the left side: that is an I-2 red flag. This could be an ectopic pregnancy, so she sees a provider now.',
+      test: 'Positive. The provider asked for the result, so report it to the provider now. Pain, bleeding or a past ectopic pregnancy would make this an emergency.',
+      look: 'A positive test and pain low on the left side is an I-2 red flag. It could be an ectopic pregnancy. Tell the provider now, not at the end. The next steps are what you do while the provider is on the way.',
       vitals: 'All four are normal, but normal vital signs do not cancel a red flag.',
       treat: 'Treatment is held because of the red flag. No ibuprofen: I-2 says to avoid it.',
       recheck: 'No change. You have a second set of vital signs to give the provider.',
@@ -312,20 +320,20 @@ export const CARE = {
       GYN_NO_TEST: '"Check hCG" is the first box on the I-2 chart. Without it you cannot find the red flag.',
       GYN_RED_FLAG_MISSED: 'I-2 red flags: a positive test with pelvic pain, a past ectopic pregnancy, or vaginal bleeding.',
       GYN_TREATMENT: 'I-2: hold treatment when there is a red flag, and get a provider now. Never ibuprofen, naproxen or ketorolac.',
-      GYN_RELIEF: 'I-2: no alcohol, and no ibuprofen, naproxen or other NSAIDs.',
+      GYN_RELIEF: 'Have her stay for the provider. I-2: no alcohol, and no ibuprofen, naproxen or other NSAIDs.',
       GYN_DISPOSITION: 'A positive test with pain low on one side is an I-2 red flag: Provider Now, even when her vital signs are normal. AEM Now is only for a positive test with no other symptoms.',
       GYN_ORDER_TREAT: 'Pick the protocol, run the test and find the pain first. Then you can hold treatment right away.',
       GYN_ORDER_DISPO: 'Find the red flag first: the positive test and the pain low on the left. Then send her to the provider right away.',
     },
   },
   'I-4': {
-    lookHow: 'Ask about each I-4 red flag. Then ask her to lie back and tap all four areas of her belly, over the shirt.',
+    lookHow: 'Ask about each I-4 red flag. Then ask her to lie back and tap all four areas of her belly, over the shirt. Feel for a belly that is hard instead of soft (ADTMC p. 55), and for pain in one spot or off to one side.',
     recheckHow: 'The provider is told right away. While you wait, take the vital signs again and ask how she feels.',
     flagAsks: 'Ask about discharge, one-sided pain, pain with intercourse, an IUD, having had this before, and sores or lumps.',
     flagWhy: 'She has an I-4 red flag.',
     relief: 'Have her stay. A provider will see her now.',
     dispoWhy: { aem: 'AEM Now is for patients without a red flag. She has one.', rtd: 'She has an I-4 red flag.', evac: 'The provider has to know. She has an I-4 red flag.' },
-    order: 'Ask what brings her in, pick the protocol and find the discharge or the fever. Then hold treatment and send for the provider right away. Finish the pregnancy test, questions, red flags and vital signs, recheck while you wait, and write the note last.',
+    order: 'Offer privacy, ask what brings her in, pick the protocol and find the discharge or the fever. Then hold treatment and send for the provider right away. Put gloves on, tell the provider and run the pregnancy test. Finish the questions, red flags and vital signs, recheck while you wait, and write the note last.',
     whyBy: {
       test: '"Check hCG" is the first box on the I-4 chart. Infections and some medicines are riskier in pregnancy (ADTMC p. 108).',
       look: 'It is easy to call this a yeast infection and hand over a pill. Discharge, one-sided pain, pain with intercourse or fever means a provider has to examine her.',
@@ -333,13 +341,13 @@ export const CARE = {
       treat: 'With a red flag the provider decides the treatment, not you. A fever here can mean a serious infection (ADTMC p. 108).',
     },
     means: {
-      privacy: 'She knows the visit is private and that she has a choice. You can ask hard questions now.',
+      privacy: 'She asked for a chaperone, so a female chaperone joins you and stays for the exam (not shown here). She knows the visit is private, so you can ask hard questions now.',
       ask: 'A few days of itching, pain 3 of 10, last period 2 weeks ago. "Not that I know of" is not the same as no fever.',
       protocol: 'I-4 covers itching, irritation and discharge. Its page tells you what to rule out and what you may give.',
       gloves: 'You are ready to handle the sample and examine her.',
-      test: 'Negative. Pregnancy is ruled out as a red flag. The others still have to be checked.',
-      look: 'Discharge is on the I-4 list, so a provider has to examine her now. You do not do that exam.',
-      vitals: 'Temp 101.2 °F and heart rate 96 are both abnormal. Fever is an I-4 red flag, and an abnormal vital sign means Provider Now by itself.',
+      test: 'Negative. No pregnancy red flag today. The others still have to be checked.',
+      look: 'Discharge is on the I-4 list, so a provider has to examine her. You do not do that exam. Tell the provider now, not at the end. The next steps are what you do while the provider is on the way.',
+      vitals: 'Temp 101.2 °F is a fever: 100.4 or higher. Heart rate 96 is abnormal too, because ADTMC uses over 90 (p. 13). Either one alone means Provider Now, and fever is also an I-4 red flag.',
       treat: 'Treatment is held because of the red flags. This is not a simple yeast infection.',
       recheck: 'She still has a fever and a fast pulse. Give the provider both sets.',
       disposition: 'Provider Now. Fever with discharge can be a serious infection.',
@@ -366,11 +374,11 @@ export const CARE = {
 export const CASES = [
   { id: 'A', label: 'Patient A', protocol: 'I-3', treatment: 'ibuprofen', sig: 'prn6', disposition: 'rtd', activity: 'i3', alsoOk: ['compress'],
     complaint: '“My period cramps are bad today. I was hoping you could give me something.”', noteComplaint: 'cramps', lmp: 'd1', hcg: 'negative',
-    findings: ['cramps', 'normalflow', 'soft'], expose: [], site: 'belly', siteName: 'her belly', now: 'A little better. Nothing new.', chaperone: 'I’m okay, but thanks for asking.',
+    findings: ['cramps', 'normalflow', 'soft'], expose: [], site: 'belly', siteName: 'her belly', now: 'About the same so far. Nothing new.', chaperone: 'I’m okay, but thanks for asking.',
     answers: { ears: 'No. Why?', vision: 'No, I see fine.', teeth: 'A few months ago, I think.', sleep: 'Not that I know of.',
-      howlong: 'Since yesterday, when my period started.', lmp: 'Yesterday. Right on time.', pain: 'Maybe a 4 out of 10.', fever: 'No fever.', meds: 'No, nothing. I haven’t taken anything for this yet.', allergies: 'None.',
+      howlong: 'Since yesterday, when my period started.', lmp: 'Yesterday. Right on time.', pain: 'Maybe a 4 out of 10.', fever: 'No fever.', meds: 'No, nothing. I haven’t taken anything for this yet.', allergies: 'None.', nsaid: 'No, none of that. I’ve taken ibuprofen before and it was fine.',
       assault: 'No, nothing like that. It’s just my period.', injury: 'No.', bleeding: 'Normal for me. Three or four pads a day, four or five days, every four weeks.', usual: 'Yeah, same cramps I’ve had since I was 14. I can still work.',
-      oneside: 'No, it’s right in the middle. Moving around is fine.', intercourse: 'No.' },
+      oneside: 'No, it’s right in the middle.', intercourse: 'No.' },
     belly: { ru: 'That’s fine.', lu: 'That’s fine too.', rl: 'A little crampy. It doesn’t hurt more there.', ll: 'Same. Just crampy in the middle.' }, feel: 'Soft in all four areas. No one spot is worse.',
     readings: { cuff: ['BP 112/72', 'BP 114/74'], spo2: ['HR 74, SpO2 99%', 'HR 72, SpO2 98%'], thermo: ['Temp 98.4 °F', 'Temp 98.5 °F'], watch: ['RR 14', 'RR 15'] },
     vitalsNote: [{ v: 'high', t: 'BP 136/84, HR 74, RR 14, SpO2 99%, 98.4 °F' }, { v: 'base', t: 'BP 112/72, HR 74, RR 14, SpO2 99%, 98.4 °F' }, { v: 'hot', t: 'BP 112/72, HR 94, RR 14, SpO2 99%, 100.9 °F' }],
@@ -390,7 +398,7 @@ export const CASES = [
     findings: ['discharge', 'nosores', 'fever'], expose: [], site: 'belly', siteName: 'her belly', now: 'About the same. Nothing new.', chaperone: 'Yes, that would help.',
     answers: { ears: 'No, not at all.', vision: 'No, same as always.', teeth: 'Before I came here.', sleep: 'I hope not.',
       howlong: 'Three or four days.', lmp: 'Two weeks ago. It was normal.', pain: 'It’s more itchy than sore. Maybe a 3 out of 10.', fever: 'Not that I know of.', meds: 'No, I’m not taking anything.', allergies: 'Nope.',
-      discharge: 'Yeah, there’s some. More than usual, and it’s not normal for me.', oneside: 'No, nothing like that.', intercourse: 'No, no pain.', iud: 'No.', recurrent: 'No, first time.', sores: 'No, I haven’t seen anything.' },
+      discharge: 'Yeah, there’s some. More than usual, and it’s not normal for me.', sidepain: 'No, nothing like that.', intercourse: 'No, no pain.', iud: 'No.', recurrent: 'No, first time.', sores: 'No, I haven’t seen anything.' },
     belly: { ru: 'That’s fine.', lu: 'Fine.', rl: 'No, that doesn’t hurt.', ll: 'No, that’s okay.' }, feel: 'Soft in all four areas. No soreness.',
     readings: { cuff: ['BP 118/76', 'BP 116/74'], spo2: ['HR 96, SpO2 98%', 'HR 94, SpO2 98%'], thermo: ['Temp 101.2 °F', 'Temp 101.0 °F'], watch: ['RR 18', 'RR 17'] },
     vitalsNote: [{ v: 'normal', t: 'BP 118/76, HR 76, RR 18, SpO2 98%, 98.6 °F' }, { v: 'high', t: 'BP 142/90, HR 96, RR 18, SpO2 98%, 98.6 °F' }, { v: 'base', t: 'BP 118/76, HR 96, RR 18, SpO2 98%, 101.2 °F' }],
@@ -447,13 +455,13 @@ export const FLOW = [
   { id: 'look', stage: 0, title: 'Check for red flags', how: 'Ask about each red flag, then check her belly.', // CARE.lookHow is shown instead
     why: 'One red flag means she sees a provider now, not self-care (ADTMC p. 14).' },
   { id: 'vitals', stage: 0, title: 'Take vital signs', how: 'Take blood pressure, pulse and oxygen, temperature and breathing rate. Drag each item onto the right place on the patient.',
-    why: 'An abnormal vital sign also means Provider Now (ADTMC p. 14), and this first set is what you compare the recheck to.' },
+    why: 'One abnormal sign means Provider Now: temperature 100.4 °F or higher, or 97 or lower; heart rate under 60 or over 90; breathing 8 or less, or over 20; SpO2 under 93%; BP 130/80 or higher (ADTMC pp. 13-14). You compare the recheck to this set.' },
   { id: 'treat', stage: 1, title: 'Treat', how: 'Give what the protocol allows for this patient: the treatment, how often, and the advice. If there is a red flag, tap Hold treatment.',
     why: 'The protocol sets what a medic may give and how often. Anything else needs a provider.' },
   { id: 'recheck', stage: 1, title: 'Recheck', how: 'Take the vital signs again and ask how she feels now.',
     why: 'A patient can change while you are with her. A second set next to the first shows it.' },
   { id: 'disposition', stage: 2, title: 'Decide where she goes', how: 'Choose the disposition. If she returns to duty, review her with your supervising NCO first, then give return instructions and activity changes.',
-    why: 'A red flag or abnormal vital sign means Provider Now. With neither, it is self-care, and your NCO reviews it before she leaves (ADTMC pp. 11-12).' },
+    why: 'Anything in the chart’s first diamond, or an abnormal vital sign, is Provider Now. Anything in the second diamond is AEM Now, a medic with more training. With neither, it is self-care, and your NCO reviews her before she leaves (ADTMC pp. 11-14).' },
   { id: 'note', stage: 3, title: 'Write the note', how: 'Record what you found and what you did, including her last period and the test result. Fill in every field, then submit the entry.',
     why: 'The next medic or provider knows only what you wrote. Record what happened, not what you meant to do.' },
 ];
