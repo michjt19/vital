@@ -1,8 +1,10 @@
 // caseplayer.js — screens for a sick-call case package (pkg.player === 'case'): step panel on the left, instrument tray
 // along the bottom; the patient's replies are listed in the panel under the questions. All judging and grading lives in the package (pkg.judge,
-// pkg.stepDone, pkg.stageErrors). Records use the runner's event formats.
+// pkg.stepDone, pkg.stageErrors) and so do the task's own words and codes (CONTENT.CODES, CONTENT.COPY). Records use the
+// runner's event formats.
 // Instruction: the coached steps (pkg.CONTENT.FLOW) one per screen, each labelled with its TE&O part; a wrong pick is
-// rejected and corrected at once, Next unlocks when the step is right.
+// rejected and corrected at once, Next unlocks when the step is right. Each step says how, why it matters, what is still to
+// do, and, once it is right, what it means for this patient.
 // Evaluation (decisions D24): a test. After the brief, a list of actions (pkg.CONTENT.ACTIONS); each opens its own
 // screen and the learner returns to the list. No step names, no prompts, no corrections, every pick accepted. The
 // whole run is graded when the learner ends the encounter, including the order rules in the package's logic.
@@ -10,6 +12,7 @@ import { $, esc, shuffle, mulberry32, mmss } from './util.js';
 import { createCaseScene } from './casescene.js';
 import { entryHtml, collectEntry } from './docentry.js';
 import { measureVerdicts, runGo, errorTitle } from './scoring.js';
+import { orderReview } from './casekit.js';
 import { createAlgoView } from './algoview.js';
 import { CASE_CONTROLS, controlsHtml, createPauseClock, pausedRec, pausedText } from './guide.js';
 
@@ -68,7 +71,7 @@ export function createCasePlayer({ R, store, bus }) {
     guideOpen = true; guideClock.open(); held = null;
     $('#sgKicker').textContent = 'Run paused';
     $('#sgNote').textContent = `The run is paused until you close this guide.${coach() ? '' : ' Time with the guide open is shown in your results.'}`;
-    $('#sgList').innerHTML = controlsHtml(esc, CASE_CONTROLS); $('#sgTask').innerHTML = '';
+    $('#sgList').innerHTML = controlsHtml(esc, C().CONTROLS || CASE_CONTROLS); $('#sgTask').innerHTML = '';
     $('#simGuideDlg').hidden = false; $('#sgClose').focus();
   }
   function closeGuide() {
@@ -95,16 +98,16 @@ export function createCasePlayer({ R, store, bus }) {
   // No run exists yet: nothing is timed or recorded until Start is pressed.
   function welcome(mode) {
     run = null; algo.reset(); algoBtn.hidden = true; tray.hidden = true; ghost.hidden = true; panel.classList.remove('wide'); R.flyTo('full');
-    const evalRun = mode === 'evaluation';
+    const evalRun = mode === 'evaluation', copy = C().COPY;
     const brief = evalRun
-      ? 'A Soldier comes to sick call with a skin complaint. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts, and anything you give the patient cannot be taken back. Press End encounter when you are finished. No hints or corrections. Scored GO or NO-GO for practice.'
+      ? `A Soldier comes to sick call with ${copy.evalComplaint}. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts, and anything you give the patient cannot be taken back. Press End encounter when you are finished. No hints or corrections. Scored GO or NO-GO for practice.`
       : `You will see one patient and work through ${flow().length} coached steps. Choose a patient, then start.`;
     const t = pkg.TASK;
     panel.innerHTML = `${header(mode)}
       <div class="cp-body"><h2>Welcome to sick call</h2><p class="cp-how">${esc(brief)}</p>
-      <p class="cp-note">Equipment and medicine are in the tray. Drag an item onto the patient, or tap it and then the patient. Gloves and the watch are used by tapping them. Tap the patient to examine. View ADTMC Algorithm, top right, opens the pamphlet whenever you need it.</p>
+      <p class="cp-note">Equipment and medicine are in the tray. Drag an item onto the patient, or tap it and then the patient. ${esc(copy.toolSteps)} Tap the patient to examine. View ADTMC Algorithm, top right, opens the pamphlet whenever you need it.</p>
       ${evalRun ? `<details class="cp-brief"><summary>Conditions and standards</summary><p><b>Conditions.</b> ${esc(t.conditions)}</p><p><b>Standards.</b> ${esc(t.standards)}</p></details>` : `<label class="cp-sel">Patient<select id="cpCase"><option value="random">Random</option>${pkg.CASES.map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('')}</select></label>
-      <p class="cp-note">Two patients, two different skin complaints.</p>`}
+      <p class="cp-note">${esc(copy.patientsNote)}</p>`}
       <p class="small muted">Training aid only. Supplements hands-on training.</p></div>
       <footer><span></span><button type="button" class="primary" data-cp="begin" data-mode="${mode}">Start</button></footer>`;
     panel.scrollTop = 0; panel.querySelector(evalRun ? '[data-cp="begin"]' : '#cpCase').focus();
@@ -147,6 +150,12 @@ export function createCasePlayer({ R, store, bus }) {
     return `<li class="${now ? 'ok' : ''}"><b>${esc(t.sign)}</b><span>Before: ${esc(a.taken.includes(id) ? reading(id, 0) : 'not taken')}</span><span>Now: ${esc(now ? reading(id, 1) : '…')}</span></li>`; }).join('')}</ul>`;
 
   const DONE = { gloves: 'Gloves on', ask: 'Questions asked', look: 'Red flags checked', vitals: 'Vital signs taken', protocol: 'Protocol picked', treat: 'Treatment decided', recheck: 'Recheck done', disposition: 'Disposition set', note: 'Note complete' };
+  const doneText = (id) => C().DONE?.[id] || DONE[id];
+  // Instruction's coaching for the current step: how and why until it is right, then what it means for this patient. One
+  // replaces the other, and a correction replaces the why, so the panel never piles up text.
+  const howTo = (id, ready) => (ready ? `<p class="cp-means"><b>What this means.</b> ${esc(care().means[id])}</p>` : `<p class="cp-how">${esc(care()[`${id}How`] || cur().how)}</p>`);
+  const why = (id, ready) => (ready || run.fix ? '' : `<p class="cp-why"><b>Why.</b> ${esc(care().whyBy?.[id] || cur().why)}</p>`);
+  const stillToDo = () => { const left = pkg.remaining(cur().id, run.c, run.a); return left.length ? `<p class="cp-left"><b>Still to do:</b> ${esc(left.join('; '))}.</p>` : ''; };
 
   // A conversation: three questions at a time (the next two on topic and one off topic). Instruction's first step opens
   // with the opener and offers the complaint questions; its red-flag step ('look') offers the protocol's red-flag questions.
@@ -170,12 +179,12 @@ export function createCasePlayer({ R, store, bus }) {
     ask: (a) => interview(a),
     look: (a) => interview(a) + SECTION.examine(a),
     talk: (a) => interview(a), // Evaluation only
-    examine: (a) => part('Take off', `<div class="cp-chips">${mine(C().REMOVALS).map((x) => chip('remove', x.id, x.label, a[x.id] === true)).join('')}</div>`)
+    examine: (a) => (mine(C().REMOVALS).length ? part('Take off', `<div class="cp-chips">${mine(C().REMOVALS).map((x) => chip('remove', x.id, x.label, a[x.id] === true)).join('')}</div>`) : '')
       + part(a.looked ? 'What you see' : 'Examine', note(a.looked ? run.c.look : coach() ? care().tap : 'Tap the patient to examine an area.')),
     vitals: (a) => part('Vital signs', coach() || a.taken.length ? vitalsList(a.taken) : note('No readings yet.'), 'readings are simulated'),
     // Instruction only, after the right pick: the protocol's summary, using the same wording the review uses.
     protocol: (a) => part('ADTMC protocol', select('protocol', run.protocols, a.protocol, 'ADTMC protocol') + (coach() && a.protocol === run.c.protocol
-      ? `<div class="cp-summary"><p>${esc(pkg.coachText('DERM_RED_FLAG_MISSED', run.c))}</p><p>${esc(pkg.coachText('DERM_TREATMENT', run.c))}</p></div>` : '')),
+      ? `<div class="cp-summary">${C().CODES.summary.map((code) => `<p>${esc(pkg.coachText(code, run.c))}</p>`).join('')}</div>` : '')),
     // Instruction reveals this one part at a time (treatment, then how often, then advice) so the screen
     // never shows everything at once. Evaluation shows all three, so it does not teach the order.
     // The treatment slot reads like an empty field until something is given, then shows what was given.
@@ -191,18 +200,22 @@ export function createCasePlayer({ R, store, bus }) {
     },
     recheck: (a) => part('Vital signs', recheckList(a), coach() ? 'take them again' : '')
       + part('Ask the patient', `<div class="cp-chips cp-stack">${C().RECHECK_ASKS.map((q) => chip('recheckAsk', q.id, q.label, q.id === 'now' && a.symptoms)).join('')}</div>${run.say ? `<p class="cp-reply" aria-live="polite">${esc(run.say)}</p>` : ''}`)
-      + part('How often to recheck', select('interval', C().INTERVALS, a.interval, 'How often to recheck')
-        + (coach() && a.interval && a.interval !== run.c.interval ? note(pkg.ERRORS.DERM_INTERVAL_5.coach) : '')),
+      // A task whose source gives no recheck interval has no INTERVALS list, and is not asked for one.
+      + (C().INTERVALS ? part('How often to recheck', select('interval', C().INTERVALS, a.interval, 'How often to recheck')
+        + (coach() && a.interval && a.interval !== run.c.interval ? `<p class="cp-note cp-taught">${esc(pkg.ERRORS[C().CODES.intervalNote].coach)}</p>` : '')) : ''),
     disposition: (a) => part('Disposition', `<div class="cp-rows">${rows('disposition', C().DISPOSITIONS, a.disposition)}</div>`)
       + (a.disposition === 'rtd' ? part('Review before they leave', select('review', C().REVIEWS, a.review, 'Who reviews this patient with you')) + part('Follow-up: tell the patient', `<div class="cp-rows">${rows('returnIf', C().RETURN_IF, a.returnIf, true)}</div>`) + part('Activity', select('activity', C().ACTIVITY, a.activity, 'Activity')) : ''),
     note: () => entryHtml('SF 600', docFields(), '').replace('data-p="submit"', `data-cp="note"${coach() ? '' : ' hidden'}`),
   };
 
   const vitalsNote = () => [...run.c.vitalsNote, C().VITALS_NONE];
+  // NOTE_EXTRA = a task's own note fields: { id, label, options(c), answer(c, a) }, shown after the vital signs.
+  const extraFields = () => (C().NOTE_EXTRA || []).map((x) => ({ ...x, options: x.options(run.c) }));
   const docFields = () => [
     { id: 'complaint', label: 'Chief complaint', type: 'select', required: true, options: C().COMPLAINTS },
     { id: 'findings', label: 'Findings', type: 'checks', required: true, options: mine(C().FINDINGS) },
     { id: 'vitals', label: 'First vital signs', type: 'select', required: true, options: vitalsNote() },
+    ...extraFields().map((x) => ({ id: x.id, label: x.label, type: 'select', required: true, options: x.options })),
     { id: 'protocol', label: 'ADTMC protocol', type: 'select', required: true, options: C().PROTOCOLS },
     { id: 'treatment', label: 'Treatment', type: 'select', required: true, options: C().TREATMENTS },
     { id: 'disposition', label: 'Disposition', type: 'select', required: true, options: C().DISPOSITIONS },
@@ -238,14 +251,14 @@ export function createCasePlayer({ R, store, bus }) {
     panel.innerHTML = `${header(run.mode)}
       <ol class="cp-rail" aria-hidden="true">${Array.from({ length: count }, (_, i) => `<li class="${i < step ? 'd' : i === step ? 'c' : ''}"></li>`).join('')}</ol>
       <p class="cp-stepn">${esc(partName())} · Step ${step + 1} of ${count}</p><h2>${esc(cur().title)}</h2>
-      ${coach() && ready ? `<p class="cp-done" role="status"><span aria-hidden="true">✓</span> ${DONE[cur().id]}</p>` : ''}
-      ${coach() ? `<p class="cp-how">${esc(care()[`${cur().id}How`] || cur().how)}</p>` : ''}
-      <div class="cp-body" data-key="${key}"><section data-step="${key}">${SECTION[key](run.a)}</section></div>${fix}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
+      ${coach() && ready ? `<p class="cp-done" role="status"><span aria-hidden="true">✓</span> ${esc(doneText(cur().id))}</p>` : ''}
+      ${coach() ? howTo(key, ready) : ''}
+      <div class="cp-body" data-key="${key}">${coach() ? why(key, ready) : ''}<section data-step="${key}">${SECTION[key](run.a)}</section></div>${fix || (coach() ? stillToDo() : '')}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
       <footer>${coach() ? `<button type="button" data-cp="prev"${run.step ? '' : ' disabled'}>Previous step</button>` : '<span></span>'}<button type="button" class="primary" data-cp="next"${ready ? '' : ' disabled'}>${last ? 'Finish' : 'Next step'}</button></footer>`;
     if (at('note')) restoreNote();
     panel.querySelector('.cp-body').scrollTop = top;
     if (moved) panel.scrollTop = 0;
-    panel.querySelector('.cp-fix, .cp-miss, .cp-leave')?.scrollIntoView({ block: 'nearest' });
+    panel.querySelector('.cp-fix, .cp-miss, .cp-leave, .cp-taught')?.scrollIntoView({ block: 'nearest' });
     renderScene();
   }
 
@@ -277,11 +290,14 @@ export function createCasePlayer({ R, store, bus }) {
     if (kind === 'recheckAsk') { const q = C().RECHECK_ASKS.find((x) => x.id === value); run.say = q.answer || run.c.now; if (!q.wrong) a.symptoms = true; }
     if (kind === 'remove' && !wrong) { a[value] = true; scene.remove(value); if (value === run.c.expose.at(-1)) R.flyTo('site'); }
     if (kind === 'tool' && !wrong) useTool(value);
-    if (['protocol', 'sig', 'interval', 'activity', 'disposition', 'review', 'treatment'].includes(kind)) a[kind] = value;
+    // An item that is allowed but is not this patient's treatment (alsoOk) is kept as given; it never becomes the treatment.
+    const extraItem = kind === 'treatment' && !!run.c.alsoOk?.includes(value);
+    if (['protocol', 'sig', 'interval', 'activity', 'disposition', 'review', 'treatment'].includes(kind) && !extraItem) a[kind] = value;
     if (kind === 'treatment' && value !== 'refer') inList(a.given, value);
-    if (kind === 'relief' || kind === 'returnIf') a[kind] = extra ? [...new Set([...a[kind], value])] : a[kind].filter((v) => v !== value);
+    if (['relief', 'returnIf', ...(C().LISTS || [])].includes(kind)) a[kind] = extra ? [...new Set([...a[kind], value])] : a[kind].filter((v) => v !== value);
     a.vitals = C().VITAL_TOOLS.every((t) => a.taken.includes(t));
     a.rechecked = a.symptoms && C().VITAL_TOOLS.every((t) => a.retaken.includes(t));
+    pkg.settle?.(a, run.c); // a task's own facts that follow from these answers
     mark(); render(); return true;
   }
 
@@ -338,7 +354,7 @@ export function createCasePlayer({ R, store, bus }) {
   function notNow(t) {
     if (!t.vital || readings()) return false;
     if (!coach()) return nothingYet('Take vital signs or Recheck the patient');
-    logError('DERM_WRONG_TOOL'); run.fix = coach() ? { why: 'Not yet.', right: 'Vital signs are taken at the Take vital signs step and again at Recheck.' } : null; render(); return true;
+    logError(C().CODES.wrongTool); run.fix = coach() ? { why: 'Not yet.', right: 'Vital signs are taken at the Take vital signs step and again at Recheck.' } : null; render(); return true;
   }
 
   // An item released over the patient. Medicines and the compress also record the treatment given.
@@ -353,7 +369,7 @@ export function createCasePlayer({ R, store, bus }) {
     if (!t.treat) { if (hit.side) scene.setSide(id, hit.side); return choose('tool', id, hit.part); }
     if (!at('treat')) {
       if (!coach()) return void nothingYet('Give treatment');
-      logError('DERM_WRONG_TOOL'); run.fix = coach() ? { why: 'This is not the time to treat.', right: 'Treatment is given at the Treat step.' } : null; return render();
+      logError(C().CODES.wrongTool); run.fix = coach() ? { why: 'This is not the time to treat.', right: 'Treatment is given at the Treat step.' } : null; return render();
     }
     if (parts.includes(hit.part)) { if (choose('treatment', id) && !coach()) render(); } else choose('tool', id, hit.part);
   }
@@ -367,7 +383,7 @@ export function createCasePlayer({ R, store, bus }) {
     if (hit.item) return void (examining && choose('remove', hit.item));
     if (!examining) return;
     if (hit.part === run.c.site && uncovered()) { run.a.looked = true; run.fix = null; run.say = ''; mark(); R.flyTo('site'); render(); return; }
-    if (hit.part === 'torso') choose('remove', 'top'); else if (hit.part === 'thigh') choose('remove', 'shorts');
+    const cover = C().TAP_REMOVES?.[hit.part]; if (cover) choose('remove', cover);
   }
 
   function commitNote() {
@@ -377,8 +393,8 @@ export function createCasePlayer({ R, store, bus }) {
     run.a.noteOk = !errs.length;
     errs.forEach((e) => logError(e.code, e.detail));
     const c = run.c, name = (list, v) => list.find((o) => o.v === v)?.t || 'as done';
-    run.fix = errs.length ? { why: errs[0].code === 'DERM_DOC_MISSING' ? 'Some fields are empty.' : `These do not match the visit: ${errs[0].detail}.`,
-      right: `${name(C().COMPLAINTS, c.noteComplaint)}; ${name(vitalsNote(), pkg.vitalsEntry(run.a))}; ${pkg.revealed(c, run.a).map((f) => name(C().FINDINGS, f)).join(', ')}; ${c.protocol}; ${name(C().TREATMENTS, c.treatment)}; ${name(C().DISPOSITIONS, c.disposition)}.` } : null;
+    run.fix = errs.length ? { why: errs[0].code === C().CODES.docMissing ? 'Some fields are empty.' : `These do not match the visit: ${errs[0].detail}.`,
+      right: `${name(C().COMPLAINTS, c.noteComplaint)}; ${name(vitalsNote(), pkg.vitalsEntry(run.a))}; ${extraFields().map((x) => `${name(x.options, x.answer(c, run.a))}; `).join('')}${pkg.revealed(c, run.a).map((f) => name(C().FINDINGS, f)).join(', ')}; ${c.protocol}; ${name(C().TREATMENTS, c.treatment)}; ${name(C().DISPOSITIONS, c.disposition)}.` } : null;
     render();
   }
 
@@ -414,12 +430,15 @@ export function createCasePlayer({ R, store, bus }) {
       ? `<h3>What needed a second try</h3>${missed.length ? items(missed) : '<p>Nothing. Clean run.</p>'}`
       : !missed.length ? '<h3>What you missed</h3><p>Nothing. Clean run.</p>'
         : `${failedList.length ? `<h3>Failed a measure</h3>${items(failedList)}` : ''}${notedList.length ? `<h3>Noted (does not change GO / NO-GO)</h3>${items(notedList)}` : ''}`;
+    // Evaluation: what they did, in their order, beside the order the task calls for. Nothing here is graded or stored.
+    const mineOrder = evalRun ? orderReview(C().ORDER, run.a.order, missed, C().ORDER_CODES) : [];
+    const orderHtml = evalRun ? `<h3>Your order</h3>${mineOrder.length ? `<ol class="cp-order">${mineOrder.map((x) => `<li class="${x.broke ? 'bad' : ''}">${esc(x.label)} <small>step ${x.step}${x.broke ? ', out of order' : ''}</small></li>`).join('')}</ol>` : '<p>No actions were recorded.</p>'}<p class="cp-correct"><b>Correct order.</b> ${esc(care().order)}</p><p class="small muted">Step numbers are the TE&amp;O performance steps: ${pkg.STEPS.map((s, i) => `${i + 1} ${esc(s.title)}`).join(', ')}.</p>` : '';
     tray.hidden = true; algoBtn.hidden = true; panel.classList.remove('wide');
     panel.innerHTML = `${header('')}
       <div class="cp-body"><p class="cp-stepn">${esc(run.c.label)}</p><h2 class="${evalRun ? (go ? 'ok' : 'bad') : ''}">${evalRun ? (go ? 'Practice GO' : 'Practice NO-GO') : 'Practice complete'}</h2>
       ${evalRun ? `<ul class="casemeasures">${v.map((m) => `<li class="${m.verdict === 'GO' ? 'ok' : 'bad'}"><b>${m.verdict}</b> ${esc(m.title)}</li>`).join('')}</ul>` : ''}
       ${evalRun ? '' : `<ol class="cp-recap">${flow().map((f, i) => { const again = run.log.some((e) => e.at === i); return `<li class="${again ? 'again' : ''}"><span aria-hidden="true">${again ? '!' : '✓'}</span> ${esc(f.title)}${again ? ' <small>second try</small>' : ''}</li>`; }).join('')}</ol>`}
-      ${review}
+      ${review}${orderHtml}
       ${evalRun ? `<p class="small muted" id="cpPaused">${esc(pausedText(guideClock.total, mmss))}</p>` : ''}
       <p class="small muted">Training aid only. This is not a hands-on validation.</p></div>
       <footer><button type="button" data-cp="exit">Done</button><button type="button" class="primary" data-cp="again">Go again</button></footer>`;

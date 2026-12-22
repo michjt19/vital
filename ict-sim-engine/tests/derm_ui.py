@@ -37,8 +37,9 @@ def beside_hand(pg, lo, hi): # a point on the bare thigh whose nearest bit of ha
       for(let j=-110;j<=110;j+=4)for(let i=-130;i<=130;i+=4){const q=s.pick(cx+i,cy+j);if(q)(q.part==='hand'?hand:q.part==='thigh'?leg:[]).push([cx+i,cy+j])}
       return leg.find(p=>{const d=Math.min(...hand.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1])));return d>=lo&&d<=hi})}''', [lo, hi])
 def settle(pg):
-    # The software renderer flies the camera slowly; wait until it stops before aiming at the patient.
-    pg.evaluate('''async()=>{let prev='',same=0;for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,250));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const v=__ICT.R.camera.position.toArray().map(n=>n.toFixed(3)).join();same=v===prev?same+1:0;if(same===3)return;prev=v}}''')
+    # Wait until the camera flight is over (the engine's own flag) and the last frame is drawn before aiming at the patient.
+    pg.wait_for_function('()=>!__ICT.R.tweening', timeout=60000)
+    pg.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))')
 OFF = ('ears', 'vision', 'teeth', 'sleep')
 def offered(pg): return pg.locator('#cpPanel .cp-asks [data-v]').evaluate_all('els => els.map(e => e.dataset.v)')
 def ask(pg, *ids, avoid=()): # avoid = questions to leave unasked
@@ -161,6 +162,9 @@ with sync_playwright() as p:
         shot(pg, '1_start')
         check('next is locked until the step is done, no previous on step 1', locked(pg) and pg.locator('#cpPanel [data-cp="prev"]').is_disabled())
 
+        left = lambda: pg.inner_text('#cpPanel .cp-left') if pg.locator('#cpPanel .cp-left').count() else ''
+        check('coaching: the step says why it matters and what is still to do', 'which protocol' in pg.inner_text('#cpPanel .cp-why') and 'where it is' in left() and 'allergies' in left(), left())
+
         # Simulation Guide (D4): the same pop-up as the hands-on tasks, with this task's own controls; it pauses the run.
         pg.click('#cpPanel [data-cp="guide"]'); g = pg.inner_text('#simGuideDlg')
         check('guide: opens over the run with the sick-call controls only', pg.locator('#simGuideDlg').is_visible() and 'Use an item' in g and 'Hints' not in g and 'paused' in g.lower(), g[:200]); shot(pg, 'guide')
@@ -177,6 +181,7 @@ with sync_playwright() as p:
         seen.update(offered(pg))
         check('the red-flag questions are not offered before the protocol', not seen & {'diabetes', 'immune', 'antibiotics', 'spread', 'device', 'start'}, str(seen))
         check('required questions unlock next', not locked(pg)); shot(pg, '2_ask')
+        check('coaching: a finished step says what it means, and nothing is left to do', 'between the toes' in pg.inner_text('#cpPanel .cp-means') and pg.locator('#cpPanel .cp-why, #cpPanel .cp-left').count() == 0)
         check('asked questions and every reply are kept under the questions', pg.locator('#cpPanel .cp-said li').count() >= 5 and pg.locator('#cpPanel .cp-reply').count() == pg.locator('#cpPanel .cp-said li').count() and 'No fever.' in pg.inner_text('#cpPanel .cp-said')); nxt(pg)
 
         check('step 2 is the protocol', h2(pg) == 'Pick the protocol')
@@ -201,6 +206,7 @@ with sync_playwright() as p:
         pg.click('#cpPanel [data-v="socks"]'); settle(pg); shot(pg, '4_feet')
         settle(pg); x, y = pg.evaluate('()=>__ICT.casePlayer.scene.screenOf("foot")'); pg.mouse.click(x, y)
         check('looking without the red-flag questions keeps next locked', ans(pg)['looked'] and locked(pg), str(ans(pg)))
+        check('coaching: only the questions are left', left() == 'Still to do: ask about diabetes and the immune system.', left())
         ask(pg, 'diabetes', 'immune')
         check('red-flag questions and the look unlock next; only this step\'s replies show', not locked(pg) and 'No fever.' not in pg.inner_text('#cpPanel .cp-said') and pg.locator('#cpPanel .cp-said li').count() == 2); nxt(pg)
         pg.evaluate('()=>__ICT.R.flyTo("full", null, true)'); settle(pg)
@@ -271,7 +277,9 @@ with sync_playwright() as p:
         check('patient B: the recheck step says the provider is told right away', 'told right away' in pg.inner_text('#cpPanel .cp-how'))
         vitals(pg); pick(pg, 'weekend'); check('an unrelated recheck question is rejected', 'Incorrect' in fix(pg)); pick(pg, 'now')
         check('patient B answers the recheck in their own words', 'Still sore' in pg.inner_text('#cpPanel .cp-reply')); pg.select_option('#cpPanel [data-kind="interval"]', '5')
-        check('every 5 minutes is allowed, with a note that 15 is taught', not locked(pg) and pg.locator('#cpPanel .cp-fix').count() == 0 and 'this trainer teaches 15' in pg.inner_text('#cpPanel .cp-body')); shot(pg, 'b6_five')
+        check('every 5 minutes is allowed, with a note that 15 is taught', not locked(pg) and pg.locator('#cpPanel .cp-fix').count() == 0 and 'this trainer teaches 15' in pg.inner_text('#cpPanel .cp-body'))
+        seen = pg.evaluate("()=>{const n=document.querySelector('#cpPanel .cp-taught').getBoundingClientRect(),b=document.querySelector('#cpPanel .cp-body').getBoundingClientRect();return [n.bottom,b.bottom]}")
+        check('that note is scrolled into view', seen[0] <= seen[1] + 1, str(seen)); shot(pg, 'b6_five')
         pg.select_option('#cpPanel [data-kind="interval"]', '15'); check('every 15 minutes shows no note', not locked(pg) and 'trainer teaches' not in pg.inner_text('#cpPanel .cp-body'))
         fit = pg.evaluate("()=>{const e=document.querySelector('#cpPanel .cp-body');return [e.scrollHeight,e.clientHeight]}"); check('patient B: the whole recheck step fits without scrolling', fit[0] <= fit[1] + 1, str(fit)); nxt(pg)
         pg.click('#cpPanel input[value="rtd"]'); check('patient B: return to duty is rejected', 'over a joint' in fix(pg) and ans(pg)['disposition'] == '', fix(pg))
@@ -286,6 +294,7 @@ with sync_playwright() as p:
         check('evaluation: no correction, wrong medicine accepted', pg.locator('#cpPanel .cp-fix').count() == 0 and ans(pg)['treatment'] == 'antibiotic')
         check('evaluation: patient B is not offered foot advice', pg.locator('#cpPanel input[value="powder"]').count() == 0 and pg.locator('#cpPanel input[value="squeeze"]').count() == 1)
         text = pg.inner_text('#cpPanel .cp-body')
+        check('evaluation: no why, meaning or to-do lines', pg.locator('#cpPanel .cp-why, #cpPanel .cp-means, #cpPanel .cp-left').count() == 0)
         check('evaluation: no step headings or coaching lines', pg.locator('#cpPanel .cp-body h3').count() == 0 and not any(c in text for c in ('Your hands are bare', 'bare foot', 'bare knee', 'vital signs again')), text)
         shot(pg, 'eval_treat'); finish_eval(pg, 'antibiotic', 'provider', ('lump', 'joint', 'noeschar'), note_first=True)
         r = last(pg); check('evaluation: antibiotics for the boil fail treatment; the note before the disposition fails documentation', r['go'] is False and r['measures'] == {'M1': 'GO', 'M2': 'NO-GO', 'M3': 'GO', 'M4': 'NO-GO'} and any(e['code'] == 'DERM_ORDER_NOTE' for e in r['errorLog']), str(r.get('measures')) + str(r.get('errorLog')))
@@ -294,6 +303,9 @@ with sync_playwright() as p:
         res = pg.inner_text('#cpPanel .cp-body')
         check('results keep failures apart from noted items', 'Failed a measure' in res and 'Noted (does not change GO / NO-GO)' in res and res.index('Wrong treatment') < res.index('Noted'), res)
 
+        order = pg.locator('#cpPanel .cp-order li').all_inner_texts()
+        check('results show the learner\'s own order with the step that was out of order', [x for x in order if 'out of order' in x] == ['Decided the treatment step 2, out of order', 'Started the note step 4, out of order'] and order.index('Started the note step 4, out of order') < order.index('Decided the disposition step 3'), str(order))
+        check('results say what the correct order was for this patient', 'send for the provider right away' in pg.inner_text('#cpPanel .cp-correct'))
         check('the review speaks about this patient only', 'J-9' in res and 'J-6' not in res and 'antifungal' not in res, res)
         evaluate_run(pg, 'B', 'refer'); finish_eval(pg, 'refer', 'provider', FOUND['B'])
         r = last(pg); check('evaluation: patient B sent to the provider is a GO', r['go'] is True and r['info'] == {'case': 'B'}, str(r))
@@ -304,6 +316,7 @@ with sync_playwright() as p:
         r = last(pg); check('guide: time open is recorded and shown in a graded run', r['guidePausedSec'] >= 1.0 and 'Simulation Guide open:' in pg.inner_text('#cpPaused'), str(r.get('guidePausedSec')))
         r = last(pg); check('evaluation: GO even with one irrelevant question', r['go'] is True and r['info'] == {'case': 'A'}, str(r))
         res = pg.inner_text('#cpPanel .cp-body')
+        check('a GO shows an order with nothing marked', pg.locator('#cpPanel .cp-order li').count() == 9 and pg.locator('#cpPanel .cp-order .bad').count() == 0, str(pg.locator('#cpPanel .cp-order li').all_inner_texts()))
         check('a GO lists noted items only under Noted', 'Failed a measure' not in res and 'Noted' in res, res)
         check('one GO checks off the task', pg.evaluate("()=>__ICT.store.events.some(e=>e.type==='ict.completed'&&e.ict==='derm-0125')"))
         pg.click('#cpPanel footer [data-cp="exit"]'); pg.wait_for_selector('#case', state='hidden', timeout=10000)

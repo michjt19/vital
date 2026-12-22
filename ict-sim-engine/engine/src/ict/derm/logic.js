@@ -2,41 +2,30 @@
 // answers: { gloves, vitals, looked, asked: [ids], protocol, treatment, given: [every item given, even if the pick changed later], relief: [ids], rechecked, interval,
 //            disposition, review, returnIf: [ids], activity, doc: {complaint, vitals, findings, protocol, treatment, disposition} }
 import { ERRORS, CARE, QUESTIONS, FINDINGS, RELIEF, RETURN_IF, TREATMENTS, SIGS, INTERVALS, DISPOSITIONS, REVIEWS, ACTIVITY, PROTOCOLS, TOOLS, VITAL_TOOLS, RECHECK_ASKS } from './config.js';
+import { sameSet, okIds, forCase, partsOf, vitalsEntry, givenItems, decided, before as beforeOf, recheckMiss, andMore, labelOf as label } from '../../engine/casekit.js';
+export { forCase, partsOf, vitalsEntry };
 
-const sameSet = (got, want) => got.length === want.length && want.every((v) => got.includes(v));
-const okIds = (list) => list.filter((x) => x.ok).map((x) => x.v);
-
-// The items of a list that this patient is offered (an item with `for` belongs to certain protocols only).
-export const forCase = (list, c) => list.filter((x) => !x.for || x.for.includes(c.protocol));
 const flagQuestions = (c) => forCase(QUESTIONS, c).filter((q) => q.need === 'flag');
-// Where an item belongs on this patient, and the words for it.
-export const partsOf = (t, c) => (t.site ? [c.site] : t.parts);
 const whereOf = (t, c) => (t.site ? c.siteName : t.where);
 // The review's explanation of a miss, in this patient's words where CARE has them.
 export const coachText = (code, c) => CARE[c.protocol].coach[code] || ERRORS[code].coach;
 
 // Findings the learner has actually uncovered: by looking at the area, or by the question that brings it out.
 export const revealed = (c, a) => c.findings.filter((v) => { const f = FINDINGS.find((x) => x.v === v); return (a.looked && !f.askOnly) || (!!f.by && a.asked.includes(f.by)); });
-// The right entry for the first vital signs in the note: the full set, or 'none' when it was never completed.
-export const vitalsEntry = (a) => (a.vitals ? 'base' : 'none');
 
 // order: when each milestone was first reached, as a running count (1, 2, 3…), for the Evaluation order rules.
 export const newAnswers = () => ({ order: {}, gloves: false, vitals: false, looked: false, boots: false, socks: false, dressing: false, taken: [], retaken: [], symptoms: false, given: [], sig: '', noteOk: false, asked: [], protocol: '', treatment: '', relief: [], rechecked: false, interval: '', disposition: '', review: '', returnIf: [], activity: '', doc: {} });
 
 // A recheck interval the TE&O permits although it is not the case's answer.
 const allowedInterval = (v) => !!INTERVALS.find((i) => i.v === v)?.allowed;
-// Everything put on or in the patient. A later pick does not undo it (D27).
-const givenItems = (a) => [...new Set([...(a.given || []), a.treatment])].filter((v) => v && v !== 'refer');
 // A medicine was given: any of those except a warm compress.
 const gaveMedicine = (a) => givenItems(a).some((v) => v !== 'compress');
-// The treatment decision. A red-flag patient sent to the provider with nothing given had treatment held (D27).
-const decided = (c, a) => (!a.treatment && !givenItems(a).length && c.treatment === 'refer' && a.disposition === 'provider' ? 'refer' : a.treatment);
 
 // Errors for one stage (0 assess, 1 treat, 2 disposition, 3 document) → [{ code, step, detail? }].
 export function stageErrors(stage, c, a) {
   const out = [], add = (code, detail) => out.push({ code, step: `P${stage + 1}`, critical: ERRORS[code].critical, ...(detail ? { detail } : {}) });
   // x came before y: both happened, x first. A milestone never reached is failed under its own rule, not here.
-  const o = a.order || {}, before = (x, y) => !!o[x] && !!o[y] && o[x] < o[y];
+  const before = beforeOf(a);
   const selfCare = c.disposition === 'rtd';
   if (stage === 0) {
     // Gloves count any time before the area is examined. Put on after it is the same noted miss, never NO-GO.
@@ -64,12 +53,9 @@ export function stageErrors(stage, c, a) {
     // as the red flag is found; the rest of the questions and the vital signs can follow (D27).
     const screen = !selfCare && treatment === 'refer' && !extra.length ? ['protocol', 'redFlag'] : ['questions', 'protocol', 'flags', 'vitals'];
     if (screen.some((x) => before('treatment', x))) add('DERM_ORDER_TREAT');
-    if (!a.rechecked) add('DERM_NO_RECHECK');
-    // A recheck done too early does not count as one, so its interval is not judged either (both are M2). For a red-flag
-    // patient, sending for the provider counts as acting, so a recheck while waiting is a real recheck (D27).
-    else if (selfCare && before('recheck', 'treatment')) add('DERM_NO_RECHECK', 'done before treatment');
-    else if (!selfCare && (before('recheck', 'treatment') || before('recheck', 'disposition')) && !before('treatment', 'recheck') && !before('disposition', 'recheck')) add('DERM_NO_RECHECK', 'done before you acted on the red flag');
-    else if (before('recheck', 'vitals')) add('DERM_NO_RECHECK', 'done before the first vital signs');
+    // A recheck done too early does not count as one, so its interval is not judged either (both are M2).
+    const missed = recheckMiss(a, selfCare);
+    if (missed !== null) add('DERM_NO_RECHECK', missed);
     else if (a.interval !== c.interval) add(allowedInterval(a.interval) ? 'DERM_INTERVAL_5' : 'DERM_INTERVAL');
   }
   if (stage === 2) {
@@ -116,7 +102,6 @@ export const milestones = (a, c) => ({
 
 export const allErrors = (c, a) => [0, 1, 2, 3].flatMap((s) => stageErrors(s, c, a));
 
-const label = (list, v) => list.find((o) => (o.v ?? o.id) === v)?.t ?? list.find((o) => (o.v ?? o.id) === v)?.label ?? v;
 const bad = (code, why, right) => ({ code, why, right });
 
 // One judgement for one pick: null = correct, otherwise { code, why, right }. Instruction mode uses it to say
@@ -148,20 +133,31 @@ export function judge(kind, value, c, a, extra) {
   return null;
 }
 
-// Has this instruction step been completed correctly? Next stays locked until it has.
-export function stepDone(id, c, a) {
-  const good = okIds(forCase(RELIEF, c));
+// Instruction: what is left on this step, in plain words ([] = done). It names the job, never a graded answer.
+export function remaining(id, c, a) {
+  const good = okIds(forCase(RELIEF, c)), signs = (done) => andMore('take', VITAL_TOOLS.filter((t) => !done.includes(t)).map((t) => TOOLS.find((x) => x.id === t).sign.toLowerCase()));
+  const topics = (list) => andMore('ask about', list.filter((q) => !a.asked.includes(q.id)).map((q) => q.topic));
   switch (id) {
-    case 'gloves': return a.gloves;
+    case 'gloves': return a.gloves ? [] : ['put on the exam gloves'];
     // The complaint questions belong to the first step; the red-flag questions to the red-flag step ('look').
-    case 'ask': return forCase(QUESTIONS, c).filter((q) => q.need === 'M1' || q.need === 'M2').every((q) => a.asked.includes(q.id));
-    case 'look': return flagQuestions(c).every((q) => a.asked.includes(q.id)) && c.expose.every((x) => a[x]) && a.looked;
-    case 'vitals': return VITAL_TOOLS.every((t) => a.taken.includes(t));
-    case 'protocol': return a.protocol === c.protocol;
-    case 'treat': return a.treatment === c.treatment && (c.treatment === 'refer' || (a.sig === c.sig && sameSet(a.relief, good))) && a.relief.every((v) => good.includes(v));
-    case 'recheck': return a.rechecked && (a.interval === c.interval || allowedInterval(a.interval));
-    case 'disposition': return a.disposition === c.disposition && (c.disposition !== 'rtd' || (a.review === 'nco' && sameSet(a.returnIf, okIds(RETURN_IF)) && a.activity === 'none'));
-    case 'note': return a.noteOk;
-    default: return false;
+    case 'ask': return topics(forCase(QUESTIONS, c).filter((q) => q.need === 'M1' || q.need === 'M2'));
+    case 'look': return [...topics(flagQuestions(c)), ...(!c.expose.every((x) => a[x]) ? ['uncover the area'] : []), ...(!a.looked ? ['tap the area to look closely'] : [])];
+    case 'vitals': return signs(a.taken);
+    case 'protocol': return a.protocol === c.protocol ? [] : ['pick the protocol that matches the complaint'];
+    case 'treat': {
+      if (a.treatment !== c.treatment) return ['decide the treatment'];
+      const left = good.filter((v) => !a.relief.includes(v)).length, harmful = a.relief.some((v) => !good.includes(v));
+      return [...(c.treatment !== 'refer' && a.sig !== c.sig ? ['choose how often'] : []), ...(c.treatment !== 'refer' && left ? [`tick the advice that helps (${left} more)`] : []), ...(harmful ? ['untick advice that could do harm'] : [])];
+    }
+    case 'recheck': return [...(a.rechecked ? [] : [...signs(a.retaken), ...(a.symptoms ? [] : ['ask how the patient feels now'])]), ...(a.interval === c.interval || allowedInterval(a.interval) ? [] : ['set how often to recheck'])];
+    case 'disposition': {
+      if (a.disposition !== c.disposition) return ['decide where the patient goes'];
+      if (c.disposition !== 'rtd') return [];
+      return [...(a.review !== 'nco' ? ['choose who reviews the patient with you'] : []), ...(!sameSet(a.returnIf, okIds(RETURN_IF)) ? ['tick when to come back'] : []), ...(a.activity !== 'none' ? ['choose the activity changes'] : [])];
+    }
+    case 'note': return a.noteOk ? [] : ['fill in every field, then check the note'];
+    default: return ['finish this step'];
   }
 }
+// Has this instruction step been completed correctly? Next stays locked until it has.
+export const stepDone = (id, c, a) => remaining(id, c, a).length === 0;

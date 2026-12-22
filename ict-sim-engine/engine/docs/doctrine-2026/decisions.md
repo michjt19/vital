@@ -387,6 +387,28 @@ stored results are not regraded.
   A line under the controls points to the cream instructions.
 - Sam approved this version (D26, D27 and D28) for the live site, 2026-12-21.
 
+## D29 — 081-68W-0165 Gynecological Complaint: three patients and grading (2026-12-21; Sam, approved the design)
+Design: `docs/superpowers/specs/2026-12-21-gyn-0165-design.md`. Sources: TE&O 081-68W-0165 (27 Feb 2026); MEDCOM Pam 40-7-21 I-1 to I-6
+(pp. 102-111), screening and disposition rules (pp. 11-14), medicines (p. 183). Same rules as D24-D27 unless listed here.
+- **Three patients**: A, period cramps (I-3), self-care. B, late period, positive test, pain low on the left (I-2), Provider Now.
+  C, irritation with discharge and fever (I-4), Provider Now. One Evaluation GO on any of them checks off the ICT (D22).
+- **Pregnancy test not run = NO-GO (M1), all three.** "Check hCG" is the first action on the I-2, I-3 and I-4 charts.
+- **Last period not asked = NO-GO (M1)** (p. 13 note 3; p. 14 note 5).
+- **Belly not checked = NO-GO (M1)**: the TE&O calls the abdominal exam critical. How it is done (order, depth) is never graded:
+  `NEED SOURCE`, no sick-call technique is in hand.
+- **Privacy and a chaperone not offered = noted**, never NO-GO: the TE&O says a chaperone "should" be present, per local policy.
+- **Running the test without telling the provider = noted**, never NO-GO: ordering is left to local protocols (p. 14 note 7). Builder's call.
+- **Medicine given to B or C = NO-GO (M2).** A's warm compress is allowed, never required, and never replaces the ibuprofen.
+- **A's activity changes are graded (M3)**: cardio at own pace and distance for 3 days, restroom access every hour (I-3).
+- **A recheck is required (M2); how often is not asked**: this TE&O gives no interval.
+- **A red flag does not wait (D27).** B: positive test and the left-sided pain. C: the discharge or the fever.
+- **"AEM Now"** (Advanced Enlisted Medic, p. 11) is offered as a disposition. It is right for none of the three.
+- **Sensitive content.** She stays in PT uniform and there is no pelvic, genital or breast exam. The I-3 assault question is asked in plain,
+  private words and her answer is no; the coaching gives the I-3 rule for a yes (p. 106).
+- **Both sick-call tasks, same day** (Sam: leave no question open in Instruction, grade the order in Evaluation, improve what can be
+  improved). Instruction now says why each step matters, what is still to do and what the finding means. Evaluation results show the
+  learner's own order beside the correct one. Skin task grading, IDs and saved records did not change.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.
