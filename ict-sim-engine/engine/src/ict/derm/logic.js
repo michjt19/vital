@@ -1,5 +1,5 @@
 // ict/derm/logic.js — every grading rule for the sick-call case. Pure: no DOM.
-// answers: { gloves, vitals, looked, asked: [ids], protocol, treatment, relief: [ids], rechecked, interval,
+// answers: { gloves, vitals, looked, asked: [ids], protocol, treatment, given: [every item given, even if the pick changed later], relief: [ids], rechecked, interval,
 //            disposition, review, returnIf: [ids], activity, doc: {complaint, vitals, findings, protocol, treatment, disposition} }
 import { ERRORS, CARE, QUESTIONS, FINDINGS, RELIEF, RETURN_IF, TREATMENTS, SIGS, INTERVALS, DISPOSITIONS, REVIEWS, ACTIVITY, PROTOCOLS, TOOLS, VITAL_TOOLS, RECHECK_ASKS } from './config.js';
 
@@ -21,16 +21,23 @@ export const revealed = (c, a) => c.findings.filter((v) => { const f = FINDINGS.
 export const vitalsEntry = (a) => (a.vitals ? 'base' : 'none');
 
 // order: when each milestone was first reached, as a running count (1, 2, 3…), for the Evaluation order rules.
-export const newAnswers = () => ({ order: {}, gloves: false, vitals: false, looked: false, boots: false, socks: false, dressing: false, taken: [], retaken: [], symptoms: false, sig: '', noteOk: false, asked: [], protocol: '', treatment: '', relief: [], rechecked: false, interval: '', disposition: '', review: '', returnIf: [], activity: '', doc: {} });
+export const newAnswers = () => ({ order: {}, gloves: false, vitals: false, looked: false, boots: false, socks: false, dressing: false, taken: [], retaken: [], symptoms: false, given: [], sig: '', noteOk: false, asked: [], protocol: '', treatment: '', relief: [], rechecked: false, interval: '', disposition: '', review: '', returnIf: [], activity: '', doc: {} });
 
-// A medicine was given: anything picked at Treat except holding treatment or a warm compress.
-const gaveMedicine = (a) => !!a.treatment && !['refer', 'compress'].includes(a.treatment);
+// A recheck interval the TE&O permits although it is not the case's answer.
+const allowedInterval = (v) => !!INTERVALS.find((i) => i.v === v)?.allowed;
+// Everything put on or in the patient. A later pick does not undo it (D27).
+const givenItems = (a) => [...new Set([...(a.given || []), a.treatment])].filter((v) => v && v !== 'refer');
+// A medicine was given: any of those except a warm compress.
+const gaveMedicine = (a) => givenItems(a).some((v) => v !== 'compress');
+// The treatment decision. A red-flag patient sent to the provider with nothing given had treatment held (D27).
+const decided = (c, a) => (!a.treatment && !givenItems(a).length && c.treatment === 'refer' && a.disposition === 'provider' ? 'refer' : a.treatment);
 
 // Errors for one stage (0 assess, 1 treat, 2 disposition, 3 document) → [{ code, step, detail? }].
 export function stageErrors(stage, c, a) {
   const out = [], add = (code, detail) => out.push({ code, step: `P${stage + 1}`, critical: ERRORS[code].critical, ...(detail ? { detail } : {}) });
   // x came before y: both happened, x first. A milestone never reached is failed under its own rule, not here.
   const o = a.order || {}, before = (x, y) => !!o[x] && !!o[y] && o[x] < o[y];
+  const selfCare = c.disposition === 'rtd';
   if (stage === 0) {
     // Gloves count any time before the area is examined. Put on after it is the same noted miss, never NO-GO.
     if (!a.gloves) add('DERM_NO_GLOVES');
@@ -39,10 +46,13 @@ export function stageErrors(stage, c, a) {
     forCase(QUESTIONS, c).filter((q) => ['M1', 'flag'].includes(q.need) && !a.asked.includes(q.id)).forEach((q) => add(q.need === 'flag' ? 'DERM_RED_FLAG_MISSED' : 'DERM_NOT_ASKED', q.label));
     if (!a.looked) add('DERM_NOT_LOOKED');
     if (a.protocol !== c.protocol) add('DERM_PROTOCOL');
+    if (!gaveMedicine(a) && !a.asked.includes('allergies')) add('DERM_ALLERGY_NOTED'); // with a medicine it is DERM_NO_ALLERGY
   }
   if (stage === 1) {
-    if (a.treatment !== c.treatment || (c.sig && a.sig !== c.sig)) add('DERM_TREATMENT');
-    // Allergies come before any medicine (D25). A patient given no medicine is not judged on it.
+    const treatment = decided(c, a), extra = givenItems(a).filter((v) => v !== treatment);
+    if (treatment !== c.treatment || (c.sig && a.sig !== c.sig)) add('DERM_TREATMENT');
+    else if (extra.length) add('DERM_TREATMENT', `${extra.map((v) => label(TREATMENTS, v)).join(', ')} was also given`);
+    // Allergies come before any medicine (D25). With no medicine given, never asking is only noted (stage 0, D27).
     if (gaveMedicine(a)) {
       if (!a.asked.includes('allergies')) add('DERM_NO_ALLERGY');
       else if (before('medicine', 'allergies')) add('DERM_NO_ALLERGY', 'asked after the medicine was given');
@@ -50,14 +60,20 @@ export function stageErrors(stage, c, a) {
     // Self-care patient: every correct piece of advice and nothing harmful. Referred patient: nothing harmful.
     const advice = okIds(forCase(RELIEF, c));
     if (c.disposition === 'rtd' ? !sameSet(a.relief, advice) : a.relief.some((v) => !advice.includes(v))) add('DERM_RELIEF');
-    if (before('treatment', 'protocol') || before('treatment', 'flags')) add('DERM_ORDER_TREAT');
+    // Self-care: the whole screen comes first. A red flag cannot wait, so a red-flag patient's treatment may be held as soon
+    // as the red flag is found; the rest of the questions and the vital signs can follow (D27).
+    const screen = !selfCare && treatment === 'refer' && !extra.length ? ['protocol', 'redFlag'] : ['questions', 'protocol', 'flags', 'vitals'];
+    if (screen.some((x) => before('treatment', x))) add('DERM_ORDER_TREAT');
     if (!a.rechecked) add('DERM_NO_RECHECK');
-    // A recheck done before treatment does not count as one, so its interval is not judged either (both are M2).
-    else if (before('recheck', 'treatment')) add('DERM_NO_RECHECK', 'done before treatment');
-    else if (a.interval !== c.interval) add('DERM_INTERVAL');
+    // A recheck done too early does not count as one, so its interval is not judged either (both are M2). For a red-flag
+    // patient, sending for the provider counts as acting, so a recheck while waiting is a real recheck (D27).
+    else if (selfCare && before('recheck', 'treatment')) add('DERM_NO_RECHECK', 'done before treatment');
+    else if (!selfCare && (before('recheck', 'treatment') || before('recheck', 'disposition')) && !before('treatment', 'recheck') && !before('disposition', 'recheck')) add('DERM_NO_RECHECK', 'done before you acted on the red flag');
+    else if (before('recheck', 'vitals')) add('DERM_NO_RECHECK', 'done before the first vital signs');
+    else if (a.interval !== c.interval) add(allowedInterval(a.interval) ? 'DERM_INTERVAL_5' : 'DERM_INTERVAL');
   }
   if (stage === 2) {
-    if (before('disposition', 'treatment')) add('DERM_ORDER_DISPO');
+    if (before('disposition', selfCare ? 'treatment' : 'redFlag')) add('DERM_ORDER_DISPO');
     if (a.disposition !== c.disposition) add('DERM_DISPOSITION');
     else if (c.disposition === 'rtd') {
       if (a.review !== 'nco') add('DERM_NO_REVIEW'); // D25
@@ -72,7 +88,7 @@ export function stageErrors(stage, c, a) {
     else {
       // Accuracy = the record matches what this learner uncovered and did. A decision that was wrong or never made is
       // already failed under its own measure, so it is not failed again here.
-      const differs = (k) => a[k] !== '' && d[k] !== a[k];
+      const did = { ...a, treatment: decided(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k];
       const wrong = [d.complaint !== c.noteComplaint && 'complaint', d.vitals !== vitalsEntry(a) && 'vital signs', !sameSet(d.findings || [], found) && 'findings', differs('protocol') && 'protocol',
         differs('treatment') && 'treatment', differs('disposition') && 'disposition'].filter(Boolean);
       if (wrong.length) add('DERM_DOC_WRONG', wrong.join(', '));
@@ -86,7 +102,10 @@ export const milestones = (a, c) => ({
   gloves: !!a.gloves,
   exam: !!a.looked || !!a.dressing, // taking off the dressing already touches the sore area
   protocol: !!a.protocol,
+  questions: QUESTIONS.filter((q) => q.need === 'M1').every((q) => a.asked.includes(q.id)),
   flags: flagQuestions(c).every((q) => a.asked.includes(q.id)) && a.looked,
+  redFlag: !!c.redFlag && revealed(c, a).includes(c.redFlag),
+  vitals: !!a.vitals,
   allergies: a.asked.includes('allergies'),
   medicine: gaveMedicine(a),
   treatment: !!a.treatment,
@@ -121,7 +140,7 @@ export function judge(kind, value, c, a, extra) {
   if (kind === 'treatment') return value === c.treatment ? null : bad('DERM_TREATMENT', c.treatment === 'refer' ? care.flagWhy : `${c.protocol} does not call for that here.`, label(TREATMENTS, c.treatment));
   if (kind === 'sig') return !c.sig || value === c.sig ? null : bad('DERM_TREATMENT', `That is not the ${c.protocol} schedule.`, label(SIGS, c.sig));
   if (kind === 'relief') return RELIEF.find((r) => r.v === value)?.ok ? null : bad('DERM_RELIEF', 'That advice could make it worse.', care.relief);
-  if (kind === 'interval') return value === c.interval ? null : bad('DERM_INTERVAL', 'That is not the interval for this stable patient.', label(INTERVALS, c.interval));
+  if (kind === 'interval') return value === c.interval || allowedInterval(value) ? null : bad('DERM_INTERVAL', 'That is not the interval for this stable patient.', label(INTERVALS, c.interval));
   if (kind === 'disposition') return value === c.disposition ? null : bad('DERM_DISPOSITION', c.disposition === 'provider' ? `${care.flagWhy} A provider sees them now.` : 'There is no red flag here.', label(DISPOSITIONS, c.disposition));
   if (kind === 'review') return value === 'nco' ? null : bad('DERM_NO_REVIEW', 'A self-care patient is reviewed before they leave.', label(REVIEWS, 'nco'));
   if (kind === 'returnIf') return RETURN_IF.find((r) => r.v === value)?.ok ? null : bad('DERM_RTD', 'They may need to be seen again.', 'Come back if it is not working, gets worse, or something new appears.');
@@ -140,7 +159,7 @@ export function stepDone(id, c, a) {
     case 'vitals': return VITAL_TOOLS.every((t) => a.taken.includes(t));
     case 'protocol': return a.protocol === c.protocol;
     case 'treat': return a.treatment === c.treatment && (c.treatment === 'refer' || (a.sig === c.sig && sameSet(a.relief, good))) && a.relief.every((v) => good.includes(v));
-    case 'recheck': return a.rechecked && a.interval === c.interval;
+    case 'recheck': return a.rechecked && (a.interval === c.interval || allowedInterval(a.interval));
     case 'disposition': return a.disposition === c.disposition && (c.disposition !== 'rtd' || (a.review === 'nco' && sameSet(a.returnIf, okIds(RETURN_IF)) && a.activity === 'none'));
     case 'note': return a.noteOk;
     default: return false;

@@ -303,7 +303,7 @@ Design: `docs/superpowers/specs/2026-12-16-simple-ict-simulations-design.md`.
 - **Evaluation is a test:** a brief (with conditions and standards), then a list of actions in alphabetical order, no
   distractors. Each opens its own screen; any order, reopenable; End encounter grades the whole run. No step names,
   progress, hints or corrections.
-- **Order rules (Evaluation), following TE&O steps 1 → 2 → 3 → 4:** treatment before the protocol is picked or before the
+- **Order rules (Evaluation), following TE&O steps 1 → 2 → 3 → 4** (amended by D27)**:** treatment before the protocol is picked or before the
   red flags are checked fails M2; a recheck done before treatment does not count (M2); disposition before treatment
   fails M3; the note before the disposition fails M4. Order inside the assessment is free. A rule applies only when
   both actions happened; a missing action fails under its own rule.
@@ -313,7 +313,7 @@ Design: `docs/superpowers/specs/2026-12-16-simple-ict-simulations-design.md`.
 
 ## D25 — 081-68W-0125 goes live (2026-12-21; Sam, approved directly)
 - **Allergies:** asked before any medicine is given (Pam 40-7-21 p. 14, note 5). Not asked, or asked after the medicine, fails M2.
-  A patient given no medicine is not judged on it. In Instruction it is one of the first-step questions.
+  A patient given no medicine is not judged on it (amended by D27: noted, never failed). In Instruction it is one of the first-step questions.
 - **Supervisor review:** a self-care patient is reviewed with the supervising NCO before disposition (Pam pp. 11-12,
   Minor-Care Protocol). Missing or wrong fails M3. Not asked for Provider Now, where a provider sees the patient.
 - **No "pending SME verification" wording anywhere in the app:** only finished tasks ship. `TASK.verified` stays in source as
@@ -348,6 +348,28 @@ Design: `docs/superpowers/specs/2026-12-16-simple-ict-simulations-design.md`.
 - Both patients use the same 3D body; skin, hair and shirt differ.
 - Runs saved before 2026-12-21 with patient "B" were the earlier patient (athlete's foot and diabetes).
 - Sam plays this version before it goes live (D23).
+
+## D27 — 081-68W-0125 grading rulings (2026-12-21; Sam delegated these calls: "doctrine and … most appropriate and realistic")
+Amends D24's order rules and the 2026-12-18 ruling that missing vital signs are only noted. Applies to runs from this version on;
+stored results are not regraded.
+- **A red flag does not wait.** Pam 40-7-21: a red flag is Provider Now automatically (p. 14) and immediately (p. 128). TE&O
+  WARNING: notify the provider immediately of any critical findings. In Evaluation, a red-flag patient (B) may have treatment
+  held, and be sent to the provider, in either order, as soon as the red flag is found (by asking where it is, or by
+  looking). The other questions and the vital signs can follow, and a recheck while waiting counts. Holding (M2) or referring
+  (M3) and only finding the red flag afterwards is NO-GO; never finding it, or never asking a red-flag question, is NO-GO
+  (M1). "Hold treatment" also needs the protocol picked first. Any other treatment needs the whole screen first: required
+  questions (current medication among them, p. 14 note 5), protocol, red flags and vital signs.
+- **Referred with nothing given = treatment held**, whether or not "Hold treatment" was tapped (J-9, p. 129).
+- **What is given cannot be taken back.** In Evaluation every item given is kept. A wrong item given before the right pick, or before
+  "Hold treatment", fails M2, and the allergy rule covers it. The brief says so, and the Treat screen lists what was given.
+- **"Evacuate to higher care"** now reads "Evacuate without telling a provider": Provider Now can include transport (p. 11), so the
+  old wording was arguable.
+- **No first vital signs = NO-GO (M1), both patients.** Vital signs are recorded at every encounter (p. 225), and any abnormal
+  one means Provider Now (p. 14, note 10). Patient A must have them before treatment (M2). Gloves stay a note.
+- **Recheck every 5 minutes is noted, never NO-GO, both patients.** TE&O 2c allows 5 or 15. 15 stays the taught answer for a stable
+  patient (D23). Every hour, or no recheck, is still NO-GO. A recheck before the first vital signs does not count.
+- **Allergies never asked, no medicine given:** noted, never NO-GO (p. 7 section 11: allergies are in the minimum note). With a
+  medicine it stays NO-GO (D25).
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

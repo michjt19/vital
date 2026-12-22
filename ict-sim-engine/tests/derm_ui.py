@@ -8,9 +8,10 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
 from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR
 
-# Parts, so they can run side by side: a / b = coached run of each patient, eval = Evaluation, app = exits, phone, web server.
+# Parts, so they can run side by side: a / b = coached run of each patient, eval = Evaluation, fast = Evaluation with an
+# early referral and one with no vital signs, app = exits, phone, web server.
 # No arguments = all of them. e.g. python derm_ui.py b eval
-PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'app']
+PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'fast', 'app']
 def want(x): return x in PARTS
 fails = []
 def check(name, cond, extra=''):
@@ -142,7 +143,7 @@ with sync_playwright() as p:
         check('the opening screen says the two patients differ and that this is a training aid', 'two different skin complaints' in pg.inner_text('#cpPanel') and 'Training aid only' in pg.inner_text('#cpPanel'))
         shot(pg, 'welcome'); pg.click('#cpPanel [data-cp="exit"]'); pg.wait_for_selector('#case', state='hidden', timeout=10000)
         pg.click('#taskBody [data-mode="evaluation"]'); pg.wait_for_selector('#cpPanel [data-cp="begin"]', timeout=60000)
-        check('evaluation opens on a brief with no patient menu and no run yet', 'No hints' in pg.inner_text('#cpPanel') and 'Order counts' in pg.inner_text('#cpPanel') and pg.locator('#cpPanel details.cp-brief').count() == 1 and pg.inner_text('#cpPanel') and 'Equipment and medicine are in the tray' in pg.inner_text('#cpPanel') and pg.locator('#cpCase').count() == 0 and pg.locator('#cpTray').is_hidden() and pg.evaluate('()=>!__ICT.casePlayer.run') and pg.evaluate("()=>!__ICT.store.events.some(e=>e.type==='run.started'&&e.mode==='evaluation')"))
+        check('evaluation opens on a brief with no patient menu and no run yet', 'No hints' in pg.inner_text('#cpPanel') and 'Order counts' in pg.inner_text('#cpPanel') and 'cannot be taken back' in pg.inner_text('#cpPanel') and pg.locator('#cpPanel details.cp-brief').count() == 1 and pg.inner_text('#cpPanel') and 'Equipment and medicine are in the tray' in pg.inner_text('#cpPanel') and pg.locator('#cpCase').count() == 0 and pg.locator('#cpTray').is_hidden() and pg.evaluate('()=>!__ICT.casePlayer.run') and pg.evaluate("()=>!__ICT.store.events.some(e=>e.type==='run.started'&&e.mode==='evaluation')"))
         shot(pg, 'eval_welcome'); pg.click('#cpPanel [data-cp="exit"]'); pg.wait_for_selector('#case', state='hidden', timeout=10000)
         launch(pg, 'instructional', 'A')
         check('launch: no repeated TE&O, step 1 in the panel, no pop-up card', 'Conditions' not in pg.inner_text('#case') and h2(pg) == 'Ask about the complaint' and stepn(pg) == 'Assess · Step 1 of 9' and pg.locator('#cpPop').count() == 0, stepn(pg))
@@ -253,7 +254,10 @@ with sync_playwright() as p:
         pg.check('#cpPanel input[value="leave"]'); check('patient B: leaving it alone is accepted', ans(pg)['relief'] == ['leave'] and not locked(pg)); nxt(pg)
         check('patient B: the recheck step says the provider is told right away', 'told right away' in pg.inner_text('#cpPanel .cp-how'))
         vitals(pg); pick(pg, 'weekend'); check('an unrelated recheck question is rejected', 'Incorrect' in fix(pg)); pick(pg, 'now')
-        check('patient B answers the recheck in their own words', 'Still sore' in pg.inner_text('#cpPanel .cp-reply')); pg.select_option('#cpPanel [data-kind="interval"]', '15'); nxt(pg)
+        check('patient B answers the recheck in their own words', 'Still sore' in pg.inner_text('#cpPanel .cp-reply')); pg.select_option('#cpPanel [data-kind="interval"]', '5')
+        check('every 5 minutes is allowed, with a note that 15 is taught', not locked(pg) and pg.locator('#cpPanel .cp-fix').count() == 0 and 'this trainer teaches 15' in pg.inner_text('#cpPanel .cp-body')); shot(pg, 'b6_five')
+        pg.select_option('#cpPanel [data-kind="interval"]', '15'); check('every 15 minutes shows no note', not locked(pg) and 'trainer teaches' not in pg.inner_text('#cpPanel .cp-body'))
+        fit = pg.evaluate("()=>{const e=document.querySelector('#cpPanel .cp-body');return [e.scrollHeight,e.clientHeight]}"); check('patient B: the whole recheck step fits without scrolling', fit[0] <= fit[1] + 1, str(fit)); nxt(pg)
         pg.click('#cpPanel input[value="rtd"]'); check('patient B: return to duty is rejected', 'over a joint' in fix(pg) and ans(pg)['disposition'] == '', fix(pg))
         pg.check('#cpPanel input[value="provider"]'); nxt(pg)
         body = pg.evaluate("()=>{const e=document.querySelector('#cpPanel .cp-body');return [e.scrollHeight,e.clientHeight]}")
@@ -288,6 +292,40 @@ with sync_playwright() as p:
         check('one GO checks off the task', pg.evaluate("()=>__ICT.store.events.some(e=>e.type==='ict.completed'&&e.ict==='derm-0125')"))
         pg.click('#cpPanel footer [data-cp="exit"]'); pg.wait_for_selector('#case', state='hidden', timeout=10000)
         check('exit returns to the app', pg.locator('#shell').is_visible())
+
+    if want('fast'): # D27: the red flag goes to the provider at once; everything else follows while waiting
+        launch(pg, 'evaluation', 'B'); pg.click('#cpTray [data-tool="gloves"]')
+        act(pg, 'talk'); ask(pg, 'where', avoid=('allergies',)); back(pg)
+        act(pg, 'protocol'); pg.select_option('#cpPanel [data-kind="protocol"]', 'J-9'); back(pg)
+        act(pg, 'disposition'); pg.check('#cpPanel input[value="provider"]'); back(pg)
+        act(pg, 'treat'); pick(pg, 'refer'); back(pg)
+        act(pg, 'examine'); look(pg); back(pg)
+        act(pg, 'vitals'); vitals(pg); back(pg)
+        act(pg, 'talk'); ask(pg, 'pain', 'fever', 'meds', *FLAGS['B'], avoid=('allergies',)); back(pg)
+        act(pg, 'recheck'); vitals(pg); pick(pg, 'now'); pg.select_option('#cpPanel [data-kind="interval"]', '5'); back(pg)
+        act(pg, 'note'); note(pg, 'refer', 'provider', [f for f in FOUND['B'] if f != 'allergy' or 'allergies' in ans(pg)['asked']]); back(pg)
+        pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]')
+        r = last(pg); res = pg.inner_text('#cpPanel .cp-body'); codes = {e['code'] for e in r['errorLog']}; shot(pg, 'fast_go')
+        check('fast referral: sent to the provider before anything else is a GO', r['go'] is True, str(r))
+        check('fast referral: 5-minute recheck and unasked allergies are noted, not failed', codes == {'DERM_INTERVAL_5', 'DERM_ALLERGY_NOTED'} and 'Noted' in res and 'Failed a measure' not in res, res)
+        launch(pg, 'evaluation', 'B')
+        act(pg, 'treat'); drag(pg, 'antibiotic', 'head'); pick(pg, 'refer')
+        check('evaluation: pills already given stay on the screen after Hold treatment', ans(pg)['given'] == ['antibiotic'] and ans(pg)['treatment'] == 'refer' and pg.inner_text('#cpPanel .cp-slot') == 'Antibiotic by mouth' and 'optional' not in pg.inner_text('#cpPanel .cp-body'), pg.inner_text('#cpPanel .cp-body'))
+        shot(pg, 'fast_given'); pg.click('#cpPanel [data-cp="end"]') if pg.locator('#cpPanel [data-cp="end"]').count() else (back(pg), pg.click('#cpPanel [data-cp="end"]'))
+        pg.click('#cpPanel [data-cp="go"]'); res = pg.inner_text('#cpPanel .cp-body')
+        check('evaluation: the review names the pills given first', 'Antibiotic by mouth was also given' in res and last(pg)['go'] is False, res)
+        launch(pg, 'evaluation', 'B'); pg.click('#cpTray [data-tool="gloves"]')
+        act(pg, 'disposition'); pg.check('#cpPanel input[value="provider"]'); back(pg)
+        act(pg, 'treat'); pick(pg, 'refer'); back(pg)
+        act(pg, 'talk'); ask(pg, 'where', 'pain', 'fever', 'meds', 'allergies', *FLAGS['B']); back(pg)
+        act(pg, 'protocol'); pg.select_option('#cpPanel [data-kind="protocol"]', 'J-9'); back(pg)
+        act(pg, 'examine'); look(pg); back(pg)
+        act(pg, 'recheck'); vitals(pg); pick(pg, 'now'); pg.select_option('#cpPanel [data-kind="interval"]', '15'); back(pg)
+        act(pg, 'note'); note(pg, 'refer', 'provider', FOUND['B'], vit='none'); back(pg)
+        pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]')
+        r = last(pg); res = pg.inner_text('#cpPanel .cp-body'); shot(pg, 'fast_nogo')
+        check('a blind referral with no vital signs is NO-GO', r['go'] is False and {e['code'] for e in r['errorLog'] if e['critical']} == {'DERM_NO_VITALS', 'DERM_ORDER_TREAT', 'DERM_ORDER_DISPO'}, str(r))
+        check('the review says why in this patient\'s words', 'Find the red flag first' in res and 'fever' in res, res)
 
     if want('app'):
         launch(pg, 'instructional', 'A')

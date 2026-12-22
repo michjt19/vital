@@ -88,7 +88,7 @@ test('the note records the vital signs that were taken (D26)', () => {
   assert.deepEqual(pkg.allErrors(A, v('')).map((e) => e.code), ['DERM_DOC_MISSING']);
   assert.deepEqual(pkg.allErrors(A, v('hot')).map((e) => [e.code, e.detail]), [['DERM_DOC_WRONG', 'vital signs']]);
   const none = { ...goodA(), vitals: false };
-  assert.deepEqual(failed(A, v('none', none)), [], 'an honest "not taken" is not failed twice'); assert.deepEqual(failed(A, v('base', none)), ['M4'], 'readings never taken cannot be recorded');
+  assert.deepEqual(failed(A, v('none', none)), ['M1'], 'an honest "not taken" is not failed twice'); assert.deepEqual(failed(A, v('base', none)), ['M1', 'M4'], 'readings never taken cannot be recorded');
 });
 test('findings follow what was asked and seen: location and allergy come from questions', () => {
   const seen = (o) => pkg.revealed(B, { ...pkg.newAnswers(), ...o });
@@ -97,11 +97,65 @@ test('findings follow what was asked and seen: location and allergy come from qu
   assert.deepEqual(seen({}), []);
 });
 test('not asking about diabetes fails the assessment even when the answer was no', () => assert.deepEqual(failed(A, { ...goodA(), asked: ['where', 'pain', 'fever', 'meds', 'allergies', 'immune'] }), ['M1']));
-test('gloves and vitals are noted but never fail a measure', () => { const a = { ...goodA(), gloves: false, vitals: false }; a.doc.vitals = 'none'; assert.equal(pkg.allErrors(A, a).length, 2); assert.deepEqual(failed(A, a), []); });
+test('gloves are noted but never fail a measure', () => { const a = { ...goodA(), gloves: false }; assert.equal(pkg.allErrors(A, a).length, 1); assert.deepEqual(failed(A, a), []); });
+test('no first vital signs = NO-GO for either patient (Pam p. 14 note 10, p. 225; D27)', () => {
+  for (const [c, good] of [[A, goodA()], [B, goodB()]]) { const a = { ...good, vitals: false, doc: { ...good.doc, vitals: 'none' } }; assert.deepEqual(failed(c, a), ['M1'], c.id); assert.deepEqual(pkg.allErrors(c, a).map((e) => e.code), ['DERM_NO_VITALS'], c.id); }
+  assert.ok(/fever/.test(pkg.coachText('DERM_NO_VITALS', B)));
+});
+test('every 5 minutes is allowed by TE&O 2c: noted, never NO-GO (D27)', () => {
+  for (const [c, good] of [[A, goodA()], [B, goodB()]]) {
+    assert.deepEqual(pkg.allErrors(c, { ...good, interval: '5' }).map((e) => [e.code, e.critical]), [['DERM_INTERVAL_5', false]], c.id);
+    assert.equal(pkg.judge('interval', '5', c, good), null); assert.equal(pkg.stepDone('recheck', c, { ...good, interval: '5' }), true);
+    for (const v of ['60', 'none', '']) { assert.deepEqual(failed(c, { ...good, interval: v }), ['M2'], `${c.id} ${v}`); assert.equal(pkg.stepDone('recheck', c, { ...good, interval: v }), false); }
+  }
+});
+test('allergies never asked and no medicine given: noted, never NO-GO (D27)', () => {
+  const b = { ...goodB(), asked: goodB().asked.filter((q) => q !== 'allergies') }; b.doc = { ...b.doc, findings: B.findings.filter((f) => f !== 'allergy') };
+  assert.deepEqual(pkg.allErrors(B, b).map((e) => [e.code, e.critical]), [['DERM_ALLERGY_NOTED', false]]);
+  const a = { ...goodA(), asked: goodA().asked.filter((q) => q !== 'allergies') };
+  assert.deepEqual(pkg.allErrors(A, a).map((e) => e.code), ['DERM_NO_ALLERGY'], 'with a medicine it is the NO-GO, listed once');
+});
+test('what was given stays given: a wrong item cannot be undone by a later pick (D27)', () => {
+  const list = (c, a) => pkg.allErrors(c, a).filter((e) => e.critical).map((e) => [e.code, e.detail]);
+  assert.deepEqual(list(B, { ...goodB(), given: ['antibiotic'] }), [['DERM_TREATMENT', 'Antibiotic by mouth was also given']], 'pills, then hold');
+  assert.deepEqual(list(A, { ...goodA(), given: ['antibiotic', 'antifungal'] }), [['DERM_TREATMENT', 'Antibiotic by mouth was also given']], 'pills, then the right cream');
+  assert.deepEqual(list(A, { ...goodA(), given: ['antifungal'] }), []);
+  const b = { ...goodB(), given: ['antibiotic'], asked: goodB().asked.filter((q) => q !== 'allergies') }; b.doc = { ...b.doc, findings: B.findings.filter((f) => f !== 'allergy') };
+  assert.ok(list(B, b).some(([code]) => code === 'DERM_NO_ALLERGY'), 'the allergy rule covers it too');
+  const late = { ...goodB(), given: ['antibiotic'], order: { protocol: 1, redFlag: 2, treatment: 3, flags: 4, vitals: 5, disposition: 6 } };
+  assert.ok(list(B, late).some(([code]) => code === 'DERM_ORDER_TREAT'), 'the early hold is only for a patient given nothing');
+  assert.equal(pkg.milestones({ ...pkg.newAnswers(), treatment: 'refer', given: ['antibiotic'] }, B).medicine, true);
+});
+test('the required questions are a milestone; a red-flag patient can still be held before the rest are asked (D27)', () => {
+  for (const c of pkg.CASES) for (const q of ['where', 'pain', 'fever', 'meds']) assert.equal(pkg.milestones({ ...pkg.newAnswers(), asked: ['where', 'pain', 'fever', 'meds'].filter((x) => x !== q) }, c).questions, false, q);
+  assert.equal(pkg.milestones({ ...pkg.newAnswers(), asked: ['where', 'pain', 'fever', 'meds'] }, A).questions, true);
+  assert.deepEqual(failed(B, { ...goodB(), order: { protocol: 1, redFlag: 2, treatment: 3, disposition: 4, questions: 5, vitals: 6, flags: 7, recheck: 8, note: 9 } }), []);
+});
+test('sent to the provider with nothing given counts as treatment held (D27)', () => {
+  const b = { ...goodB(), treatment: '' }; assert.deepEqual(failed(B, b), []);
+  assert.deepEqual(failed(B, { ...b, doc: { ...b.doc, treatment: 'antibiotic' } }), ['M4'], 'the note must say treatment was held');
+  assert.deepEqual(failed(B, { ...b, given: ['compress'] }), ['M2']);
+  assert.deepEqual(failed(B, { ...b, disposition: 'rtd', review: 'nco', returnIf: ['noresponse', 'worse', 'new'], activity: 'none', doc: { ...b.doc, disposition: 'rtd' } }), ['M2', 'M3']);
+  assert.deepEqual(failed(A, { ...goodA(), treatment: '', sig: '' }), ['M2'], 'a self-care patient still needs the treatment');
+  assert.deepEqual(failed(B, { ...b, order: { protocol: 1, redFlag: 2, vitals: 3, recheck: 4, disposition: 5 } }), ['M2'], 'a recheck before acting on the red flag does not count');
+});
+test('a red flag goes to the provider at once (D27): early hold and early referral are GO once the red flag is found', () => {
+  const ok = { protocol: 1, redFlag: 2, treatment: 3, disposition: 4, vitals: 5, flags: 6, recheck: 7, note: 8 }, run = (order) => failed(B, { ...goodB(), order: { ...ok, ...order } });
+  assert.deepEqual(run({}), [], 'held and referred before the vital signs and the last questions');
+  assert.deepEqual(run({ disposition: 2.5 }), [], 'provider first, then hold');
+  assert.deepEqual(run({ disposition: 2.5, recheck: 5.5, treatment: 7.5 }), [], 'a recheck while waiting for the provider counts');
+  assert.deepEqual(run({ treatment: 1.5 }), ['M2'], 'held before any red flag was found'); assert.deepEqual(run({ disposition: 1.5 }), ['M3'], 'referred before any red flag was found');
+  assert.deepEqual(run({ protocol: 3.5 }), ['M2'], 'the protocol still comes before the treatment decision');
+  assert.deepEqual(run({ recheck: 4.5 }), ['M2'], 'a recheck before the first set is not a recheck'); assert.deepEqual(run({ note: 3.5 }), ['M4']);
+  const cream = { ...goodB(), treatment: 'compress', doc: { ...goodB().doc, treatment: 'compress' }, order: ok };
+  assert.ok(pkg.allErrors(B, cream).some((e) => e.code === 'DERM_ORDER_TREAT'), 'only holding treatment may come early');
+  assert.equal(pkg.milestones({ ...pkg.newAnswers(), asked: ['where'] }, B).redFlag, true); assert.equal(pkg.milestones({ ...pkg.newAnswers(), looked: true }, B).redFlag, true);
+  assert.equal(pkg.milestones(pkg.newAnswers(), B).redFlag, false); assert.equal(pkg.milestones({ ...goodA() }, A).redFlag, false);
+});
 test('each missed performance step fails its own measure', () => {
   assert.deepEqual(failed(A, { ...goodA(), looked: false }), ['M1', 'M4']); // the note lists findings never seen
   assert.deepEqual(failed(A, { ...goodA(), rechecked: false }), ['M2']);
-  assert.deepEqual(failed(A, { ...goodA(), interval: '5' }), ['M2']);
+  assert.deepEqual(failed(A, { ...goodA(), interval: '60' }), ['M2']);
   assert.deepEqual(failed(A, { ...goodA(), relief: ['dry'] }), ['M2']);
   assert.deepEqual(failed(A, { ...goodA(), returnIf: ['worse'] }), ['M3']);
   assert.deepEqual(failed(A, { ...goodA(), doc: {} }), ['M4']);
@@ -143,6 +197,8 @@ test('order rules: TE&O steps 1 → 2 → 3 → 4, each out-of-order milestone f
   assert.deepEqual(failed(A, { ...goodA(), order: ok }), []);
   assert.deepEqual(failed(A, { ...goodA(), order: { ...ok, protocol: 4, treatment: 3 } }), ['M2']); // treated before the protocol
   assert.deepEqual(failed(A, { ...goodA(), order: { ...ok, flags: 4, treatment: 3 } }), ['M2']); // treated before the red flags
+  assert.deepEqual(failed(A, { ...goodA(), order: { ...ok, vitals: 4, treatment: 3 } }), ['M2']); // treated before the vital signs (D27)
+  assert.deepEqual(failed(A, { ...goodA(), order: { ...ok, questions: 3.5 } }), ['M2']); // treated before the required questions, current medication included (Pam p. 14 note 5)
   const early = pkg.allErrors(A, { ...goodA(), order: { ...ok, recheck: 2.5 } });
   assert.deepEqual(early.map((e) => [e.code, e.detail]), [['DERM_NO_RECHECK', 'done before treatment']]);
   assert.deepEqual(failed(A, { ...goodA(), order: { ...ok, disposition: 2.5 } }), ['M3']);
@@ -176,7 +232,7 @@ test('a self-care patient is reviewed with the supervising NCO (D25)', () => {
 test('milestones follow the answers', () => {
   const m = pkg.milestones({ ...pkg.newAnswers(), asked: ['diabetes', 'immune'], looked: true, doc: { complaint: 'feet' } }, A);
   assert.equal(pkg.milestones({ ...pkg.newAnswers(), asked: ['diabetes', 'immune'], looked: true }, B).flags, false, 'the other patient\'s questions do not count');
-  assert.deepEqual(m, { gloves: false, exam: true, protocol: false, flags: true, allergies: false, medicine: false, treatment: false, recheck: false, disposition: false, note: true });
+  assert.deepEqual(m, { gloves: false, exam: true, protocol: false, questions: false, flags: true, redFlag: false, vitals: false, allergies: false, medicine: false, treatment: false, recheck: false, disposition: false, note: true });
 });
 test('every instruction step is done for a correct run', () => {
   for (const [c, a] of [[A, goodA()], [B, goodB()]]) {

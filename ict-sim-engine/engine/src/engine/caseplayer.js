@@ -94,7 +94,7 @@ export function createCasePlayer({ R, store, bus }) {
     run = null; tray.hidden = true; ghost.hidden = true; panel.classList.remove('wide'); R.flyTo('full');
     const evalRun = mode === 'evaluation';
     const brief = evalRun
-      ? 'A Soldier comes to sick call with a skin complaint. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts. Press End encounter when you are finished. No hints or corrections. Scored GO or NO-GO for practice.'
+      ? 'A Soldier comes to sick call with a skin complaint. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts, and anything you give the patient cannot be taken back. Press End encounter when you are finished. No hints or corrections. Scored GO or NO-GO for practice.'
       : `You will see one patient and work through ${flow().length} coached steps. Choose a patient, then start.`;
     const t = pkg.TASK;
     panel.innerHTML = `${header(mode)}
@@ -179,14 +179,17 @@ export function createCasePlayer({ R, store, bus }) {
     treat: (a) => {
       const pickedOne = !!a.treatment, needsSig = a.treatment !== 'refer', sigOk = !needsSig || !!a.sig;
       const showSig = !coach() || (pickedOne && needsSig), showAdvice = !coach() || (pickedOne && sigOk);
-      const slot = `<div class="cp-slot${pickedOne ? ' on' : ''}">${pickedOne ? esc(C().TREATMENTS.find((t) => t.v === a.treatment).t) : 'Drag a treatment from the tray onto the patient'}</div>`;
+      // Evaluation lists everything given: a later pick, or holding treatment, does not take it back.
+      const shown = (a.given.length ? a.given : [a.treatment]).map((v) => C().TREATMENTS.find((t) => t.v === v)?.t).join(', then ');
+      const slot = `<div class="cp-slot${pickedOne ? ' on' : ''}">${pickedOne ? esc(shown) : 'Drag a treatment from the tray onto the patient'}</div>`;
       return part('Treatment', `${slot}<p class="cp-or">or</p><div class="cp-chips">${chip('treatment', 'refer', C().TREATMENTS.find((t) => t.v === 'refer').t, a.treatment === 'refer')}</div>`)
         + (showSig ? part('How often', select('sig', C().SIGS, a.sig, 'How often')) : '')
-        + (showAdvice ? part('Advice to give', `<div class="cp-rows">${rows('relief', mine(C().RELIEF), a.relief, true)}</div>`, needsSig ? 'tick each one that helps' : 'optional: tick any that help') : '');
+        + (showAdvice ? part('Advice to give', `<div class="cp-rows">${rows('relief', mine(C().RELIEF), a.relief, true)}</div>`, coach() && !needsSig ? 'optional: tick any that help' : 'tick each one that helps') : '');
     },
     recheck: (a) => part('Vital signs', recheckList(a), coach() ? 'take them again' : '')
       + part('Ask the patient', `<div class="cp-chips cp-stack">${C().RECHECK_ASKS.map((q) => chip('recheckAsk', q.id, q.label, q.id === 'now' && a.symptoms)).join('')}</div>${run.say ? `<p class="cp-reply" aria-live="polite">${esc(run.say)}</p>` : ''}`)
-      + part('How often to recheck', select('interval', C().INTERVALS, a.interval, 'How often to recheck')),
+      + part('How often to recheck', select('interval', C().INTERVALS, a.interval, 'How often to recheck')
+        + (coach() && a.interval && a.interval !== run.c.interval ? note(pkg.ERRORS.DERM_INTERVAL_5.coach) : '')),
     disposition: (a) => part('Disposition', `<div class="cp-rows">${rows('disposition', C().DISPOSITIONS, a.disposition)}</div>`)
       + (a.disposition === 'rtd' ? part('Review before they leave', select('review', C().REVIEWS, a.review, 'Who reviews this patient with you')) + part('Follow-up: tell the patient', `<div class="cp-rows">${rows('returnIf', C().RETURN_IF, a.returnIf, true)}</div>`) + part('Activity', select('activity', C().ACTIVITY, a.activity, 'Activity')) : ''),
     note: () => entryHtml('SF 600', docFields(), '').replace('data-p="submit"', `data-cp="note"${coach() ? '' : ' hidden'}`),
@@ -272,6 +275,7 @@ export function createCasePlayer({ R, store, bus }) {
     if (kind === 'remove' && !wrong) { a[value] = true; scene.remove(value); if (value === run.c.expose.at(-1)) R.flyTo('site'); }
     if (kind === 'tool' && !wrong) useTool(value);
     if (['protocol', 'sig', 'interval', 'activity', 'disposition', 'review', 'treatment'].includes(kind)) a[kind] = value;
+    if (kind === 'treatment' && value !== 'refer') inList(a.given, value);
     if (kind === 'relief' || kind === 'returnIf') a[kind] = extra ? [...new Set([...a[kind], value])] : a[kind].filter((v) => v !== value);
     a.vitals = C().VITAL_TOOLS.every((t) => a.taken.includes(t));
     a.rechecked = a.symptoms && C().VITAL_TOOLS.every((t) => a.retaken.includes(t));

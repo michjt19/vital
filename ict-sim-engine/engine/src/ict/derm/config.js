@@ -37,24 +37,27 @@ export const OBJECTIVES = MEASURES.map((m, i) => ({ text: m.title, steps: [`P${i
 const E = (measure, critical, title, coach) => ({ measure, critical, title, coach });
 export const ERRORS = {
   DERM_NO_GLOVES: E('M1', false, 'Gloves not put on', 'Put gloves on before you examine a skin complaint.'),
-  DERM_NO_VITALS: E('M1', false, 'No baseline vital signs', 'Take a set of vital signs so your recheck has something to compare to.'),
+  DERM_NO_VITALS: E('M1', true, 'First vital signs not taken', 'Take a full set of vital signs at every visit. An abnormal one means Provider Now, and your recheck needs something to compare to.'), // D27
   DERM_NOT_ASKED: E('M1', true, 'A required question was not asked', 'Ask about medication, fever, pain and where it is.'),
   DERM_NOT_LOOKED: E('M1', true, 'Affected area not examined', 'Uncover the sore area and look at it.'),
   DERM_RED_FLAG_MISSED: E('M1', true, 'A red flag was not screened', 'Screen every red flag the protocol lists.'),
+  DERM_ALLERGY_NOTED: E('M1', false, 'Allergies not asked', 'Ask every patient about allergies and record them. The provider needs to know.'), // no medicine given (D27)
   DERM_PROTOCOL: E('M1', true, 'Wrong ADTMC protocol', 'Match the protocol to the chief complaint and what you see.'),
   DERM_TREATMENT: E('M2', true, 'Wrong treatment', 'Give what the protocol allows. If there is a red flag, hold treatment and send the patient to a provider now.'),
   DERM_NO_ALLERGY: E('M2', true, 'Allergies not checked before medicine', 'Ask about allergies before you give any medicine.'),
   DERM_RELIEF: E('M2', true, 'Symptom relief and prevention advice incomplete or wrong', 'Give the advice the protocol lists, and nothing that could cause harm.'),
   DERM_NO_RECHECK: E('M2', true, 'Patient not rechecked', 'Recheck vital signs and symptoms.'),
   DERM_INTERVAL: E('M2', true, 'Wrong recheck interval', 'For this stable patient recheck every 15 minutes.'),
+  DERM_INTERVAL_5: E('M2', false, 'Recheck set at 5 minutes', 'The task allows every 5 or 15 minutes. For a stable patient, this trainer teaches 15.'), // TE&O 2c allows 5 or 15 (D27)
   DERM_DISPOSITION: E('M3', true, 'Wrong disposition', 'Any red flag or abnormal vital sign means Provider Now. With none, minor care and return to duty.'),
   DERM_NO_REVIEW: E('M3', true, 'Self-care patient not reviewed with the supervising NCO', 'Review a self-care patient with your supervising NCO before they leave.'),
   DERM_RTD: E('M3', true, 'Return-to-duty instructions or follow-up wrong or incomplete', 'Tell the patient to come back if the treatment does not work, symptoms get worse, or new symptoms appear. No activity limits.'),
   DERM_DOC_MISSING: E('M4', true, 'Documentation incomplete', 'Fill in every field.'),
   DERM_DOC_WRONG: E('M4', true, 'Documentation does not match the visit', 'Record what you found and what you actually did.'),
-  // Evaluation order rules (decisions D24), following TE&O steps 1 → 2 → 3 → 4. Order inside the assessment is free.
-  DERM_ORDER_TREAT: E('M2', true, 'Treated before the assessment was finished', 'Pick the protocol and check its red flags before you treat.'),
-  DERM_ORDER_DISPO: E('M3', true, 'Disposition decided before treatment', 'Treat first, then decide where the patient goes.'),
+  // Evaluation order rules (decisions D24, D27), following TE&O steps 1 → 2 → 3 → 4. Order inside the assessment is free.
+  // A red-flag patient may be held and referred as soon as the red flag is found.
+  DERM_ORDER_TREAT: E('M2', true, 'Treated before the assessment was finished', 'Ask the required questions, pick the protocol, check its red flags and take vital signs before you treat.'),
+  DERM_ORDER_DISPO: E('M3', true, 'Disposition decided too early', 'Treat first, then decide where the patient goes.'),
   DERM_ORDER_NOTE: E('M4', true, 'Note written before the disposition', 'Write the note after the disposition, so it records the whole visit.'),
   // Wrong picks that are noted for the learner and never fail a measure (Sam, 2026-12-18).
   DERM_IRRELEVANT: E('M1', false, 'Asked a question that does not help here', 'Keep your questions on the skin complaint and its red flags.'),
@@ -124,7 +127,7 @@ export const RELIEF = [
 export const DISPOSITIONS = [
   { v: 'rtd', t: 'Self-care and return to duty' },
   { v: 'provider', t: 'Provider Now' },
-  { v: 'evac', t: 'Evacuate to higher care' },
+  { v: 'evac', t: 'Evacuate without telling a provider' },
 ];
 // Who reviews a self-care patient with the medic before they leave (D25). Shown only when self-care is chosen.
 export const REVIEWS = [
@@ -143,7 +146,8 @@ export const ACTIVITY = [
   { v: 'noboots', t: 'No boots for 72 hours' },
   { v: 'quarters', t: 'Quarters for 24 hours' },
 ];
-export const INTERVALS = [{ v: '5', t: 'Every 5 minutes' }, { v: '15', t: 'Every 15 minutes' }, { v: '60', t: 'Every hour' }, { v: 'none', t: 'No need to recheck' }];
+// allowed = not the case's answer, but the TE&O permits it: noted, never failed (D27).
+export const INTERVALS = [{ v: '5', t: 'Every 5 minutes', allowed: true }, { v: '15', t: 'Every 15 minutes' }, { v: '60', t: 'Every hour' }, { v: 'none', t: 'No need to recheck' }];
 // What the medic can ask while rechecking; only 'now' is the symptom check (its reply is the case's `now`). The other two
 // have nothing to do with a skin complaint or how the patient feels, so calling them wrong is always fair (D26).
 export const RECHECK_ASKS = [
@@ -195,7 +199,7 @@ export const CARE = {
   'J-9': {
     lookHow: 'Ask about the J-9 red flags, then take off only what you need and tap the sore knee to look closely.',
     tap: 'Tap the bare knee on the patient to look closely.',
-    recheckHow: 'A red flag does not wait: the provider is told right away. While you wait, take the vital signs again, ask about symptoms, and set how often you will recheck.',
+    recheckHow: 'The provider is told right away. While you wait, recheck the patient and set how often.',
     covered: { why: 'The knee is still covered.', right: 'Take off the dressing first.' },
     remove: { why: 'You do not need that off for a knee complaint.', right: 'Take off the dressing.' },
     flagAsks: 'Ask about antibiotics, fast growth and medical devices inside the body.',
@@ -207,10 +211,14 @@ export const CARE = {
       DERM_TREATMENT: 'J-9 minor care is a warm, moist compress for 20 minutes every four hours. With a red flag, hold treatment and get a provider now. Set up for incision and drainage if the provider asks.',
       DERM_RELIEF: 'Tell the patient to leave the boil alone. Draining is done in the clinic by trained staff.',
       DERM_DISPOSITION: 'A boil over a joint is a J-9 red flag: Provider Now, even when the vital signs are normal.',
+      DERM_NO_VITALS: 'Take a full set of vital signs. They screen for fever and other body-wide signs (SIRS), which mean Provider Now, and your recheck needs something to compare to.',
+      DERM_ORDER_TREAT: 'Pick the protocol and find a red flag first. Then you can hold treatment right away.',
+      DERM_ORDER_DISPO: 'Find the red flag first. Then send the patient to the provider right away.',
     },
   },
 };
 
+// redFlag = the finding that sends the patient to a provider (none for a self-care patient).
 // expose = what comes off, in order; site = the part to examine and treat, siteName = its words in a sentence.
 // readings = [first, recheck] for each vital-sign item: a little different but still normal, as real repeat readings are.
 // vitalsNote = the note's choices for the first set of vital signs; 'base' is the right one, and must match readings.
@@ -228,7 +236,7 @@ export const CASES = [
     scene: { site: 'foot', look: 'a' } },
   { id: 'B', label: 'Patient B', protocol: 'J-9', treatment: 'refer', sig: '', interval: '15', disposition: 'provider',
     complaint: '“I’ve got a sore, red lump and it isn’t going away.”', noteComplaint: 'lump',
-    look: 'A firm, red, tender lump over the left kneecap, about 2 cm across. Nothing draining, no black center, no red streaks.', findings: ['lump', 'joint', 'noeschar', 'allergy'],
+    look: 'A firm, red, tender lump over the left kneecap, about 2 cm across. Nothing draining, no black center, no red streaks.', findings: ['lump', 'joint', 'noeschar', 'allergy'], redFlag: 'joint',
     expose: ['dressing'], site: 'knee', siteName: 'the lump on the knee', now: 'Still sore, about the same. No new symptoms.',
     answers: { ears: 'No, nothing like that.', vision: 'No, it’s fine.', teeth: 'Last spring.', sleep: 'My roommate says no.',
       howlong: 'Three days, maybe four.', where: 'Right on the front of my left knee. I put a dressing over it.', pain: 'Yeah, it’s sore. Maybe a 3 out of 10. It’s not sunburn.',
