@@ -191,7 +191,7 @@ TEX = {'body': (SKIN, 2048, False),
        **{k: (f"hair/{n}/{'afro_diffuse' if n == 'afro01' else n + '_diffuse'}.png", 512, True) for k, n in HAIR.items()},
        'brows': ('eyebrows/eyebrow001/eyebrow001.png', 512, True),
        'lashes': ('eyelashes/eyelashes01/eyelashes01.png', 512, True)}
-JS = '''async ([src, size, alpha, used, limbs, plain]) => { const i = new Image(); i.src = src; await i.decode();
+JS = '''async ([src, size, alpha, used, limbs, plain, dense]) => { const i = new Image(); i.src = src; await i.decode();
   const k = Math.min(1, size / Math.max(i.width, i.height)), c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = Math.round(i.width * k); c.height = Math.round(i.height * k);
   if (used) { // keep only the parts of the picture that are on screen; the rest becomes one flat skin colour
@@ -213,6 +213,10 @@ JS = '''async ([src, size, alpha, used, limbs, plain]) => { const i = new Image(
     for (let p = 0; p < P.length; p += 4) if (M[p + 3] > 0) for (let q = 0; q < 3; q++) P[p + q] += 0.85 * (M[p + 3] / 255) * (tone[q] / count - B[p + q]);
     g.globalCompositeOperation = 'source-over'; g.putImageData(pic, 0, 0);
   } else g.drawImage(i, 0, 0, c.width, c.height);
+  if (dense) { // short curls: single hairs are thinner than a screen dot and glitter, so they are softened and closed up into a dense mass
+    const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const x = o.getContext('2d'); x.drawImage(c, 0, 0);
+    g.clearRect(0, 0, c.width, c.height); g.filter = 'blur(1.6px)'; for (let k = 0; k < 6; k++) g.drawImage(o, 0, 0); g.filter = 'none';
+  }
   if (plain) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); } // shape only; the look gives the colour
   return alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.86); }'''
 # The female skin picture is a whole unclothed body. Only the skin the clothes leave bare is drawn, so only that part is kept.
@@ -225,7 +229,7 @@ HER = ARGS.sex == 'female'
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page()
     for key, (path, size, alpha) in TEX.items():
-        textures[key] = pg.evaluate(JS, ['data:image/png;base64,' + base64.b64encode((A / path).read_bytes()).decode(), size, alpha, bare if HER and key == 'body' else None, limbs, HER and key == 'brows'])
+        textures[key] = pg.evaluate(JS, ['data:image/png;base64,' + base64.b64encode((A / path).read_bytes()).decode(), size, alpha, bare if HER and key == 'body' else None, limbs, HER and key == 'brows', key == 'short'])
     b.close()
 
 out = pathlib.Path(ARGS.out or ROOT / 'src/assets' / ('patient.json' if ARGS.sex == 'male' else 'patient-f.json'))

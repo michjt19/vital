@@ -88,7 +88,7 @@ export function stageErrors(stage, c, a) {
       // Accuracy = the record matches what this learner uncovered and did. A decision that was wrong or never made is already
       // failed under its own measure, so it is not failed again here.
       const did = { ...a, treatment: decided(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k];
-      const wrong = [d.complaint !== c.noteComplaint && 'complaint', d.vitals !== vitalsEntry(a) && 'vital signs', ...NOTE_EXTRA.map((x) => d[x.id] !== x.answer(c, a) && x.label.toLowerCase()), !sameSet(d.findings || [], found) && 'findings',
+      const wrong = [d.complaint !== c.noteComplaint && 'complaint', d.vitals !== vitalsEntry(a) && 'vital signs', ...NOTE_EXTRA.map((x) => d[x.id] !== x.answer(c, a) && x.label[0].toLowerCase() + x.label.slice(1)), !sameSet(d.findings || [], found) && 'findings',
         differs('protocol') && 'protocol', differs('treatment') && 'treatment', differs('disposition') && 'disposition'].filter(Boolean);
       if (wrong.length) add('GYN_DOC_WRONG', wrong.join(', '));
     }

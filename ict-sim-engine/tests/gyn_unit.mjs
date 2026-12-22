@@ -23,6 +23,10 @@ const failed = (c, a) => verdicts(c, a).filter((v) => v.verdict !== 'GO').map((v
 const codes = (c, a) => pkg.allErrors(c, a).map((e) => e.code);
 
 test('package passes the registry contract', () => assert.deepEqual(validatePackage(pkg).issues, []));
+test('a wrong note entry is named the way the form writes it', () => {
+  const c = byId('A'), a = good(c); a.doc = { ...honest(c, a), hcg: 'none', lmp: 'none' };
+  assert.match(JSON.stringify(pkg.allErrors(c, a).find((e) => JSON.stringify(e).includes('GYN_DOC_WRONG'))), /last period, pregnancy test \(urine hCG\)/);
+});
 test('clean runs are GO with nothing noted', () => { for (const c of pkg.CASES) { assert.deepEqual(pkg.allErrors(c, good(c)), [], c.id); assert.ok(S.runGo(verdicts(c, good(c)))); } });
 test('an empty run fails every measure for every patient', () => { for (const c of pkg.CASES) assert.deepEqual(failed(c, pkg.newAnswers()), ['M1', 'M2', 'M3', 'M4'], c.id); });
 

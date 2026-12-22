@@ -5,6 +5,7 @@
 import { THREE, disposeTree, GLSL_NOISE } from './render.js';
 import { createCasualty } from './casualty.js';
 import { dressPatient, PLAIN_SKIN } from './patientskin.js';
+import { createCupHold } from './cuphold.js';
 import { turn, swing } from './rigpose.js';
 import { localSkin, sheet } from './skinsheet.js';
 import { createBelly } from './casebelly.js';
@@ -345,6 +346,7 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
       return geo;
     };
   }
+  const cupHold = createCupHold(cas);
   const GEAR = {
     cuff(s) {
       const wall = cuffs[s] || (cuffs[s] = fitCuff(s));
@@ -357,8 +359,8 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
       const last = joint(`index_03_${s}`), along = last.clone().sub(joint(`index_02_${s}`)).normalize();
       part(new THREE.BoxGeometry(0.024, 0.042, 0.024), 0x2f7f86, last.clone().addScaledVector(along, 0.008), along);
     },
-    cup(s) { // the specimen cup, upright in her palm
-      const at = joint(`hand_${s}`).lerp(joint(`middle_01_${s}`), 0.75).add(V(0, 0.052, 0));
+    cup(s) { // the specimen cup, upright in her hand
+      const at = cupHold.take(s);
       part(new THREE.CylinderGeometry(0.028, 0.024, 0.052, 32), 0xe6d9a0, at); part(new THREE.CylinderGeometry(0.0305, 0.0305, 0.011, 32), 0x2f7f86, at.clone().add(V(0, 0.031, 0)));
     },
     thermo() {
@@ -415,6 +417,7 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
     setSide(id, s) { side[id] = s; },
     gear(ids) {
       gearRoot.children.forEach((o) => { o.geometry.dispose(); o.material.dispose(); }); gearRoot.clear();
+      if (!ids.includes('cup')) cupHold.release(); // before anything else is fitted to her hand or arm
       ids.forEach((id) => GEAR[id]?.(side[id] || 'l'));
     },
     // Screen position of a body spot (used by keyboard placement and the tests).

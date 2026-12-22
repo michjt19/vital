@@ -26,10 +26,10 @@ const LOOKS = {
     hair: { crop: 0x120e0c }, brows: { ...LOOK_A.brows, color: 0x3a2e27 } },
 };
 const { hair: _short, ...HER } = LOOK_A;
-const herLook = (skin, shirt, hair, color, brows) => ({ ...HER, body: { ...HER.body, color: skin }, shirt: { ...HER.shirt, color: shirt }, brows: { ...HER.brows, color: brows }, [hair]: { map: hair, cutout: true, color } });
+const herLook = (skin, shirt, hair, color, brows, scalp) => ({ ...HER, body: { ...HER.body, color: skin }, shirt: { ...HER.shirt, color: shirt }, brows: { ...HER.brows, color: brows }, [hair]: { map: hair, cutout: true, color, scalp } });
 Object.assign(LOOKS, {
   c: herLook(0xf0dccd, 0x5b5e63, 'ponytail', 0xffffff, 0x4a3022),
-  d: herLook(0xa98a72, 0x1c1d21, 'short', 0x6a5f59, 0x1d1512),
+  d: herLook(0xa98a72, 0x1c1d21, 'short', 0x6a5f59, 0x1d1512, 0x120e0c),
   e: herLook(0xd9bfa6, 0x5b5e63, 'ponytail', 0x6b574a, 0x2a1c15),
 });
 const isHer = (who) => ['c', 'd', 'e'].includes(who), fileOf = (who) => (isHer(who) ? FEMALE : MALE);
@@ -113,6 +113,7 @@ export function dressPatient(cas, who = 'a') {
     if (!made) return;
     if (gone) return made.forEach((o) => { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); });
     const named = Object.fromEntries(made.map((o) => [o.name, o]));
+    if (LOOKS[who].short) { cropped(named.body.geometry, named.short.geometry); stubble(named.body.material, LOOKS[who].short.scalp); } // dark scalp under short curls
     if (LOOKS[who].hair?.crop) { cropped(named.body.geometry, named.hair.geometry); stubble(named.body.material, LOOKS[who].hair.crop); named.hair.visible = false; }
     made.forEach((o) => { cas.mesh.parent.add(o); o.bind(cas.mesh.skeleton, cas.mesh.bindMatrix); meshes.push(o); });
     cas.mesh.visible = false; skin.ready = true;

@@ -228,7 +228,7 @@ export function createCasePlayer({ R, store, bus }) {
       const pickedOne = !!a.treatment, needsSig = a.treatment !== 'refer', sigOk = !needsSig || !!a.sig;
       const showSig = !coach() || (pickedOne && needsSig), showAdvice = !coach() || (pickedOne && sigOk);
       // Evaluation lists everything given: a later pick, or holding treatment, does not take it back.
-      const shown = (a.given.length ? a.given : [a.treatment]).map((v) => C().TREATMENTS.find((t) => t.v === v)?.t).join(', then ');
+      const shown = a.given.length || a.treatment !== 'refer' ? (a.given.length ? a.given : [a.treatment]).map((v) => C().TREATMENTS.find((t) => t.v === v)?.t).join(', then ') : 'No medicine given';
       const any = pickedOne || a.given.length > 0; // an extra item (alsoOk) can be given before the treatment itself
       const slot = `<div class="cp-slot${any ? ' on' : ''}">${any ? esc(shown) : 'Drag a treatment from the tray onto the patient'}</div>`;
       return part('Treatment', `${slot}<p class="cp-or">or</p><div class="cp-chips">${chip('treatment', 'refer', C().TREATMENTS.find((t) => t.v === 'refer').t, a.treatment === 'refer')}</div>`)

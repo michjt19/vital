@@ -123,7 +123,7 @@ def coached(pg, case):
         pg.check('#cpPanel input[value="food"]'); pg.click('#cpPanel input[value="double"]'); check('A: harmful advice is corrected', 'could make it worse' in fix(pg) and 'double' not in ans(pg)['relief'])
         for v in ('max', 'stomach'): pg.check(f'#cpPanel input[value="{v}"]')
     else:
-        drag(pg, 'ibuprofen' if case == 'B' else 'fluconazole', 'head'); check(f'{case}: medicine with a red flag is corrected', 'red flag' in fix(pg) and ans(pg)['given'] == [], fix(pg)); pick(pg, 'refer')
+        drag(pg, 'ibuprofen' if case == 'B' else 'fluconazole', 'head'); check(f'{case}: medicine with a red flag is corrected', 'red flag' in fix(pg) and ans(pg)['given'] == [], fix(pg)); pick(pg, 'refer'); check(f'{case}: holding treatment is said once, and the slot says no medicine was given', pg.inner_text('#cpPanel .cp-slot') == 'No medicine given', pg.inner_text('#cpPanel .cp-slot'))
     done('treat'); step('recheck'); vitals(pg); pick(pg, 'now'); done('recheck')
     step('disposition'); pg.click('#cpPanel input[value="aem"]'); check(f'{case}: AEM Now is corrected with the reason for her', 'Incorrect' in fix(pg) and 'AEM Now is for' in fix(pg), fix(pg)); pg.check(f"#cpPanel input[value=\"{x['dispo']}\"]")
     if case == 'A': leave_rtd(pg)
@@ -191,6 +191,9 @@ with sync_playwright() as p:
         pg.evaluate('()=>__ICT.R.flyTo("full",null,true)'); settle(pg); shot(pg, 'sit')
         for spot, part in (('arm', 'arm'), ('hand', 'hand'), ('head', 'head')): check(f'sitting: the {spot} is where the {part} item goes', s(f's.pick(...s.screenOf("{spot}"))?.part') == part)
         up = s('[s.at("head")[1]-s.at("pelvis")[1], s.at("head")[2]]'); check('sitting: head well above the pelvis', up[0] > 0.4, str(up))
+        hand = '["lowerarm_l","hand_l","index_01_l","index_03_l","thumb_02_l"].map(n=>s.at(n).map(v=>v.toFixed(6)).join()).join(";")'; rest = s(hand)
+        s('s.gear(["cup"])'); held = s(hand); s('s.gear(["cup"])'); check('she takes the cup in her hand, and drawing the screen again does not move it', held != rest and s(hand) == held)
+        s('s.gear([])'); check('without the cup her hand is exactly where it was', s(hand) == rest)
         n0 = pg.evaluate('()=>{let n=0;__ICT.R.scene.traverse(()=>n++);return n}')
         s('s.posture("lying")'); check('lying back is a movement, not a jump', s('s.moving')); settle(pg); pg.evaluate('()=>__ICT.R.flyTo("site",null,true)'); settle(pg); shot(pg, 'lie')
         flat = s('[s.at("head")[1]-s.at("pelvis")[1], s.at("head")[2]-s.at("pelvis")[2]]'); check('lying: head level with the pelvis, toward the back of the table', abs(flat[0]) < 0.12 and flat[1] < -0.4, str(flat))
