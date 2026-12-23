@@ -4,10 +4,10 @@
 import { $, esc } from './util.js';
 
 // pages: [{ v, t, algorithm: { src, page }, instructions: { src, page }, note? }] (config ADTMC_PAGES). A book whose entries are one
-// page each has { v, t, src, page } instead, and shows no tabs. words = { title, pickLabel, all, hint } for a book that is not the ADTMC.
+// page each has { v, t, src, page } instead, and shows no tabs; an entry can also be a text card, { v, t, card: [[heading, [lines]]], source }. words = { title, pickLabel, all, hint } for a book that is not the ADTMC.
 const ADTMC = { title: 'ADTMC Algorithm', pickLabel: 'Protocol', all: 'All protocols', hint: 'For reference only. Looking here does not pick the protocol for your patient.' };
 export function createAlgoView({ onClose }) {
-  const dlg = $('#algoDlg'), pick = $('#algoPick'), img = $('#algoImg'), msg = $('#algoMsg'), box = $('#algoPage'), contents = $('#algoList');
+  const dlg = $('#algoDlg'), pick = $('#algoPick'), img = $('#algoImg'), msg = $('#algoMsg'), box = $('#algoPage'), contents = $('#algoList'), card = $('#algoCard');
   let list = [], source = '', tab = 'algorithm', isOpen = false;
   const tabs = [...dlg.querySelectorAll('[data-algo]')];
 
@@ -15,8 +15,9 @@ export function createAlgoView({ onClose }) {
     const p = list.find((x) => x.v === pick.value), at = p?.src ? p : p?.[tab];
     tabs.forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.algo === tab)); b.disabled = !p; });
     $('#algoNote').textContent = p && tab === 'algorithm' ? p.note || '' : '';
-    $('#algoSrc').textContent = p ? `${source}, page ${at.page}` : source;
-    box.scrollTop = box.scrollLeft = 0; img.hidden = true; contents.hidden = !!p;
+    $('#algoSrc').textContent = p ? p.source || `${source}, page ${at.page}` : source;
+    box.scrollTop = box.scrollLeft = 0; img.hidden = true; contents.hidden = !!p; card.hidden = !p?.card;
+    if (p?.card) { img.removeAttribute('src'); msg.textContent = ''; card.innerHTML = p.card.map(([h, lines]) => `<h3>${esc(h)}</h3>${lines.map((x) => `<p>${esc(x)}</p>`).join('')}`).join(''); return; }
     if (!p) { img.removeAttribute('src'); msg.textContent = ''; return; }
     msg.textContent = 'Loading the page…'; img.alt = `${p.t}${p.src ? '' : `, ${tab === 'algorithm' ? 'algorithm' : 'instructions'}`}: ${source}, page ${at.page}`;
     img.src = at.src;
@@ -29,7 +30,7 @@ export function createAlgoView({ onClose }) {
 
   function open({ pages, from, protocol, words = ADTMC }) {
     $('#algoT').textContent = words.title; $('#algoPickT').textContent = words.pickLabel; $('#algoHint').textContent = words.hint;
-    dlg.querySelector('.algo-tabs').hidden = !!pages[0].src;
+    dlg.querySelector('.algo-tabs').hidden = !!(pages[0].src || pages[0].card);
     // protocol = the learner's own pick. Without one the book opens at its list, so it never gives the protocol away.
     const same = list === pages && (!protocol || pick.value === protocol);
     if (list !== pages) {

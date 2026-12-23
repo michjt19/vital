@@ -511,7 +511,9 @@ Design: `docs/superpowers/specs/2026-12-22-dental-0168-design.md`. Sources: TE&O
   6. A not rechecked, or not told when to come back = noted. B or C not rechecked = NO-GO (M1).
   7. All three patients are male.
   8. Two more ADTMC pages (162-163) are shown, on the same basis as D28.
-- `NEED SOURCE`: a current military source for placing a temporary filling; eating and drinking before jaw surgery; antibiotics for a broken jaw.
+  9. A goes to a routine dental visit. No source in hand gives his speed: ADTMC L-2 (p. 163) sends any issue it does not list to a dentist or an AEM now, and
+     the dental CPG does not cover it. So sending A now is noted, not a NO-GO. Return to duty with no dental visit, or keeping him overnight = NO-GO (M5).
+- `NEED SOURCE`: a current military source for placing a temporary filling; how soon a lost filling must be seen; eating and drinking before jaw surgery; antibiotics for a broken jaw.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

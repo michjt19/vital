@@ -169,7 +169,7 @@ if (pk) test('real packages: IO is ICT 081-000-0238; skills have no number; all 
 // ---------- catalog ----------
 test('catalog: 68W lists only packaged SL1 ICTs; skills are a separate group; retired names kept for lookup', () => {
   const w = MOS.find((m) => m.code === '68W');
-  assert.deepEqual(w.items.map((i) => i.pkg), ['derm-0125', 'gyn-0165', 'tele-0167', 'io-0238', 'mh-0125', 'ci-0037']);
+  assert.deepEqual(w.items.map((i) => i.pkg), ['derm-0125', 'gyn-0165', 'tele-0167', 'dental-0168', 'io-0238', 'mh-0125', 'ci-0037']);
   assert.ok(w.items.every((i) => i.pkg), 'no planned (package-less) entries');
   assert.equal(ADDITIONAL_SKILLS.name, 'Additional skills (Non-ICTs)');
   assert.deepEqual(ADDITIONAL_SKILLS.items.map((i) => i.pkg), ['skill-tourniquet', 'skill-ncd']);

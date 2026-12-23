@@ -7,6 +7,8 @@
 // do, and, once it is right, what it means for this patient.
 // A task can bring its own screens, note fields and wording (all optional): pkg.screens(kit), pkg.blocked, pkg.record,
 // pkg.reading, pkg.nowText, pkg.noteFields, pkg.noteRight, pkg.paint, and CONTENT.REFERENCE, CONTENT.WIDE, COPY.welcome and the briefs.
+// Also optional: TOOLS[].at = { screen: kind }, the screens where an item counts and the kind of pick it is there (without it: treatment, on
+// 'treat'); CONTENT.TAPS = { part: [kind, value] }, a pick made by tapping that part while examining; CONTENT.CLOSE = screens seen up close.
 // Evaluation (decisions D24): a test. After the brief, a list of actions (pkg.CONTENT.ACTIONS); each opens its own
 // screen and the learner returns to the list. No step names, no prompts, no corrections, every pick accepted. The
 // whole run is graded when the learner ends the encounter, including the order rules in the package's logic.
@@ -42,6 +44,8 @@ const ICONS = {
   ertapenem: svg('<path d="M12 4h8v4h-8zM13 8v3l-3 3v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V14l-3-3V8"/><path d="M10 18h12M10 23h12"/>'),
   fluids: svg('<path d="M13 3h6M16 3v2M9 5h14v15l-4 4h-6l-4-4z"/><path d="M9 13h14M16 24v5"/>'),
   acetaminophen: svg('<rect x="8" y="11" width="16" height="17" rx="3"/><path d="M10 11V6h12v5M12 20h8"/>'),
+  filling: svg('<path d="M9 5c3-2 4 0 7 0s4-2 7 0 4 6 2 11c-1 4-1 11-4 11s-1-8-5-8-2 8-5 8-3-7-4-11C5 11 6 7 9 5z"/><path d="M12 9.5h8v3.5a4 4 0 0 1-8 0z"/>'),
+  cold: svg('<rect x="4" y="8" width="24" height="17" rx="4"/><path d="M16 11.5v10M11.7 14l8.6 5M20.3 14l-8.6 5"/>'),
   needle: svg('<path d="M5 27l8-8M11 15l6 6 9-9-6-6zM22 10l5-5M20 4l8 8"/>'),
 };
 
@@ -153,7 +157,7 @@ export function createCasePlayer({ R, store, bus }) {
     run = { mode, c, pick, a: pkg.newAnswers(), step: 0, log: [], t0: performance.now(), done: false, leaving: false, confirming: false, miss: '', fix: null, say: '', notes: [],
       view: 'menu', seq: 0, askedAt: {}, movedAt: 0, questions: shuffle(pkg.forCase(C().QUESTIONS, c), mix), protocols: C().PROTOCOLS };
     store.append('run.started', { ict: pkg.id, mode, practice: false });
-    R.flyTo('full'); render();
+    R.flyTo(C().CLOSE && coach() ? view() : 'full'); render();
   }
 
   // ---------- sections: one per flow step ----------
@@ -342,7 +346,7 @@ export function createCasePlayer({ R, store, bus }) {
     panel.classList.toggle('wide', wide); panel.classList.toggle('cols', wide && !!C().WIDE); panel.classList.toggle('more', writing && !!C().NOTE_EXTRA); tray.hidden = wide;
     // A placed vital-sign item is shown as in use (greyed, with a check) and does nothing until the next set of readings.
     tray.innerHTML = C().TOOLS.map((t) => { const on = placed(t.id);
-      return `<button type="button" class="cp-tool${held === t.id ? ' held' : ''}${on ? ' placed' : ''}" data-tool="${t.id}"${on ? ` aria-disabled="true" title="${t.id === 'gloves' ? 'Gloves are on' : `${esc(t.label)} ${t.self || t.test ? 'already used' : 'is on the patient'}`}"` : ''}>${ICONS[t.id]}<span>${esc(t.label)}</span></button>`; }).join('');
+      return `<button type="button" class="cp-tool${held === t.id ? ' held' : ''}${on ? ' placed' : ''}" data-tool="${t.id}"${on ? ` aria-disabled="true" title="${t.id === 'gloves' ? esc((C().COPY.gloves || 'Gloves are on.').slice(0, -1)) : `${esc(t.label)} ${t.self || t.test ? 'already used' : 'is on the patient'}`}"` : ''}>${ICONS[t.id]}<span>${esc(t.label)}</span></button>`; }).join('');
   }
 
   const logError = (code, detail) => run.log.push({ step: `P${pkg.ERRORS[code].measure.slice(1)}`, code, critical: pkg.ERRORS[code].critical, at: run.step, ...(detail ? { detail } : {}) }); // `at` (screen) is for the recap only; it is not stored
@@ -399,7 +403,7 @@ export function createCasePlayer({ R, store, bus }) {
   function useTool(id) {
     const a = run.a, t = C().TOOLS.find((x) => x.id === id);
     // Evaluation has no gloves screen, so say plainly that they went on (a fact, not a hint).
-    if (id === 'gloves') { a.gloves = true; run.say = ''; if (!coach()) run.ok = 'Gloves are on.'; }
+    if (id === 'gloves') { a.gloves = true; run.say = ''; if (!coach()) run.ok = C().COPY.gloves || 'Gloves are on.'; }
     if (t.vital) { const list = readings(); if (list && !list.includes(id)) list.push(id); } // the reading shows in the panel's list
   }
 
@@ -455,11 +459,12 @@ export function createCasePlayer({ R, store, bus }) {
       if (parts.includes(hit.part)) { if (hit.side) scene.setSide(id, hit.side); return choose('test', id, true); }
     }
     if (!t.treat) { if (hit.side) scene.setSide(id, hit.side); return choose('tool', id, hit.part); }
-    if (!at('treat')) {
-      if (!coach()) return void nothingYet('Give treatment');
-      logError(C().CODES.wrongTool); run.fix = coach() ? { why: 'This is not the time to treat.', right: 'Treatment is given at the Treat step.' } : null; return render();
+    const kind = t.at ? t.at[here()] : at('treat') ? 'treatment' : ''; // where this item counts, and what kind of pick it is there
+    if (!kind) {
+      if (!coach()) return void nothingYet(t.at ? Object.keys(t.at).map((v) => C().ACTIONS.find((x) => x.id === v).label).join(' or ') : 'Give treatment');
+      logError(C().CODES.wrongTool); run.fix = coach() ? { why: t.at ? 'This item is not used at this step.' : 'This is not the time to treat.', right: t.at ? `It is used at: ${flow().filter((f) => t.at[f.id]).map((f) => f.title).join('; ') || 'no step for this patient'}.` : 'Treatment is given at the Treat step.' } : null; return render();
     }
-    if (parts.includes(hit.part)) { if (choose('treatment', id) && !coach()) render(); } else choose('tool', id, hit.part);
+    if (parts.includes(hit.part)) { if (choose(kind, id, kind === 'treatment' ? undefined : true) && !coach()) render(); } else choose('tool', id, hit.part);
   }
 
   // Without a pointer: an item picked up with the keyboard asks where it goes. Every place in this task is offered, so choosing
@@ -474,6 +479,8 @@ export function createCasePlayer({ R, store, bus }) {
   function placeOn(p) { const t = C().TOOLS.find((x) => x.id === held); held = null; place(t, { part: p, side: 'l', item: p === run.c.site ? run.c.expose.find((x) => !run.a[x]) : undefined }); tray.querySelector(`[data-tool="${t.id}"]`)?.focus(); }
 
   const uncovered = () => run.c.expose.every((x) => run.a[x]);
+  // The camera for a screen: up close for the ones a task names (CONTENT.CLOSE), and for the exam once nothing covers the area.
+  const view = () => (C().CLOSE ? C().CLOSE.includes(here()) : (at('look') || at('examine')) && uncovered() && !onBelly()) ? 'site' : 'full';
   function tapPatient(sx, sy) {
     if (!run || run.done) return;
     if (held) { const id = held; held = null; drop(id, sx, sy); render(); return; }
@@ -487,6 +494,7 @@ export function createCasePlayer({ R, store, bus }) {
     }
     if (hit.item) return void (examining && choose('remove', hit.item));
     if (!examining) return;
+    const tap = C().TAPS?.[hit.part]; if (tap) return void choose(...tap, true);
     if (hit.part === run.c.site && uncovered()) { run.a.looked = true; run.fix = null; run.say = ''; mark(); R.flyTo('site'); render(); return; }
     const cover = C().TAP_REMOVES?.[hit.part]; if (cover) choose('remove', cover);
   }
@@ -511,13 +519,13 @@ export function createCasePlayer({ R, store, bus }) {
     if (!pkg.stepDone(cur().id, run.c, run.a)) return;
     if (run.step === flow().length - 1) return finish();
     run.step++; run.say = ''; run.movedAt = performance.now(); lie(false);
-    R.flyTo(at('look') && uncovered() && !onBelly() ? 'site' : 'full'); render();
+    R.flyTo(view()); render();
   }
 
   // Evaluation: open an action's screen, or go back to the list.
-  function openView(view) {
-    run.view = view; run.say = ''; run.miss = ''; run.ok = ''; held = null; lie(false);
-    R.flyTo(view === 'examine' && uncovered() && !onBelly() ? 'site' : 'full'); render();
+  function openView(id) {
+    run.view = id; run.say = ''; run.miss = ''; run.ok = ''; held = null; lie(false);
+    R.flyTo(view()); render();
     panel.querySelector('.cp-body button, .cp-body select, .cp-body input')?.focus();
   }
 
@@ -572,7 +580,7 @@ export function createCasePlayer({ R, store, bus }) {
     // Ending the encounter is final, so it asks first. It never says what is missing.
     if (act === 'end' && !coach()) { run.confirming = true; run.leaving = false; render(); return panel.querySelector('[data-cp="stay"]').focus(); }
     if (act === 'go' && !coach()) { run.confirming = false; return finish(); }
-    if (act === 'prev' && coach()) { run.step--; run.fix = null; lie(false); R.flyTo('full'); return render(); }
+    if (act === 'prev' && coach()) { run.step--; run.fix = null; lie(false); R.flyTo(C().CLOSE ? view() : 'full'); return render(); }
     if (act === 'note') return commitNote();
     if (act === 'place') return held && placeOn(b.dataset.v);
     if (act === 'pick' && b.dataset.kind === 'belly') return pressBelly(b.dataset.v);
