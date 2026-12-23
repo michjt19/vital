@@ -85,7 +85,7 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['BC', () => ({ mode: [['mode', 'message']], connect: [['connect', 'go'], ['mode', 'phone'], ['connect', 'go']] }), [], []], // details sent ahead, then a call: good practice, CPG 94 p. 7
   ['BC', (c) => ({ mode: [['mode', 'message'], ...swap('who', 'id')(c).script, ['connect', 'go'], ['mode', 'phone']] }), ['TELE_OPSEC'], ['M4']], // his name went out in the message, then came off the script
   ['AB', (c) => ({ ask: without(V(c).ask, 'orient') }), ['TELE_ORIENT_NOTED'], []],
-  ['C', (c) => ({ ask: without(V(c).ask, 'orient'), ...swap('findings', 'ok')(c), reply: [['reply', 'unknown']] }), ['TELE_NOT_ASKED'], ['M1']],
+  ['C', (c) => ({ ask: without(V(c).ask, 'orient'), ...swap('findings', 'ok')(c), reply: [['reply', 'unknown']] }), ['TELE_NOT_ASKED', 'TELE_SWALLOW'], ['M1']], // the tablet went in with no check at all
   ['B', () => ({ treat: [['treatment', 'gauze'], ['treatment', 'irrigate'], ['treatment', 'antibiotic']] }), ['TELE_DRESSED_EARLY'], []],
   ['ABC', swap('who', 'id'), ['TELE_OPSEC'], ['M4']],
   ['ABC', swap('who', 'thin'), ['TELE_SCRIPT'], ['M4']],

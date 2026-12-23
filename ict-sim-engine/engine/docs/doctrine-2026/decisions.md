@@ -480,7 +480,8 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9-10, 
   11. Trying another line after one connects = NO-GO (M2). Starting the note before the advice is carried out = NO-GO (M6).
   12. Which antibiotics to teach: the ones here (JTS CPG 91) or the ones TCCC now lists (`README.md` §6, row 44).
   13. Rules added after the design was approved, from the reviews: the priority lock; the script and the answer judged by what had been checked at
-      the time; C's treatment not waiting for the call, nor his fluid for the allergy question; message, then call; the recheck that starts over; and the noted items above.
+      the time; C's treatment not waiting for the call, nor his fluid for the allergy question; message, then call; the recheck that starts over; treatment given before the
+      call being read to the consultant; and the noted items above.
   14. Fluid for sepsis: 30 mL/kg as fast as it will run (JTS CPG 91), coached as the most to give without more advice (`README.md` §6, row 45).
 - `NEED SOURCE`: TEXTDERM, which the TE&O lists as a reference; whether to teach leaving B's wound open (JTS CPG ID 62 is now on file, not yet used).
 

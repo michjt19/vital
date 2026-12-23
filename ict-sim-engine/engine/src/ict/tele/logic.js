@@ -178,7 +178,7 @@ export function stageErrors(stage, c, a) {
     if (!heard(a)) add('TELE_TREATMENT', 'no advice was received');
     else if (lack.length || extra.length) add('TELE_TREATMENT', [lack.length && `not given: ${lack.map((v) => lower(label(TREATMENTS, v))).join(', ')}`, extra.length && `not advised: ${extra.map((v) => lower(label(TREATMENTS, v))).join(', ')}`].filter(Boolean).join('; '));
     else if (before('treated', 'advice')) add('TELE_TREAT_EARLY');
-    if (c.protocol === 'emergent' && before('tablet', 'oriented')) add('TELE_SWALLOW');
+    if (c.protocol === 'emergent' && a.given.includes('acetaminophen') && (!a.asked.includes('orient') || before('tablet', 'oriented'))) add('TELE_SWALLOW');
     if (c.advised.includes('irrigate') && a.given.includes('irrigate') && a.given.includes('gauze') && a.given.indexOf('gauze') < a.given.indexOf('irrigate')) add('TELE_DRESSED_EARLY');
     if (a.given.includes(c.sigFor) && a.sig !== c.sig) add('TELE_DOSE', a.sig ? '' : 'never chosen');
     if (a.evac !== c.evac) add('TELE_EVAC', a.evac ? '' : 'never decided');
