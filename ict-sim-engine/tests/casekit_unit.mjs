@@ -6,11 +6,13 @@ import test from 'node:test';
 const K = await import('../engine/src/engine/casekit.js');
 const derm = (await import('../engine/src/ict/derm/index.js')).default;
 const gyn = (await import('../engine/src/ict/gyn/index.js')).default;
-const TASKS = [derm, gyn];
+const tele = (await import('../engine/src/ict/tele/index.js')).default;
+const TASKS = [derm, gyn, tele];
+const steps = (pkg, c) => pkg.forCase(pkg.CONTENT.FLOW, c); // the coached steps this patient has
 
 test('the shared player names no task', () => {
   const src = readFileSync(new URL('../engine/src/engine/caseplayer.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(src, /DERM_|GYN_|skin complaint|Two patients/);
+  assert.doesNotMatch(src, /DERM_|GYN_|TELE_|ADVISOR|PACE|skin complaint|Two patients/);
 });
 
 test('the skin task supplies what the player needs, in its old words', () => {
@@ -29,7 +31,7 @@ for (const pkg of TASKS) {
   test(`${pkg.id}: every coached step says how, why and what it means, for every patient`, () => {
     for (const f of C.FLOW) {
       assert.ok(f.how.length > 20, `${f.id} how`);
-      for (const c of pkg.CASES) {
+      for (const c of pkg.CASES.filter((x) => steps(pkg, x).includes(f))) {
         const why = C.CARE[c.protocol].whyBy?.[f.id] || f.why;
         assert.ok(why && why.length > 30 && why.length < 260, `${c.id} ${f.id} why`);
         assert.ok(C.CARE[c.protocol].means[f.id]?.length > 15, `${c.id} ${f.id} means`);
@@ -37,7 +39,7 @@ for (const pkg of TASKS) {
     }
   });
   test(`${pkg.id}: a locked step always says what is left, and a finished one says nothing`, () => {
-    for (const c of pkg.CASES) for (const f of C.FLOW) {
+    for (const c of pkg.CASES) for (const f of steps(pkg, c)) {
       const left = pkg.remaining(f.id, c, pkg.newAnswers());
       assert.ok(left.length > 0 && left.every((x) => typeof x === 'string' && x.length > 3), `${c.id} ${f.id}`);
       assert.equal(pkg.stepDone(f.id, c, pkg.newAnswers()), false);
@@ -45,14 +47,16 @@ for (const pkg of TASKS) {
   });
   test(`${pkg.id}: what is left never gives away a graded answer`, () => {
     for (const c of pkg.CASES) {
-      const said = C.FLOW.flatMap((f) => pkg.remaining(f.id, c, pkg.newAnswers())).join(' | ');
+      const said = steps(pkg, c).flatMap((f) => pkg.remaining(f.id, c, pkg.newAnswers())).join(' | ');
       const answer = (list, v) => list.find((o) => o.v === v).t;
-      for (const secret of [c.protocol, answer(C.TREATMENTS, c.treatment), answer(C.DISPOSITIONS, c.disposition)]) assert.ok(!said.includes(secret), `${c.id} gives away "${secret}"`);
+      const secrets = pkg === tele ? [c.protocol, answer(C.LINES, c.line), answer(C.SPECIALTIES, c.specialty), ...c.advised.map((v) => answer(C.TREATMENTS, v)), answer(C.SIGS, c.sig), answer(C.EVACS, c.evac), answer(C.FOLLOWUPS, c.followup), ...['limits', 'readbacks', 'answers'].map((k) => c.consult[k].find((o) => o.ok).t)]
+        : [c.protocol, answer(C.TREATMENTS, c.treatment), answer(C.DISPOSITIONS, c.disposition)];
+      for (const secret of secrets) assert.ok(!said.includes(secret), `${c.id} gives away "${secret}"`);
     }
   });
   test(`${pkg.id}: the order list names milestones the grading really stamps`, () => {
     const keys = Object.keys(pkg.milestones(pkg.newAnswers(), pkg.CASES[0]));
-    for (const o of C.ORDER) { assert.ok(keys.includes(o.key), o.key); assert.ok(o.label); assert.ok([1, 2, 3, 4].includes(o.step), o.key); }
+    for (const o of C.ORDER) { assert.ok(keys.includes(o.key), o.key); assert.ok(o.label); assert.ok(o.step >= 1 && o.step <= pkg.STEPS.length, o.key); }
     for (const [code, key] of Object.entries(C.ORDER_CODES)) { assert.ok(pkg.ERRORS[code], code); assert.ok(C.ORDER.some((o) => o.key === (key.late || key)), code); }
   });
 }
@@ -79,9 +83,9 @@ test('orderReview: something never done does not put another step out of order; 
   const ORDER = [{ key: 'treatment', label: 'Treatment', step: 2 }], codes = { X_ASK: { late: 'treatment' } }, broke = (e) => K.orderReview(ORDER, { treatment: 1 }, [e], codes)[0].broke;
   assert.equal(broke({ code: 'X_ASK' }), false); assert.equal(broke({ code: 'X_ASK', detail: 'asked after the medicine was given' }), true);
 });
-test('both tasks: "still to do" on the note names the button that is there', () => { for (const pkg of TASKS) assert.deepEqual(pkg.remaining('note', pkg.CASES[0], pkg.newAnswers()), ['fill in every field, then submit the entry'], pkg.id); });
-test('both tasks: never asking about allergies is not an order mistake', () => {
-  for (const [C, code, detail] of [[derm.CONTENT, 'DERM_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ORDER', 'told after the test'], [gyn.CONTENT, 'GYN_NO_NSAID_CHECK', 'asked after the medicine was given']]) {
+test('every task: "still to do" on the note names the button that is there', () => { for (const pkg of TASKS) assert.deepEqual(pkg.remaining('note', pkg.CASES[0], pkg.newAnswers()), ['fill in every field, then submit the entry'], pkg.id); });
+test('every task: never asking about allergies is not an order mistake', () => {
+  for (const [C, code, detail] of [[derm.CONTENT, 'DERM_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ORDER', 'told after the test'], [gyn.CONTENT, 'GYN_NO_NSAID_CHECK', 'asked after the medicine was given'], [tele.CONTENT, 'TELE_NO_ALLERGY', 'asked after the medicine was given'], [tele.CONTENT, 'TELE_NOT_SECURE', 'checked after the consult was started']]) {
     const order = Object.fromEntries(C.ORDER.map((o, i) => [o.key, i + 1])), bad = (e) => K.orderReview(C.ORDER, order, [e], C.ORDER_CODES).filter((x) => x.broke).length;
     assert.equal(bad({ code }), 0, code); assert.equal(bad({ code, detail }), 1, code);
   }

@@ -39,6 +39,7 @@ import orient from './ict/orient/index.js';
 import nd from './ict/nd/index.js';
 import derm from './ict/derm/index.js';
 import gyn from './ict/gyn/index.js';
+import tele from './ict/tele/index.js';
 import { createCasePlayer } from './engine/caseplayer.js';
 
 // One version for the whole app (package.json, injected by build.mjs). The dev server does not inject it: it shows 'dev'.
@@ -82,7 +83,7 @@ const registry = createRegistry();
 // launched only from the end of the first-run tour (route ORIENT_ROUTE). It is still checked against the contract here.
 [io, mh, ci, tq, nd].forEach((p) => registry.register(p));
 // Sick-call case tasks are registered only once switched on, so a build without them behaves exactly as before.
-[derm, gyn].filter((p) => ACTIVE_PACKAGES.includes(p.id)).forEach((p) => registry.register(p));
+[derm, gyn, tele].filter((p) => ACTIVE_PACKAGES.includes(p.id)).forEach((p) => registry.register(p));
 const orientCheck = validatePackage(orient);
 if (!orientCheck.ok) console.error('[registry] orientation quarantined:', orientCheck.issues);
 const ORIENT_ROUTE = 'orientation';
