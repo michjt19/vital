@@ -82,7 +82,11 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['BC', () => ({ pace: [['line', 'e']], secure: [['secure', 'e']] }), ['TELE_PACE_ORDER', 'TELE_OPEN_LINE'], ['M2']],
   ['A', () => ({ mode: [['mode', 'phone'], ['caller', 'stay']] }), ['TELE_MODE'], ['M3']],
   ['BC', () => ({ mode: [['mode', 'video']], connect: [['connect', 'go'], ['mode', 'phone'], ['connect', 'go']] }), ['TELE_VIDEO'], []],
-  ['BC', () => ({ mode: [['mode', 'message']], connect: [['connect', 'go'], ['mode', 'phone'], ['connect', 'go']] }), ['TELE_MODE'], ['M3']],
+  ['BC', () => ({ mode: [['mode', 'message']], connect: [['connect', 'go'], ['mode', 'phone'], ['connect', 'go']] }), [], []], // details sent ahead, then a call: good practice, CPG 94 p. 7
+  ['BC', (c) => ({ mode: [['mode', 'message'], ...swap('who', 'id')(c).script, ['connect', 'go'], ['mode', 'phone']] }), ['TELE_OPSEC'], ['M4']], // his name went out in the message, then came off the script
+  ['AB', (c) => ({ ask: without(V(c).ask, 'orient') }), ['TELE_ORIENT_NOTED'], []],
+  ['C', (c) => ({ ask: without(V(c).ask, 'orient'), ...swap('findings', 'ok')(c), reply: [['reply', 'unknown']] }), ['TELE_NOT_ASKED'], ['M1']],
+  ['B', () => ({ treat: [['treatment', 'gauze'], ['treatment', 'irrigate'], ['treatment', 'antibiotic']] }), ['TELE_DRESSED_EARLY'], []],
   ['ABC', swap('who', 'id'), ['TELE_OPSEC'], ['M4']],
   ['ABC', swap('who', 'thin'), ['TELE_SCRIPT'], ['M4']],
   ['ABC', swap('evac', 'grid'), ['TELE_OPSEC'], ['M4']],
@@ -152,13 +156,26 @@ test('allergies never asked: noted when no medicine was given, NO-GO only with o
   assert.deepEqual(codes(B, a).sort(), ['TELE_ALLERGY_NOTED', 'TELE_TREATMENT']); assert.deepEqual(failed(B, a), ['M5']);
   const given = did(B, { ask: without(V(B).ask, 'allergies'), ...swap('history', 'unknown')(B) }); assert.deepEqual(codes(B, given), ['TELE_NO_ALLERGY']);
 });
+test('fluid for the septic patient does not wait for allergies or the call; the antibiotic does', () => {
+  const v = V(CC), keys = Object.keys(v), first = (drug) => did(CC, { first: [['treatment', drug]], treat: without(v.treat, drug) }, ['first', ...keys]);
+  assert.deepEqual(codes(CC, first('fluids')), []); assert.deepEqual(codes(CC, first('ertapenem')).sort(), ['TELE_NO_ALLERGY', 'TELE_TREAT_EARLY']);
+});
+test('advice finished after an early recheck: the recheck starts over and the second one counts', () => {
+  const v = V(CC), a = did(CC, { treat: without(v.treat, 'gauze'), late: [['treatment', 'gauze']] }, [...Object.keys(v).filter((k) => k !== 'note'), 'late']);
+  assert.deepEqual([a.retaken, a.symptoms, a.rechecked, a.order.recheck], [[], false, false, undefined]); assert.ok(a.redo);
+  play(CC, [...v.recheck, ...v.note], a); assert.deepEqual(codes(CC, a), []);
+  const again = did(CC); play(CC, [['treatment', 'gauze']], again); assert.ok(again.rechecked, 'putting the same item on again changes nothing');
+});
+test('exam or vital signs done only after the consult: noted for A and B, not for the emergency', () => {
+  for (const [c, want] of [[A, true], [B, true], [CC, false]]) assert.equal(codes(c, moved(c, 'vitals', 'treat')).includes('TELE_CHECKED_LATE'), want, c.id);
+});
 test('a priority already set is locked once the consult starts, so the consultant cannot give the answer away', () => {
   const a = did(CC, { priority: [['priority', 'routine']], recheck: [['priority', 'emergent'], ...V(CC).recheck] });
   assert.equal(a.priority, 'routine'); assert.deepEqual(codes(CC, a), ['TELE_PRIORITY']); assert.deepEqual(failed(CC, a), ['M1']);
 });
 test('the script and the answer are judged by what the learner knew when they were given', () => {
   const late = moved(B, 'exam', 'treat'); // right findings reported, then checked after the call
-  assert.deepEqual(codes(B, late), ['TELE_SCRIPT', 'TELE_ANSWER']); assert.deepEqual(failed(B, late), ['M4']);
+  assert.deepEqual(codes(B, late), ['TELE_CHECKED_LATE', 'TELE_SCRIPT', 'TELE_ANSWER']); assert.deepEqual(failed(B, late), ['M4']);
   const v = V(A), keys = Object.keys(v).filter((k) => k !== 'vitals'); keys.splice(keys.indexOf('treat'), 0, 'vitals');
   const honest = did(A, swap('vitals', 'unknown')(A), keys); // "not checked" was true when it was sent
   assert.ok(!codes(A, honest).includes('TELE_SCRIPT'), codes(A, honest).join()); assert.ok(!failed(A, honest).includes('M4'));
@@ -182,10 +199,11 @@ test('the PACE path ends at the line that works, and the Emergency radio is neve
   assert.deepEqual(pkg.CASES.map((c) => L.path(c).join('')), ['p', 'pa', 'pac']);
   for (const c of pkg.CASES) { assert.equal(c.lines[c.line], 'up'); L.path(c).slice(0, -1).forEach((l) => assert.equal(c.lines[l], 'down')); assert.ok(C.LINES.find((l) => l.v === c.line).secure, c.id); assert.ok(C.LINES.find((l) => l.v === c.line).ways.includes(c.mode), c.id); }
 });
-test('the septic patient gets better only with fluid, and a reading does not change after it is taken', () => {
+test('the septic patient gets better only with fluid; giving it late means taking the signs again', () => {
   const withFluid = did(CC), without1 = did(CC, { treat: visit(CC).treat.filter(([, v]) => v !== 'fluids') });
   assert.equal(pkg.reading(CC, withFluid, 'cuff', 1), 'BP 104/64'); assert.equal(pkg.reading(CC, without1, 'cuff', 1), 'BP 86/52');
-  play(CC, [['treatment', 'fluids']], without1); assert.equal(pkg.reading(CC, without1, 'cuff', 1), 'BP 86/52');
+  play(CC, [['treatment', 'fluids']], without1); assert.deepEqual(without1.retaken, []); assert.ok(codes(CC, without1).includes('TELE_NO_RECHECK'));
+  play(CC, visit(CC).recheck, without1); assert.equal(pkg.reading(CC, without1, 'cuff', 1), 'BP 104/64'); assert.ok(!codes(CC, without1).includes('TELE_NO_RECHECK'));
   assert.equal(pkg.reading(CC, withFluid, 'cuff', 0), 'BP 92/58'); assert.notEqual(pkg.nowText(CC, withFluid), CC.nowUntreated);
 });
 test('priorities match JTS CPG 94 Table 2', () => {

@@ -60,12 +60,12 @@ export function screens(kit) {
     mode: (a) => part('How to reach them', `<div class="cp-rows">${rows('mode', C().MODES_OF, a.mode)}</div>`),
     script: (a) => span(situation() + onHand()) + C().FIELDS.map((f) => part(f.label, select(`script.${f.id}`, fieldOptions(f, c()), a.script[f.id], f.label))).join(''),
     photos: (a) => (c().needsPhotos ? part('Photos', `<div class="cp-photos">${C().PHOTOS.map((p) => photo(p, a, kit.scene.photos?.() || {})).join('')}</div>`, 'simulated')
-      + part('Before you send', `<div class="cp-rows">${rows('geo', [{ v: 'off', t: 'Turn off the location tags on the photos' }], a.geo ? ['off'] : [], true)}</div>`) : part('Photos', note(C().NO_PHOTOS))),
+      + part('Before you send', `<div class="cp-rows">${rows('geo', [{ v: 'off', t: 'Remove the location tags from the photos' }], a.geo ? ['off'] : [], true)}</div>`) : part('Photos', note(C().NO_PHOTOS))),
     call,
     treat: (a) => { const named = (v) => C().TREATMENTS.find((t) => t.v === v).t;
       return fromCall(a) + part('Given', `<div class="cp-slot${a.given.length ? ' on' : ''}">${a.given.length ? esc(a.given.map(named).join(', then ')) : 'Drag an item from the tray onto the patient'}</div>`)
         + part(C().SIG_LABEL[c().protocol], select('sig', C().SIGS.filter((s) => s.for.includes(c().protocol)), a.sig, C().SIG_LABEL[c().protocol]))
         + part('Evacuation', `<div class="cp-rows">${rows('evac', C().EVACS, a.evac)}</div>`); },
-    recheck: (a) => base.recheck(a) + part('When you report back', select('followup', C().FOLLOWUPS, a.followup, 'When you report back')),
+    recheck: (a) => (a.redo && !a.rechecked ? note('You treated him again after your last check, so take the signs again.') : '') + base.recheck(a) + part('When you report back', select('followup', C().FOLLOWUPS, a.followup, 'When you report back')),
   };
 }

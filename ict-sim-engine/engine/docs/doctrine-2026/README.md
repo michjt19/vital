@@ -195,6 +195,7 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 41 | 081-68W-0125 step 2c | Recheck every 5 or 15 minutes "per patient presentation"; no source in hand says which presentation gets 5 | **D23**, **D26**, **D27**: 15 minutes is taught for the two stable patients and 5 is noted, not failed; `NEED SOURCE` before any 5-minute patient |
 | 42 | 081-68W-0167 steps 2b, 4c vs JTS CPG 94 p. 8 | TE&O: only secure, encrypted systems. CPG: do not delay a consult over an unsecured line; limit what identifies the patient | **D30**: every patient has a working secure line, so following the PACE plan never leads to this; the coaching states the CPG rule |
 | 43 | JTS CPG 94 consult line DSN | Table 2 (p. 6) and TE&O 081-68W-0167: 312-429-9089. Appendix C: 314-429-9089 | Not used by VITAL (nothing is dialled); report to source owner |
+| 44 | Antibiotics: JTS CPG ID 91 (Dec 2021) pp. 38, 40 vs TCCC 01 May 2026 §12 | CPG 91: moxifloxacin by mouth, ertapenem IV. TCCC: cefadroxil or cephalexin by mouth, ceftriaxone IV/IO/IM; neither older drug is listed | **D30**: 081-68W-0167 keeps moxifloxacin (penicillin allergy) and ertapenem (backup, ceftriaxone asked for first), and the coaching names the difference. **For Sam to confirm** |
 
 ## 7. What we still don't have
 

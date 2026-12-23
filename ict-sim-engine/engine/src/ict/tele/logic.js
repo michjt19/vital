@@ -11,12 +11,13 @@ export { forCase, partsOf, vitalsEntry };
 const okOf = (list) => list.find((x) => x.ok).v;
 const lineOf = (v) => LINES.find((l) => l.v === v);
 const isMed = (v) => !!TREATMENTS.find((t) => t.v === v)?.med;
+const afterAllergies = (v) => isMed(v) && !TREATMENTS.find((t) => t.v === v).fluid; // fluid for shock never waits for that question
 const whereOf = (t, c) => (t.site ? c.siteName : t.where);
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
 export const coachText = (code, c) => CARE[c.protocol].coach[code] || ERRORS[code].coach;
 
 export const newAnswers = () => ({ order: {}, asked: [], gloves: false, dressing: false, looked: false, vitals: false, taken: [], retaken: [], symptoms: false, rechecked: false, noteOk: false, doc: {},
-  priority: '', tried: [], secured: [], line: '', mode: '', script: {}, photos: [], geo: false, specialty: '', opening: [], caller: '', sent: false, messaged: false, video: false, reply: '', limits: '', readback: '', knewScript: null, knewReply: null, second: {},
+  priority: '', tried: [], secured: [], line: '', mode: '', script: {}, photos: [], geo: false, specialty: '', opening: [], caller: '', sent: false, messaged: false, video: false, reply: '', limits: '', readback: '', knewScript: null, knewReply: null, leaked: [], gave: 0, redo: false, second: {},
   given: [], treatment: '', sig: '', evac: '', followup: '' });
 
 // The lines the PACE plan calls for, in order: each one down to the first that works.
@@ -32,6 +33,9 @@ const honestReply = (c, k) => (knows(c.consult.known, k) ? 'ok' : UNKNOWN.v);
 // A report is judged by what had been checked when it was given; checking afterwards changes nothing.
 const knownNow = (a) => ({ asked: [...a.asked], looked: a.looked, vitals: a.vitals });
 
+// What in the script or the opening says who he is or where they are, in the learner's own words.
+const giveaways = (a, c) => [...FIELDS.flatMap((f) => { const o = fieldOptions(f, c).find((x) => x.v === a.script[f.id]); return o?.opsec ? [`${lower(f.label)}: “${o.t}”`] : []; }), ...(a.opening.includes('grid') ? ['you gave your grid location in the opening'] : [])];
+
 // This task's own kinds of pick, stored. The shared player has already refused what `blocked` or, in Instruction, `judge` turned down.
 export function record(kind, value, a, c, extra) {
   const toggle = (k) => { a[k] = extra ? [...new Set([...a[k], value])] : a[k].filter((x) => x !== value); };
@@ -45,10 +49,15 @@ export function record(kind, value, a, c, extra) {
   if (kind === 'tool' && a.retaken.includes(value)) a.second[value] ??= second(c, a, value); // a reading, once taken, does not change
   if (kind === 'connect') {
     if (a.mode === 'video' && !lineOf(a.line).ways.includes('video')) a.video = true; // the picture drops; nobody was reached
-    else if (a.mode === 'message' && c.mode !== 'message') a.messaged = true; // sent, but nobody answers in time
+    else if (a.mode === 'message' && c.mode !== 'message') { a.messaged = true; a.leaked = giveaways(a, c); } // sent, but nobody answers in time
     else { a.sent = true; a.knewScript = knownNow(a); }
   }
   if (kind === 'reply') a.knewReply = knownNow(a);
+  // More of the advice carried out after a recheck was started: that recheck no longer shows how he is, so it starts over and can be done again.
+  if (kind === 'treatment') {
+    const fresh = a.given.length > a.gave; a.gave = a.given.length;
+    if (fresh && c.advised.includes(value) && (a.retaken.length || a.symptoms)) { a.retaken = []; a.symptoms = false; a.rechecked = false; a.second = {}; a.redo = true; delete a.order.recheck; }
+  }
 }
 
 // What cannot be done yet, or any more: said plainly, never recorded and never graded. '' = go ahead.
@@ -106,10 +115,12 @@ export function stageErrors(stage, c, a) {
   const out = [], add = (code, detail) => out.push({ code, step: `P${stage + 1}`, critical: ERRORS[code].critical, ...(detail ? { detail } : {}) });
   const before = beforeOf(a); // x came before y: both happened, x first. Something never done is failed under its own rule.
   if (stage === 0) {
-    QUESTIONS.filter((q) => q.need === 'M1' && !a.asked.includes(q.id)).forEach((q) => add('TELE_NOT_ASKED', q.label));
-    if (!a.given.some(isMed) && !a.asked.includes('allergies')) add('TELE_ALLERGY_NOTED'); // with a medicine it is TELE_NO_ALLERGY
+    // Where he is and what day it is: required of the patient who is confused; for one who is plainly thinking clearly it is noted.
+    QUESTIONS.filter((q) => q.need === 'M1' && !a.asked.includes(q.id)).forEach((q) => (q.id === 'orient' && c.protocol !== 'emergent' ? add('TELE_ORIENT_NOTED') : add('TELE_NOT_ASKED', q.label)));
+    if (!a.given.some(afterAllergies) && !a.asked.includes('allergies')) add('TELE_ALLERGY_NOTED'); // with a medicine it is TELE_NO_ALLERGY
     if (!a.looked) add('TELE_NOT_EXAMINED');
     if (!a.vitals) add('TELE_NO_VITALS');
+    if (c.protocol !== 'emergent') { const late = [before('consult', 'examined') && 'the exam', before('consult', 'vitals') && 'the vital signs'].filter(Boolean); if (late.length) add('TELE_CHECKED_LATE', late.join(' and ')); }
     if (!a.gloves) add('TELE_NO_GLOVES'); else if (before('exam', 'gloves')) add('TELE_NO_GLOVES', 'put on after the exam started');
     if (!a.priority) add('TELE_PRIORITY', 'never set');
     else if (a.priority !== c.protocol) add('TELE_PRIORITY', `you set ${a.priority}`);
@@ -128,7 +139,7 @@ export function stageErrors(stage, c, a) {
   }
   if (stage === 2) {
     if (!a.mode) add('TELE_MODE', 'never chosen');
-    else if (a.messaged) add('TELE_MODE', 'a message was sent, and nobody answered in time');
+    else if (a.messaged && !a.sent) add('TELE_MODE', 'a message was sent, and nobody answered in time');
     else if (a.mode !== c.mode && !(a.mode === 'video' && c.mode === 'phone')) add('TELE_MODE', `you chose a ${MODE_NAME[a.mode]}`);
     if (a.video || (a.mode === 'video' && c.mode === 'phone')) add('TELE_VIDEO');
   }
@@ -138,7 +149,7 @@ export function stageErrors(stage, c, a) {
     FIELDS.forEach((f) => {
       const got = a.script[f.id], opt = fieldOptions(f, c).find((o) => o.v === got), name = lower(f.label);
       if (!got) wrong.push(`${name}: left empty`);
-      else if (opt.opsec) add('TELE_OPSEC', `${name}: “${opt.t}”`);
+      else if (opt.opsec) return; // reported below
       else if (opt.clock && knows(f.known, k)) add('TELE_CLOCK');
       else if (opt.vague) add('TELE_VAGUE');
       else if (opt.aircraft) add('TELE_AIRCRAFT');
@@ -153,7 +164,7 @@ export function stageErrors(stage, c, a) {
     }
     if (![c.specialty, 'ed'].includes(a.specialty)) add('TELE_SPECIALTY');
     if (!okIds(OPENING).every((v) => a.opening.includes(v))) add('TELE_OPENING');
-    if (a.opening.includes('grid')) add('TELE_OPSEC', 'you gave your grid location in the opening');
+    [...new Set([...a.leaked, ...giveaways(a, c)])].forEach((x) => add('TELE_OPSEC', x)); // a message already sent counts, whatever the script says now
     if (a.opening.includes('aircraft') && !out.some((e) => e.code === 'TELE_AIRCRAFT')) add('TELE_AIRCRAFT');
     if (c.mayWorsen && a.caller === 'leave') add('TELE_LEFT_PATIENT');
     if (!a.readback) add('TELE_UNFINISHED', !a.reply ? 'the consultant’s question was not answered' : !a.limits ? 'you never said what you can and cannot do' : 'the advice was not read back');
@@ -166,9 +177,10 @@ export function stageErrors(stage, c, a) {
     if (!heard(a)) add('TELE_TREATMENT', 'no advice was received');
     else if (lack.length || extra.length) add('TELE_TREATMENT', [lack.length && `not given: ${lack.map((v) => lower(label(TREATMENTS, v))).join(', ')}`, extra.length && `not advised: ${extra.map((v) => lower(label(TREATMENTS, v))).join(', ')}`].filter(Boolean).join('; '));
     else if (before('treated', 'advice')) add('TELE_TREAT_EARLY');
+    if (c.advised.includes('irrigate') && a.given.includes('irrigate') && a.given.includes('gauze') && a.given.indexOf('gauze') < a.given.indexOf('irrigate')) add('TELE_DRESSED_EARLY');
     if (a.given.includes(c.sigFor) && a.sig !== c.sig) add('TELE_DOSE', a.sig ? '' : 'never chosen');
     if (a.evac !== c.evac) add('TELE_EVAC', a.evac ? '' : 'never decided');
-    if (a.given.some(isMed)) { if (!a.asked.includes('allergies')) add('TELE_NO_ALLERGY'); else if (before('medicine', 'allergies')) add('TELE_NO_ALLERGY', 'asked after the medicine was given'); }
+    if (a.given.some(afterAllergies)) { if (!a.asked.includes('allergies')) add('TELE_NO_ALLERGY'); else if (before('medicine', 'allergies')) add('TELE_NO_ALLERGY', 'asked after the medicine was given'); }
     if (!a.rechecked) add('TELE_NO_RECHECK');
     else if (before('recheck', 'treatment')) add('TELE_NO_RECHECK', 'done before the advice was carried out');
     else if (before('recheck', 'vitals')) add('TELE_NO_RECHECK', 'done before the first vital signs');
@@ -197,7 +209,7 @@ export const milestones = (a, c) => ({
   exam: a.dressing || a.looked,
   examined: a.looked,
   vitals: a.vitals,
-  redFlag: a.asked.includes('orient') || a.taken.some((t) => t !== 'thermo'), // confusion, heart rate, blood pressure or breathing (CPG 94 Table 2)
+  redFlag: a.asked.includes('opener') || a.asked.includes('orient') || a.taken.includes('spo2'), // C's confusion, from his teammate or his own answer, or a heart rate over 110 (CPG 94 Table 2)
   priority: !!a.priority,
   line: !!a.line,
   secure: !!a.line && a.secured.includes(a.line),
@@ -207,8 +219,8 @@ export const milestones = (a, c) => ({
   consult: a.sent,
   advice: heard(a),
   readback: !!a.readback,
-  medicine: a.given.some(isMed),
-  treated: a.given.length > 0,
+  medicine: a.given.some(afterAllergies),
+  treated: a.given.some((v) => !(c.mayWorsen && c.advised.includes(v) && !afterAllergies(v))), // his fluid and dressing need no permission
   treatment: allGiven(c, a),
   recheck: a.rechecked,
   followup: !!a.followup,
@@ -280,7 +292,7 @@ export function remaining(id, c, a) {
     case 'pace': return a.line ? (a.secured.includes(a.line) ? [] : ['check that the open line is secure']) : ['try the next line on the card'];
     case 'mode': return a.mode === c.mode ? [] : ['choose how to reach them'];
     case 'script': return andMore('fill in', FIELDS.filter((f) => !fieldOptions(f, c).find((o) => o.v === a.script[f.id])?.ok).map((f) => lower(f.label).replace(/^i /, 'I ')));
-    case 'photos': { const n = PHOTOS.filter((p) => p.need && !a.photos.includes(p.v)).length; return [...(n ? [`pick the photos that help (${n} more)`] : []), ...(a.geo ? [] : ['turn off the location tags'])]; }
+    case 'photos': { const n = PHOTOS.filter((p) => p.need && !a.photos.includes(p.v)).length; return [...(n ? [`pick the photos that help (${n} more)`] : []), ...(a.geo ? [] : ['remove the location tags'])]; }
     case 'call': {
       if (!a.sent) return [...(a.specialty ? [] : ['choose who you need']), ...(okIds(OPENING).every((v) => a.opening.includes(v)) ? [] : ['tick what you say first']), ...(c.mode === 'message' || a.caller ? [] : ['choose who gets the line up']), c.mode === 'message' ? 'send the message' : 'make the call'];
       return [!a.reply ? 'answer the question' : !a.limits ? 'say what you can and cannot do' : !a.readback ? 'read the advice back' : ''].filter(Boolean);

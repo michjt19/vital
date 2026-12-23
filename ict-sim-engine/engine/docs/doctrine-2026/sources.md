@@ -31,6 +31,10 @@ the librarian updates it (search + date checked) before the content proceeds.
 | JTS CPG ID 61 Analgesia & Sedation in PFC | 11 May 2017 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 69 CBRN Part 1 / Part 2 | 08 Apr 2026 / 25 Mar 2022 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 82 Prehospital Blood Transfusion | 30 Oct 2020 | 2026-12-14 | Public | `jts-cpg/` |
+| JTS CPG ID 83 Sepsis Management in Prolonged Field Care | 28 Oct 2020 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. Agrees with ID 91 on C of 081-68W-0167: antibiotics p. 8, fluid pp. 9-10 |
+| JTS CPG ID 62 Wound Management in Prolonged Field Care | 24 Jul 2017 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. On file, not yet used |
+| JTS CPG Management of Dental Emergencies in Deployed Setting (no ID on the index) | V1, listed 17 Nov 2026 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. For 081-68W-0168 |
+| FM 4-02.19 Dental Service Support Operations | 31 Jul 2009 | 2026-12-22 (archived copy) | Approved for public release | `army/`. Named in the 081-68W-0168 standards; the TE&O's reference list names its successor, ATP 4-02.19 (not on file) |
 | JTS CPG ID 94 Telemedicine in the Deployed Setting | 19 Sep 2023 | 2026-12-14 | Public; no distribution statement or copyright notice found in the document. Pages 6, 7, 8, 17, 18, 19, 21 are built into the 081-68W-0167 pop-up, **waiting for Sam's OK** (D30). DSN number differs between Table 2 and Appendix C (`README.md` §6, row 43) | `jts-cpg/` |
 | JTS CPG ID 23 Hypothermia Prevention & Treatment | 07 Jun 2023 | 2026-12-14 (outline calls ID 23 "Environmental Injuries") | Public | `jts-cpg/` |
 | JTS CPG ID 59 Freezing / Non-Freezing Cold Injuries | 19 Nov 2026 | 2026-12-14 | Public | `jts-cpg/` |

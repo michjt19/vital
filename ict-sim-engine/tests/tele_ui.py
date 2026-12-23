@@ -179,16 +179,17 @@ with sync_playwright() as p:
             check(f'{c}: one Evaluation GO checks the task off', pg.evaluate("()=>__ICT.store.events.some(e=>e.type==='ict.completed'&&JSON.stringify(e).includes('tele-0167'))")); exit_(pg)
 
     if want('misses'):
-        # C: sent as a message first, video tried, then called; he is left alone; fluid never given.
+        # C: details sent ahead by message (fine), video tried (noted), then called; he is left alone; fluid never given.
         x = P['C']
         def mode(): tick(pg, 'mode', 'message')
         def call():
             pick(pg, 'connect', 'go'); check('C: a message gets no answer, and says so', 'no reply yet' in body(pg) and not ans(pg)['sent']); back(pg); act(pg, 'mode'); tick(pg, 'mode', 'video'); back(pg); act(pg, 'call')
             opening(pg, x); tick(pg, 'caller', 'leave'); pick(pg, 'connect', 'go'); check('C: video drops on this line', 'froze' in body(pg) and not ans(pg)['sent']); back(pg); act(pg, 'mode'); tick(pg, 'mode', 'phone'); back(pg); act(pg, 'call'); pick(pg, 'connect', 'go'); talk(pg, x)
-        def less(): [drag(pg, t) for t in ('ertapenem', 'acetaminophen', 'gauze')]; tick(pg, 'evac', 'unit')
-        def again(): recheck(pg, x); check('C: without fluid he is worse on the recheck', 'BP 86/52' in body(pg) and 'harder to wake' in body(pg), body(pg)[-500:])
+        def less(): [drag(pg, t) for t in ('ertapenem', 'acetaminophen')]; tick(pg, 'evac', 'unit')
+        def again():
+            vitals(pg); back(pg); act(pg, 'treat'); drag(pg, 'gauze'); back(pg); act(pg, 'recheck'); check('C: treated again after a check: the recheck starts over and says why', 'treated him again' in body(pg) and ans(pg)['retaken'] == [], body(pg)[:300]); recheck(pg, x); check('C: without fluid he is worse on the recheck', 'BP 86/52' in body(pg) and 'harder to wake' in body(pg), body(pg)[-500:])
         evaluate_(pg, 'C', mode=mode, call=call, treat=less, recheck=again, note=lambda: note(pg, x, given=['ertapenem', 'acetaminophen', 'gauze']))
-        ev, bad, codes = finish(pg); shot(pg, 'eval_C_misses'); check('C: each miss fails its own measure and no other', bad == {'M3', 'M4', 'M5'} and codes == ['TELE_LEFT_PATIENT', 'TELE_MODE', 'TELE_TREATMENT', 'TELE_VIDEO'], f'{bad} {codes}'); exit_(pg)
+        ev, bad, codes = finish(pg); shot(pg, 'eval_C_misses'); check('C: each miss fails its own measure and no other', bad == {'M4', 'M5'} and codes == ['TELE_LEFT_PATIENT', 'TELE_TREATMENT', 'TELE_VIDEO'], f'{bad} {codes}'); exit_(pg)
         # B: goes straight to the radio.
         x = P['B']; evaluate_(pg, 'B', pace=lambda: pick(pg, 'line', 'e'), note=lambda: note(pg, x, contact='e-phone'))
         ev, bad, codes = finish(pg); check('B: patient information over the open radio is NO-GO on the PACE plan only', bad == {'M2'} and codes == ['TELE_OPEN_LINE', 'TELE_PACE_ORDER'], f'{bad} {codes}'); exit_(pg)

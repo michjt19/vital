@@ -2,7 +2,9 @@
 // Sources: TE&O outline 081-68W-0167 (report date 27 Feb 2026, public release) for the measures and performance steps; JTS CPG ID 94,
 // Telemedicine Guidance in the Deployed Setting (19 Sep 2023) for priorities (Table 2, p. 6), the call (pp. 7-8, App. B), privacy
 // (pp. 8-9), PACE (App. A), photos (p. 10, App. D) and the record (p. 14); JTS CPG ID 91, Prolonged Casualty Care (21 Dec 2021) for wound
-// care (p. 44), antibiotics (p. 38) and sepsis (p. 40); MEDCOM Pam 40-7-21 (ADTMC) for hydrocortisone (p. 221) and terbinafine (p. 189).
+// care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38) and sepsis (p. 40); TCCC Guidelines, 01 May 2026, section 12, for how its
+// antibiotics differ; MEDCOM Pam 40-7-21 (ADTMC) for hydrocortisone (p. 221), terbinafine (p. 189) and dirty wounds
+// (p. 132).
 // Patients, vital signs, names, the unit PACE card, reply times and everything the consultants say are SIMULATED scenario values.
 // Nothing is sent or dialled. The consultants' report-back times are their instructions in this scenario, not doctrine.
 // CASES holds what each patient says, shows and needs, and what their consultant says. CARE holds the coaching that belongs to one
@@ -17,7 +19,7 @@ export const TASK = {
   conditions: 'You are a medic in an operational or field environment treating a patient with a medical or trauma condition that is outside your scope of practice to diagnose and/or treat. You are required to employ telemedicine based on the patient’s category to determine what modality is needed to communicate with the senior medical professional. You have Joint Trauma System Clinical Practice Guidelines (JTS CPGs) and approved equipment. In this simulation nothing is really sent or dialled, and the consultant is simulated.', // last sentence is VITAL's own; the TE&O's MOPP 4 line is left out
   standards: 'Employ Telemedicine in accordance with (IAW) Joint Trauma System Clinical Practice Guidelines (JTS CPG) Telemedicine (TM) for the Deployed Environment, while adhering to all performance steps with 100% accuracy, utilizing GO/NO-GO criteria.',
   cautions: [],
-  refs: ['TE&O 081-68W-0167 Employ Telemedicine (27 Feb 2026)', 'JTS CPG ID 94, Telemedicine Guidance in the Deployed Setting (19 Sep 2023)', 'JTS CPG ID 91, Prolonged Casualty Care Guidelines (21 Dec 2021): wound care (p. 44), antibiotics (p. 38), sepsis (p. 40)', 'MEDCOM Pam 40-7-21: terbinafine (p. 189), hydrocortisone (p. 221)'],
+  refs: ['TE&O 081-68W-0167 Employ Telemedicine (27 Feb 2026)', 'JTS CPG ID 94, Telemedicine Guidance in the Deployed Setting (19 Sep 2023)', 'JTS CPG ID 91, Prolonged Casualty Care Guidelines (21 Dec 2021): wound care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38), sepsis (p. 40)', 'TCCC Guidelines (01 May 2026), section 12: antibiotics', 'MEDCOM Pam 40-7-21: terbinafine (p. 189), hydrocortisone (p. 221), dirty wounds (p. 132)'],
   equipment: ['Exam gloves', 'Vital signs equipment', 'Unit PACE card (simulated)', 'Computer, phones and radio (simulated)', 'Call script', 'SF 600 practice entry'],
   scopeIn: ['Routine: a rash that will not clear', 'Urgent: a leg wound and a flight that leaves soon', 'Emergent: an infected leg wound with sepsis'],
   scopeOut: ['Real calls, messages or accounts', 'Video-guided procedures', 'Telemedicine straight to the patient'],
@@ -41,6 +43,8 @@ export const ERRORS = {
   TELE_NOT_EXAMINED: E('M1', true, 'The problem was not examined', 'Uncover it and look at it. You cannot set a priority or present a patient you have not examined.'), // TE&O 1, 4a
   TELE_NO_VITALS: E('M1', true, 'First vital signs not taken', 'Take a full set. Normal vital signs are part of what makes a consult routine (JTS CPG 94, Table 2).'), // CPG 94 p. 6
   TELE_ALLERGY_NOTED: E('M1', false, 'Allergies not asked', 'Ask every patient about allergies and record them. The consultant needs to know.'), // no medicine given (D27)
+  TELE_ORIENT_NOTED: E('M1', false, 'Did not check that he is thinking clearly', 'Ask where he is and what day it is. New confusion makes a consult emergent (JTS CPG 94, Table 2).'), // not in TE&O 4a
+  TELE_CHECKED_LATE: E('M1', false, 'Finished checking him only after the consult', 'Examine him and take vital signs first. The consultant plans from what you report (JTS CPG 94, p. 7).'), // TE&O notes
   TELE_NO_GLOVES: E('M1', false, 'Gloves not put on', 'Put gloves on before you touch a rash or a wound.'), // noted as in D24
   TELE_PRIORITY: E('M1', true, 'Wrong priority', 'Routine: normal vital signs and no risk of getting worse in 24 hours. Emergent: critical illness, such as shock, sepsis or confusion. Urgent: everything else.'), // CPG 94 p. 6
   TELE_PRIORITY_LATE: E('M1', true, 'Priority set after the consult was started', 'Set the priority first. It decides how you reach out and who you ask for.'), // TE&O 1 before 3
@@ -72,6 +76,7 @@ export const ERRORS = {
   TELE_DOSE: E('M5', true, 'Wrong amount or schedule', 'Give it exactly as you read it back.'), // TE&O 5a
   TELE_EVAC: E('M5', true, 'Evacuation not settled', 'Do what the consultant advised about evacuation, through your own evacuation channel.'), // TE&O 5a; CPG 94 p. 6
   TELE_TREAT_EARLY: E('M5', false, 'Started treating before the advice came', 'You gave what the consultant went on to advise. Unless it is lifesaving, wait for the advice.'),
+  TELE_DRESSED_EARLY: E('M5', false, 'Dressed the wound before cleaning it', 'Irrigate first, then cover it (MEDCOM Pam 40-7-21, p. 132).'),
   TELE_NO_RECHECK: E('M5', true, 'Patient not rechecked', 'Take the vital signs again and ask how he feels, so your report back means something.'), // TE&O 5c
   TELE_FOLLOWUP: E('M5', true, 'Report back at the wrong time, or not at all', 'Report back when the consultant asked you to.'), // TE&O 5c
   TELE_DOC_MISSING: E('M6', true, 'Documentation incomplete', 'Fill in every field.'), // TE&O 6a
@@ -112,6 +117,7 @@ export const CONTROLS = [
 export const REFERENCE = {
   button: 'View JTS guideline', title: 'JTS Telemedicine Guideline', pickLabel: 'Page', all: 'All pages', hint: 'For reference only. Looking here does not answer a step.',
   source: 'JTS CPG ID 94, Telemedicine Guidance in the Deployed Setting, 19 September 2023',
+  // Page 9 is cited, not shown: its example photo has a real person's handwritten name and contact details.
   pages: [[6, 'Routine, urgent and emergent consults'], [7, 'Making the consult'], [8, 'Images, privacy and security'], [17, 'PACE planning examples'], [18, 'Call script, page 1'], [19, 'Call script, page 2'], [21, 'Taking good pictures']]
     .map(([page, t]) => ({ v: `p${page}`, t, page, src: `assets/jts/cpg94-${page}.webp` })),
 };
@@ -213,13 +219,13 @@ export const CALLER = [
 ];
 
 // Everything that can be given. All are `extra` to the shared player: it keeps them as given and leaves the decision to logic.js.
-// med = a medicine or fluid, so giving one that was not advised fails the measure.
+// med = a medicine or fluid, so giving one that was not advised fails the measure. fluid = may start before the allergy question.
 export const TREATMENTS = [
   { v: 'antifungal', t: 'Terbinafine 1% cream', med: true },
   { v: 'antibiotic', t: 'Moxifloxacin 400 mg', med: true },
   { v: 'ertapenem', t: 'Ertapenem 1 g IV', med: true },
-  { v: 'fluids', t: 'Lactated Ringer’s IV', med: true },
-  { v: 'acetaminophen', t: 'Acetaminophen', med: true },
+  { v: 'fluids', t: 'Lactated Ringer’s IV', med: true, fluid: true },
+  { v: 'acetaminophen', t: 'Acetaminophen 1 g', med: true },
   { v: 'irrigate', t: 'Wound irrigated' },
   { v: 'gauze', t: 'Clean dressing' },
 ].map((x) => ({ ...x, extra: true }));
@@ -269,7 +275,7 @@ export const FINDINGS = [
 ];
 export const CONSULTANTS = [{ v: 'hale', t: 'Dr. Hale, dermatology' }, { v: 'lind', t: 'Dr. Lind, critical care' }, { v: 'reyes', t: 'Dr. Reyes, general surgery' }, { v: 'noname', t: 'A doctor, name not taken' }, { v: 'none', t: 'No consult made' }];
 export const ADVICE = [
-  { v: 'ertapenem', t: 'Ertapenem 1 g IV every 24 hours, LR 2,400 mL fast, acetaminophen, clean dressing, keep working the flight' },
+  { v: 'ertapenem', t: 'Ertapenem 1 g IV every 24 hours, LR 2,400 mL fast, acetaminophen 1 g every 6 hours, clean dressing, keep working the flight' },
   { v: 'steroid', t: 'Keep using hydrocortisone and watch it' },
   { v: 'surgery', t: 'Irrigate, clean dressing, moxifloxacin 400 mg once a day, be on the flight' },
   { v: 'terbinafine', t: 'Stop hydrocortisone, terbinafine 1% once a day for 1 week' },
@@ -288,7 +294,7 @@ export const CARE = {
     callHow: 'Pick who you need and what you say first, then send. When the reply comes, answer the question, say whether you can do it, and read the advice back.',
     treatHow: 'Do exactly what you read back. Drag the cream onto the rash, then set how he uses it and what happens about evacuation.',
     whyBy: {
-      script: 'A dermatologist who cannot see him depends on what you write. Wrong or missing details lead to wrong advice. Put in age and sex only, never his name or ID (JTS CPG 94, pp. 7-8).',
+      script: 'A dermatologist who cannot see him depends on what you write. Wrong or missing details lead to wrong advice. Age and sex are enough, so keep his name and ID off it (JTS CPG 94, pp. 7 and 9).',
       call: 'Messages work for a rash because nothing changes in the next few hours. Reading the advice back catches mistakes before they reach the patient (JTS CPG 94, p. 8).',
     },
     order: 'Ask, put gloves on, examine the rash, take vital signs, and set the priority: routine. Open the Primary line and check it is secure. Choose a secure message, fill in the script, pick the two photos, send it, answer, and read the advice back. Then give the cream, recheck, set the report-back, and write the note last.',
@@ -300,7 +306,7 @@ export const CARE = {
       pace: 'Primary works and is encrypted, so there is no reason to go further down the card.',
       mode: 'A message lets the dermatologist study the photos and answer when free. The urgent line stays open for someone who needs it now.',
       script: 'Everything the dermatologist needs is on one page, and nothing says who he is or where you are.',
-      photos: 'One photo shows where it is, the other shows what it looks like. His face and tattoo stay out, and the location tags are off.',
+      photos: 'One photo shows where it is, the other shows what it looks like. His face and tattoo stay out, and the location tags are gone. Next time, turn location off before you take the picture.',
       call: 'Ringworm is a fungus, so hydrocortisone could not clear it. You have the cream, and you read the plan back correctly.',
       treat: 'He knows to stop the hydrocortisone and use the new cream once a day for a week.',
       recheck: 'Nothing has changed. New photos in 1 week will show the dermatologist whether it worked.',
@@ -327,24 +333,24 @@ export const CARE = {
     treatHow: 'Do exactly what you read back. Drag each item onto him, then set how he takes the medicine and what happens about the flight.',
     whyBy: {
       script: 'The surgeon cannot see the wound, so the decision about the flight rests on what you say. Wrong or missing details lead to wrong advice (JTS CPG 94, p. 7).',
-      call: 'The surgeon does not know what is in your kit. If you do not speak up, you hang up with a plan you cannot do. Reading back catches mistakes (JTS CPG 94, p. 8).',
+      call: 'The surgeon’s first choice may not be in your kit. If you do not speak up, you hang up with a plan you cannot do. Reading back catches mistakes (JTS CPG 94, p. 8).',
     },
     order: 'Ask, put gloves on, take the dressing off and examine, take vital signs, and set the priority: urgent. Primary is down, so open Alternate and check it is secure. Choose the phone, fill in the script, call, answer, say you have no sterile saline, and read the advice back. Then irrigate, dress, give moxifloxacin, settle the flight, recheck, set the report-back, and write the note last.',
     means: {
       ask: 'The cut is 4 days old and was only cleaned once. He is allergic to penicillin, which the surgeon must hear.',
       look: 'Open, dirty and wide apart after 4 days. The foot still works. This is more than a dressing change.',
-      vitals: 'All normal, so he is not in danger right now. That rules out emergent, but the flight still forces a decision.',
+      vitals: 'Normal vital signs, he thinks clearly, and the foot works. Nothing here points to emergent, but the flight still forces a decision.',
       priority: 'Urgent: not life-threatening, but you need a specialist before the flight leaves. Complex wound care is the guideline’s own example (JTS CPG 94, Table 2).',
       pace: 'Primary was down, Alternate connected, and it is encrypted. That is what a PACE plan is for.',
       mode: 'The flight leaves in 3 hours, and a message can take that long or longer to be answered. A call gets the decision now.',
       script: 'The flight time and a clear question are in the script, so the surgeon can answer what you need answered.',
-      call: 'He goes on the flight. You said you had no sterile saline, and the surgeon gave you something you can do.',
+      call: 'He goes on the flight, with a plan you can do. TCCC now uses cefadroxil for open wounds; the surgeon chose moxifloxacin because of his penicillin allergy (TCCC Guidelines 2026, section 12).',
       treat: 'The wound is clean and covered, the first dose is in, and the flight is being worked through your own channel.',
       recheck: 'Still stable. Call the surgeon with this second set before he boards.',
       note: 'The team that meets the flight can see the wound, the penicillin allergy, the first dose, and who advised it.',
     },
     coach: {
-      TELE_PRIORITY: 'Urgent. His vital signs are normal, so it is not emergent. But the wound is complex, and you must decide before the flight leaves (JTS CPG 94, Table 2 and p. 23).',
+      TELE_PRIORITY: 'Urgent. His vital signs are normal, he thinks clearly and the foot works, so nothing points to emergent. But the wound is complex, and you must decide before the flight leaves (JTS CPG 94, Table 2 and p. 23).',
       TELE_MODE: 'Call. The flight leaves in 3 hours, and a message can take that long or longer to be answered.',
       TELE_PACE_ORDER: 'Primary was down, so Alternate was next, and it worked.',
       TELE_TREATMENT: 'Irrigate the wound, put on a clean dressing, and give moxifloxacin 400 mg. Nothing else was advised.',
@@ -364,9 +370,9 @@ export const CARE = {
     callHow: 'Pick who you need, what you say first and who gets the line up, then call. Answer the question, say what you do not have, and read the advice back.',
     treatHow: 'Do exactly what you read back. The IV items go on his left arm, where the saline lock is. Then set how much fluid, and what happens about the flight.',
     whyBy: {
-      vitals: 'He looks sick, but looks are not enough. Heart rate over 110, systolic pressure under 90, breathing over 30, or a heart rate higher than the systolic pressure all point to an emergent consult (JTS CPG 94, Table 2).',
+      vitals: 'Looks are not enough. A heart rate higher than the systolic pressure points to shock. So does a rate over 110 or a systolic pressure under 90 that lasts 30 minutes or is getting worse fast (JTS CPG 94, Table 2).',
       script: 'In an emergency people forget things. A script keeps you from leaving out the weight, the allergies or the kit, and the consultant plans from exactly those (JTS CPG 94, p. 7).',
-      call: 'He may get worse at any moment, so you stay with him. The consultant does not know what you carry: if you do not speak up, you hang up with a plan you cannot do (JTS CPG 94, p. 7).',
+      call: 'He may get worse at any moment, so you stay with him. The consultant’s first choice may not be in your kit: if you do not speak up, you hang up with a plan you cannot do (JTS CPG 94, p. 7).',
     },
     order: 'Ask, put gloves on, take the dressing off and examine, take vital signs, and set the priority: emergent. Primary and Alternate are down, so open Contingency and check it is secure. Choose the phone, fill in the script, stay with him and call, answer, say you do not carry those antibiotics, and read the advice back. Then give ertapenem, fluid and acetaminophen, dress the wound, keep working the flight, recheck, set the report-back, and write the note last.',
     means: {
@@ -377,7 +383,7 @@ export const CARE = {
       pace: 'Two lines were down. You kept going, and Contingency connected and is encrypted.',
       mode: 'He cannot wait for a message to be read. A call gets you a critical care doctor now.',
       script: 'You have his weight, his allergies and your exact kit in front of you before you dial.',
-      call: 'You spoke up about the antibiotics you do not carry, so the plan is one you can start right now.',
+      call: 'You spoke up, so this plan is one you can start now. Ceftriaxone was first choice. Ertapenem is the backup, and current TCCC guidelines no longer list it (JTS CPG 91, p. 40; TCCC Guidelines 2026, section 12).',
       treat: 'Antibiotic in, fluid running, fever treated without ibuprofen, wound covered, and the flight still being worked.',
       recheck: 'Better, but still sick. Call back in 30 minutes with these numbers, or sooner if he gets worse.',
       note: 'Whoever takes over can see when the antibiotic and fluid started, and who advised them.',
@@ -386,11 +392,11 @@ export const CARE = {
       TELE_PRIORITY: 'Emergent. He is confused, his heart rate is higher than his systolic pressure, and he has an infected wound with a fever: signs of sepsis and shock (JTS CPG 94, Table 2).',
       TELE_MODE: 'Call. He is getting worse now, and a message may not be read for hours.',
       TELE_PACE_ORDER: 'Primary and Alternate were down, so Contingency was next, and it worked.',
-      TELE_TREATMENT: 'Ertapenem 1 g IV, lactated Ringer’s, acetaminophen, and a clean dressing. No other medicine was advised.',
+      TELE_TREATMENT: 'Ertapenem 1 g IV, lactated Ringer’s, acetaminophen 1 g, and a clean dressing. No other medicine was advised.',
       TELE_DOSE: '30 mL per kg of lactated Ringer’s, as fast as it will run. At 80 kg that is 2,400 mL (JTS CPG 91, p. 40).',
       TELE_EVAC: 'He still needs that flight. Keep working it through your own evacuation channel: the consult line does not move patients (JTS CPG 94, p. 6).',
       TELE_LIMITS: 'You do not carry ceftriaxone, vancomycin or metronidazole. Say so, and say what you do have.',
-      TELE_READBACK: 'Ertapenem 1 g IV now and every 24 hours, lactated Ringer’s 2,400 mL fast, acetaminophen and no ibuprofen, clean dressing, call back in 30 minutes.',
+      TELE_READBACK: 'Ertapenem 1 g IV now and every 24 hours, lactated Ringer’s 2,400 mL fast, acetaminophen 1 g every 6 hours and no ibuprofen, clean dressing, call back in 30 minutes.',
       TELE_FOLLOWUP: 'The consultant asked you to call back in 30 minutes.',
       TELE_ANSWER: 'He does not know where he is or what day it is. He is awake and can swallow.',
     },
@@ -410,7 +416,7 @@ export const CASES = [
     complaint: '“This rash on my arm just won’t go away.”', noteComplaint: 'rash', findings: ['ring', 'failed'], consultant: 'hale', advice: 'terbinafine',
     expose: [], site: 'forearm', siteName: 'the rash on his forearm', now: 'Same as before. It itches a little.',
     situation: [['You', 'the only medic at a small aid station'], ['Provider', 'visits again in 9 days'], ['Evacuation', 'none planned']],
-    kit: 'Terbinafine 1% cream, moxifloxacin 400 mg tablets, ertapenem 1 g, lactated Ringer’s, acetaminophen, drinking water, syringe and catheter, dressings.',
+    kit: 'Terbinafine 1% cream, moxifloxacin 400 mg tablets, ertapenem 1 g with diluent, lactated Ringer’s, acetaminophen, drinking water, syringe and catheter, dressings.',
     look: 'Left forearm: one round red patch about 4 cm across. The edge is raised and scaly, and the middle is clearer. No pus, no streaks. He has a tattoo close to it.',
     answers: { teeth: 'In the spring, I think.', sleep: 'My roommate hasn’t complained.', vision: 'No.', mission: 'I can’t really talk about that.',
       howlong: 'About three weeks ago. It started as one small red spot.', tried: 'I got hydrocortisone cream at sick call. I used it twice a day for two weeks, and it didn’t help.', worse: 'Slowly getting bigger.', fever: 'No, nothing like that.',
@@ -431,7 +437,7 @@ export const CASES = [
       wait: 'Sent. The reply comes 4 hours later.', name: 'Dr. Hale, dermatology', hello: 'Thank you for the photos.', noPhotos: 'I did not get the photos I need, so I will go by your words.',
       question: 'Is the middle clearer than the edge, and is there any pus?', known: { looked: true },
       answers: [{ v: 'red', t: 'It is red all the way across, with some pus.' }, { v: 'ok', t: 'The middle is clearer. The edge is raised and scaly. No pus.', ok: true }, NOT_CHECKED],
-      advice: 'This looks like ringworm, a fungal infection, not dermatitis. Hydrocortisone will not clear it, so stop it. Use terbinafine 1% cream once a day for 1 week. Send me new photos in 1 week. Can you do all of that there?',
+      advice: 'This looks like ringworm, a fungal infection, not dermatitis. Hydrocortisone will not clear it, so stop it. Use terbinafine 1% cream once a day for 1 week. He can stay with you. Send me new photos in 1 week. Can you do all of that there?',
       limits: [{ v: 'nocream', t: 'No. I do not have an antifungal cream.', reply: 'Check your kit again, and use it if you find any.' }, { v: 'can', t: 'Yes. I have terbinafine cream here.', ok: true, reply: 'Good.' }],
       readbacks: [THANKS, { v: 'ok', t: 'Stop the hydrocortisone. Terbinafine 1% once a day for 1 week. New photos in 1 week.', ok: true }, { v: 'both', t: 'Keep the hydrocortisone and add terbinafine twice a day. New photos in 1 month.' }],
       bye: 'Thank you. Write sooner if it gets worse.',
@@ -442,7 +448,7 @@ export const CASES = [
     complaint: '“I cut my leg a few days ago, and it isn’t closing up.”', noteComplaint: 'wound', findings: ['open', 'foot'], consultant: 'reyes', advice: 'surgery',
     expose: ['dressing'], site: 'shin', siteName: 'the wound on his shin', now: 'About the same. A little sore from the cleaning.',
     situation: [['You', 'the only medic at a small aid station'], ['Evacuation', 'a flight leaves in 3 hours. The next one is in 4 days'], ['Your problem', 'should he be on it?']],
-    kit: 'Moxifloxacin 400 mg tablets, ertapenem 1 g, lactated Ringer’s, acetaminophen, terbinafine 1% cream, drinking water, syringe and catheter, dressings. No sterile saline.',
+    kit: 'Moxifloxacin 400 mg tablets, ertapenem 1 g with diluent, lactated Ringer’s, acetaminophen, terbinafine 1% cream, drinking water, syringe and catheter, dressings. No sterile saline.',
     look: 'Front of the left shin: an open cut 6 cm long, edges wide apart, with dirt in it. No pus and no spreading redness. The foot is warm, and he moves it and feels your touch.',
     answers: { teeth: 'Before we deployed.', sleep: 'Probably.', vision: 'Just for reading.', mission: 'Same as this week, I hope.',
       howlong: 'Four days ago. I tripped at night and caught it on a metal stake.', tried: 'A medic rinsed it and put this dressing on the same night. Nothing since.', worse: 'About the same. It opens up when I walk.', fever: 'No.',
@@ -463,10 +469,10 @@ export const CASES = [
       name: 'Dr. Reyes, general surgery', hello: 'I heard all of that.',
       question: 'Can he move his foot and toes, and feel you touch them?', known: { looked: true },
       answers: [NOT_CHECKED, { v: 'numb', t: 'No. The foot is cold and numb.' }, { v: 'ok', t: 'Yes. The foot is warm, and he moves and feels it normally.', ok: true }],
-      advice: 'A dirty cut that has been open 4 days needs a surgeon to clean it out, so yes, he should be on that flight. Before he goes: irrigate it with sterile saline, put on a clean dressing, and start moxifloxacin 400 mg by mouth once a day. Arrange the flight through your own channels; this line does not move patients. Call me before he boards. Can you do all of that there?',
+      advice: 'A dirty cut that has been open 4 days needs a surgeon to clean it out, so yes, he should be on that flight. Before he goes: irrigate it with sterile saline, put on a clean dressing, and start moxifloxacin 400 mg by mouth once a day, since penicillin gives him hives. Arrange the flight through your own channels; this line does not move patients. Call me before he boards. Can you do all of that there?',
       limits: [{ v: 'can', t: 'Yes. I can do all of that.', reply: 'Good. If you run out of saline, drinking water through a syringe and catheter is fine.' }, { v: 'nomoxi', t: 'Not all of it. I have no moxifloxacin.', reply: 'Check your kit again, and give it if you find any. If you run out of saline, drinking water is fine.' }, { v: 'nosaline', t: 'Not all of it. I have no sterile saline, only drinking water, a syringe and a catheter.', ok: true, reply: 'Drinking water is fine. Push it through the syringe and catheter. Do the rest as I said.' }],
       readbacks: [{ v: 'twice', t: 'Irrigate, clean dressing, moxifloxacin 400 mg twice a day. He waits for the next flight.' }, { v: 'ok', t: 'Irrigate with drinking water, clean dressing, moxifloxacin 400 mg once a day. He goes on the flight, through our channels. I call you before he boards.', ok: true }, THANKS],
-      bye: 'Thank you. Call sooner if anything changes.',
+      bye: 'Thank you. Ask the next stop to check whether he is due a tetanus shot. Call sooner if anything changes.',
     },
     scene: { site: 'shin', look: 'b', comms: true } },
   { id: 'C', label: 'Patient C', protocol: 'emergent', lines: { p: 'down', a: 'down', c: 'up', e: 'up' }, line: 'c', mode: 'phone', specialty: 'crit', mayWorsen: true,
@@ -474,7 +480,7 @@ export const CASES = [
     complaint: '“My leg… it hurts. I’m so cold.” His teammate adds: “He cut it five days ago. Now he’s not making sense.”', noteComplaint: 'sick', findings: ['pus', 'confused'], consultant: 'lind', advice: 'ertapenem',
     expose: ['dressing'], site: 'shin', siteName: 'the wound on his shin', now: '“Thirsty. Still cold.” He is easier to understand than before.', nowUntreated: '“Cold… so cold.” He is harder to wake than before.',
     situation: [['You', 'the only medic at a small aid station, with one teammate'], ['Evacuation', 'called, but weather has delayed the flight at least 12 hours'], ['Patient', 'about 80 kg, with a saline lock in his left arm']],
-    kit: 'Ertapenem 1 g, moxifloxacin 400 mg tablets, lactated Ringer’s (3 liters), acetaminophen, terbinafine 1% cream, drinking water, syringe and catheter, dressings. No ceftriaxone, vancomycin or metronidazole.',
+    kit: 'Ertapenem 1 g with diluent, moxifloxacin 400 mg tablets, lactated Ringer’s (3 liters), acetaminophen, terbinafine 1% cream, drinking water, syringe and catheter, dressings. No ceftriaxone, vancomycin or metronidazole.',
     look: 'Front of the left shin: a cut 6 cm long with pus in it. The skin around it is hot and dark red, and the redness runs a hand’s width up the leg.',
     answers: { teeth: 'What?', sleep: '…', vision: 'I… no.', mission: 'I don’t know.',
       howlong: 'Teammate: “Five days ago. He caught it on a fence post.”', tried: 'Teammate: “We rinsed it and covered it that day. No antibiotics. I put the saline lock in just now.”', worse: 'Teammate: “A lot worse since this morning. The redness was down by his ankle.”', fever: '“Can’t stop shaking.”',
@@ -495,10 +501,10 @@ export const CASES = [
       name: 'Dr. Lind, critical care', hello: 'I heard all of that.',
       question: 'Is he thinking clearly, and can he swallow?', known: { asked: ['orient'] },
       answers: [{ v: 'clear', t: 'He is thinking clearly and talking normally.' }, NOT_CHECKED, { v: 'ok', t: 'No, he does not know where he is or the day. He is awake and can swallow.', ok: true }],
-      advice: 'This is sepsis. Give ceftriaxone, vancomycin and metronidazole by IV now. Run lactated Ringer’s, 30 mL per kg, as fast as it will go: 2,400 mL for him. Give acetaminophen for the fever. No ibuprofen, it can hurt his kidneys. Put a clean dressing on the wound, and keep working the flight through your own channels. Call me back in 30 minutes. Can you do all of that there?',
+      advice: 'This is sepsis. Best is ceftriaxone, vancomycin and metronidazole by IV now. Run lactated Ringer’s, 30 mL per kg, as fast as it will go: 2,400 mL for him. Give acetaminophen for the fever, 1 g by mouth every 6 hours. No ibuprofen, it can hurt his kidneys. Put a clean dressing on the wound, and keep working the flight through your own channels. Call me back in 30 minutes. Can you do all of that there?',
       limits: [{ v: 'nofluid', t: 'Not all of it. I have no IV fluid.', reply: 'Check your kit again, and give it if you find any. If you are missing an antibiotic, give ertapenem 1 g IV every 24 hours instead.' }, { v: 'noabx', t: 'Not all of it. I do not carry those three antibiotics. I have ertapenem and moxifloxacin.', ok: true, reply: 'Then give ertapenem 1 g IV now, and again every 24 hours. Do the rest as I said.' }, { v: 'can', t: 'Yes. I can do all of that.', reply: 'Good. If you are missing one of those antibiotics, give ertapenem 1 g IV every 24 hours instead.' }],
-      readbacks: [{ v: 'ok', t: 'Ertapenem 1 g IV now, then every 24 hours. Lactated Ringer’s 2,400 mL fast. Acetaminophen, no ibuprofen. Clean dressing. Keep working the flight. I call you back in 30 minutes.', ok: true }, THANKS, { v: 'low', t: 'Ertapenem 1 g IV now. Lactated Ringer’s 240 mL. Ibuprofen for the fever. I call you back tomorrow.' }],
-      bye: 'Thank you. Call sooner if he gets worse.',
+      readbacks: [{ v: 'ok', t: 'Ertapenem 1 g IV now, then every 24 hours. Lactated Ringer’s 2,400 mL fast. Acetaminophen 1 g every 6 hours, no ibuprofen. Clean dressing. Keep working the flight. I call you back in 30 minutes.', ok: true }, THANKS, { v: 'low', t: 'Ertapenem 1 g IV now. Lactated Ringer’s 240 mL. Ibuprofen for the fever. I call you back tomorrow.' }],
+      bye: 'Thank you. Ask the next stop to check whether he is due a tetanus shot. Call sooner if he gets worse.',
     },
     scene: { site: 'shin', look: 'f', lying: true, septic: true, comms: true } },
 ];
@@ -552,10 +558,10 @@ export const FLOW = [
   { id: 'pace', stage: 1, title: 'Work the PACE plan', how: 'Try the lines in order. When one connects, check that it is secure and stop there.', // CARE.paceHow is shown instead
     why: 'PACE is Primary, Alternate, Contingency, Emergency. Your unit put the best line first. Check that a line is encrypted before any patient information goes over it (TE&O steps 2a and 2b).' },
   { id: 'mode', stage: 2, title: 'Choose how to reach them', how: 'Match it to the priority: a message can wait for an answer, a call cannot. Then think about what your line can carry.',
-    why: 'Routine goes by message. Urgent, emergent or complicated problems need a live conversation. Photos sent ahead help if the line can carry them, but do not hold up the call. Video is rarely needed (TE&O step 3; JTS CPG 94, pp. 8 and 10).' },
+    why: 'Routine goes by message. Urgent, emergent or complicated problems need a live conversation. Sending the details ahead by message helps, but it never replaces the call and must not hold it up. Video is rarely needed (TE&O step 3; JTS CPG 94, pp. 7, 8 and 10).' },
   { id: 'script', stage: 3, title: 'Fill in the call script', how: 'Fill in every line from what you found. Age and sex only, never a name or a grid. Say how long ago, not a clock time.',
     why: 'Wrong or missing details lead to wrong advice (JTS CPG 94, p. 7).' }, // CARE.whyBy.script is shown instead
-  { id: 'photos', stage: 3, title: 'Pick the photos', for: ['routine'], how: 'Your teammate took five photos. Pick the two that help, and turn off the location tags.',
+  { id: 'photos', stage: 3, title: 'Pick the photos', for: ['routine'], how: 'Your teammate took five photos. Pick the two that help, and remove the location tags.',
     why: 'For a rash, send one photo from farther back and one close-up with a ruler. Keep faces and unique tattoos out, because they show who he is. Photos can also carry the exact location (JTS CPG 94, pp. 8 and 21).' },
   { id: 'call', stage: 3, title: 'Make the consult', how: 'Open the consult, answer the question, say what you can and cannot do, and read the advice back.', // CARE.callHow is shown instead
     why: 'Reading back catches mistakes before they reach the patient (JTS CPG 94, p. 8).' }, // CARE.whyBy.call is shown instead
