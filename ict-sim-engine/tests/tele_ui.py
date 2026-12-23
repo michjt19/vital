@@ -179,13 +179,14 @@ with sync_playwright() as p:
             check(f'{c}: one Evaluation GO checks the task off', pg.evaluate("()=>__ICT.store.events.some(e=>e.type==='ict.completed'&&JSON.stringify(e).includes('tele-0167'))")); exit_(pg)
 
     if want('misses'):
-        # C: details sent ahead by message (fine), video tried (noted), then called; he is left alone; fluid never given.
+        # C: details sent ahead by message (fine), video tried (noted), antibiotic started (fine), then called; he is left alone; fluid never given.
         x = P['C']
         def mode(): tick(pg, 'mode', 'message')
         def call():
             pick(pg, 'connect', 'go'); check('C: a message gets no answer, and says so', 'no reply yet' in body(pg) and not ans(pg)['sent']); back(pg); act(pg, 'mode'); tick(pg, 'mode', 'video'); back(pg); act(pg, 'call')
-            opening(pg, x); tick(pg, 'caller', 'leave'); pick(pg, 'connect', 'go'); check('C: video drops on this line', 'froze' in body(pg) and not ans(pg)['sent']); back(pg); act(pg, 'mode'); tick(pg, 'mode', 'phone'); back(pg); act(pg, 'call'); pick(pg, 'connect', 'go'); talk(pg, x)
-        def less(): [drag(pg, t) for t in ('ertapenem', 'gauze')]; tick(pg, 'evac', 'unit')
+            opening(pg, x); tick(pg, 'caller', 'leave'); pick(pg, 'connect', 'go'); check('C: video drops on this line', 'froze' in body(pg) and not ans(pg)['sent']); back(pg); act(pg, 'treat'); drag(pg, 'ertapenem'); back(pg); act(pg, 'mode'); tick(pg, 'mode', 'phone'); back(pg); act(pg, 'call'); pick(pg, 'connect', 'go')
+            check('C: the consultant hears what was given before the call', 'Done before this call: Ertapenem 1 g IV.' in body(pg), body(pg)[:900]); talk(pg, x)
+        def less(): drag(pg, 'gauze'); tick(pg, 'evac', 'unit')
         def again():
             vitals(pg); back(pg); act(pg, 'treat'); drag(pg, 'acetaminophen'); back(pg); act(pg, 'recheck'); check('C: treated again after a check: the recheck starts over and says why', 'treated him after your last check' in body(pg) and ans(pg)['retaken'] == [], body(pg)[:300]); recheck(pg, x); check('C: without fluid he is worse on the recheck', 'BP 86/52' in body(pg) and 'harder to wake' in body(pg), body(pg)[-500:])
         evaluate_(pg, 'C', mode=mode, call=call, treat=less, recheck=again, note=lambda: note(pg, x, given=['ertapenem', 'acetaminophen', 'gauze']))

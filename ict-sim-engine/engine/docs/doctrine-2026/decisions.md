@@ -424,7 +424,7 @@ Design: `docs/superpowers/specs/2026-12-21-gyn-0165-design.md`. Sources: TE&O 08
 
 ## D30 — 081-68W-0167 Employ Telemedicine: three patients and grading (2026-12-22; Sam, approved the design)
 Design: `docs/superpowers/specs/2026-12-22-tele-0167-design.md`. Sources: TE&O 081-68W-0167 (27 Feb 2026); JTS CPG ID 94 (19 Sep 2023);
-for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9, 17), MEDCOM Pam 40-7-21 (pp. 132, 189, 221) and TCCC Guidelines
+for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9-10, 12, 17), MEDCOM Pam 40-7-21 (pp. 132, 189, 221) and TCCC Guidelines
 01 May 2026 section 12. Same rules as D24-D27 unless listed here.
 - **Three patients**: A, routine rash, secure message with photos. B, urgent leg wound with a flight in 3 hours, phone, Primary down.
   C, emergent infected leg wound with sepsis, phone now, Primary and Alternate down. One Evaluation GO on any of them checks off the ICT (D22).
@@ -450,10 +450,12 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9, 17)
   went out in the message counts even if it is taken off the script later.
 - **Treating again after a recheck starts that recheck over**, and the screen says so. The later one counts. A dressing does not start it over.
 - **Noted, never NO-GO:** A or B not asked where he is and what day it is (required for C); exam, vital signs or the allergy question of A or B
-  done only after the consult (for C nothing is noted: with sepsis the call comes first, CPG 83 p. 5); B's wound dressed before it is irrigated.
+  done only after the consult (for C nothing is noted: with sepsis the call comes first, CPG 83 p. 5); B's wound dressed before it is irrigated; C
+  given a tablet before anyone checks how awake he is.
 - **Antibiotics follow the consultant's source, not TCCC.** Moxifloxacin (B, penicillin allergy) and ertapenem (C, backup) come from JTS CPG 91.
   TCCC 01 May 2026 section 12 no longer lists either; the coaching says so (`README.md` §6, row 44).
-- **The consultants never say what only the medic could have reported**, such as B's penicillin allergy.
+- **B's surgeon never names the penicillin allergy**, because only the medic could have reported it.
+- **Anything given before the call is read to the consultant automatically** (CPG 83 p. 12). It is not graded.
 - **"View JTS guideline"** opens CPG 94's own pages (pp. 6, 7, 8, 17, 18, 19, 21), unedited, in both modes, on the same basis as D28. Page 9 is cited
   but not shown: its example photo has a person's handwritten name, phone number and e-mail address.
 - **Waiting for Sam (built this way until Sam decides):**
@@ -462,7 +464,7 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9, 17)
      the page images even while the task is not live.
   2. Noted, never NO-GO: wrong specialty, no call-back number or "this is a real patient", a clock time instead of how long ago, a vague
      question, asking the consult line for an aircraft in the script or opening, a poor photo, trying video, gloves, priority set before the
-     vital signs, and treatment given before the call when it matches the advice. Choosing the consult line to send the aircraft on the
+     vital signs, and a medicine given to A or B before the call when it matches the advice (cleaning or covering a wound early is not noted). Choosing the consult line to send the aircraft on the
      evacuation screen is NO-GO (M5).
   3. Leaving C to make the call = NO-GO (M4). CPG 94 p. 7 says never leave a casualty who may get worse.
   4. No consult made fails M4 and also M5, because there is no advice to carry out.
@@ -478,7 +480,8 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9, 17)
   11. Trying another line after one connects = NO-GO (M2). Starting the note before the advice is carried out = NO-GO (M6).
   12. Which antibiotics to teach: the ones here (JTS CPG 91) or the ones TCCC now lists (`README.md` §6, row 44).
   13. Rules added after the design was approved, from the reviews: the priority lock; the script and the answer judged by what had been checked at
-      the time; C's treatment not waiting for the call; message, then call; the recheck that starts over; and the three noted items above.
+      the time; C's treatment not waiting for the call, nor his fluid for the allergy question; message, then call; the recheck that starts over; and the noted items above.
+  14. Fluid for sepsis: 30 mL/kg as fast as it will run (JTS CPG 91), coached as the most to give without more advice (`README.md` §6, row 45).
 - `NEED SOURCE`: TEXTDERM, which the TE&O lists as a reference; whether to teach leaving B's wound open (JTS CPG ID 62 is now on file, not yet used).
 
 ## Open

@@ -182,6 +182,14 @@ test('the allergy question asked only after the consult is noted for A and B', (
   }
 });
 test('the consultant never says what only the learner could have reported', () => assert.doesNotMatch(JSON.stringify(B.consult), /penicillin|hives/i));
+test('what was given before the call is kept for the consultant; what came after is not added', () => {
+  const v = V(CC), a = did(CC, { ask: v.ask, first: [['treatment', 'fluids'], ['treatment', 'ertapenem']], treat: without(without(v.treat, 'fluids'), 'ertapenem') }, ['ask', 'first', ...Object.keys(v).filter((k) => k !== 'ask')]);
+  assert.deepEqual(a.toldGiven, ['fluids', 'ertapenem']); assert.deepEqual(codes(CC, a), []); assert.deepEqual(did(CC).toldGiven, []);
+});
+test('a tablet for the septic patient before anyone checked how awake he is: noted', () => {
+  const v = V(CC), a = did(CC, { ask: v.ask.filter(([, q]) => q !== 'orient'), first: [['treatment', 'acetaminophen']], later: [['ask', 'orient']], treat: without(v.treat, 'acetaminophen') }, ['ask', 'first', 'later', ...Object.keys(v).filter((k) => k !== 'ask')]);
+  assert.deepEqual(codes(CC, a), ['TELE_SWALLOW']); assert.deepEqual(failed(CC, a), []);
+});
 test('a priority already set is locked once the consult starts, so the consultant cannot give the answer away', () => {
   const a = did(CC, { priority: [['priority', 'routine']], recheck: [['priority', 'emergent'], ...V(CC).recheck] });
   assert.equal(a.priority, 'routine'); assert.deepEqual(codes(CC, a), ['TELE_PRIORITY']); assert.deepEqual(failed(CC, a), ['M1']);

@@ -24,7 +24,7 @@ export function screens(kit) {
 
   function talk(a) {
     const k = c().consult, sent = a.mode === 'message', lacks = c().needsPhotos && C().PHOTOS.some((p) => p.need && !a.photos.includes(p.v));
-    const out = [me(`<b>You${a.specialty ? `, to ${esc(text(C().SPECIALTIES, a.specialty).toLowerCase())}` : ''}</b>${a.opening.map((v) => `${esc(text(C().OPENING, v))}.`).join(' ')}${script(a)}${sent && a.photos.length ? `<p>${a.photos.length} photo${a.photos.length > 1 ? 's' : ''} attached.</p>` : ''}`),
+    const out = [me(`<b>You${a.specialty ? `, to ${esc(text(C().SPECIALTIES, a.specialty).toLowerCase())}` : ''}</b>${a.opening.map((v) => `${esc(text(C().OPENING, v))}.`).join(' ')}${script(a)}${sent && a.photos.length ? `<p>${a.photos.length} photo${a.photos.length > 1 ? 's' : ''} attached.</p>` : ''}${a.toldGiven.length ? `<p>Done before this ${sent ? 'message' : 'call'}: ${esc(a.toldGiven.map((v) => { const t = text(C().TREATMENTS, v); return /^(Clean|Wound)/.test(t) ? t.toLowerCase() : t; }).join(', '))}.</p>` : ''}`),
       sys(`Simulated consult. ${sent && k.wait ? k.wait : `Connected: ${line(a.line).name.toLowerCase()} line.`}`), them(`${lacks ? k.noPhotos : k.hello} ${k.question}`)];
     if (a.reply) out.push(me(esc(text(k.answers, a.reply))), them(k.advice));
     if (a.limits) { const l = k.limits.find((x) => x.v === a.limits); out.push(me(esc(l.t)), them(l.reply)); }

@@ -17,7 +17,7 @@ const lower = (s) => s[0].toLowerCase() + s.slice(1);
 export const coachText = (code, c) => CARE[c.protocol].coach[code] || ERRORS[code].coach;
 
 export const newAnswers = () => ({ order: {}, asked: [], gloves: false, dressing: false, looked: false, vitals: false, taken: [], retaken: [], symptoms: false, rechecked: false, noteOk: false, doc: {},
-  priority: '', tried: [], secured: [], line: '', mode: '', script: {}, photos: [], geo: false, specialty: '', opening: [], caller: '', sent: false, messaged: false, video: false, reply: '', limits: '', readback: '', knewScript: null, knewReply: null, leaked: [], gave: 0, redo: false, second: {},
+  priority: '', tried: [], secured: [], line: '', mode: '', script: {}, photos: [], geo: false, specialty: '', opening: [], caller: '', sent: false, messaged: false, video: false, reply: '', limits: '', readback: '', knewScript: null, knewReply: null, leaked: [], toldGiven: [], gave: 0, redo: false, second: {},
   given: [], treatment: '', sig: '', evac: '', followup: '' });
 
 // The lines the PACE plan calls for, in order: each one down to the first that works.
@@ -50,7 +50,7 @@ export function record(kind, value, a, c, extra) {
   if (kind === 'connect') {
     if (a.mode === 'video' && !lineOf(a.line).ways.includes('video')) a.video = true; // the picture drops; nobody was reached
     else if (a.mode === 'message' && c.mode !== 'message') { a.messaged = true; a.leaked = giveaways(a, c); } // sent, but nobody answers in time
-    else { a.sent = true; a.knewScript = knownNow(a); }
+    else { a.sent = true; a.knewScript = knownNow(a); a.toldGiven = [...a.given]; } // the consultant hears what was already given (JTS CPG 83, p. 12)
   }
   if (kind === 'reply') a.knewReply = knownNow(a);
   // More of the advice carried out after a recheck was started: that recheck no longer shows how he is, so it starts over and can be done again. A dressing changes no reading.
@@ -178,6 +178,7 @@ export function stageErrors(stage, c, a) {
     if (!heard(a)) add('TELE_TREATMENT', 'no advice was received');
     else if (lack.length || extra.length) add('TELE_TREATMENT', [lack.length && `not given: ${lack.map((v) => lower(label(TREATMENTS, v))).join(', ')}`, extra.length && `not advised: ${extra.map((v) => lower(label(TREATMENTS, v))).join(', ')}`].filter(Boolean).join('; '));
     else if (before('treated', 'advice')) add('TELE_TREAT_EARLY');
+    if (c.protocol === 'emergent' && before('tablet', 'oriented')) add('TELE_SWALLOW');
     if (c.advised.includes('irrigate') && a.given.includes('irrigate') && a.given.includes('gauze') && a.given.indexOf('gauze') < a.given.indexOf('irrigate')) add('TELE_DRESSED_EARLY');
     if (a.given.includes(c.sigFor) && a.sig !== c.sig) add('TELE_DOSE', a.sig ? '' : 'never chosen');
     if (a.evac !== c.evac) add('TELE_EVAC', a.evac ? '' : 'never decided');
@@ -224,6 +225,8 @@ export const milestones = (a, c) => ({
   treated: !c.mayWorsen && a.given.some(isMed), // sepsis treatment never waits for the call (JTS CPG 83, pp. 5 and 17); cleaning or covering a wound never does
   treatment: allGiven(c, a),
   medicated: allButDressing(c, a),
+  tablet: a.given.includes('acetaminophen'),
+  oriented: a.asked.includes('orient'),
   recheck: a.rechecked,
   followup: !!a.followup,
   note: Object.values(a.doc || {}).some((v) => (Array.isArray(v) ? v.length : v)),

@@ -31,7 +31,7 @@ the librarian updates it (search + date checked) before the content proceeds.
 | JTS CPG ID 61 Analgesia & Sedation in PFC | 11 May 2017 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 69 CBRN Part 1 / Part 2 | 08 Apr 2026 / 25 Mar 2022 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 82 Prehospital Blood Transfusion | 30 Oct 2020 | 2026-12-14 | Public | `jts-cpg/` |
-| JTS CPG ID 83 Sepsis Management in Prolonged Field Care | 28 Oct 2020 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. Pages 5, 9, 17 cited by 081-68W-0167. Antibiotics (p. 8) agree with ID 91; fluid timing differs (`README.md` §6, row 45) |
+| JTS CPG ID 83 Sepsis Management in Prolonged Field Care | 28 Oct 2020 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. Pages 5, 9, 10, 12, 17 cited by 081-68W-0167. Antibiotics (p. 8) agree with ID 91; fluid timing differs (`README.md` §6, row 45) |
 | JTS CPG ID 62 Wound Management in Prolonged Field Care | 24 Jul 2017 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. On file, not yet used |
 | JTS CPG Management of Dental Emergencies in Deployed Setting (no ID on the index) | V1, 17 Nov 2026 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. For 081-68W-0168. Hosted by JTS but not written by it; written for dentists |
 | FM 4-02.19 Dental Service Support Operations | 31 Jul 2009 | 2026-12-22 (archived copy) | Approved for public release | `army/`. Named in the 081-68W-0168 standards; the TE&O's reference list names ATP 4-02.19 (next row) |

@@ -3,7 +3,7 @@
 // Telemedicine Guidance in the Deployed Setting (19 Sep 2023) for priorities (Table 2, p. 6), the call (pp. 7-8, App. B), privacy
 // (pp. 8-9), PACE (App. A), photos (p. 10, App. D) and the record (p. 14); JTS CPG ID 91, Prolonged Casualty Care (21 Dec 2021) for wound
 // care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38) and sepsis (p. 40); JTS CPG ID 83,
-// Sepsis Management in Prolonged Field Care (28 Oct 2020) for when to treat (pp. 5, 17) and the fluid limit (p. 9); TCCC Guidelines, 01 May 2026, section 12, for how its
+// Sepsis Management in Prolonged Field Care (28 Oct 2020) for when to treat (pp. 5, 17), the fluid limit (pp. 9-10) and what to report (p. 12); TCCC Guidelines, 01 May 2026, section 12, for how its
 // antibiotics differ; MEDCOM Pam 40-7-21 (ADTMC) for hydrocortisone (p. 221), terbinafine (p. 189) and dirty wounds
 // (p. 132).
 // Patients, vital signs, names, the unit PACE card, reply times and everything the consultants say are SIMULATED scenario values.
@@ -20,7 +20,7 @@ export const TASK = {
   conditions: 'You are a medic in an operational or field environment treating a patient with a medical or trauma condition that is outside your scope of practice to diagnose and/or treat. You are required to employ telemedicine based on the patient’s category to determine what modality is needed to communicate with the senior medical professional. You have Joint Trauma System Clinical Practice Guidelines (JTS CPGs) and approved equipment. In this simulation nothing is really sent or dialled, and the consultant is simulated.', // last sentence is VITAL's own; the TE&O's MOPP 4 line is left out
   standards: 'Employ Telemedicine in accordance with (IAW) Joint Trauma System Clinical Practice Guidelines (JTS CPG) Telemedicine (TM) for the Deployed Environment, while adhering to all performance steps with 100% accuracy, utilizing GO/NO-GO criteria.',
   cautions: [],
-  refs: ['TE&O 081-68W-0167 Employ Telemedicine (27 Feb 2026)', 'JTS CPG ID 94, Telemedicine Guidance in the Deployed Setting (19 Sep 2023)', 'JTS CPG ID 91, Prolonged Casualty Care Guidelines (21 Dec 2021): wound care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38), sepsis (p. 40)', 'JTS CPG ID 83, Sepsis Management in Prolonged Field Care (28 Oct 2020): when to treat (pp. 5, 17), fluid limit (p. 9)', 'TCCC Guidelines (01 May 2026), section 12: antibiotics', 'MEDCOM Pam 40-7-21: terbinafine (p. 189), hydrocortisone (p. 221), dirty wounds (p. 132)'],
+  refs: ['TE&O 081-68W-0167 Employ Telemedicine (27 Feb 2026)', 'JTS CPG ID 94, Telemedicine Guidance in the Deployed Setting (19 Sep 2023)', 'JTS CPG ID 91, Prolonged Casualty Care Guidelines (21 Dec 2021): wound care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38), sepsis (p. 40)', 'JTS CPG ID 83, Sepsis Management in Prolonged Field Care (28 Oct 2020): when to treat (pp. 5, 17), fluid limit (pp. 9-10), what to report (p. 12)', 'TCCC Guidelines (01 May 2026), section 12: antibiotics', 'MEDCOM Pam 40-7-21: terbinafine (p. 189), hydrocortisone (p. 221), dirty wounds (p. 132)'],
   equipment: ['Exam gloves', 'Vital signs equipment', 'Unit PACE card (simulated)', 'Computer, phones and radio (simulated)', 'Call script', 'SF 600 practice entry'],
   scopeIn: ['Routine: a rash that will not clear', 'Urgent: a leg wound and a flight that leaves soon', 'Emergent: an infected leg wound with sepsis'],
   scopeOut: ['Real calls, messages or accounts', 'Video-guided procedures', 'Telemedicine straight to the patient'],
@@ -45,7 +45,7 @@ export const ERRORS = {
   TELE_NO_VITALS: E('M1', true, 'First vital signs not taken', 'Take a full set. Normal vital signs are part of what makes a consult routine (JTS CPG 94, Table 2).'), // CPG 94 p. 6
   TELE_ALLERGY_NOTED: E('M1', false, 'Allergies not asked', 'Ask every patient about allergies and record them. The consultant needs to know.'), // no medicine given (D27)
   TELE_ORIENT_NOTED: E('M1', false, 'Did not check that he is thinking clearly', 'Ask where he is and what day it is. New confusion makes a consult emergent (JTS CPG 94, Table 2).'), // not in TE&O 4a
-  TELE_CHECKED_LATE: E('M1', false, 'Finished checking him only after the consult', 'Examine him and take vital signs first. The consultant plans from what you report (JTS CPG 94, p. 7).'), // TE&O notes
+  TELE_CHECKED_LATE: E('M1', false, 'Finished checking him only after the consult', 'Examine him, take vital signs and ask about allergies first. The consultant plans from what you report (JTS CPG 94, p. 7).'), // TE&O notes
   TELE_NO_GLOVES: E('M1', false, 'Gloves not put on', 'Put gloves on before you touch a rash or a wound.'), // noted as in D24
   TELE_PRIORITY: E('M1', true, 'Wrong priority', 'Routine: normal vital signs and no risk of getting worse in 24 hours. Emergent: critical illness, such as shock, sepsis or confusion. Urgent: everything else.'), // CPG 94 p. 6
   TELE_PRIORITY_LATE: E('M1', true, 'Priority set after the consult was started', 'Set the priority first. It decides how you reach out and who you ask for.'), // TE&O 1 before 3
@@ -77,6 +77,7 @@ export const ERRORS = {
   TELE_DOSE: E('M5', true, 'Wrong amount or schedule', 'Give it exactly as you read it back.'), // TE&O 5a
   TELE_EVAC: E('M5', true, 'Evacuation not settled', 'Do what the consultant advised about evacuation, through your own evacuation channel.'), // TE&O 5a; CPG 94 p. 6
   TELE_TREAT_EARLY: E('M5', false, 'Started treating before the advice came', 'You gave what the consultant went on to advise. Unless it is lifesaving, wait for the advice.'), // never C: see `treated` in logic.js
+  TELE_SWALLOW: E('M5', false, 'Gave a tablet before checking that he could take it', 'Check that he is awake and can swallow before you give anything by mouth. Shock can make that unsafe (TCCC Guidelines 2026, section 12).'),
   TELE_DRESSED_EARLY: E('M5', false, 'Dressed the wound before cleaning it', 'Irrigate first, then cover it (MEDCOM Pam 40-7-21, p. 132).'),
   TELE_NO_RECHECK: E('M5', true, 'Patient not rechecked', 'Take the vital signs again and ask how he feels, so your report back means something.'), // TE&O 5c
   TELE_FOLLOWUP: E('M5', true, 'Report back at the wrong time, or not at all', 'Report back when the consultant asked you to.'), // TE&O 5c
@@ -385,7 +386,7 @@ export const CARE = {
       mode: 'He cannot wait for a message to be read. A call gets you a critical care doctor now.',
       script: 'You have his weight, his allergies and your exact kit in front of you before you dial.',
       call: 'You spoke up, so this plan is one you can start now. Ceftriaxone was first choice. Ertapenem is the backup, and current TCCC guidelines no longer list it (JTS CPG 91, p. 40; TCCC Guidelines 2026, section 12).',
-      treat: 'Antibiotic in, fluid running, fever treated without ibuprofen, wound covered, and the flight still being worked.',
+      treat: 'Antibiotic in, fluid running, fever treated without ibuprofen, wound covered, and the flight still being worked. 2,400 mL is the most to give without more advice, so watch for harder breathing (JTS CPG 83, pp. 9-10).',
       recheck: 'Better, but still sick. Call back in 30 minutes with these numbers, or sooner if he gets worse.',
       note: 'Whoever takes over can see when the antibiotic and fluid started, and who advised them.',
     },
@@ -394,10 +395,10 @@ export const CARE = {
       TELE_MODE: 'Call. He is getting worse now, and a message may not be read for hours.',
       TELE_PACE_ORDER: 'Primary and Alternate were down, so Contingency was next, and it worked.',
       TELE_TREATMENT: 'Ertapenem 1 g IV, lactated Ringer’s, acetaminophen 1 g, and a clean dressing. No other medicine was advised.',
-      TELE_DOSE: '30 mL per kg of lactated Ringer’s, as fast as it will run. At 80 kg that is 2,400 mL (JTS CPG 91, p. 40). It is the most to give without more advice, so watch for harder breathing (JTS CPG 83, p. 9).',
+      TELE_DOSE: '30 mL per kg of lactated Ringer’s, as fast as it will run. At 80 kg that is 2,400 mL (JTS CPG 91, p. 40). It is the most to give without more advice, so watch for harder breathing (JTS CPG 83, pp. 9-10).',
       TELE_EVAC: 'He still needs that flight. Keep working it through your own evacuation channel: the consult line does not move patients (JTS CPG 94, p. 6).',
       TELE_LIMITS: 'You do not carry ceftriaxone, vancomycin or metronidazole. Say so, and say what you do have.',
-      TELE_READBACK: 'Ertapenem 1 g IV now and every 24 hours, lactated Ringer’s 2,400 mL fast, acetaminophen 1 g every 6 hours and no ibuprofen, clean dressing, call back in 30 minutes.',
+      TELE_READBACK: 'Ertapenem 1 g IV today and every 24 hours, lactated Ringer’s 2,400 mL fast, acetaminophen 1 g every 6 hours and no ibuprofen, clean dressing, call back in 30 minutes.',
       TELE_FOLLOWUP: 'The consultant asked you to call back in 30 minutes.',
       TELE_ANSWER: 'He does not know where he is or what day it is. He is awake and can swallow.',
     },
@@ -492,7 +493,7 @@ export const CASES = [
       who: [{ v: 'thin', t: 'Young male, very sick' }, { v: 'ok', t: '28-year-old male, 80 kg', ok: true }, ID('SPC Dunn, with his DoD ID number')],
       what: [{ v: 'clock', t: 'Cut his shin Saturday at 0600', clock: true }, { v: 'today', t: 'Cut his shin today' }, { v: 'ok', t: 'Cut his shin 5 days ago, worse since morning', ok: true }],
       findings: [{ v: 'ok', t: '6 cm cut, pus, redness spreading up the leg', ok: true }, { v: 'clean', t: '6 cm clean cut, no redness' }, { v: 'scrape', t: 'Small scrape, already healing' }],
-      treated: [{ v: 'abx', t: 'On moxifloxacin for 5 days' }, { v: 'none', t: 'Nothing at all' }, { v: 'ok', t: 'Rinsed once, no antibiotics, saline lock in', ok: true }],
+      treated: [{ v: 'abx', t: 'On moxifloxacin for 5 days' }, { v: 'none', t: 'Nothing at all' }, { v: 'ok', t: 'Rinsed once, no antibiotics before today, saline lock in', ok: true }],
       history: [{ v: 'ok', t: 'No allergies, healthy, no medicines', ok: true }, { v: 'pcn', t: 'Penicillin allergy (hives), healthy' }],
       kit: [{ v: 'all', t: 'Everything a hospital has' }, { v: 'none', t: 'Nothing at all' }, { v: 'ok', t: 'Ertapenem, moxifloxacin, LR, acetaminophen', ok: true }],
       evac: [{ v: 'ok', t: 'Flight delayed at least 12 hours', ok: true }, { v: 'soon', t: 'Flight lands in 30 minutes' }, { v: 'grid', t: 'Flight to our grid is delayed', opsec: true }],
@@ -502,9 +503,9 @@ export const CASES = [
       name: 'Dr. Lind, critical care', hello: 'I heard all of that.',
       question: 'Is he thinking clearly, and can he swallow?', known: { asked: ['orient'] },
       answers: [{ v: 'clear', t: 'He is thinking clearly and talking normally.' }, NOT_CHECKED, { v: 'ok', t: 'No, he does not know where he is or the day. He is awake and can swallow.', ok: true }],
-      advice: 'This is sepsis. Best is ceftriaxone, vancomycin and metronidazole by IV now. Run lactated Ringer’s, 30 mL per kg, as fast as it will go: 2,400 mL for him. Give acetaminophen for the fever, 1 g by mouth every 6 hours, as long as he is awake and can swallow. No ibuprofen, it can hurt his kidneys. Put a clean dressing on the wound, and keep working the flight through your own channels. Call me back in 30 minutes. Can you do all of that there?',
-      limits: [{ v: 'nofluid', t: 'Not all of it. I have no IV fluid.', reply: 'Check your kit again, and give it if you find any. If you are missing an antibiotic, give ertapenem 1 g IV every 24 hours instead.' }, { v: 'noabx', t: 'Not all of it. I do not carry those three antibiotics. I have ertapenem and moxifloxacin.', ok: true, reply: 'Then give ertapenem 1 g IV now, and again every 24 hours. Do the rest as I said.' }, { v: 'can', t: 'Yes. I can do all of that.', reply: 'Good. If you are missing one of those antibiotics, give ertapenem 1 g IV every 24 hours instead.' }],
-      readbacks: [{ v: 'ok', t: 'Ertapenem 1 g IV now, then every 24 hours. Lactated Ringer’s 2,400 mL fast. Acetaminophen 1 g every 6 hours, no ibuprofen. Clean dressing. Keep working the flight. I call you back in 30 minutes.', ok: true }, THANKS, { v: 'low', t: 'Ertapenem 1 g IV now. Lactated Ringer’s 240 mL. Ibuprofen for the fever. I call you back tomorrow.' }],
+      advice: 'This is sepsis. Best is ceftriaxone, vancomycin and metronidazole by IV now. Run lactated Ringer’s, 30 mL per kg, as fast as it will go. That is 2,400 mL at 80 kg. Give acetaminophen for the fever, 1 g by mouth every 6 hours, as long as he is awake and can swallow. No ibuprofen, it can hurt his kidneys. Put a clean dressing on the wound, and keep working the flight through your own channels. Call me back in 30 minutes. Can you do all of that there?',
+      limits: [{ v: 'nofluid', t: 'Not all of it. I have no IV fluid.', reply: 'Check your kit again, and give it if you find any. If you are missing an antibiotic, give ertapenem 1 g IV every 24 hours instead.' }, { v: 'noabx', t: 'Not all of it. I do not carry those three antibiotics. I have ertapenem and moxifloxacin.', ok: true, reply: 'Then give ertapenem 1 g IV now, if he has not had it, and again every 24 hours. Do the rest as I said.' }, { v: 'can', t: 'Yes. I can do all of that.', reply: 'Good. If you are missing one of those antibiotics, give ertapenem 1 g IV every 24 hours instead.' }],
+      readbacks: [{ v: 'ok', t: 'Ertapenem 1 g IV today, then every 24 hours. Lactated Ringer’s 2,400 mL fast. Acetaminophen 1 g every 6 hours, no ibuprofen. Clean dressing. Keep working the flight. I call you back in 30 minutes.', ok: true }, THANKS, { v: 'low', t: 'Ertapenem 1 g IV today. Lactated Ringer’s 240 mL. Ibuprofen for the fever. I call you back tomorrow.' }],
       bye: 'Thank you. Ask the next stop to check whether he is due a tetanus shot. Call sooner if he gets worse.',
     },
     scene: { site: 'shin', look: 'f', lying: true, septic: true, comms: true } },
