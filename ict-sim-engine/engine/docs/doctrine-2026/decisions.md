@@ -485,6 +485,34 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9-10, 
   14. Fluid for sepsis: 30 mL/kg as fast as it will run (JTS CPG 91), coached as the most to give without more advice (`README.md` §6, row 45).
 - `NEED SOURCE`: TEXTDERM, which the TE&O lists as a reference; whether to teach leaving B's wound open (JTS CPG ID 62 is now on file, not yet used).
 
+## D31 — 081-68W-0168 Treat Dental Emergencies: three patients and grading (2026-12-22; plan put to Sam, who replied "build the next ICT in the same manner as the previous")
+Design: `docs/superpowers/specs/2026-12-22-dental-0168-design.md`. Sources: TE&O 081-68W-0168 (27 Feb 2026); JTS dental emergencies CPG (V1, 17 Nov
+2026; pp. 3, 11-12, 64-66, 82-83, 107, 147); MEDCOM Pam 40-7-21 (pp. 12-14, 162-163, 181, 183); TCCC Guidelines 01 May 2026 section 4; JTS CPG ID 63
+(pp. 10, 21); JTS CPG ID 91 (p. 39); FM 4-02.19 1-38 and ATP 4-02.19 3-10; Navy Dental Technician Vol. 1 (NAVEDTRA 12572) ch. 6 and Hospital Corpsman
+(NAVEDTRA 14295) p. 4-55, both read on a third-party site. Same rules as D24-D27 unless listed here.
+- **Three patients**, all male, all sitting up: A, lost filling, no infection. B, infected wisdom tooth with swelling and fever. C, hit in the face, bleeding, with a
+  broken jaw and a knocked-out tooth. One Evaluation GO on any of them checks off the ICT (D22).
+- **Six measures, each miss in one of them only.** The grading table is in the design. The TE&O sheet has an N/A column: B and C pass measure 4 with no
+  filling, and placing one = NO-GO (M4).
+- **Life threats first.** Medicine, a filling or the tooth handled before the four airway checks (and, for C, before his bleeding is controlled) = NO-GO (M1).
+- **B and C may be evacuated as soon as the danger is found** (D27). They leave with a medic, because the TE&O calls for constant airway monitoring.
+- **A knocked-out tooth never goes back in the socket** (TE&O WARNING), even though a dentist may do it. Doing it once counts, whatever is chosen after.
+- **The local protocol is simulated.** The TE&O says "IAW local protocols" and names no doses, so the app shows a simulated aid-station dental card, each
+  line with its source, beside the ADTMC's own dental pages (L-2, pp. 162-163).
+- **Simulated, not doctrine**: patients, readings, the dental card, and C getting worse if his bleeding is not controlled.
+- **Waiting for Sam (built this way until Sam decides):**
+  1. The filling steps come from older Navy manuals on a third-party site and are labelled so. Only clean, dry and fill, in that order, can be a NO-GO
+     (M4). Does your unit have its own steps?
+  2. Amoxicillin 500 mg every 8 hours for 3 to 7 days for B (dental CPG p. 66). JTS CPG 91 p. 39 lists Pen-VK or Augmentin instead.
+  3. Pain doses are the ADTMC's (2 tablets every 6 hours), not the dental CPG's higher ones.
+  4. Ibuprofen or an antibiotic given to C is noted, not a NO-GO. Acetaminophen by mouth is taught for C once the bleeding is controlled. No source in hand
+     says whether to keep him from swallowing anything before surgery.
+  5. B and C sent without a medic = NO-GO (M5).
+  6. A not rechecked, or not told when to come back = noted. B or C not rechecked = NO-GO (M1).
+  7. All three patients are male.
+  8. Two more ADTMC pages (162-163) are shown, on the same basis as D28.
+- `NEED SOURCE`: a current military source for placing a temporary filling; eating and drinking before jaw surgery; antibiotics for a broken jaw.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

@@ -197,6 +197,12 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 43 | JTS CPG 94 consult line DSN | Table 2 (p. 6) and TE&O 081-68W-0167: 312-429-9089. Appendix C: 314-429-9089 | Not used by VITAL (nothing is dialled); report to source owner |
 | 44 | Antibiotics: JTS CPG ID 91 (Dec 2021) pp. 38, 40 vs TCCC 01 May 2026 §12 | CPG 91: moxifloxacin by mouth, ertapenem IV. TCCC: cefadroxil or cephalexin by mouth, ceftriaxone IV/IO/IM; neither older drug is listed | **D30**: 081-68W-0167 keeps moxifloxacin (penicillin allergy) and ertapenem (backup, ceftriaxone asked for first), and the coaching names the difference. **For Sam to confirm** |
 | 45 | Fluid for sepsis: JTS CPG ID 91 p. 40 vs JTS CPG ID 83 pp. 9-10, 17 | CPG 91 (2021): 30 mL/kg rapidly. CPG 83 (2020): up to 30 mL/kg within 3 hours (p. 9) or 2-4 hours (p. 10), as a maximum, watching the lungs | **D30**: 081-68W-0167 gives 30 mL/kg fast (the newer guideline) and coaches that it is the most to give without more advice. **For Sam to confirm** |
+| 46 | Knocked-out tooth: 081-68W-0168 WARNING vs JTS dental CPG (V1, Nov 2026) p. 107 | TE&O: do not replant in the field; store in milk or saline. CPG, written for dentists: replant | **D31**: never replanted; stored and sent with him |
+| 47 | Dental antibiotic: JTS dental CPG p. 66 vs JTS CPG ID 91 p. 39 | Dental CPG: amoxicillin first, Pen-VK if there is none. CPG 91 (2021): Pen-VK or Augmentin | **D31**: amoxicillin |
+| 48 | Antibiotic for a broken jaw: JTS CPG ID 91 p. 39 vs JTS dental CPG | CPG 91 lists one for "dental injuries". No advice for a broken jaw found in the dental CPG | **D31**: giving one is noted, never NO-GO; `NEED SOURCE` |
+| 49 | Temporary filling: 081-68W-0168 step 4 vs FM 4-02.19 para 1-38 and ATP 4-02.19 para 3-10 | TE&O: the medic, IAW local protocols. FM and ATP: the battalion surgeon or PA | **D31**: the medic, on a simulated local protocol |
+| 50 | How fast a broken jaw is evacuated: 081-68W-0168 DANGER vs JTS dental CPG pp. 11-12 | TE&O: constant airway monitoring. CPG: displaced jaw fractures are on the routine list | **D31**: now, with a medic, because he is bleeding and his airway needs watching |
+| 51 | Pain medicine doses: MEDCOM Pam 40-7-21 pp. 181, 183 vs JTS dental CPG pp. 64-65 | Pam: ibuprofen 400 mg or acetaminophen 650 mg every 6 hours. CPG: up to 800 mg and 1,000 mg | **D31**: the Pam doses |
 
 ## 7. What we still don't have
 
