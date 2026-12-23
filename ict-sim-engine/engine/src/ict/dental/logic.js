@@ -1,8 +1,8 @@
 // ict/dental/logic.js — every grading rule for the dental emergency case (D31). Pure: no DOM.
 // answers: { gloves, airway: [checks done, and 'gauze' = pressure on the bleeding], position, vitals, taken, retaken, symptoms, rechecked,
 //            second: { sign: which reading the recheck showed }, redo, asked, exam: [ids], looked, problem: [ids], given: [in order], sig, absig,
-//            fill: [filling steps, in the order done], aftercare, hold, store, replanted (the tooth was put back once), evac, escort, returnIf, doc }
-import { MOUTH_OPEN, ERRORS, CARE, QUESTIONS, AIRWAY, POSITIONS, EXAM, PROBLEMS, TREATMENTS, SIGS, ABSIGS, FILL, AFTERCARE, HOLDS, STORES, EVACS, ESCORTS, RETURN_IF, RECHECK_ASKS, FINDINGS, COMPLAINTS, WHENS, VITALS_NONE, TOOTH_NOTE, GIVEN, TOOLS, VITAL_TOOLS } from './config.js';
+//            fill: [filling steps, in the order done], aftercare, hold, store, replanted (the tooth was put back once), evac, review, escort, returnIf, doc }
+import { MOUTH_OPEN, ERRORS, CARE, QUESTIONS, AIRWAY, POSITIONS, EXAM, PROBLEMS, TREATMENTS, SIGS, ABSIGS, FILL, AFTERCARE, HOLDS, STORES, EVACS, REVIEWS, ESCORTS, RETURN_IF, RECHECK_ASKS, FINDINGS, COMPLAINTS, WHENS, VITALS_NONE, TOOTH_NOTE, GIVEN, TOOLS, VITAL_TOOLS } from './config.js';
 import { sameSet, okIds, forCase, partsOf, vitalsEntry, before as beforeOf, recheckMiss, andMore, labelOf as label } from '../../engine/casekit.js';
 export { forCase, partsOf, vitalsEntry };
 
@@ -13,8 +13,8 @@ const CORE = FILL.filter((x) => x.core).map((x) => x.v), STEP_IDS = FILL.map((x)
 const whereOf = (t, c) => (t.site ? c.siteName : t.where);
 export const coachText = (code, c) => CARE[c.protocol].coach[code] || ERRORS[code].coach;
 
-export const newAnswers = () => ({ order: {}, gloves: false, airway: [], position: '', vitals: false, taken: [], retaken: [], symptoms: false, rechecked: false, second: {}, redo: false, asked: [], exam: [], looked: false, problem: [],
-  given: [], treatment: '', sig: '', absig: '', fill: [], aftercare: [], hold: '', store: '', replanted: false, evac: '', escort: '', returnIf: [], noteOk: false, doc: {} });
+export const newAnswers = () => ({ order: {}, gloves: false, airway: [], position: '', vitals: false, taken: [], retaken: [], symptoms: false, rechecked: false, second: {}, askedBleeding: false, redo: false, asked: [], exam: [], looked: false, problem: [],
+  given: [], treatment: '', sig: '', absig: '', fill: [], aftercare: [], hold: '', store: '', replanted: false, evac: '', review: '', escort: '', returnIf: [], noteOk: false, doc: {} });
 
 // ---------- facts ----------
 const checked = (a) => AIRWAY.every((x) => has(x.v, a.airway));
@@ -34,9 +34,12 @@ export function settle(a) { a.looked = has('open', a.exam); }
 export function record(kind, value, a, c) {
   if (['position', 'absig', 'hold', 'store', 'evac', 'escort'].includes(kind)) a[kind] = value;
   if (kind === 'store' && value === 'socket') a.replanted = true; // taking it out again does not undo it
+  // With no tooth to fill, gauze or a rinse is what it is anywhere else: a treatment, not a filling step.
+  if (kind === 'fill' && !c.fill && ['gauze', 'irrigate'].includes(value)) { a.fill = a.fill.filter((v) => v !== value); if (!has(value, a.given)) a.given.push(value); kind = 'treatment'; }
+  if (kind === 'recheckAsk' && !RECHECK_ASKS.find((q) => q.id === value).wrong) a.askedBleeding = !controlled(c, a);
   if (kind === 'tool' && has(value, a.retaken)) a.second[value] ??= second(c, a, value); // a reading, once taken, does not change
   // Bleeding controlled only after a recheck was started: that recheck no longer shows how he is, so it starts over.
-  if (value === 'gauze' && c.bleeds && (kind === 'airway' || kind === 'treatment') && Object.values(a.second).includes(2)) { a.retaken = []; a.symptoms = false; a.rechecked = false; a.second = {}; a.redo = true; delete a.order.recheck; }
+  if (value === 'gauze' && c.bleeds && (kind === 'airway' || kind === 'treatment') && (Object.values(a.second).includes(2) || a.askedBleeding)) { a.retaken = []; a.symptoms = false; a.rechecked = false; a.second = {}; a.askedBleeding = false; a.redo = true; delete a.order.recheck; }
 }
 
 // The second set of vital signs. C's gets worse while he is still bleeding (config readings[2]).
@@ -81,7 +84,7 @@ export function stageErrors(stage, c, a) {
     const left = AIRWAY.filter((x) => !has(x.v, a.airway));
     if (left.length) add('DENT_AIRWAY', `not checked: ${left.map((x) => x.topic.replace(/^for /, '')).join(', ')}`);
     if (!controlled(c, a)) add('DENT_BLEEDING');
-    if (c.bleeds && a.position !== 'lean') add(a.position ? 'DENT_POSITION' : 'DENT_POSITION_NOTED', a.position ? lower(label(POSITIONS, a.position)) : 'you never told him how to sit');
+    if (c.bleeds && a.position !== 'lean') add(has(a.position, ['back', 'tilt']) ? 'DENT_POSITION' : 'DENT_POSITION_NOTED', a.position ? lower(label(POSITIONS, a.position)) : 'you never told him how to sit');
     else if (!c.bleeds && risk && ['back', 'tilt'].includes(a.position)) add('DENT_POSITION_NOTED', lower(label(POSITIONS, a.position)));
     if (!a.vitals) add('DENT_NO_VITALS');
     if (!a.gloves) add('DENT_NO_GLOVES'); else if (before('touched', 'gloves')) add('DENT_NO_GLOVES', 'put on after you had touched his face');
@@ -110,6 +113,7 @@ export function stageErrors(stage, c, a) {
     if (dose.length) add('DENT_DOSE', dose.join(' and '));
     if (meds.length) { if (!has('allergies', a.asked)) add('DENT_NO_ALLERGY'); else if (before('medicine', 'allergies')) add('DENT_NO_ALLERGY', 'asked after the medicine was given'); }
     if (given('ibuprofen')) { if (!has('nsaid', a.asked)) add('DENT_NO_NSAID_CHECK'); else if (before('ibuprofen', 'nsaid')) add('DENT_NO_NSAID_CHECK', 'asked after the medicine was given'); }
+    if (given('acetaminophen') && !has('liver', a.asked)) add('DENT_ACET_NOTED');
     // A can wait, so he is fully assessed first. B and C only need the problem named: a danger sign does not wait for the rest (D27).
     if ((risk ? ['named'] : ['named', 'examined', 'questions', 'vitals']).some((x) => before('medicine', x))) add('DENT_ORDER_TREAT');
   }
@@ -131,6 +135,7 @@ export function stageErrors(stage, c, a) {
     else if (a.evac !== c.evac) add('DENT_EVAC', a.evac ? `you chose: ${lower(label(EVACS, a.evac))}` : 'never decided');
     else {
       if (risk && a.escort !== 'medic') add('DENT_ESCORT');
+      if (!risk && a.review !== 'nco') add('DENT_NO_REVIEW');
       if (!risk && !sameSet(a.returnIf, okIds(RETURN_IF))) add('DENT_RETURN_NOTED');
     }
     if ((risk ? ['redFlag'] : ['named', 'medicine', 'filled']).some((x) => before('evac', x))) add('DENT_ORDER_EVAC');
@@ -140,7 +145,7 @@ export function stageErrors(stage, c, a) {
     if (before('note', 'evac')) add('DENT_ORDER_NOTE');
     if (fields.some(empty)) add('DENT_DOC_MISSING');
     else {
-      const wrong = fields.filter((f) => (f.type === 'checks' ? !sameSet(d[f.id] || [], h[f.id]) : h[f.id] !== '' && d[f.id] !== h[f.id])).map((f) => lower(f.label));
+      const wrong = fields.filter((f) => (f.type === 'checks' ? !sameSet(d[f.id] || [], h[f.id]) : h[f.id] !== '' && d[f.id] !== h[f.id] && !(f.id === 'tooth' && a.replanted && d.tooth === a.store))).map((f) => lower(f.label));
       if (wrong.length) add('DENT_DOC_WRONG', wrong.join(', '));
     }
   }
@@ -193,8 +198,9 @@ export function judge(kind, value, c, a, extra) {
     return parts.length && !parts.includes(extra) ? bad('DENT_WRONG_TOOL', `The ${t.label.replace(/^[A-Z](?=[a-z])/, (s) => s.toLowerCase())} does not go there.`, `Place it on ${whereOf(t, c)}.`) : null;
   }
   if (kind === 'position') {
+    if (c.bleeds && value === 'up') return bad('DENT_POSITION_NOTED', 'Blood can still run down his throat.', label(POSITIONS, 'lean'), graded);
     if (c.bleeds) return value === 'lean' ? null : bad('DENT_POSITION', 'Blood would run down his throat.', label(POSITIONS, 'lean'), graded);
-    return c.evac === 'now' && value !== 'lean' ? bad('DENT_POSITION_NOTED', 'That can make a swollen airway worse.', 'Let him sit up.', graded) : null;
+    return c.evac === 'now' && has(value, ['back', 'tilt']) ? bad('DENT_POSITION_NOTED', 'That can make a swollen airway worse.', 'Let him sit up.', graded) : null;
   }
   if (kind === 'problem') {
     if (!extra || c.problems.includes(value)) return null;
@@ -203,13 +209,13 @@ export function judge(kind, value, c, a, extra) {
   if (kind === 'treatment') {
     const name = label(TREATMENTS, value);
     if (value === 'antibiotic' && !has('antibiotic', c.gives)) return c.protocol === 'lost' ? bad('DENT_MEDICINE', 'He has no fever and no swelling.', care.pain) : bad('DENT_MED_NOTED', 'Sources differ on an antibiotic for a jaw injury. Leave it to the provider.', care.pain, graded);
-    if (isMed(value) && !has(value, [...c.pain, 'antibiotic'])) return c.painNoted?.includes(value) ? bad('DENT_MED_NOTED', 'It makes bleeding easier, and he took a hard hit to the head.', care.pain, graded) : bad('DENT_MEDICINE', 'It is not safe for him.', care.pain);
+    if (isMed(value) && !has(value, [...c.pain, 'antibiotic'])) return c.painNoted?.includes(value) ? bad('DENT_MED_NOTED', 'It can make bleeding worse, and he took a hard hit to the head.', care.pain, graded) : bad('DENT_MEDICINE', 'It is not safe for him.', care.pain);
     return notNeeded(c, [value]).length ? bad('DENT_MED_NOTED', `Not needed here: ${lower(name)}.`, care.pain, graded) : null;
   }
   if (kind === 'sig') return value === 'prn6' ? null : bad('DENT_DOSE', 'That is not the dose on the dental card.', label(SIGS, 'prn6'));
   if (kind === 'absig') return value === 'q8' ? null : bad('DENT_DOSE', 'That is not the dose on the dental card.', label(ABSIGS, 'q8'));
   if (kind === 'fill') {
-    if (!c.fill) return value === 'filling' ? bad('DENT_FILL_WRONG', care.coach.DENT_FILL_WRONG, 'No filling') : null;
+    if (!c.fill) return value === 'filling' ? bad('DENT_FILL_WRONG', care.coach.DENT_FILL_WRONG, 'No filling') : ['gauze', 'irrigate'].includes(value) ? judge('treatment', value, c, a) : null;
     const next = STEP_IDS.find((v) => !has(v, a.fill)), core = has(value, CORE) || has(next, CORE);
     return !next || value === next || has(value, a.fill) ? null : bad(core ? 'DENT_FILL_STEPS' : 'DENT_FILL_NOTED', 'That step comes later.', `${label(FILL, next)} first.`, graded);
   }
@@ -217,6 +223,7 @@ export function judge(kind, value, c, a, extra) {
   if (kind === 'hold') return okIds(HOLDS).includes(value) ? null : bad('DENT_TOOTH_NOTED', value === 'root' ? 'Touching or scrubbing the root damages it.' : 'It dries out in his hand.', label(HOLDS, 'crown'), graded);
   if (kind === 'store') return okIds(STORES).includes(value) ? null : value === 'socket' ? bad('DENT_REPLANT', 'In the field the risk of infection is high.', 'In milk or saline') : bad('DENT_TOOTH', value === 'dry' ? 'The tooth dries out.' : 'A dentist may still want it.', 'In milk or saline');
   if (kind === 'evac') return value === c.evac ? null : value === 'now' ? bad('DENT_EVAC_NOTED', care.evacWhy.now, label(EVACS, c.evac), graded) : bad('DENT_EVAC', care.evacWhy[value], label(EVACS, c.evac));
+  if (kind === 'review') return value === 'nco' ? null : bad('DENT_NO_REVIEW', 'The ADTMC (p. 12) requires a review before you send anyone to dental.', label(REVIEWS, 'nco'));
   if (kind === 'escort') return c.evac !== 'now' || value === 'medic' ? null : bad('DENT_ESCORT', 'His airway can close on the way.', label(ESCORTS, 'medic'));
   if (kind === 'returnIf') return extra === false || RETURN_IF.find((r) => r.v === value).ok ? null : bad('DENT_RETURN_NOTED', 'The filling is temporary, and a tooth can still get infected.', 'Come back for swelling, fever, trouble swallowing, worse pain, or if the filling falls out.', graded);
   return null;
@@ -237,7 +244,7 @@ export function remaining(id, c, a) {
     }
     case 'filling': { const left = STEP_IDS.filter((v) => !has(v, a.fill)).length; return left ? [`finish the steps (${left} left)`] : sameSet(a.aftercare, okIds(AFTERCARE)) ? [] : ['tick what to tell him']; }
     case 'tooth': return [...(okIds(HOLDS).includes(a.hold) ? [] : ['choose how to handle it']), ...(okIds(STORES).includes(a.store) ? [] : ['choose where to keep it'])];
-    case 'evac': return a.evac !== c.evac ? ['decide where he goes'] : c.evac === 'now' ? (a.escort === 'medic' ? [] : ['choose who goes with him']) : sameSet(a.returnIf, okIds(RETURN_IF)) ? [] : ['tick when to come back'];
+    case 'evac': return a.evac !== c.evac ? ['decide where he goes'] : c.evac === 'now' ? (a.escort === 'medic' ? [] : ['choose who goes with him']) : [...(a.review === 'nco' ? [] : ['choose who reviews him with you']), ...(sameSet(a.returnIf, okIds(RETURN_IF)) ? [] : ['tick when to come back'])];
     case 'recheck': return a.rechecked ? [] : [...signs(a.retaken), ...(a.symptoms ? [] : ['have him swallow and speak'])];
     case 'note': return a.noteOk ? [] : ['fill in every field, then submit the entry'];
     default: return ['finish this step'];

@@ -22,7 +22,7 @@ function play(c, acts, a = pkg.newAnswers()) {
       if (kind === 'recheckAsk' && value === 'now') a.symptoms = true;
       if (kind === 'tool' && !wrong) { if (value === 'gloves') a.gloves = true; else inList(a.taken, value); }
       if (kind === 'again') { inList(a.retaken, value); pkg.record('tool', value, a, c); }
-      if (kind === 'sig') a.sig = value;
+      if (kind === 'sig' || kind === 'review') a[kind] = value;
       if (kind === 'treatment') inList(a.given, value);
       if (['returnIf', ...C.LISTS].includes(kind)) a[kind] = extra ? [...new Set([...a[kind], value])] : a[kind].filter((v) => v !== value);
       a.vitals = C.VITAL_TOOLS.every((t) => a.taken.includes(t)); a.rechecked = a.symptoms && C.VITAL_TOOLS.every((t) => a.retaken.includes(t));
@@ -46,7 +46,7 @@ const visit = (c) => ({
   treat: c.gives.map((v) => ['treatment', v]), sig: [['sig', 'prn6']], absig: c.gives.includes('antibiotic') ? [['absig', 'q8']] : [],
   filling: c.fill ? each('fill', C.FILL.map((x) => x.v)) : [], aftercare: c.fill ? each('aftercare', ['soft', 'temp']) : [],
   tooth: c.tooth ? [['hold', 'crown'], ['store', 'milk']] : [],
-  evac: [['evac', c.evac]], escort: c.evac === 'now' ? [['escort', 'medic']] : [], returnIf: c.evac === 'routine' ? each('returnIf', ['swell', 'worse']) : [],
+  evac: [['evac', c.evac]], review: c.evac === 'routine' ? [['review', 'nco']] : [], escort: c.evac === 'now' ? [['escort', 'medic']] : [], returnIf: c.evac === 'routine' ? each('returnIf', ['swell', 'worse']) : [],
   recheck: [...C.VITAL_TOOLS.map((t) => ['again', t]), ['recheckAsk', 'now']],
   note: [['doc', (a) => { const h = L.honestNote(c, a); return { ...h, evac: h.evac || 'none' }; }]], // the form wants an entry even where nothing was decided
 });
@@ -82,6 +82,8 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['C', () => ({ position: [['position', 'back']] }), ['DENT_POSITION'], ['M1']],
   ['C', () => ({ position: [['position', 'tilt']] }), ['DENT_POSITION'], ['M1']],
   ['C', () => ({ position: [] }), ['DENT_POSITION_NOTED'], []],
+  ['C', () => ({ position: [['position', 'up']] }), ['DENT_POSITION_NOTED'], []], // TCCC 4c: sitting up and/or leaning forward
+  ['B', () => ({ position: [['position', 'up']] }), [], []],
   ['B', () => ({ position: [['position', 'back']] }), ['DENT_POSITION_NOTED'], []],
   ['A', () => ({ position: [['position', 'back']] }), [], []],
   ['ABC', (c) => ({ vitals: without(V(c).vitals, 'watch') }), ['DENT_NO_VITALS'], ['M1']],
@@ -94,6 +96,8 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['ABC', (c) => ({ ask: without(V(c).ask, 'meds') }), ['DENT_NOT_ASKED'], ['M2']],
   ['A', (c) => ({ ask: without(V(c).ask, 'chest') }), ['DENT_NOT_ASKED'], ['M2']],
   ['C', (c) => ({ ask: without(V(c).ask, 'passed') }), ['DENT_ASK_NOTED'], []],
+  ['AB', (c) => ({ ask: without(V(c).ask, 'fever') }), ['DENT_NOT_ASKED'], ['M2']],
+  ['C', (c) => ({ ask: [...without(V(c).ask, 'fever'), ['ask', 'fever']] }), [], []], // he may be asked
   ['ABC', (c) => ({ exam: without(V(c).exam, 'open') }), ['DENT_NOT_EXAMINED'], ['M2']],
   ['C', (c) => ({ exam: without(V(c).exam, 'bite') }), ['DENT_NOT_EXAMINED'], ['M2']],
   ['C', (c) => ({ exam: without(V(c).exam, 'jaw') }), ['DENT_NOT_EXAMINED'], ['M2']],
@@ -122,6 +126,8 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['ABC', (c) => ({ ask: without(V(c).ask, 'allergies') }), ['DENT_NO_ALLERGY'], ['M3']],
   ['A', () => ({ ask: without(V(A).ask, 'nsaid') }), ['DENT_NO_NSAID_CHECK'], ['M3']],
   ['BC', (c) => ({ ask: without(V(c).ask, 'nsaid') }), [], []], // only ibuprofen needs that question
+  ['BC', (c) => ({ ask: without(V(c).ask, 'liver') }), ['DENT_ACET_NOTED'], []],
+  ['A', () => ({ ask: without(V(A).ask, 'liver') }), [], []], // only acetaminophen needs that one
   // M4
   ['A', () => ({ filling: [], aftercare: [] }), ['DENT_NO_FILLING'], ['M4']],
   ['A', () => ({ filling: without(V(A).filling, 'clean') }), ['DENT_FILL_STEPS'], ['M4']],
@@ -139,13 +145,15 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['C', () => ({ tooth: [['hold', 'crown'], ['store', 'socket']] }), ['DENT_REPLANT'], ['M5']],
   ['C', () => ({ tooth: [['hold', 'crown'], ['store', 'socket'], ['store', 'milk']] }), ['DENT_REPLANT'], ['M5']],
   ['C', () => ({ tooth: [['hold', 'root'], ['store', 'milk']] }), ['DENT_TOOTH_NOTED'], []],
-  ['A', () => ({ evac: [['evac', 'none']], returnIf: [] }), ['DENT_EVAC'], ['M5']],
-  ['A', () => ({ evac: [['evac', 'now']], returnIf: [] }), ['DENT_EVAC_NOTED'], []], // ADTMC L-2 says Dentist or AEM Now, so never a NO-GO (D31)
+  ['A', () => ({ evac: [['evac', 'none']], review: [], returnIf: [] }), ['DENT_EVAC'], ['M5']],
+  ['A', () => ({ evac: [['evac', 'now']], review: [], returnIf: [] }), ['DENT_EVAC_NOTED'], []], // ADTMC L-2 says Dentist or AEM Now, so never a NO-GO (D31)
   ['BC', () => ({ evac: [['evac', 'wait']], escort: [] }), ['DENT_EVAC'], ['M5']],
   ['BC', () => ({ evac: [['evac', 'routine']], escort: [] }), ['DENT_EVAC'], ['M5']],
   ['BC', () => ({ escort: [['escort', 'alone']] }), ['DENT_ESCORT'], ['M5']],
   ['BC', () => ({ escort: [] }), ['DENT_ESCORT'], ['M5']],
   ['A', () => ({ returnIf: each('returnIf', ['swell']) }), ['DENT_RETURN_NOTED'], []],
+  ['A', () => ({ review: [] }), ['DENT_NO_REVIEW'], ['M5']], // ADTMC p. 12
+  ['A', () => ({ review: [['review', 'none']] }), ['DENT_NO_REVIEW'], ['M5']],
   // M6
   ['ABC', () => ({ note: [] }), ['DENT_DOC_MISSING'], ['M6']],
   ['ABC', (c) => ({ note: [['doc', (a) => ({ ...L.honestNote(c, a), when: 'none' })]] }), ['DENT_DOC_WRONG'], ['M6']],
@@ -209,11 +217,22 @@ test('C’s second vital signs are worse until the bleeding is controlled; then 
   play(CC, each('airway', ['gauze']), bad); assert.deepEqual([bad.retaken, bad.symptoms, bad.rechecked, bad.order.recheck], [[], false, false, undefined]); assert.ok(bad.redo);
   play(CC, V(CC).recheck, bad); assert.equal(pkg.reading(CC, bad, 'spo2', 1), CC.readings.spo2[1]); assert.ok(!codes(CC, bad).includes('DENT_NO_RECHECK'));
 });
+test('gauze or a rinse from the filling screen is a treatment when there is no tooth to fill', () => {
+  const others = Object.keys(V(CC)).filter((k) => !['gloves', 'airway', 'bleeding'].includes(k)), a = did(CC, { early: each('fill', ['gauze', 'irrigate']) }, ['gloves', 'airway', 'early', ...others]);
+  assert.deepEqual(a.fill, []); assert.deepEqual(a.given.slice(0, 2), ['gauze', 'irrigate']); assert.deepEqual(codes(CC, a).filter((x) => x !== 'DENT_MED_NOTED'), [], 'it controls the bleeding, and no filling was started');
+  assert.equal(pkg.judge('fill', 'gauze', B, pkg.newAnswers(), true).code, 'DENT_WRONG_TOOL'); assert.equal(pkg.judge('fill', 'filling', B, pkg.newAnswers(), true).code, 'DENT_FILL_WRONG');
+});
+test('C asked how he feels while still bleeding: once it is controlled he is asked again', () => {
+  const a = did(CC, { bleeding: [], recheck: [['recheckAsk', 'now']] }); assert.equal(a.symptoms, true);
+  play(CC, each('airway', ['gauze']), a); assert.deepEqual([a.symptoms, a.redo], [false, true]);
+  play(CC, [['recheckAsk', 'now'], ['treatment', 'gauze']], a); assert.equal(a.symptoms, true, 'more gauze after that changes nothing');
+});
 test('the note is judged on what this learner found and did', () => {
   const a = did(B, { exam: [], airway: each('airway', ['voice', 'breath', 'blood']), treat: [['treatment', 'acetaminophen']], absig: [] });
   assert.ok(!codes(B, a).includes('DENT_DOC_WRONG'), codes(B, a).join()); assert.deepEqual(L.honestNote(B, a).findings, ['fever']); assert.deepEqual(L.honestNote(B, a).given, ['acetaminophen']);
   assert.deepEqual(L.honestNote(A, did(A)).given, ['ibuprofen', 'filling']); assert.deepEqual(L.honestNote(CC, did(CC)).given, ['gauze', 'acetaminophen']);
   const back = did(CC, { tooth: [['store', 'socket'], ['store', 'milk']] }); assert.equal(L.honestNote(CC, back).tooth, 'socket');
+  for (const tooth of ['socket', 'milk']) { back.doc = { ...L.honestNote(CC, back), tooth }; assert.deepEqual(codes(CC, back).filter((x) => x.startsWith('DENT_DOC')), [], `put back, then moved to milk: ${tooth} is true`); }
 });
 test('screens opened for the wrong patient, with nothing done there, record nothing', () => { for (const c of pkg.CASES) { const a = did(c); assert.equal(c.fill ? 8 : 0, a.fill.length); assert.equal(!!c.tooth, !!a.store); } });
 
@@ -229,7 +248,7 @@ test('a wrong pick the end grading reports is not logged twice', () => {
   }
 });
 test('coached steps: each becomes complete by doing it right, in order', () => {
-  const group = { airway: ['gloves', 'airway', 'bleeding', 'position'], vitals: ['vitals'], ask: ['ask'], look: ['exam'], identify: ['identify'], treat: ['treat', 'sig', 'absig'], filling: ['filling', 'aftercare'], tooth: ['tooth'], evac: ['evac', 'escort', 'returnIf'], recheck: ['recheck'] };
+  const group = { airway: ['gloves', 'airway', 'bleeding', 'position'], vitals: ['vitals'], ask: ['ask'], look: ['exam'], identify: ['identify'], treat: ['treat', 'sig', 'absig'], filling: ['filling', 'aftercare'], tooth: ['tooth'], evac: ['evac', 'review', 'escort', 'returnIf'], recheck: ['recheck'] };
   for (const c of pkg.CASES) { const a = pkg.newAnswers(), v = V(c); for (const f of pkg.forCase(C.FLOW, c).filter((x) => x.id !== 'note')) { assert.equal(pkg.stepDone(f.id, c, a), false, `${c.id} ${f.id} before`); play(c, group[f.id].flatMap((g) => v[g]), a); assert.deepEqual(pkg.remaining(f.id, c, a), [], `${c.id} ${f.id} after`); } }
   assert.deepEqual(pkg.CASES.map((c) => pkg.forCase(C.FLOW, c).map((f) => f.id).join(' ')), ['airway vitals ask look identify treat filling evac recheck note', 'airway vitals ask look identify treat evac recheck note', 'airway vitals ask look identify treat tooth evac recheck note']);
 });
@@ -241,12 +260,18 @@ test('every patient has an answer for every question, a result for every check, 
     const base = c.vitalsNote.find((v) => v.v === 'base').t; C.VITAL_TOOLS.forEach((t) => c.readings[t][0].replace('Temp ', '').split(', ').forEach((r) => assert.ok(base.includes(r), `${c.id} note entry lacks ${r}`)));
   }
 });
-test('one right option in every single-choice list', () => { for (const c of pkg.CASES) for (const [kind, list] of [['sig', C.SIGS], ['absig', C.ABSIGS], ['evac', C.EVACS], ...(c.evac === 'now' ? [['escort', C.ESCORTS]] : [])]) assert.equal(list.filter((o) => !pkg.judge(kind, o.v, c, pkg.newAnswers())).length, 1, `${c.id} ${kind}`); });
+test('one right option in every single-choice list', () => { for (const c of pkg.CASES) for (const [kind, list] of [['sig', C.SIGS], ['absig', C.ABSIGS], ['evac', C.EVACS], ...(c.evac === 'now' ? [['escort', C.ESCORTS]] : [['review', C.REVIEWS]])]) assert.equal(list.filter((o) => !pkg.judge(kind, o.v, c, pkg.newAnswers())).length, 1, `${c.id} ${kind}`); });
 test('every problem on the task sheet is offered, with the sign that sets it apart', () => { assert.equal(C.PROBLEMS.length, 8); C.PROBLEMS.forEach((p) => assert.ok(p.sign.length > 15, p.v)); assert.deepEqual(pkg.CASES.map((c) => c.problems.join()), ['filling', 'wisdom', 'broken,avulsed']); });
 test('the tray holds no more than 12 items, and every item has a use', () => { assert.ok(C.TOOLS.length <= 12); C.TOOLS.filter((t) => t.treat).forEach((t) => Object.entries(t.at || { treat: 'treatment' }).forEach(([view, kind]) => { assert.ok(C.ACTIONS.some((x) => x.id === view), t.id); if (kind === 'treatment') assert.ok(C.TREATMENTS.some((x) => x.v === t.id), t.id); if (kind === 'fill') assert.ok(C.FILL.some((x) => x.v === t.id), t.id); })); });
 test('doses are the sources’ own', () => {
   const med = JSON.stringify(C.REFERENCE.pages); for (const t of ['200 mg', '325 mg', '2 tablets every 6 hours', '1,600 mg', '2.6 g', '500 mg every 8 hours for 3 to 7 days', 'Simulated']) assert.ok(med.includes(t), t);
   assert.match(C.SIGS.find((s) => s.v === 'prn6').t, /2 tablets every 6 hours/); assert.match(C.ABSIGS.find((s) => s.v === 'q8').t, /500 mg every 8 hours for 3 to 7 days/);
+});
+test('what the medic trainer corrected stays corrected', () => {
+  const trauma = JSON.stringify([C.CARE.trauma, CC]); assert.doesNotMatch(trauma, /have him bite down|bites down/i); assert.match(C.ERRORS.DENT_BLEEDING.coach, /Do not have him bite down/); assert.match(C.CARE.trauma.askNotes.passed, /does not rule out/);
+  assert.ok(!pkg.forCase(C.QUESTIONS, CC).find((q) => q.id === 'fever').need, 'a man hit 20 minutes ago is not failed over fever'); assert.match(C.TASK.cautions.join(), /emergency airway intervention/);
+  const card = JSON.stringify(C.REFERENCE.pages); for (const t of ['liver disease', 'abscess', 'next workday']) assert.ok(card.includes(t), t);
+  for (const c of pkg.CASES) { assert.match(c.found.blood, /dentures or retainer/, c.id); assert.match(c.found.open, /tongue/, c.id); }
 });
 test('the card says where the filling steps come from', () => { const p = C.REFERENCE.pages.find((x) => x.v === 'card-fill'); assert.match(p.source, /Navy/); assert.match(p.source, /not current Army doctrine/); });
 test('reference pages that are pictures are in the app’s own files', () => { for (const p of C.REFERENCE.pages.filter((x) => x.src)) { const f = readFileSync(new URL(`../engine/src/${p.src}`, import.meta.url)); assert.equal(f.toString('latin1', 0, 4) + f.toString('latin1', 8, 12), 'RIFFWEBP', p.src); } });

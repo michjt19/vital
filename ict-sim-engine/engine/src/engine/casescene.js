@@ -380,7 +380,7 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
     },
     thermo() {
       if (mouth) { // a forehead thermometer: his mouth is what is being looked after
-        const brow = joint('head').add(facing(0.012, 0.075, 0.112)), away = facing(0.25, 0.3, 1).normalize();
+        const brow = joint('head').add(mouth.turned(V(0.012, 0.075, 0.112))), away = mouth.turned(V(0.25, 0.3, 1)).normalize();
         part(new THREE.CylinderGeometry(0.011, 0.014, 0.022, 28), 0xf4f2ec, brow.clone().addScaledVector(away, 0.012), away); part(new THREE.BoxGeometry(0.026, 0.05, 0.026), 0x2f7f86, brow.clone().addScaledVector(away, 0.046), away); return;
       }
       const lips = joint('head').add(facing(0, -0.022, 0.108)), along = facing(0.35, -0.3, 1).normalize();
@@ -395,7 +395,7 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
     foot: () => feet[0].clone().add(V(0, 0.03, 0)), thigh: () => joint('thigh_l').lerp(joint('calf_l'), 0.5).add(V(0, 0.08, 0)), chest: () => joint('neck_01').lerp(joint('spine_03'), 0.4),
     knee: () => (knee ? knee.at.clone() : joint('calf_l')),
   };
-  if (wound) SPOTS[spec.site] = () => wound.at.clone(); if (mouth) { SPOTS.mouth = () => mouth.at(); SPOTS.head = () => joint('head').add(facing(0, 0.085, 0.1)); }
+  if (wound) SPOTS[spec.site] = () => wound.at.clone(); if (mouth) { SPOTS.mouth = () => mouth.at(); SPOTS.head = () => joint('head').add(mouth.turned(V(0, 0.085, 0.1))); }
   if (belly) ['belly', ...belly.areas].forEach((k) => { SPOTS[k] = () => belly.spot(k); });
   SPOTS.site = SPOTS[spec.site];
 

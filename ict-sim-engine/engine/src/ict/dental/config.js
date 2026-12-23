@@ -1,13 +1,14 @@
 // ict/dental/config.js — 081-68W-0168 Treat Dental Emergencies, as a sick-call case.
 // Sources: TE&O outline 081-68W-0168 (report date 27 Feb 2026, public release) for the measures, performance steps, DANGER, WARNING and CAUTION;
-// the JTS-hosted guideline "Management of Dental Emergencies in the Deployed Setting" (V1, 17 Nov 2026; "dental CPG" below) pp. 3, 11-12, 64-66, 82-83,
-// 107, 147; MEDCOM Pam 40-7-21 (ADTMC) L-2 (pp. 162-163), pp. 12-14, 181, 183; TCCC Guidelines 01 May 2026, section 4c; JTS CPG 63 (pp. 10, 21).
-// Filling steps and some signs: Navy Dental Technician Vol. 1 (NAVEDTRA 12572) ch. 6 and Hospital Corpsman (NAVEDTRA 14295) p. 4-55, older manuals
+// the JTS-hosted guideline "Management of Dental Emergencies in the Deployed Setting" (V1, 17 Nov 2026; "dental CPG" below) pp. 3, 10-12, 19, 55, 64-66,
+// 82-83, 107-108, 147; MEDCOM Pam 40-7-21 (ADTMC) L-2 (pp. 162-163), pp. 12-14, 87, 181, 183; TCCC Guidelines 01 May 2026, section 4c; JTS CPG 63 (pp. 4,
+// 10, 21).
+// Filling steps and some signs: Navy Dental Technician, Volume 1, ch. 6, Hospital Corpsman 1 & C (10670-C) and Hospital Corpsman (14295) p. 4-55, older manuals
 // read on a third-party site, not current Army doctrine (D31).
 // Patients, what they say, vital signs and findings are SIMULATED scenario values, not clinical thresholds.
 // Three patients (D31): CASES holds what each one says, shows and needs; CARE holds the words that belong to one of them. A list item with
 // `for` is offered only to that patient; one without is offered to all.
-// NEED SOURCE: a current military source for placing a temporary filling; eating and drinking before jaw surgery; antibiotics for a broken jaw.
+// NEED SOURCE: a current military source for placing a temporary filling; how soon a lost filling must be seen; eating and drinking before jaw surgery; antibiotics for a broken jaw.
 
 export const VERSION = '0.1.0';
 
@@ -17,8 +18,8 @@ export const TASK = {
   summary: 'A tooth or jaw problem at sick call: protect the airway first, look in the mouth, name the problem, ease the pain, and get him to a dentist at the right speed.',
   conditions: 'You are a medic in an operational environment treating a patient with a general medical complaint. You have been tasked by a medical supervisor to treat a patient who requires care for a dental emergency. You are provided with irrigating syringe, examination gloves, catch basin, sterile gauze sponge, and Standard Form 600, Electronic Medical Records (EMR) or Tactical Combat Casualty Care (TCCC) Card. In this simulation the local protocol is a simulated aid station dental card.', // last sentence is VITAL's own; the MOPP 4 line is left out
   standards: 'Treat dental emergencies in accordance with (IAW) Dental Service Support In a Theater of Operations FM 4-02.19, and local Standard Operating Procedures (SOP), while adhering to all performance steps with 100% accuracy, utilizing GO/NO-GO criteria.',
-  cautions: ['Jaw fractures and dislocations can cause sudden airway obstruction resulting in death. Maintain constant airway monitoring.', 'Control bleeding in the mouth before any other dental issue.', 'Evacuate patients with severe facial swelling immediately. Do not put a knocked-out tooth back in the field.', 'Wear gloves and eye protection.'],
-  refs: ['TE&O 081-68W-0168 Treat Dental Emergencies (27 Feb 2026)', 'Management of Dental Emergencies in the Deployed Setting, JTS-hosted guideline (V1, 17 Nov 2026)', 'MEDCOM Pam 40-7-21, Algorithm-Directed Troop Medical Care, L-2 (pp. 162-163), acetaminophen (p. 181) and ibuprofen (p. 183)', 'TCCC Guidelines (01 May 2026), airway management', 'JTS CPG 63, Traumatic Brain Injury Management in Prolonged Field Care (06 Dec 2017)', 'Navy Dental Technician Vol. 1 (NAVEDTRA 12572), chapter 6: older manual, filling steps only'],
+  cautions: ['Jaw fractures and dislocations can cause sudden airway obstruction resulting in death. Maintain constant airway monitoring and be prepared for emergency airway intervention.', 'Control bleeding in the mouth before any other dental issue.', 'Evacuate patients with severe facial swelling immediately.', 'In the field, never put a knocked-out tooth back in its socket.', 'Wear gloves and eye protection.'],
+  refs: ['TE&O 081-68W-0168 Treat Dental Emergencies (27 Feb 2026)', 'ATP 4-02.19, Dental Services (14 Aug 2020)', 'Management of Dental Emergencies in the Deployed Setting, JTS-hosted guideline (V1, 17 Nov 2026)', 'MEDCOM Pam 40-7-21, Algorithm-Directed Troop Medical Care, L-2 (pp. 162-163), specialty referral (p. 12), acetaminophen (p. 181) and ibuprofen (p. 183)', 'TCCC Guidelines (01 May 2026), airway management', 'JTS CPG 63, Traumatic Brain Injury Management in Prolonged Field Care (06 Dec 2017)', 'Navy Dental Technician, Volume 1, chapter 6, and Hospital Corpsman 1 & C (10670-C): older manuals read on a third-party site, not current Army doctrine (filling steps and some signs)', 'Navy Hospital Corpsman (14295), p. 4-55: older manual, signs of a dislocated jaw'],
   equipment: ['Exam gloves and eye protection', 'Irrigating syringe', 'Sterile gauze', 'Catch basin', 'Vital signs equipment', 'Temporary filling kit', 'Pain medicine and amoxicillin', 'SF 600 practice entry'],
   scopeIn: ['Lost filling: a patient who can wait for a dentist', 'Infected wisdom tooth: a patient who cannot', 'Broken jaw and knocked-out tooth: a patient whose airway is at risk'],
   scopeOut: ['Dentist work: numbing, draining, pulling or replanting a tooth, setting a jaw', 'Suction and surgical airway', 'The other problems on the task sheet as patients: they are taught when you name the problem'],
@@ -39,7 +40,7 @@ export const OBJECTIVES = MEASURES.map((m, i) => ({ text: m.title, steps: [`P${i
 const E = (measure, critical, title, coach) => ({ measure, critical, title, coach });
 export const ERRORS = {
   DENT_AIRWAY: E('M1', true, 'Airway and bleeding not fully checked', 'Check all four, every time: voice and swallowing, breathing, blood and loose teeth, and swelling under the jaw.'), // TE&O 1a-1c; dental CPG p. 82
-  DENT_BLEEDING: E('M1', true, 'Bleeding in the mouth not controlled', 'Press gauze over the socket and have him bite down firmly. Blood in the mouth can close the airway, so it comes before any other dental problem.'), // TE&O DANGER; dental CPG p. 147; Navy ch. 6
+  DENT_BLEEDING: E('M1', true, 'Bleeding in the mouth not controlled', 'Press folded gauze firmly on the socket and keep the pressure on. Do not have him bite down hard on it: his jaw may be broken. Blood in the mouth can close the airway, so it comes before any other dental problem.'), // TE&O DANGER; pressure and gauze: dental CPG p. 147. Biting on gauze is for a pulled tooth (dental CPG p. 19); not with a broken jaw is the builder's inference (D31)
   DENT_POSITION: E('M1', true, 'Position that puts his airway at risk', 'Let a patient with a face injury sit up and lean forward, so blood runs out of the mouth and not down the throat.'), // TCCC 4c
   DENT_POSITION_NOTED: E('M1', false, 'Position not the best one for his airway', 'Let him sit up in whatever position keeps his airway clear. With blood in the mouth, have him lean forward.'), // TCCC 4c
   DENT_NO_VITALS: E('M1', true, 'First vital signs not taken', 'Take a full set at every visit. Fever and a fast pulse show an infection that has spread, and your recheck needs something to compare to.'), // dental CPG p. 10; D27
@@ -47,7 +48,7 @@ export const ERRORS = {
   DENT_ORDER_LIFE: E('M1', true, 'Life threats not dealt with first', 'Finish the airway checks, and control any bleeding, before medicine, a filling or a tooth.'), // TE&O DANGER, Remarks
   DENT_NO_RECHECK: E('M1', true, 'Airway not checked again', 'Keep watching a patient whose airway is at risk: a full second set of vital signs, and have him swallow and speak again.'), // TE&O DANGER: constant airway monitoring
   DENT_RECHECK_NOTED: E('M1', false, 'Patient not rechecked', 'Take the vital signs again and ask how he feels before he leaves.'), // no source requires it for him (D31)
-  DENT_NOT_ASKED: E('M2', true, 'A required question was not asked', 'Ask when it started, how bad the pain is, and about fever and medicines.'), // TE&O Notes (time of injury); ADTMC p. 13, L-2; dental CPG p. 12
+  DENT_NOT_ASKED: E('M2', true, 'A required question was not asked', 'Ask when it started, how bad the pain is, and about fever and medicines.'), // TE&O Notes (time of injury); ADTMC pp. 13, 14 note 5, L-2
   DENT_ASK_NOTED: E('M2', false, 'Did not ask whether he passed out', 'A hit hard enough to break a jaw can injure the brain too. Ask whether he passed out, and about headache or neck pain.'),
   DENT_ALLERGY_NOTED: E('M2', false, 'Allergies not asked', 'Ask every patient about allergies and write them down.'), // no medicine given (D27)
   DENT_NOT_EXAMINED: E('M2', true, 'Mouth or jaw not examined', 'Look inside the mouth. After a hit to the face, also check how the teeth meet and feel along the jaw.'), // TE&O 2; dental CPG p. 3
@@ -62,6 +63,7 @@ export const ERRORS = {
   DENT_DOSE: E('M3', true, 'Medicine directions wrong or missing', 'Give the directions on the dental card.'), // ADTMC pp. 181, 183; dental CPG p. 66
   DENT_NO_ALLERGY: E('M3', true, 'Allergies not checked before medicine', 'Ask about allergies before you give any medicine.'), // ADTMC p. 14 note 5
   DENT_NO_NSAID_CHECK: E('M3', true, 'Did not check that ibuprofen is safe for him', 'Before ibuprofen, ask about asthma, stomach bleeding, and any bad reaction to aspirin or ibuprofen.'), // ADTMC pp. 14, 183
+  DENT_ACET_NOTED: E('M3', false, 'Did not check that acetaminophen is safe for him', 'Before acetaminophen, ask about liver or kidney disease and heavy drinking.'), // ADTMC pp. 14, 181; noted until Sam decides (D31)
   DENT_MED_NOTED: E('M3', false, 'Treatment he does not need', 'Give what the problem calls for, and nothing extra.'), // sources silent or split (D31)
   DENT_ORDER_TREAT: E('M3', true, 'Medicine given too early', 'Find out what is wrong before you give medicine.'), // TE&O steps 2, then 3
   DENT_NO_FILLING: E('M4', true, 'Temporary filling not placed', 'A lost filling with no infection gets a temporary filling until a dentist can fix it.'), // TE&O 4; dental CPG p. 55
@@ -71,11 +73,12 @@ export const ERRORS = {
   DENT_ORDER_FILL: E('M4', true, 'Filling placed too early', 'Name the problem before you fill a tooth.'), // TE&O steps 2, then 4
   DENT_TOOTH: E('M5', true, 'Knocked-out tooth not stored the right way', 'Send the tooth with him in milk or saline. It must not dry out.'), // TE&O WARNING, CAUTION
   DENT_REPLANT: E('M5', true, 'Knocked-out tooth put back in the socket', 'Never put a tooth back in the field: the risk of infection is high. A dentist decides that later.'), // TE&O WARNING
-  DENT_TOOTH_NOTED: E('M5', false, 'Tooth not handled by the crown', 'Hold it by the crown, the white part you chew with. Touching or scrubbing the root damages it. Rinse it gently with sterile saline.'), // dental CPG p. 107
+  DENT_TOOTH_NOTED: E('M5', false, 'Tooth not handled by the crown', 'Hold it by the crown, the white part you can see. Touching or scrubbing the root damages it. Rinse it gently with sterile saline.'), // dental CPG p. 107
   DENT_EVAC: E('M5', true, 'Wrong place or wrong speed', 'Spreading infection, a broken jaw or bleeding goes now. A lost filling with no infection goes to a routine dental visit.'), // TE&O 5, WARNING; dental CPG p. 11
-  DENT_EVAC_NOTED: E('M5', false, 'Sent faster than he needs', 'A routine dental visit is enough when there is no infection and no pulp showing.'), // no source in hand gives his speed; ADTMC L-2 says Dentist or AEM Now (D31)
+  DENT_EVAC_NOTED: E('M5', false, 'Sent faster than he needs', 'A routine dental visit is enough when there is no infection and no pulp showing.'), // only an older Navy manual gives his speed, the next work day; ADTMC L-2 says Dentist or AEM Now (D31)
   DENT_ESCORT: E('M5', true, 'Sent without a medic to watch his airway', 'Send a medic with him. His airway can close on the way.'), // TE&O DANGER, WARNING; dental CPG p. 83
-  DENT_RETURN_NOTED: E('M5', false, 'Not told when to come back', 'Tell him to come back the same day for swelling, fever, trouble swallowing or worse pain.'), // dental CPG p. 10
+  DENT_NO_REVIEW: E('M5', true, 'Sent to dental without a review', 'Review him with your supervising NCO or provider before you send him to dental.'), // ADTMC p. 12, Specialty Referral: "required"; graded like D25
+  DENT_RETURN_NOTED: E('M5', false, 'Not told when to come back', 'Tell him to come back the same day for swelling, fever, trouble swallowing or worse pain.'), // danger signs: dental CPG pp. 10-11, ADTMC p. 162; telling him to come back for them is the builder's call (D31)
   DENT_ORDER_EVAC: E('M5', true, 'Decided too early', 'Find out what is wrong first, then decide where he goes.'),
   DENT_DOC_MISSING: E('M6', true, 'Documentation incomplete', 'Fill in every field.'), // TE&O 6b
   DENT_DOC_WRONG: E('M6', true, 'Documentation does not match the visit', 'Record what you found and what you actually did.'), // TE&O 6a
@@ -114,13 +117,14 @@ export const REFERENCE = {
   pages: [
     { v: 'card-med', t: 'Dental card: medicines', source: `${CARD} Doses: MEDCOM Pam 40-7-21, pp. 181 and 183; JTS-hosted dental emergencies guideline (Nov 2026), pp. 64-66.`, card: [
       ['Ibuprofen 200 mg', ['2 tablets every 6 hours as needed for pain. No more than 1,600 mg in a day.', 'Not with asthma, stomach bleeding, or a bad reaction to aspirin or ibuprofen.']],
-      ['Acetaminophen 325 mg', ['2 tablets every 6 hours as needed for pain or fever. No more than 2.6 g in a day.', 'Use it when ibuprofen is not safe.']],
-      ['Amoxicillin 500 mg', ['500 mg every 8 hours for 3 to 7 days. Check him again after 3 days.', 'For fever or swelling that is spreading. Not for tooth pain alone.', 'Penicillin allergy: do not give it. Call the provider.']],
+      ['Acetaminophen 325 mg', ['2 tablets every 6 hours as needed for pain or fever. No more than 2.6 g in a day.', 'Use it when ibuprofen is not safe.', 'Not with liver disease. Ask the provider first if he drinks heavily or has kidney disease.']],
+      ['Amoxicillin 500 mg', ['500 mg every 8 hours for 3 to 7 days. Check him again after 3 days.', 'For fever, spreading swelling, or an abscess when he cannot see a dentist soon. Not for tooth pain alone.', 'Penicillin allergy: do not give it. Call the provider.']],
     ] },
-    { v: 'card-fill', t: 'Dental card: temporary filling', source: `${CARD} Steps adapted from older Navy training manuals (Dental Technician, NAVEDTRA 12572 and 10670-C). They are not current Army doctrine: follow your unit’s protocol.`, card: [
+    { v: 'card-fill', t: 'Dental card: temporary filling', source: `${CARD} Steps adapted from older Navy training manuals (Dental Technician, Volume 1, and Hospital Corpsman 1 & C). They are not current Army doctrine: follow your unit’s protocol.`, card: [
       ['When', ['A filling fell out, the hole is clean, no pulp is showing, and there is no swelling, pus or fever.']],
       ['How', ['1. Clean out loose bits gently.', '2. Rinse with warm water.', '3. Pack gauze around the tooth to keep it dry.', '4. Dry the hole with cotton.', '5. Mix the filling as the kit says.', '6. Place it gently. Do not press hard.', '7. Smooth it with damp cotton.', '8. Have him bite together and check it is not too high.']],
-      ['Tell him', ['Nothing solid for 2 hours. Then chew on the other side.', 'It is temporary. A dentist still has to fix the tooth: book a routine dental visit.']],
+      ['Tell him', ['Nothing solid for 2 hours. Then chew on the other side.', 'It is temporary. A dentist still has to fix the tooth: book a routine dental visit, the next workday if you can.']],
+      ['Before he leaves', ['Review him with your supervising NCO or provider (MEDCOM Pam 40-7-21, p. 12).']],
     ] },
     { v: 'l2-instructions', t: 'ADTMC L-2 Dental Problems: instructions', src: 'assets/adtmc/l-2-instructions.webp', page: 162 },
     { v: 'l2-algorithm', t: 'ADTMC L-2 Dental Problems: algorithm', src: 'assets/adtmc/l-2-algorithm.webp', page: 163 },
@@ -153,35 +157,38 @@ export const ORDER_CODES = { DENT_NO_GLOVES: 'gloves', DENT_ORDER_LIFE: 'airway'
 export const AIRWAY = [
   { v: 'voice', t: 'Have him say his name and swallow', topic: 'his voice and swallowing' }, // voice change, trouble speaking or swallowing, drooling: dental CPG p. 82
   { v: 'breath', t: 'Watch and listen to him breathe', topic: 'his breathing' }, // TE&O 1c
-  { v: 'blood', t: 'Look for blood, loose teeth and pieces', topic: 'for blood and loose teeth' }, // TE&O 1a, WARNING
+  { v: 'blood', t: 'Look for blood, loose teeth, pieces, and dentures or a retainer', topic: 'for blood and loose teeth' }, // TE&O 1a, WARNING (displaced dental appliances, aspirated teeth); dental CPG p. 19
   { v: 'neck', t: 'Feel under the jaw and down the neck', topic: 'under the jaw' }, // floor-of-mouth and neck swelling: dental CPG pp. 11, 82
 ];
 export const POSITIONS = [
   { v: 'back', t: 'Flat on his back' },
   { v: 'lean', t: 'Sitting up, leaning forward over the basin' }, // TCCC 4c
   { v: 'tilt', t: 'Sitting with his head tipped back' },
+  { v: 'up', t: 'Sitting up straight' }, // TCCC 4c
 ];
 
 // ---------- 2. Name the problem ----------
 export const OPENER = { id: 'opener', label: 'What’s going on today?' };
-// need: 'M2' = required; 'med' = before any medicine (nsaid: before ibuprofen only); 'note' = noted if left out; none = context only.
+// need: 'M2' = required; 'med' = before any medicine (nsaid: before ibuprofen only); 'acet' = noted if acetaminophen is given without it; 'note' = noted if left out; none = context only.
 export const QUESTIONS = [
   { id: 'when', label: 'When did it start, or when did it happen?', need: 'M2', topic: 'when it started' }, // TE&O Notes: document time of injury
   { id: 'pain', label: 'How bad is the pain, from 0 to 10?', need: 'M2', topic: 'how bad the pain is' }, // ADTMC p. 13; severe pain is an L-2 red flag
   { id: 'trigger', label: 'What makes it hurt?' },
-  { id: 'fever', label: 'Any fever or chills?', need: 'M2', topic: 'fever' }, // dental CPG pp. 10, 65
+  { id: 'fever', label: 'Any fever or chills?', need: 'M2', for: ['lost', 'infection'], topic: 'fever' }, // dental CPG pp. 10, 65
+  { id: 'fever', label: 'Any fever or chills?', for: ['trauma'] }, // a hit to the face 20 minutes ago: he may be asked, and is never failed for it
   { id: 'chest', label: 'Any chest pain, sweating or trouble breathing?', need: 'M2', for: ['lost'], topic: 'chest pain' }, // jaw or tooth pain can be the heart: ADTMC L-2, p. 162
   { id: 'passed', label: 'Did you pass out? Any headache or neck pain?', need: 'note', for: ['trauma'], topic: 'passing out' },
-  { id: 'meds', label: 'Are you taking any medicine?', need: 'M2', topic: 'medicines' }, // sent with him: dental CPG p. 12
+  { id: 'meds', label: 'Are you taking any medicine?', need: 'M2', topic: 'medicines' }, // ADTMC p. 14 note 5
   { id: 'allergies', label: 'Do you have any allergies?', need: 'med', topic: 'allergies' }, // ADTMC p. 14 note 5
   { id: 'nsaid', label: 'Any asthma, stomach bleeding, or a bad reaction to aspirin or ibuprofen?', need: 'med', topic: 'asthma, stomach bleeding and aspirin reactions' }, // ADTMC p. 183
+  { id: 'liver', label: 'Any liver or kidney disease? Do you drink heavily?', need: 'acet', topic: 'liver, kidneys and heavy drinking' }, // ADTMC p. 181
   { id: 'knee', label: 'Does your knee bother you when you run?', wrong: true },
   { id: 'sleep', label: 'What time did you go to bed last night?', wrong: true },
   { id: 'vision', label: 'Do you wear contact lenses?', wrong: true },
   { id: 'boots', label: 'Do your boots fit?', wrong: true },
 ];
 export const EXAM = [
-  { v: 'open', t: 'Look inside his mouth', topic: 'look inside his mouth' },
+  { v: 'open', t: 'Look inside his mouth and under his tongue', topic: 'look inside his mouth' }, // floor-of-mouth swelling: dental CPG pp. 11, 82
   { v: 'bite', t: 'Ask him to bite his teeth together', topic: 'check how his teeth meet' }, // dental CPG p. 3
   { v: 'jaw', t: 'Feel along both sides of the jaw', topic: 'feel along the jaw' }, // TE&O 2e, 2f
 ];
@@ -264,10 +271,16 @@ export const ESCORTS = [
   { v: 'alone', t: 'He can ride on his own' },
   { v: 'medic', t: 'A medic, who keeps watching his airway' },
 ];
+// Who reviews him with the medic before he goes to dental (ADTMC p. 12). Shown only for the routine visit: 'now' already tells the provider.
+export const REVIEWS = [
+  { v: 'leader', t: 'The patient’s squad leader' },
+  { v: 'nco', t: 'Supervising NCO or provider' },
+  { v: 'none', t: 'No review needed' },
+];
 export const RETURN_IF = [
   { v: 'worse', t: 'Come back if the pain gets worse or the filling falls out', ok: true },
   { v: 'never', t: 'No need to come back', ok: false },
-  { v: 'swell', t: 'Come back the same day for swelling, fever or trouble swallowing', ok: true }, // dental CPG p. 10
+  { v: 'swell', t: 'Come back the same day for swelling, fever or trouble swallowing', ok: true }, // see DENT_RETURN_NOTED
 ];
 // Only 'now' is the check (its reply is the patient's `now`).
 export const RECHECK_ASKS = [
@@ -307,23 +320,23 @@ export const FINDINGS = [
 export const CARE = {
   lost: {
     tap: 'Tap his mouth, or use the button. He will open it.', covered: { why: 'Nothing is covering his mouth.', right: 'Tap his mouth.' },
-    order: 'Gloves and eye protection, the four airway checks and vital signs. Then ask, look in the mouth and name the problem. Then pain medicine, the temporary filling, a routine dental visit, a recheck, and the note last.',
-    askNotes: { nsaid: 'A yes to any of these means no ibuprofen (ADTMC p. 183).', chest: 'A yes here could be his heart, not his tooth. That goes to a provider now (ADTMC p. 162).' },
+    order: 'Gloves and eye protection, the four airway checks and vital signs. Then ask, look in the mouth and name the problem. Then pain medicine, the temporary filling, a routine dental visit reviewed with your NCO or provider, a recheck, and the note last.',
+    askNotes: { nsaid: 'A yes to any of these means no ibuprofen (ADTMC p. 183).', liver: 'Liver disease means no acetaminophen. Heavy drinking or kidney disease: ask the provider first (ADTMC p. 181).', chest: 'A yes here could be his heart, not his tooth. That goes to a provider now (ADTMC p. 162).' },
     pain: 'Ibuprofen or acetaminophen: both are safe for him.',
     means: {
       airway: 'All four are clear. Nothing here threatens his airway, so you have time to do this properly.',
       vitals: 'All four are normal. No fever is one sign that the tooth is not infected.',
-      ask: 'It hurts only with cold food or drink, 3 out of 10. No fever, no chest pain, no allergies, and ibuprofen is safe for him.',
+      ask: 'It has been sore since it came out, 3 out of 10, and cold drinks make it worse. No fever, no chest pain, no allergies, and either pain medicine is safe for him.',
       look: 'A clean, dry hole where the filling was. No pulp showing, no pus, no swelling, and his teeth meet normally.',
       identify: 'A lost filling with no infection. The pulp is not showing, so this is not a red flag (ADTMC pp. 162-163).',
       treat: 'Pain medicine only. An antibiotic does not help tooth pain when there is no fever and no swelling (dental CPG p. 65).',
       filling: 'The hole is covered, so cold and food stay out until a dentist can fix it.',
-      evac: 'A dentist still has to fix this tooth, but he does not have to go today. He knows what should bring him back sooner.',
+      evac: 'A dentist still has to fix this tooth, but he does not have to go today. Your NCO or provider has agreed, and he knows what should bring him back sooner.',
       recheck: 'Still normal, and the pain is easing. He can go.',
       note: 'The note shows when it happened, what you found, and that the filling is temporary.',
     },
-    whyBy: { identify: 'A clean hole and no swelling is a very different visit from an infected tooth. The name you give it decides everything after this (TE&O step 2).', treat: 'He gets relief now. Antibiotics are for infection that has spread, not for pain, and giving them anyway does him no good (dental CPG p. 65).' },
-    evacWhy: { none: 'The filling is temporary, so a dentist still has to see him.', wait: 'There is nothing to watch overnight. He needs a dentist.', now: 'Nothing here is dangerous today: no swelling, no fever, no pulp showing. The ADTMC chart (L-2, p. 163) sends him to a dentist or an advanced enlisted medic now, so on the job a same-day look is never wrong. He does not need an evacuation.' },
+    whyBy: { identify: 'A clean hole and no swelling is a very different visit from an infected tooth. The name you give it decides everything after this (TE&O step 2).', treat: 'He gets relief now. Antibiotics are for infection, not for pain alone, and he has no sign of infection (dental CPG p. 65).', evac: 'Nothing here is dangerous today, but a dentist still has to finish the job. The ADTMC (p. 12) says to check with your supervising NCO or provider before you send anyone to dental.' },
+    evacWhy: { none: 'The filling is temporary, so a dentist still has to see him.', wait: 'There is nothing to watch overnight. He needs a dentist.', now: 'Nothing here is dangerous today: no swelling, no fever, no pulp showing. The ADTMC chart (L-2, p. 163) sends an issue it does not list to a dentist or an advanced enlisted medic now, so a same-day look also fits that chart. He does not need an evacuation.' },
     coach: {
       DENT_PROBLEM: 'A clean hole in a lower back tooth, no pulp showing, no swelling and no fever: a lost filling.',
       DENT_MEDICINE: 'He has no fever and no swelling, so an antibiotic does not help. The dental CPG (p. 65) says not to give one for pain alone.',
@@ -338,16 +351,16 @@ export const CARE = {
   infection: {
     tap: 'Tap his mouth, or use the button. He will open it as far as he can.', covered: { why: 'Nothing is covering his mouth.', right: 'Tap his mouth.' },
     order: 'Gloves and eye protection, then the four airway checks. The swelling is the danger sign: from there you may tell the provider and evacuate him, with a medic. Look in the mouth, name the problem, then give acetaminophen and amoxicillin. Finish the questions and vital signs, recheck while you wait, and write the note last.',
-    askNotes: { nsaid: 'A bleeding ulcer means no ibuprofen for him (ADTMC p. 183). Use acetaminophen.' },
+    askNotes: { nsaid: 'A bleeding ulcer means no ibuprofen for him (ADTMC p. 183). Use acetaminophen.', liver: 'Good: acetaminophen is safe for him (ADTMC p. 181).', pain: 'A pain score of 7 to 10 is severe. A provider needs to see him (ADTMC p. 13).' },
     pain: 'Acetaminophen. He has had a bleeding ulcer.',
     means: {
       airway: 'His airway is clear right now. But the swelling is spreading toward his neck, and that can close it. Tell the provider now. The next steps are what you do while help is on the way.',
       vitals: 'Fever and a fast pulse: the infection is no longer only in the tooth.',
       ask: 'Three days, worse since last night. No allergies, so amoxicillin is safe. He had a bleeding ulcer, so ibuprofen is not.',
-      look: 'Red, swollen gum with pus over a wisdom tooth that is only partly out, and he can only open partway. His teeth meet normally.',
+      look: 'Red, swollen gum with pus over a wisdom tooth that is only partly out, and he can only open partway. If the floor of his mouth swells, his airway is in danger (dental CPG p. 11).',
       identify: 'An infected wisdom tooth that is spreading. Swelling, fever and a mouth that will not open all the way are the warning signs (dental CPG pp. 65, 82).',
       treat: 'Pain medicine that is safe for his stomach, and the first antibiotic dose before he moves.',
-      evac: 'He goes now, and a medic watches his airway the whole way.',
+      evac: 'He goes now, sitting up, and a medic watches his airway the whole way. Keep suction and your airway kit within reach.',
       recheck: 'No better and no worse. He can still swallow and speak. Keep checking until he is handed over.',
       note: 'The next medic can see when it started, how far the swelling had spread, and what he was given.',
     },
@@ -365,30 +378,31 @@ export const CARE = {
     },
   },
   trauma: {
-    airwayHow: 'Put on gloves and eye protection. Do all four checks. Then put gauze over the socket, have him bite down, and choose how he should sit.',
+    airwayHow: 'Put on gloves and eye protection. Do all four checks. Then press gauze firmly on the socket, and choose how he should sit.',
     tap: 'Tap his mouth, or use the button. He will open it as far as he can.', covered: { why: 'Nothing is covering his mouth.', right: 'Tap his mouth.' },
     order: 'Gloves and eye protection, then the four airway checks. Gauze on the bleeding, and lean him forward. From there you may tell the provider and evacuate him, with a medic. Look in the mouth, check the bite and the jaw, name both problems, then give acetaminophen and put the tooth in milk or saline. Finish the questions and vital signs, recheck while you wait, and write the note last.',
-    askNotes: { passed: 'A yes here means a possible brain injury. Tell the provider.' },
+    askNotes: { passed: 'A no does not rule out a brain injury. He took a hard hit to the face, so tell the provider he needs to be checked for one (ADTMC p. 87; dental CPG p. 147). If his neck hurts, keep it still (JTS CPG 63, p. 4).', liver: 'Good: acetaminophen is safe for him (ADTMC p. 181).', pain: 'A pain score of 7 to 10 is severe. A provider needs to see him (ADTMC p. 13).' },
     pain: 'Acetaminophen.',
     means: {
-      airway: 'The bleeding is under control and he can keep his own airway clear. A broken jaw can still block it suddenly, so keep watching.',
+      airway: 'The bleeding is under control and he can keep his own airway clear. A broken jaw can still block it suddenly, so keep watching. Account for every missing tooth: one you cannot find may be in his airway.',
       vitals: 'His pulse is fast from pain and blood loss. His oxygen is still good.',
-      ask: 'It happened 20 minutes ago, and pain is 8 out of 10. He never passed out. No allergies and no medicines.',
+      ask: 'It happened 20 minutes ago, and pain is 8 out of 10. No allergies and no medicines. He never passed out, but that does not rule out a brain injury, so tell the provider how he was hit.',
       look: 'An empty socket in the upper front, teeth that no longer line up, and a swollen, tender lower jaw.',
       identify: 'Two problems: a broken jaw and a knocked-out tooth. The jaw is the dangerous one.',
       treat: 'Acetaminophen eases the pain and does not make bleeding worse. He can swallow, and the bleeding is controlled.',
       tooth: 'The tooth stays moist and goes with him. A dentist decides what to do with it.',
-      evac: 'He goes now, sitting up, and a medic watches his airway the whole way.',
+      evac: 'He goes now, leaning forward, and a medic watches his airway the whole way. Keep suction and your airway kit within reach.',
       recheck: 'He is holding steady with the gauze in place. Keep checking until he is handed over.',
       note: 'The next medic can see the time of injury, both problems, what he was given, and where the tooth is.',
     },
-    whyBy: { airway: 'Blood, a loose tooth or a jaw that has moved can block his airway. The task says control bleeding first, before any other dental problem (TE&O DANGER).', treat: 'He took a hard hit to the head and he is bleeding. Ibuprofen makes bleeding easier, so acetaminophen is the safer choice (JTS CPG 63, pp. 10 and 21).', evac: 'A broken jaw needs surgery you cannot do here. It can also block his airway without warning, so someone has to watch it the whole way (TE&O DANGER).' },
+    whyBy: { airway: 'Blood, a loose tooth or a jaw that has moved can block his airway. The task says control bleeding first, before any other dental problem (TE&O DANGER).', treat: 'He took a hard hit to the head and he is bleeding. Ibuprofen can make bleeding worse, so acetaminophen is the safer choice (JTS CPG 63, pp. 10 and 21).', evac: 'A broken jaw needs surgery you cannot do here. It can also block his airway without warning, so someone has to watch it the whole way (TE&O DANGER).' },
     evacWhy: { none: 'His jaw is broken, and his airway is at risk.', routine: 'His jaw is broken and he has been bleeding. His airway needs watching now.', wait: 'His airway could block overnight, and he needs a surgeon.' },
     coach: {
+      DENT_NOT_ASKED: 'Ask when it happened, how bad the pain is, and what medicine he takes.',
       DENT_NOT_EXAMINED: 'After a hit to the face: look in the mouth, have him bite together, and feel along the jaw. A bite that feels off can mean a broken jaw (dental CPG p. 3).',
       DENT_PROBLEM: 'He has two problems. The teeth no longer line up and the jaw is swollen and tender: a broken jaw. An empty socket with the whole tooth out: a knocked-out tooth.',
       DENT_NO_PAIN_MED: 'Give acetaminophen once his bleeding is controlled.',
-      DENT_MED_NOTED: 'Acetaminophen is the safer choice after a hit to the head: ibuprofen makes bleeding easier (JTS CPG 63). Sources differ on an antibiotic for a jaw injury, so leave that to the provider. Rinsing can wash the clot out of the socket.',
+      DENT_MED_NOTED: 'Acetaminophen is the safer choice after a hit to the head: ibuprofen can make bleeding worse (JTS CPG 63). Sources differ on an antibiotic for a jaw injury, so leave that to the provider. Rinsing can wash the clot out of the socket.',
       DENT_EVAC: 'A broken jaw with bleeding: tell the provider and evacuate him now. His airway can block without warning.',
       DENT_ORDER_EVAC: 'Do the airway checks first. They show you why he cannot wait.',
       DENT_ORDER_LIFE: 'Airway and bleeding first. The tooth and the pain medicine can wait a minute.',
@@ -408,17 +422,17 @@ export const FLOW = [
   { id: 'look', stage: 1, title: 'Examine the mouth and jaw', how: 'Look inside his mouth, ask him to bite together, and feel along the jaw. Drag and zoom to see better.',
     why: 'A bite that feels off, or teeth that no longer line up, can mean a broken jaw even when the mouth looks fine (dental CPG, p. 3).' },
   { id: 'identify', stage: 1, title: 'Name the problem', how: 'Tick every problem you found. The list below the choices says what sets each one apart.',
-    why: 'The problem decides the treatment and how fast he goes. A patient can have more than one (TE&O step 2).' },
-  { id: 'treat', stage: 2, title: 'Treat the pain and infection', how: 'Drag the right medicine to his mouth, then choose the directions. View dental card, top right, has the doses.', why: 'Pain medicine helps every patient. An antibiotic helps only when the infection has spread (dental CPG, p. 65).' },
+    why: 'The problem decides the treatment and how fast he goes. A patient can have more than one (TE&O step 2). If you are not sure, call the provider or a dentist.' },
+  { id: 'treat', stage: 2, title: 'Treat the pain and infection', how: 'Drag the right medicine to his mouth, then choose the directions. View dental card, top right, has the doses.', why: 'Pain medicine helps every patient. An antibiotic is for an infection that is spreading, or an abscess that has to wait for a dentist. It does not treat tooth pain alone (dental CPG, p. 65).' },
   { id: 'filling', stage: 3, title: 'Place a temporary filling', for: ['lost'], how: 'Work through the steps in order. Rinse, gauze and filling are in the tray; the rest are buttons. The dental card has the order.',
     why: 'Covering the hole stops the pain and keeps food out. It only holds on a clean, dry tooth. These steps come from an older Navy manual, so follow your unit’s own protocol.' },
   { id: 'tooth', stage: 4, title: 'Look after the tooth', for: ['trauma'], how: 'Choose how to handle the tooth, and where to keep it for the trip.',
-    why: 'A tooth that dries out is lost. Do not put it back yourself: in the field the risk of infection is high (TE&O WARNING).' },
+    why: 'Keep it wet. After about an hour dry, the living cells on its root are dead (dental CPG, p. 108). Send it with him even if it has dried out. Do not put it back yourself: in the field the risk of infection is high (TE&O WARNING).' },
   { id: 'evac', stage: 4, title: 'Decide where he goes', how: 'Choose where he goes and how fast. Then finish the part that opens below it.',
     why: 'You give temporary care. A dentist or surgeon has to finish the job, and the danger decides how soon (TE&O step 5).' },
   { id: 'recheck', stage: 4, title: 'Recheck the patient', how: 'Take all four vital signs again. Have him swallow and speak, and ask how he feels.',
     why: 'An airway that was clear ten minutes ago can change. The task calls for constant airway monitoring when the face or jaw is involved (TE&O DANGER).' },
-  { id: 'note', stage: 5, title: 'Write the note', how: 'Record what you found and what you did, with the time it happened, then submit the entry.',
+  { id: 'note', stage: 5, title: 'Write the note', how: 'Record what you found and what you did, with the time it happened, then submit the entry. On the job, your unit may use a DD Form 1380 instead (TE&O step 6).',
     why: 'The next person to see him has only your note to go on (TE&O step 6).' },
 ];
 
@@ -464,12 +478,12 @@ export const CASES = [
     expose: [], site: 'mouth', siteName: 'the mouth', now: '“Fine. It’s a lot better already.” He swallows easily, and his voice is clear.',
     look: 'A clean, dry hole in a lower back tooth on his right, where the filling was.',
     found: {
-      voice: 'He says his name clearly and swallows with no trouble.', breath: 'Quiet and easy.', blood: 'No blood, no loose teeth, no pieces.', neck: 'Soft all the way down. No swelling.',
-      open: 'Lower right, first big back tooth: the filling is gone and the hole is clean and dry. No pulp showing. The gum looks healthy, with no bump and no pus. No cuts.', bite: '“Feels normal.” His teeth line up.', jaw: 'Smooth and even on both sides. Nothing hurts.',
+      voice: 'He says his name clearly and swallows with no trouble.', breath: 'Quiet and easy.', blood: 'No blood, no loose teeth, no pieces. No dentures or retainer.', neck: 'Soft all the way down. No swelling.',
+      open: 'Lower right, first big back tooth: the filling is gone and the hole is clean and dry. No pulp showing (the soft center of the tooth). The gum looks healthy, with no bump and no pus. No cuts, and it is soft under his tongue.', bite: '“Feels normal.” His teeth line up.', jaw: 'Smooth and even on both sides. Nothing hurts.',
     },
     answers: { knee: 'My knee is fine.', sleep: 'About 2200.', vision: 'No.', boots: 'Yeah, they’re fine.',
-      when: 'About two hours ago. I bit down on a piece of candy.', pain: 'Maybe a 3, and only sometimes.', trigger: 'Cold drinks, mostly. It stops right after.', fever: 'No.', chest: 'No, nothing like that.',
-      meds: 'No.', allergies: 'None.', nsaid: 'No. I’ve taken ibuprofen plenty of times.' },
+      when: 'About two hours ago. I bit down on a piece of candy.', pain: 'Maybe a 3. It’s been sore since it came out.', trigger: 'Cold drinks, mostly. They make it worse for a second.', fever: 'No.', chest: 'No, nothing like that.',
+      meds: 'No.', allergies: 'None.', nsaid: 'No. I’ve taken ibuprofen plenty of times.', liver: 'No. And I hardly drink.' },
     readings: { cuff: ['BP 118/72', 'BP 116/72'], spo2: ['HR 70, SpO2 98%', 'HR 68, SpO2 98%'], thermo: ['Temp 98.4 °F', 'Temp 98.4 °F'], watch: ['RR 14', 'RR 14'] },
     vitalsNote: [{ v: 'hot', t: 'BP 118/72, HR 104, RR 18, SpO2 98%, 101.4 °F' }, { v: 'base', t: 'BP 118/72, HR 70, RR 14, SpO2 98%, 98.4 °F' }, { v: 'high', t: 'BP 144/92, HR 70, RR 14, SpO2 98%, 98.4 °F' }],
     scene: { site: 'mouth', look: 'a', mouth: 'lost' } },
@@ -478,12 +492,12 @@ export const CASES = [
     expose: [], site: 'mouth', siteName: 'the mouth', now: '“About the same. Maybe hurts a little less.” He can still swallow, and his voice has not changed.',
     look: 'Red, swollen gum over a lower wisdom tooth on his right.',
     found: {
-      voice: 'He says his name. His voice sounds normal. Swallowing hurts, but he can do it, and he is not drooling.', breath: 'Quiet, a little fast. No noise.', blood: 'No blood, no loose teeth, no pieces.', neck: 'Firm, warm swelling from the right side of his jaw to under his chin. It hurts when you press.',
-      open: 'He can only open partway. Far back on the lower right, a wisdom tooth is half out. The gum over it is red and swollen, with pus at the edge. No cuts.', bite: '“It hurts in the back, but they fit.” His teeth line up.', jaw: 'The bone feels even on both sides. It hurts over the swelling on the right.',
+      voice: 'He says his name. His voice sounds normal. Swallowing hurts, but he can do it, and he is not drooling.', breath: 'Quiet, a little fast. No noise.', blood: 'No blood, no loose teeth, no pieces. No dentures or retainer.', neck: 'Firm, warm swelling from the right side of his jaw to under his chin. It hurts when you press.',
+      open: 'He can only open partway. Far back on the lower right, a wisdom tooth is half out. The gum over it is red and swollen, with pus at the edge. No cuts. The floor of his mouth is soft, and his tongue is not pushed up.', bite: '“It hurts in the back, but they fit.” His teeth line up.', jaw: 'The bone feels even on both sides. It hurts over the swelling on the right.',
     },
     answers: { knee: 'What? No.', sleep: 'I barely slept.', vision: 'No.', boots: 'They’re fine.',
       when: 'Three days ago. The swelling started last night, and it’s bigger today.', pain: 'It’s a 7.', trigger: 'Chewing, swallowing, opening my mouth. Everything.', fever: 'Yeah. I’ve been hot and cold all night.',
-      meds: 'Just an antacid.', allergies: 'No, none.', nsaid: 'I had an ulcer that bled, two years ago. They told me no Motrin.' },
+      meds: 'Just an antacid.', allergies: 'No, none.', nsaid: 'I had an ulcer that bled, two years ago. They told me no Motrin.', liver: 'No. And I don’t drink.' },
     readings: { cuff: ['BP 132/80', 'BP 130/80'], spo2: ['HR 108, SpO2 98%', 'HR 104, SpO2 98%'], thermo: ['Temp 101.9 °F', 'Temp 101.6 °F'], watch: ['RR 19', 'RR 18'] },
     vitalsNote: [{ v: 'base', t: 'BP 132/80, HR 108, RR 19, SpO2 98%, 101.9 °F' }, { v: 'normal', t: 'BP 132/80, HR 76, RR 14, SpO2 98%, 98.7 °F' }, { v: 'shock', t: 'BP 88/54, HR 132, RR 28, SpO2 93%, 103.4 °F' }],
     scene: { site: 'mouth', look: 'b', mouth: 'infection' } },
@@ -492,12 +506,12 @@ export const CASES = [
     expose: [], site: 'mouth', siteName: 'the mouth', now: '“Still hurts. I’m okay.” He says his name, swallows, and there is only a little blood on the gauze.', nowUntreated: '“I keep… swallowing blood.” His voice gurgles, and he coughs.',
     look: 'An empty, bleeding socket in the upper front, and lower teeth that step out of line.',
     found: {
-      voice: 'He says his name. It sounds thick, and he has to spit out blood first. He can swallow.', breath: 'A little fast. It gurgles until he spits.', blood: 'Blood is running from an empty socket in the upper front. The tooth is in his hand, in one piece. No other loose teeth or pieces.', neck: 'His lower jaw is swollen on the left. Below it his neck is soft, and it does not hurt.',
-      open: 'He opens partway, with pain. The socket in the upper front is empty. On the lower left the teeth step down out of line, and the gum there is torn and bleeding. His tongue and lips are not cut.', bite: '“They don’t meet anymore.” The teeth on the left touch too early.', jaw: 'Swollen and very tender on the lower left. It hurts when it moves. The right side feels normal.',
+      voice: 'He says his name. It sounds thick, and he has to spit out blood first. He can swallow.', breath: 'A little fast. It gurgles until he spits.', blood: 'Blood is running from an empty socket in the upper front. The tooth is in his hand, in one piece. No other loose teeth or pieces. No dentures or retainer.', neck: 'His lower jaw is swollen on the left. Below it his neck is soft, and it does not hurt.',
+      open: 'He opens partway, with pain. The socket in the upper front is empty. On the lower left the teeth step down out of line, and the gum there is torn and bleeding. His tongue and lips are not cut, and there is no swelling under his tongue.', bite: '“They don’t meet anymore.” On the left there is a gap between the upper and lower teeth.', jaw: 'Swollen and very tender on the lower left. It hurts when it moves. The right side feels normal.',
     },
     answers: { knee: 'No… just my face.', sleep: 'I don’t know. Ten?', vision: 'No.', boots: 'What? Yes.',
       when: 'Twenty minutes ago, maybe.', pain: 'Eight.', trigger: 'Moving it. Talking.', fever: 'No.', passed: 'No, I remember all of it. No headache, and my neck’s okay.',
-      meds: 'No.', allergies: 'No.', nsaid: 'No, none of that.' },
+      meds: 'No.', allergies: 'No.', nsaid: 'No, none of that.', liver: 'No.' },
     readings: { cuff: ['BP 138/84', 'BP 130/80', 'BP 112/70'], spo2: ['HR 104, SpO2 97%', 'HR 92, SpO2 98%', 'HR 124, SpO2 91%'], thermo: ['Temp 98.6 °F', 'Temp 98.6 °F', 'Temp 98.5 °F'], watch: ['RR 20', 'RR 16', 'RR 28'] },
     vitalsNote: [{ v: 'normal', t: 'BP 118/74, HR 68, RR 14, SpO2 98%, 98.6 °F' }, { v: 'shock', t: 'BP 84/50, HR 136, RR 30, SpO2 90%, 97.4 °F' }, { v: 'base', t: 'BP 138/84, HR 104, RR 20, SpO2 97%, 98.6 °F' }],
     scene: { site: 'mouth', look: 'f', mouth: 'trauma' } },

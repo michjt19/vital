@@ -33,11 +33,11 @@ def settle(pg):
 def shot(pg, name): # pictures to look at, not checks: saved only when asked for, DENTAL_SHOTS=1
     if os.environ.get('DENTAL_SHOTS'): settle(pg); pg.screenshot(path=OUT_DIR + f'dental_{name}.png')
 
-OFF = ('knee', 'sleep', 'vision', 'boots'); FILL = ['clean', 'irrigate', 'gauze', 'dry', 'mix', 'filling', 'smooth', 'bite']; BASIC = ['when', 'pain', 'fever', 'meds', 'allergies', 'nsaid']
+OFF = ('knee', 'sleep', 'vision', 'boots'); FILL = ['clean', 'irrigate', 'gauze', 'dry', 'mix', 'filling', 'smooth', 'bite']; BASIC = ['when', 'pain', 'fever', 'meds', 'allergies', 'nsaid', 'liver']
 P = { # the right visit for each patient, written out here so the test does not lean on the package's own answers
     'A': dict(bleeds=False, ask=BASIC + ['chest'], problem=['filling'], give=['ibuprofen'], did=['ibuprofen', 'filling'], evac='routine', skip=['Look after the tooth'], note=dict(complaint='lost', when='h2', findings=['hole', 'noswell'])),
     'B': dict(bleeds=False, ask=BASIC, problem=['wisdom'], give=['acetaminophen', 'antibiotic'], did=['acetaminophen', 'antibiotic'], evac='now', skip=['Place a temporary filling', 'Look after the tooth'], note=dict(complaint='toothache', when='d3', findings=['flap', 'swell', 'fever'])),
-    'C': dict(bleeds=True, ask=BASIC + ['passed'], problem=['broken', 'avulsed'], give=['acetaminophen'], did=['gauze', 'acetaminophen'], evac='now', skip=['Place a temporary filling'], note=dict(complaint='hit', when='m20', findings=['socket', 'step', 'jawpain'], tooth='milk')),
+    'C': dict(bleeds=True, ask=[q for q in BASIC if q != 'fever'] + ['passed'], problem=['broken', 'avulsed'], give=['acetaminophen'], did=['gauze', 'acetaminophen'], evac='now', skip=['Place a temporary filling'], note=dict(complaint='hit', when='m20', findings=['socket', 'step', 'jawpain'], tooth='milk')),
 }
 WHERE = {'cuff': 'arm', 'spo2': 'hand', 'thermo': 'head', **{t: 'mouth' for t in ('gauze', 'antibiotic', 'filling', 'ibuprofen', 'irrigate', 'cold', 'acetaminophen')}}
 STEPS = ['Check the airway and bleeding', 'Take vital signs', 'Ask what happened', 'Examine the mouth and jaw', 'Name the problem', 'Treat the pain and infection', 'Place a temporary filling', 'Look after the tooth', 'Decide where he goes', 'Recheck the patient', 'Write the note']
@@ -90,7 +90,7 @@ def fill(pg):
     tick(pg, 'aftercare', 'soft'); tick(pg, 'aftercare', 'temp')
 def tooth(pg): tick(pg, 'hold', 'crown'); tick(pg, 'store', 'milk')
 def evac(pg, x):
-    tick(pg, 'evac', x['evac']); [tick(pg, 'escort', 'medic')] if x['evac'] == 'now' else [tick(pg, 'returnIf', v) for v in ('worse', 'swell')]
+    tick(pg, 'evac', x['evac']); [tick(pg, 'escort', 'medic')] if x['evac'] == 'now' else [choose(pg, 'review', 'nco'), *[tick(pg, 'returnIf', v) for v in ('worse', 'swell')]]
 def recheck(pg): vitals(pg); pick(pg, 'recheckAsk', 'now')
 def note(pg, x, **other):
     n = {**x['note'], 'vitals': 'base', 'problem': x['problem'], 'given': x['did'], 'evac': x['evac'], **other}
@@ -122,7 +122,9 @@ def coached(pg, case):
     done('treat')
     if case == 'A': step('filling'); drag(pg, 'filling'); check('A: filling a dirty tooth is corrected', 'Clean out loose bits first' in fix(pg) and ans(pg)['fill'] == [], fix(pg)); fill(pg); shot(pg, 'a_filled'); done('filling')
     if case == 'C': step('tooth'); tick(pg, 'store', 'socket'); check('C: putting the tooth back is corrected', 'risk of infection' in fix(pg) and ans(pg)['store'] == '' and not ans(pg)['replanted'], fix(pg)); tooth(pg); done('tooth')
-    step('evacuate'); check(f'{case}: he shuts his mouth when you have finished in it', opened(pg) < (0.31 if x['bleeds'] else 0.01), str(opened(pg))); tick(pg, 'evac', 'none'); check(f'{case}: sending him back is corrected', 'Incorrect' in fix(pg) and ans(pg)['evac'] == '', fix(pg)); evac(pg, x); done('evacuate')
+    step('evacuate'); check(f'{case}: he shuts his mouth when you have finished in it', opened(pg) < (0.31 if x['bleeds'] else 0.01), str(opened(pg))); tick(pg, 'evac', 'none'); check(f'{case}: sending him back is corrected', 'Incorrect' in fix(pg) and ans(pg)['evac'] == '', fix(pg))
+    if case == 'A': tick(pg, 'evac', 'routine'); choose(pg, 'review', 'none'); check('A: skipping the review is corrected', 'ADTMC' in fix(pg) and ans(pg)['review'] == '', fix(pg))
+    evac(pg, x); done('evacuate')
     step('recheck'); recheck(pg); done('recheck')
     step('note'); pg.click('#cpPanel [data-cp="note"]'); check(f'{case}: an empty note is corrected and stays open', 'Some fields are empty' in fix(pg)); note(pg, x, when='none'); pg.click('#cpPanel [data-cp="note"]'); check(f'{case}: a wrong entry is named', 'when it started' in fix(pg), fix(pg)); pg.select_option('#cpPanel [data-f="when"]', x['note']['when']); pg.click('#cpPanel [data-cp="note"]'); done('note')
     check(f'{case}: the steps run in the planned order', seen == [s for s in STEPS if s not in x['skip']], str(seen)); check(f'{case}: practice complete', h2(pg) == 'Practice complete'); shot(pg, f'{case.lower()}_end'); ev = last(pg)
@@ -151,7 +153,7 @@ with sync_playwright() as p:
             start(pg, 'instructional', case, glide=True); pg.evaluate("()=>__ICT.R.flyTo('full',null,true)"); settle(pg)
             for part in ('arm', 'hand', 'head', 'mouth'): got = s(f's.pick(...s.screenOf("{part}"))?.part'); check(f'{case}: the {part} is where its item goes', got == part, str(got))
             s('s.mouth({open:true})'); settle(pg); wide = s('s.opened'); check(f'{case}: his mouth opens ' + ('wide' if case == 'A' else 'partway'), wide > 0.95 if case == 'A' else 0.5 < wide < 0.7, str(wide)); settle(pg); check(f'{case}: and can still be tapped', s('s.pick(...s.screenOf("mouth"))?.part') == 'mouth')
-            y0 = s('s.at("head")[1]'); at0 = s('s.spot("mouth")[2]'); s('s.mouth({open:true,lean:"lean"})'); check(f'{case}: leaning forward moves the mouth with him', s('s.spot("mouth")[2]') != at0 or s('s.spot("mouth")[1]') < y0, ''); s('s.mouth({})'); check(f'{case}: and shuts again', pg.wait_for_function('()=>__ICT.casePlayer.scene.opened===0', timeout=10000) is not None); exit_(pg)
+            y0 = s('s.at("head")[1]'); at0 = s('s.spot("mouth")[2]'); s('s.mouth({open:true,lean:"lean"})'); check(f'{case}: leaning forward moves the mouth with him', s('s.spot("mouth")[2]') != at0 or s('s.spot("mouth")[1]') < y0, ''); [(s(f's.mouth({{lean:"{how}"}})'), settle(pg), check(f'{case}: his forehead can still be reached ({how})', s('s.pick(...s.screenOf("head"))?.part') == 'head')) for how in ('lean', 'tilt')]; s('s.mouth({})'); check(f'{case}: and shuts again', pg.wait_for_function('()=>__ICT.casePlayer.scene.opened===0', timeout=10000) is not None); exit_(pg)
         n = lambda: pg.evaluate('()=>__ICT.R.renderer.info.memory.geometries'); start(pg, 'instructional', 'C'); settle(pg); n0 = n()
         for _ in range(3): exit_(pg); start(pg, 'instructional', 'C'); settle(pg)
         check('opening and closing it three times leaves nothing behind', n() - n0 <= 2, f'{n0} → {n()}'); exit_(pg)

@@ -134,7 +134,7 @@ export function createMouth(cas, kind, onOpen) {
   const setTooth = (A, tooth, s, opts = {}) => { const p = A.at(s), m = place(A, s), o = opts.off || [0, 0]; m.setPosition(p.x + p.out.x * o[1], A.edge + A.up * (tooth[2] / 1000) + o[0], p.z + p.out.z * o[1]); return deepen(crown(tooth, opts).applyMatrix4(m)); };
   const mid = (list, i, side) => side * (list.slice(0, i).reduce((n, t) => n + t[0], 0) + list[i][0] / 2) / 1000;
 
-  // The break: from the lower left eye tooth back, the jaw has dropped and moved out.
+  // The break: just behind the lower left eye tooth. From there back, the jaw has dropped and moved out.
   const BREAK = 0.0178, off = (s) => (kind === 'trauma' && s > BREAK - 0.0006 ? [-0.0036 * smooth(s, BREAK - 0.0006, BREAK + 0.0006), 0.0016] : [0, 0]);
   const gone = mid(TEETH.upper, 0, -1), socketAt = (() => { const p = UPPER.at(gone); return V(p.x, UPPER.edge + 0.0098, p.z); })(), blood = kind === 'trauma';
   const upperGum = deepen(gum(UPPER, TEETH.upper)), last = kind === 'infection' ? TEETH.lower : TEETH.lower.slice(0, 7), lowerGum = deepen(gum(LOWER, last, kind === 'infection' ? (s) => smooth(-s, 0.046, 0.056) : undefined, off));
@@ -241,6 +241,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.006, 0.008), bleed * 0.93)
     // Where to look once he has opened wide: part of the way from the lips to the tooth that matters.
     look: () => { const p = kind === 'lost' ? LOWER.at(pieces.s) : kind === 'infection' ? LOWER.at(-0.05) : { x: 0.002, z: 0.15 }; return V(...(kind === 'trauma' ? [p.x, 0.842, p.z] : swingJaw([p.x * 0.62, LOWER.edge, p.z], OPEN[kind]))).applyMatrix4(skull.matrixWorld); },
     at: () => V(0, 0.846, 0.15).applyMatrix4(skull.matrixWorld),
+    // An offset from the head joint, turned the way his head is now.
+    turned: (v) => { const q = new THREE.Quaternion(); skull.matrixWorld.decompose(new THREE.Vector3(), q, new THREE.Vector3()); return v.applyQuaternion(q); },
     get opened() { return k; }, get moving() { return k !== want; }, // for the tests
     dispose() { gone2 = true; [skull, cheek].forEach((g) => { g.removeFromParent(); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }); },
   };

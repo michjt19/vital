@@ -12,7 +12,7 @@ Running list of what is shipped, in progress and waiting on Sam. Newest first.
 - The shared sick-call player gained optional settings (where an item counts, close-up screens, text cards in the reference pop-up). Skin,
   gynecological and telemedicine grading, wording and records unchanged.
 - To go live after Sam's approval: add `dental-0168` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
-  two ADTMC dental pages, live or not.
+  two ADTMC dental pages, live or not, so do not merge before Sam answers question 8 of D31.
 
 ## 2026-12-22: 081-68W-0167 Employ Telemedicine built, waiting for Sam to play it (NOT live)
 

@@ -15,13 +15,13 @@ export function screens(kit) {
       return (coach() ? part('Your hands', note(a.gloves ? C().COPY.gloves : 'No gloves or eye protection yet. Tap them in the tray.')) : '')
         + part('Checks', `<div class="cp-chips cp-stack">${C().AIRWAY.map((x) => chip('airway', x.v, x.t, a.airway.includes(x.v))).join('')}</div>`)
         + results('What you find', C().AIRWAY, a.airway)
-        + (gauze ? part('In the mouth', slot([c().bleeds ? 'Gauze over the socket. He bites down firmly, and the bleeding slows to almost nothing.' : 'Gauze'], '')) : '')
+        + (gauze ? part('In the mouth', slot([c().bleeds ? 'Gauze pressed firmly on the socket. The bleeding slows to almost nothing.' : 'Gauze'], '')) : '')
         + part('How he sits', `<div class="cp-rows">${rows('position', C().POSITIONS, a.position)}</div>`, coach() && !c().bleeds ? 'optional for him' : '');
     },
     look: examine,
     examine,
     identify: (a) => part('What you found', `<div class="cp-rows">${rows('problem', C().PROBLEMS, a.problem, true)}</div>`, 'tick every one')
-      + (coach() ? part('How to tell them apart', `<ul class="cp-said">${C().PROBLEMS.map((p) => `<li><b>${esc(p.t)}</b><p class="cp-note">${esc(p.sign)}</p></li>`).join('')}</ul>`) : ''),
+      + (coach() ? part('How to tell them apart', `<ul class="cp-said">${C().PROBLEMS.map((p) => `<li><b>${esc(p.t)}</b><p class="cp-note">${esc(p.sign)}</p></li>`).join('')}</ul>${note('Some of these signs come from older Navy training manuals. They are not current Army doctrine.')}`) : ''),
     treat: (a) => {
       const pain = a.given.some((v) => ['ibuprofen', 'acetaminophen'].includes(v)), infection = a.given.includes('antibiotic');
       return part('Given', slot(a.given.map((v) => text(C().TREATMENTS, v)), 'Drag an item from the tray to his mouth'))
@@ -31,11 +31,12 @@ export function screens(kit) {
     },
     filling: (a) => part('Steps', `<div class="cp-chips cp-stack">${C().FILL_BUTTONS.map((v) => chip('fill', v, text(C().FILL, v), a.fill.includes(v))).join('')}</div>${note('The syringe, gauze and filling are in the tray.')}`)
       + said('What you did', done(C().FILL, a.fill).map((x) => [x.t, x.did]))
+      + (!c().fill && a.given.some((v) => ['gauze', 'irrigate'].includes(v)) ? part('Given', slot(a.given.map((v) => text(C().TREATMENTS, v)), '')) : '') // no tooth to fill: what is used here is a treatment (logic.js, record)
       + (!coach() || a.fill.length === C().FILL.length ? part('Tell him', `<div class="cp-rows">${rows('aftercare', C().AFTERCARE, a.aftercare, true)}</div>`) : ''),
     tooth: (a) => (c().tooth ? part('Handle it', `<div class="cp-rows">${rows('hold', C().HOLDS, a.hold)}</div>`) + part('Keep it', `<div class="cp-rows">${rows('store', C().STORES, a.store)}</div>`) : part('Tooth', note(C().NO_TOOTH))),
     evac: (a) => part('Where he goes', `<div class="cp-rows">${rows('evac', C().EVACS, a.evac)}</div>`)
       + (a.evac === 'now' ? part('Who goes with him', `<div class="cp-rows">${rows('escort', C().ESCORTS, a.escort)}</div>`) : '')
-      + (a.evac === 'routine' ? part('Tell him', `<div class="cp-rows">${rows('returnIf', C().RETURN_IF, a.returnIf, true)}</div>`) : ''),
+      + (a.evac === 'routine' ? part('Review before he leaves', select('review', C().REVIEWS, a.review, 'Who reviews this patient with you')) + part('Tell him', `<div class="cp-rows">${rows('returnIf', C().RETURN_IF, a.returnIf, true)}</div>`) : ''),
     recheck: (a) => (a.redo && !a.rechecked ? note('You controlled the bleeding after your last check. These readings start over.') : '') + base.recheck(a),
   };
 }

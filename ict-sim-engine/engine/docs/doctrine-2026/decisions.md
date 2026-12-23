@@ -487,9 +487,9 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9-10, 
 
 ## D31 — 081-68W-0168 Treat Dental Emergencies: three patients and grading (2026-12-22; plan put to Sam, who replied "build the next ICT in the same manner as the previous")
 Design: `docs/superpowers/specs/2026-12-22-dental-0168-design.md`. Sources: TE&O 081-68W-0168 (27 Feb 2026); JTS dental emergencies CPG (V1, 17 Nov
-2026; pp. 3, 11-12, 64-66, 82-83, 107, 147); MEDCOM Pam 40-7-21 (pp. 12-14, 162-163, 181, 183); TCCC Guidelines 01 May 2026 section 4; JTS CPG ID 63
-(pp. 10, 21); JTS CPG ID 91 (p. 39); FM 4-02.19 1-38 and ATP 4-02.19 3-10; Navy Dental Technician Vol. 1 (NAVEDTRA 12572) ch. 6 and Hospital Corpsman
-(NAVEDTRA 14295) p. 4-55, both read on a third-party site. Same rules as D24-D27 unless listed here.
+2026; pp. 3, 10-12, 19, 55, 64-66, 82-83, 107-108, 147); MEDCOM Pam 40-7-21 (pp. 12-14, 87, 162-163, 181, 183); TCCC Guidelines 01 May 2026 section 4; JTS CPG ID 63
+(pp. 4, 10, 21); JTS CPG ID 91 (p. 39); FM 4-02.19 1-38 and ATP 4-02.19 3-10; older Navy manuals read on a
+third-party site: Dental Technician, Volume 1, ch. 6, Hospital Corpsman 1 & C (10670-C) and Hospital Corpsman (14295) p. 4-55. Same rules as D24-D27 unless listed here.
 - **Three patients**, all male, all sitting up: A, lost filling, no infection. B, infected wisdom tooth with swelling and fever. C, hit in the face, bleeding, with a
   broken jaw and a knocked-out tooth. One Evaluation GO on any of them checks off the ICT (D22).
 - **Six measures, each miss in one of them only.** The grading table is in the design. The TE&O sheet has an N/A column: B and C pass measure 4 with no
@@ -508,11 +508,16 @@ Design: `docs/superpowers/specs/2026-12-22-dental-0168-design.md`. Sources: TE&O
   4. Ibuprofen or an antibiotic given to C is noted, not a NO-GO. Acetaminophen by mouth is taught for C once the bleeding is controlled. No source in hand
      says whether to keep him from swallowing anything before surgery.
   5. B and C sent without a medic = NO-GO (M5).
-  6. A not rechecked, or not told when to come back = noted. B or C not rechecked = NO-GO (M1).
+  6. A not rechecked, or not told when to come back = noted. The come-back advice is the builder's wording: no source in hand gives it for a filling. B or C not rechecked = NO-GO (M1).
   7. All three patients are male.
-  8. Two more ADTMC pages (162-163) are shown, on the same basis as D28.
-  9. A goes to a routine dental visit. No source in hand gives his speed: ADTMC L-2 (p. 163) sends any issue it does not list to a dentist or an AEM now, and
-     the dental CPG does not cover it. So sending A now is noted, not a NO-GO. Return to duty with no dental visit, or keeping him overnight = NO-GO (M5).
+  8. Two more ADTMC pages (162-163) are shown, on the same basis as D28. Merging publishes them, live or not, so do not merge before Sam answers.
+  9. A goes to a routine dental visit. No current source gives his speed (an older Navy manual says the next work day): ADTMC L-2 (p. 163) sends any issue it does not list to a dentist or an AEM now, and
+     the dental CPG does not cover it. So sending A now is noted, not a NO-GO. Return to duty with no dental visit, or keeping him overnight = NO-GO (M5). Deciding before he is treated is still a NO-GO, whatever is chosen.
+  10. A sent to dental without a review by the supervising NCO or provider = NO-GO (M5), like D25: ADTMC p. 12 says the consult is required.
+  11. C not asked whether he passed out = noted. The medic trainer recommends a NO-GO (M2).
+  12. Liver, kidneys and heavy drinking not asked before acetaminophen (ADTMC p. 181) = noted. The same miss before ibuprofen is a NO-GO.
+  13. B laid flat = noted. The medic trainer recommends a NO-GO (M1); no source in hand names lying flat with a dental infection.
+  14. C is told not to bite down hard on the gauze, because of his jaw. That is the builder's inference, not a source's words.
 - `NEED SOURCE`: a current military source for placing a temporary filling; how soon a lost filling must be seen; eating and drinking before jaw surgery; antibiotics for a broken jaw.
 
 ## Open
