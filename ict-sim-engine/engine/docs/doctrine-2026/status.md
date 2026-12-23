@@ -2,6 +2,18 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-22: 081-68W-0168 Treat Dental Emergencies built, waiting for Sam to play it (NOT live)
+
+- Three patients (D31): A lost filling (temporary filling, routine visit), B infected wisdom tooth (antibiotic, evacuate now), C broken jaw with a
+  knocked-out tooth (bleeding first, tooth in milk or saline, evacuate now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`.
+  Questions for Sam: end of D31.
+- New in 3D: the patient opens his own mouth (`src/engine/casemouth.js`), with teeth, gums, tongue and what is wrong in it.
+- Local branch `dental-0168`, on top of `tele-0167`, which is on top of the gyn-0165 work.
+- The shared sick-call player gained optional settings (where an item counts, close-up screens, text cards in the reference pop-up). Skin,
+  gynecological and telemedicine grading, wording and records unchanged.
+- To go live after Sam's approval: add `dental-0168` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
+  two ADTMC dental pages, live or not.
+
 ## 2026-12-22: 081-68W-0167 Employ Telemedicine built, waiting for Sam to play it (NOT live)
 
 - Three patients (D30): A routine rash (message with photos), B urgent leg wound (phone, Primary down), C emergent sepsis (phone now, two lines

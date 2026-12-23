@@ -203,6 +203,7 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 49 | Temporary filling: 081-68W-0168 step 4 vs FM 4-02.19 para 1-38 and ATP 4-02.19 para 3-10 | TE&O: the medic, IAW local protocols. FM and ATP: the battalion surgeon or PA | **D31**: the medic, on a simulated local protocol |
 | 50 | How fast a broken jaw is evacuated: 081-68W-0168 DANGER vs JTS dental CPG pp. 11-12 | TE&O: constant airway monitoring. CPG: displaced jaw fractures are on the routine list | **D31**: now, with a medic, because he is bleeding and his airway needs watching |
 | 51 | Pain medicine doses: MEDCOM Pam 40-7-21 pp. 181, 183 vs JTS dental CPG pp. 64-65 | Pam: ibuprofen 400 mg or acetaminophen 650 mg every 6 hours. CPG: up to 800 mg and 1,000 mg | **D31**: the Pam doses |
+| 52 | How soon a lost filling is seen: MEDCOM Pam 40-7-21 L-2 (p. 163) vs 081-68W-0168 | Pam: an issue it does not list goes to a dentist or AEM now. TE&O: "evacuate for definitive care", no speed | **D31**: a routine dental visit is taught; sending him now is noted, never NO-GO; `NEED SOURCE` |
 
 ## 7. What we still don't have
 
