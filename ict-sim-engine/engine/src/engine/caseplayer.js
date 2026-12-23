@@ -312,8 +312,8 @@ export function createCasePlayer({ R, store, bus }) {
   function render() { const back = keepPlace(); draw(); back(); }
   function draw() {
     if (!coach()) { renderEval(); return renderScene(); }
-    const top = panel.querySelector('.cp-body')?.scrollTop || 0, key = cur().id;
-    const moved = panel.querySelector('.cp-body')?.dataset.key !== key; // on phones the whole panel scrolls
+    const key = cur().id, moved = panel.querySelector('.cp-body')?.dataset.key !== key; // on phones the whole panel scrolls
+    const top = moved ? 0 : panel.querySelector('.cp-body').scrollTop; // a new step opens at its top
     const count = flow().length, step = run.step;
     const fix = run.fix ? `<div class="cp-fix" role="alert"><strong>Incorrect.</strong> ${esc(run.fix.why)}<span>Correct: ${esc(run.fix.right)}</span></div>` : '';
     const last = step === count - 1, ready = coach() ? pkg.stepDone(cur().id, run.c, run.a) : true;

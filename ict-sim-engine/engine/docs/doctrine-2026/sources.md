@@ -19,19 +19,19 @@ the librarian updates it (search + date checked) before the content proceeds.
 | DA Form 7741 (Medical) / DA Form 7742 (Trauma) grade sheets | DEC 2021 (still in use, per Sam) | 2026-12-14 | Distribution unlimited | `grade-sheets/` |
 | DA Form 7442 Tables tracking sheet | DEC 2026 | 2026-12-14 | Contains PII fields; VITAL never reproduces it | `army/` |
 | FY27 68W ICTL training calendar (MEDDAC-AK) | FY27 | — | Unit example | `army/` |
-| MEDCOM Pam 40-7-21 ADTMC | 13 Nov 2019 | 2026-12-14 (edition cited by outlines) | Public (Sam, 2026-12-21); no distribution statement found in the pamphlet. Pages 102-147 are shown in the app (D28, D29) | `adtmc/` |
+| MEDCOM Pam 40-7-21 ADTMC | 13 Nov 2019 | 2026-12-14 (edition cited by outlines) | Public (Sam, 2026-12-21); no distribution statement found in the pamphlet. Pages 102-147 are shown in the app (D28, D29). Pages 189 and 221 (terbinafine, hydrocortisone) cited by 081-68W-0167 | `adtmc/` |
 | Combat Medic Specialist Fieldcraft — Fieldcraft II (Part 3 of 3), Ch. 22–30 | 1st ed. (released 31 Jan 2024) | 2026-12-14 | **All rights reserved** — reference only | `fieldcraft/` |
 | Fieldcraft Part 1 *Limited Primary Care* | 1st ed. (Oct 2023) | not in hand (host unreachable) | All rights reserved | — |
 | Fieldcraft Part 2 *Fieldcraft I* (incl. Ch. 20 Shock) | **unpublished** | 2026-12-14 | — | — |
 | ATP 4-02.2 Medical Evacuation (9-line) | 12 Jul 2019 (ACTIVE) | 2026-12-14 (armypubs) | Distribution unlimited | `army/` |
 | DD Form 1380 TCCC Card | Updated 21 Jul 2025 | 2026-12-14 | Public form | `army/` |
 | JTS CPG ID 12 Burn Care | 10 Jun 2025 | 2026-12-14 (JTS index, modified 10 Dec 2026) | Public | `jts-cpg/` |
-| JTS CPG ID 91 Prolonged Casualty Care | 21 Dec 2021 | 2026-12-14 | Public | `jts-cpg/` |
+| JTS CPG ID 91 Prolonged Casualty Care | 21 Dec 2021 | 2026-12-14 | Public. Pages 38, 40, 44 cited by 081-68W-0167 | `jts-cpg/` |
 | JTS CPG ID 70 Nursing Interventions in PCC | 08 Jul 2025 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 61 Analgesia & Sedation in PFC | 11 May 2017 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 69 CBRN Part 1 / Part 2 | 08 Apr 2026 / 25 Mar 2022 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 82 Prehospital Blood Transfusion | 30 Oct 2020 | 2026-12-14 | Public | `jts-cpg/` |
-| JTS CPG ID 94 Telemedicine in the Deployed Setting | 19 Sep 2023 | 2026-12-14 | Public | `jts-cpg/` |
+| JTS CPG ID 94 Telemedicine in the Deployed Setting | 19 Sep 2023 | 2026-12-14 | Public; no distribution statement or copyright notice found in the document. Pages 6, 7, 8, 17, 18, 19, 21 are built into the 081-68W-0167 pop-up, **waiting for Sam's OK** (D30). DSN number differs between Table 2 and Appendix C (`README.md` §6, row 43) | `jts-cpg/` |
 | JTS CPG ID 23 Hypothermia Prevention & Treatment | 07 Jun 2023 | 2026-12-14 (outline calls ID 23 "Environmental Injuries") | Public | `jts-cpg/` |
 | JTS CPG ID 59 Freezing / Non-Freezing Cold Injuries | 19 Nov 2026 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 81 Snakebite Envenomation | 26 Apr 2026 | 2026-12-14 | Public | `jts-cpg/` |

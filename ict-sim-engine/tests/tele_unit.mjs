@@ -49,7 +49,7 @@ const visit = (c) => ({
   connect: [['connect', 'go']], reply: [['reply', 'ok']], limits: [['limits', c.consult.limits.find((x) => x.ok).v]], readback: [['readback', 'ok']],
   treat: c.advised.map((v) => ['treatment', v]), sig: [['sig', c.sig]], evac: [['evac', c.evac]],
   recheck: [...C.VITAL_TOOLS.map((t) => ['again', t]), ['now', 'now']], followup: [['followup', c.followup]],
-  note: [['doc', (a) => { const h = L.honestNote(c, a); return { ...h, priority: h.priority || 'routine' }; }]], // the form wants an entry even for a priority never set
+  note: [['doc', (a) => { const h = L.honestNote(c, a); return { ...h, priority: h.priority || 'routine', advice: h.advice || c.advice }; }]], // the form wants an entry even where the truth is open
 });
 // change: { group: acts } replaces a group; order: a list of group names replaces the order.
 const did = (c, change = {}, order) => { const v = { ...visit(c), ...change }; return play(c, (order || Object.keys(v)).flatMap((k) => v[k])); };
@@ -146,6 +146,25 @@ test('order: each rule fires when its step comes too late, and only its own meas
   assert.deepEqual(codes(CC, moved(CC, 'priority', 'vitals')), []); // confusion alone is enough to call it emergent
   assert.deepEqual(codes(CC, moved(CC, 'priority', 'ask')), ['TELE_PRIORITY_EARLY']);
   assert.deepEqual(codes(B, moved(B, 'treat', 'connect')), ['TELE_TREAT_EARLY']);
+});
+test('allergies never asked: noted when no medicine was given, NO-GO only with one (D27)', () => {
+  const a = did(B, { ask: without(V(B).ask, 'allergies'), ...swap('history', 'unknown')(B), treat: [['treatment', 'irrigate'], ['treatment', 'gauze']], sig: [] });
+  assert.deepEqual(codes(B, a).sort(), ['TELE_ALLERGY_NOTED', 'TELE_TREATMENT']); assert.deepEqual(failed(B, a), ['M5']);
+  const given = did(B, { ask: without(V(B).ask, 'allergies'), ...swap('history', 'unknown')(B) }); assert.deepEqual(codes(B, given), ['TELE_NO_ALLERGY']);
+});
+test('a priority already set is locked once the consult starts, so the consultant cannot give the answer away', () => {
+  const a = did(CC, { priority: [['priority', 'routine']], recheck: [['priority', 'emergent'], ...V(CC).recheck] });
+  assert.equal(a.priority, 'routine'); assert.deepEqual(codes(CC, a), ['TELE_PRIORITY']); assert.deepEqual(failed(CC, a), ['M1']);
+});
+test('the script and the answer are judged by what the learner knew when they were given', () => {
+  const late = moved(B, 'exam', 'treat'); // right findings reported, then checked after the call
+  assert.deepEqual(codes(B, late), ['TELE_SCRIPT', 'TELE_ANSWER']); assert.deepEqual(failed(B, late), ['M4']);
+  const v = V(A), keys = Object.keys(v).filter((k) => k !== 'vitals'); keys.splice(keys.indexOf('treat'), 0, 'vitals');
+  const honest = did(A, swap('vitals', 'unknown')(A), keys); // "not checked" was true when it was sent
+  assert.ok(!codes(A, honest).includes('TELE_SCRIPT'), codes(A, honest).join()); assert.ok(!failed(A, honest).includes('M4'));
+});
+test('hearing the advice but not finishing the consult fails M4 only, when the advice is then carried out', () => {
+  for (const c of pkg.CASES) for (const drop of [{ limits: [], readback: [] }, { readback: [] }]) { const a = did(c, drop); assert.deepEqual(codes(c, a), ['TELE_UNFINISHED'], c.id); assert.deepEqual(failed(c, a), ['M4'], c.id); }
 });
 test('once the consult starts, the line, the way and the script are locked', () => {
   for (const c of pkg.CASES) { const a = did(c); for (const [k, v] of [['line', 'e'], ['mode', 'video'], ['script.who', 'id'], ['specialty', 'dental'], ['photo', 'face'], ['connect', 'go']]) assert.match(pkg.blocked(k, v, c, a, true), /locked/, `${c.id} ${k}`); }

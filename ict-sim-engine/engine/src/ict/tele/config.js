@@ -40,6 +40,7 @@ export const ERRORS = {
   TELE_NOT_ASKED: E('M1', true, 'A required question was not asked', 'Ask what happened, how long ago, what has been done, whether it is getting worse, fever, where he is and what day it is, and his medical history.'), // TE&O 1, 4a
   TELE_NOT_EXAMINED: E('M1', true, 'The problem was not examined', 'Uncover it and look at it. You cannot set a priority or present a patient you have not examined.'), // TE&O 1, 4a
   TELE_NO_VITALS: E('M1', true, 'First vital signs not taken', 'Take a full set. Normal vital signs are part of what makes a consult routine (JTS CPG 94, Table 2).'), // CPG 94 p. 6
+  TELE_ALLERGY_NOTED: E('M1', false, 'Allergies not asked', 'Ask every patient about allergies and record them. The consultant needs to know.'), // no medicine given (D27)
   TELE_NO_GLOVES: E('M1', false, 'Gloves not put on', 'Put gloves on before you touch a rash or a wound.'), // noted as in D24
   TELE_PRIORITY: E('M1', true, 'Wrong priority', 'Routine: normal vital signs and no risk of getting worse in 24 hours. Emergent: critical illness, such as shock, sepsis or confusion. Urgent: everything else.'), // CPG 94 p. 6
   TELE_PRIORITY_LATE: E('M1', true, 'Priority set after the consult was started', 'Set the priority first. It decides how you reach out and who you ask for.'), // TE&O 1 before 3
@@ -85,9 +86,9 @@ export const ERRORS = {
 export const CODES = { wrongTool: 'TELE_WRONG_TOOL', docMissing: 'TELE_DOC_MISSING', summary: ['TELE_PRIORITY', 'TELE_TREATMENT'] };
 export const COPY = {
   welcome: 'Welcome to the aid station',
-  evalBrief: 'You are the only medic at a small aid station, and this patient needs more than you can do alone. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts. Once the consult starts, or you give something, it cannot be taken back. Press End encounter when you are finished. No hints or corrections. Scored GO or NO-GO for practice.',
+  evalBrief: 'You are the only medic at a small aid station, and this patient needs more than you can do alone. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts. Once the consult starts, or you give something, it cannot be taken back. Press End encounter when you are finished. The consult is simulated: nothing is really sent or dialled. No hints or corrections. Scored GO or NO-GO for practice.',
   coachBrief: 'You will see one patient, reach a specialist, and carry out the advice, one coached step at a time. Choose a patient, then start.',
-  patientsNote: 'Three patients, three priorities. What is right for one is wrong for the next. Nothing is really sent or dialled.',
+  patientsNote: 'Three patients, three priorities. What is right for one is wrong for the next. The consult is simulated: nothing is really sent or dialled.',
   toolSteps: 'Gloves and the watch are used by tapping them.',
   toolNote: 'View JTS guideline, top right, opens the telemedicine guideline whenever you need it.',
 };
@@ -138,7 +139,7 @@ export const ORDER = [
 export const ORDER_CODES = { TELE_NO_GLOVES: 'gloves', TELE_PRIORITY_LATE: 'priority', TELE_PRIORITY_EARLY: 'priority', TELE_PACE_ORDER: 'line', TELE_NOT_SECURE: { late: 'consult' }, TELE_NO_ALLERGY: { late: 'treatment' }, TELE_TREAT_EARLY: 'treatment', TELE_NO_RECHECK: 'recheck', TELE_ORDER_NOTE: 'note' };
 
 export const OPENER = { id: 'opener', label: 'What is going on today?' };
-// need: 'M1' = required of every patient; 'M2' = required before any medicine; none = off topic. topic = the subject, for "Still to do".
+// need: 'M1' = required of every patient; 'M2' = required before any medicine (the shared player's mark; here a miss fails measure 5); none = off topic. topic = the subject, for "Still to do".
 export const QUESTIONS = [
   { id: 'howlong', label: 'When did this start, and how?', need: 'M1', topic: 'when and how it started' },
   { id: 'tried', label: 'What has been done for it so far?', need: 'M1', topic: 'what has been done so far' },

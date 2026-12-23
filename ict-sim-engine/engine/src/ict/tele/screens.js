@@ -25,7 +25,7 @@ export function screens(kit) {
   function talk(a) {
     const k = c().consult, sent = a.mode === 'message', lacks = c().needsPhotos && C().PHOTOS.some((p) => p.need && !a.photos.includes(p.v));
     const out = [me(`<b>You${a.specialty ? `, to ${esc(text(C().SPECIALTIES, a.specialty).toLowerCase())}` : ''}</b>${a.opening.map((v) => `${esc(text(C().OPENING, v))}.`).join(' ')}${script(a)}${sent && a.photos.length ? `<p>${a.photos.length} photo${a.photos.length > 1 ? 's' : ''} attached.</p>` : ''}`),
-      sys(sent && k.wait ? k.wait : `Connected: ${line(a.line).name.toLowerCase()} line.`), them(`${lacks ? k.noPhotos : k.hello} ${k.question}`)];
+      sys(`Simulated consult. ${sent && k.wait ? k.wait : `Connected: ${line(a.line).name.toLowerCase()} line.`}`), them(`${lacks ? k.noPhotos : k.hello} ${k.question}`)];
     if (a.reply) out.push(me(esc(text(k.answers, a.reply))), them(k.advice));
     if (a.limits) { const l = k.limits.find((x) => x.v === a.limits); out.push(me(esc(l.t)), them(l.reply)); }
     if (a.readback) out.push(me(esc(text(k.readbacks, a.readback))), them(k.bye), sys('End of the consult.'));
@@ -43,11 +43,11 @@ export function screens(kit) {
     return part('Who you need', select('specialty', C().SPECIALTIES, a.specialty, 'Who you need'))
       + part('What you say first', `<div class="cp-rows">${rows('opening', C().OPENING, a.opening, true)}</div>`)
       + (message ? '' : part('Who gets the line up', `<div class="cp-rows">${rows('caller', C().CALLER, a.caller)}</div>`))
-      + part(message ? 'Send it' : 'Call', `${note1 ? `<p class="cp-reply" role="status">${esc(note1)}</p>` : ''}${what || over ? note(`Set up: ${[what, over && `${over} line`].filter(Boolean).join(', ')}.`) : ''}<div class="cp-chips"><button type="button" class="primary" data-cp="pick" data-kind="connect" data-v="go"${ready ? '' : ' disabled'}>${message ? 'Send the message' : 'Make the call'}</button></div>`);
+      + part(message ? 'Send it' : 'Call', `${note1 ? `<p class="cp-reply" role="status">${esc(note1)}</p>` : ''}${what || over ? note(`Set up: ${[what, over && `${over} line`].filter(Boolean).join(', ')}.`) : ''}<div class="cp-chips"><button type="button" class="primary" data-cp="pick" data-kind="connect" data-v="go"${ready ? '' : ' disabled'}>${message ? 'Send the message' : 'Make the call'}</button></div>`, 'simulated');
   }
 
   // What the learner wrote down on the call, so the plan can be carried out from it. The words are the consultant's own.
-  const fromCall = (a) => part('Notes from the consult', a.limits ? `<p class="cp-reply">${esc(c().consult.advice.replace(/ Can you do all of that there\?$/, ''))}</p><p class="cp-reply">${esc(c().consult.limits.find((x) => x.v === a.limits).reply)}</p>` : note('No advice received yet.'));
+  const fromCall = (a) => part('Notes from the consult', a.reply ? `<p class="cp-reply">${esc(c().consult.advice.replace(/ Can you do all of that there\?$/, ''))}</p>${a.limits ? `<p class="cp-reply">${esc(c().consult.limits.find((x) => x.v === a.limits).reply)}</p>` : ''}` : note('No advice received yet.'));
 
   const photo = (p, a, pics) => { const on = a.photos.includes(p.v); return `<label class="cp-photo${on ? ' on' : ''}">${pics[p.v] ? `<img src="${pics[p.v]}" alt="">` : ''}<span><input type="checkbox" name="photo" data-kind="photo" value="${p.v}"${on ? ' checked' : ''}>${esc(p.t)}</span></label>`; };
 

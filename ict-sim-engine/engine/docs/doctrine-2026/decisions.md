@@ -427,24 +427,36 @@ Design: `docs/superpowers/specs/2026-12-22-tele-0167-design.md`. Sources: TE&O 0
 for the advice, JTS CPG ID 91 (pp. 38, 40, 44) and MEDCOM Pam 40-7-21 (pp. 189, 221). Same rules as D24-D27 unless listed here.
 - **Three patients**: A, routine rash, secure message with photos. B, urgent leg wound with a flight in 3 hours, phone, Primary down.
   C, emergent infected leg wound with sepsis, phone now, Primary and Alternate down. One Evaluation GO on any of them checks off the ICT (D22).
-- **Six measures, each miss in one of them only.** The grading table is in the design. Lines tried out of order, or not checked before use =
+- **Six measures, each miss in one of them only** (one exception: no consult at all, question 4 below). The grading table is in the design. Lines tried out of order, or not checked before use =
   NO-GO (M2). Wrong way of reaching them = NO-GO (M3).
 - **A question never asked or a finding never checked** is reported in the script as "I have not checked this". That is correct for M4; the
-  miss itself fails M1. Reporting something never checked = NO-GO (M4).
+  miss itself fails M1. Reporting something never checked = NO-GO (M4). The script is judged by what had been checked when it was sent, and the
+  answer to the consultant by what had been checked when it was given; checking afterwards changes neither.
+- **A priority already set is locked once the consult starts**, because the consultant's own words give it away. One first set after the
+  consult is still NO-GO (M1).
+- **The advice counts as received once the consultant has given it.** A consult broken off after that fails M4 only, if the advice is then
+  carried out.
 - **Name, ID number or our location** in the script, the opening or the photos = NO-GO (M4).
-- **Every patient has a working secure line**, so nobody meets the conflict between the TE&O (only secure systems) and CPG 94 p. 8 (do not
+- **Every patient has a working secure line**, so following the PACE plan never leads to the conflict between the TE&O (only secure systems) and CPG 94 p. 8 (do not
   delay a consult over an unsecured line). The coaching gives the CPG rule for a day when only an open line is left.
+  Skipping a working secure line and using the open radio = NO-GO (M2).
 - **Simulated, not doctrine**: patients, readings, the unit PACE card, the consultants and their report-back times, the 4-hour reply.
   Nothing is sent or dialled, and the real consult line's number appears only on the guideline's own pages.
 - **"View JTS guideline"** opens CPG 94's own pages (pp. 6, 7, 8, 17, 18, 19, 21), unedited, in both modes, on the same basis as D28.
 - **Waiting for Sam (built this way until Sam decides):**
-  1. Showing pages of the JTS guideline in the simulation (public document, `sources.md`), including its phone numbers and e-mail address.
+  1. Showing pages of the JTS guideline in the simulation, including its phone numbers and e-mail address. The document carries no
+     distribution statement or copyright notice; `sources.md` lists it as public. **Do not merge before Sam decides:** the build publishes
+     the page images even while the task is not live.
   2. Noted, never NO-GO: wrong specialty, no call-back number or "this is a real patient", a clock time instead of how long ago, a vague
-     question, asking the consult line for an aircraft in the script or opening, a poor photo, trying video, gloves.
+     question, asking the consult line for an aircraft in the script or opening, a poor photo, trying video, gloves, priority set before the
+     vital signs, and treatment given before the call when it matches the advice. Choosing the consult line to send the aircraft on the
+     evacuation screen is NO-GO (M5).
   3. Leaving C to make the call = NO-GO (M4). CPG 94 p. 7 says never leave a casualty who may get worse.
   4. No consult made fails M4 and also M5, because there is no advice to carry out.
   5. C gets better only if the fluid was given; without it he is worse on the recheck.
-  6. All three patients are male.
+  6. All three patients are male, and photos are offered for A only.
+  7. An honest "I have not checked this" passes M4 (above). If the exam, a question or the vital signs are then done after the consult, they
+     count as done for M1. The results show the order, but it is not a NO-GO.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

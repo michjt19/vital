@@ -8,8 +8,9 @@ Running list of what is shipped, in progress and waiting on Sam. Newest first.
   down). Instruction and Evaluation both work. `verified: false`; not in `LIVE`. Questions for Sam: end of D30.
 - Local branch `tele-0167`, on top of the gyn-0165 work, so changes asked for there may carry over.
 - The shared sick-call player can now take a task's own screens and reference book. Skin and gynecological grading, wording and records unchanged.
+  One fix reaches them: in Instruction each new step now opens at its top instead of keeping the last step's scroll position.
 - To go live after Sam's approval: add `tele-0167` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
-  seven guideline page images.
+  seven guideline page images, live or not, so do not merge before Sam answers question 1 of D30.
 
 ## 2026-12-22: 081-68W-0165 Gynecological Complaint built, waiting for Sam to play it (NOT live)
 

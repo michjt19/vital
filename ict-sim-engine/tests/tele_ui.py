@@ -107,7 +107,7 @@ def inside(pg): # nothing in the panel is cut off at its sides, and chosen list 
 
 def coached(pg, case):
     x, seen = P[case], []; start(pg, 'instructional', case)
-    def step(name): seen.append(h2(pg)); check(f'{case}: {name}: how and why are shown, Next is locked, and it says what is left', locked(pg) and 'Why.' in body(pg) and 'Still to do:' in body(pg) and pg.locator('#cpPanel .cp-how').count() == 1, body(pg)[:300]); check(f'{case}: {name}: no empty section, nothing cut off', full(pg) and inside(pg)); shot(pg, f'{case.lower()}_{len(seen):02d}')
+    def step(name): seen.append(h2(pg)); check(f'{case}: {name}: opens at the top', pg.evaluate('()=>document.querySelector("#cpPanel .cp-body").scrollTop') == 0); check(f'{case}: {name}: how and why are shown, Next is locked, and it says what is left', locked(pg) and 'Why.' in body(pg) and 'Still to do:' in body(pg) and pg.locator('#cpPanel .cp-how').count() == 1, body(pg)[:300]); check(f'{case}: {name}: no empty section, nothing cut off', full(pg) and inside(pg)); shot(pg, f'{case.lower()}_{len(seen):02d}')
     def done(name): check(f'{case}: {name}: done, it says what it means and Next opens', not locked(pg) and 'What this means.' in body(pg) and 'Still to do' not in body(pg), body(pg)[-300:]); check(f'{case}: {name}: still nothing cut off', inside(pg)); shot(pg, f'{case.lower()}_{len(seen):02d}_done'); nxt(pg)
     step('questions'); ask(pg); off = next(v for v in offered(pg) if v in OFF); pick(pg, 'ask', off); check(f'{case}: an off-topic question is corrected', 'Incorrect' in fix(pg)); ask(pg, *ASK); done('questions')
     step('examine'); pg.click('#cpTray [data-tool="gloves"]'); examine(pg, x); done('examine')

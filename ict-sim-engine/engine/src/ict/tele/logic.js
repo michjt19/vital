@@ -2,6 +2,7 @@
 // answers: { asked, gloves, dressing, looked, taken, vitals, retaken, symptoms, rechecked, priority,
 //            tried: [lines, in order], secured: [lines], line: the open one, mode, script: { field: choice }, photos, geo (location tags off),
 //            specialty, opening, caller, sent (the consult was answered), messaged (a message nobody answers in time), video (tried and dropped),
+//            knewScript, knewReply: what had been checked when the script went out and when the question was answered,
 //            reply, limits, readback, second: { sign: which reading the recheck showed }, given, sig, evac, followup, doc }
 import { ERRORS, CARE, QUESTIONS, FIELDS, UNKNOWN, LINES, MODE_NAME, PRIORITIES, PHOTOS, SPECIALTIES, OPENING, TREATMENTS, FOLLOWUPS, RECHECK_ASKS, FINDINGS, COMPLAINTS, CONSULTANTS, ADVICE, VITALS_NONE, VITAL_TOOLS, TOOLS, REMOVALS } from './config.js';
 import { sameSet, okIds, forCase, partsOf, vitalsEntry, before as beforeOf, andMore, labelOf as label } from '../../engine/casekit.js';
@@ -15,7 +16,7 @@ const lower = (s) => s[0].toLowerCase() + s.slice(1);
 export const coachText = (code, c) => CARE[c.protocol].coach[code] || ERRORS[code].coach;
 
 export const newAnswers = () => ({ order: {}, asked: [], gloves: false, dressing: false, looked: false, vitals: false, taken: [], retaken: [], symptoms: false, rechecked: false, noteOk: false, doc: {},
-  priority: '', tried: [], secured: [], line: '', mode: '', script: {}, photos: [], geo: false, specialty: '', opening: [], caller: '', sent: false, messaged: false, video: false, reply: '', limits: '', readback: '', second: {},
+  priority: '', tried: [], secured: [], line: '', mode: '', script: {}, photos: [], geo: false, specialty: '', opening: [], caller: '', sent: false, messaged: false, video: false, reply: '', limits: '', readback: '', knewScript: null, knewReply: null, second: {},
   given: [], treatment: '', sig: '', evac: '', followup: '' });
 
 // The lines the PACE plan calls for, in order: each one down to the first that works.
@@ -27,7 +28,9 @@ export const knows = (k, a) => !k || ((k.asked || []).every((q) => a.asked.inclu
 export const fieldOptions = (f, c) => [...(f.id === 'vitals' ? c.vitalsNote.map((v) => ({ ...v, ok: v.v === 'base' })) : c.script[f.id]), ...(f.known ? [UNKNOWN] : [])];
 // What an honest script says there for what this learner really did.
 export const honest = (f, c, a) => (knows(f.known, a) ? okOf(fieldOptions(f, c)) : UNKNOWN.v);
-const honestReply = (c, a) => (knows(c.consult.known, a) ? 'ok' : UNKNOWN.v);
+const honestReply = (c, k) => (knows(c.consult.known, k) ? 'ok' : UNKNOWN.v);
+// A report is judged by what had been checked when it was given; checking afterwards changes nothing.
+const knownNow = (a) => ({ asked: [...a.asked], looked: a.looked, vitals: a.vitals });
 
 // This task's own kinds of pick, stored. The shared player has already refused what `blocked` or, in Instruction, `judge` turned down.
 export function record(kind, value, a, c, extra) {
@@ -43,14 +46,16 @@ export function record(kind, value, a, c, extra) {
   if (kind === 'connect') {
     if (a.mode === 'video' && !lineOf(a.line).ways.includes('video')) a.video = true; // the picture drops; nobody was reached
     else if (a.mode === 'message' && c.mode !== 'message') a.messaged = true; // sent, but nobody answers in time
-    else a.sent = true;
+    else { a.sent = true; a.knewScript = knownNow(a); }
   }
+  if (kind === 'reply') a.knewReply = knownNow(a);
 }
 
 // What cannot be done yet, or any more: said plainly, never recorded and never graded. '' = go ahead.
 const LOCKED = ['line', 'secure', 'mode', 'photo', 'geo', 'specialty', 'opening', 'caller', 'connect'];
 export function blocked(kind, value, c, a) {
   if (a.sent && (LOCKED.includes(kind) || kind.startsWith('script.'))) return 'The consult has already started, so this is locked.';
+  if (kind === 'priority' && a.sent && a.priority) return 'The consult has already started, so the priority is locked.'; // never set = still allowed, and late
   if (kind === 'connect') {
     if (!a.line) return 'No line is open yet. Work the PACE plan first.';
     if (!a.mode) return 'Choose how to reach them first.';
@@ -85,13 +90,14 @@ export const noteFields = (c) => [
   { id: 'given', label: 'What you gave', type: 'checks', required: true, options: TREATMENTS },
   { id: 'followup', label: 'Report back', type: 'select', required: true, options: FOLLOWUPS },
 ];
-const heard = (a) => !!a.limits; // the advice has been given and answered
-// What a truthful note says for what this learner did. '' = a decision never made, already failed under its own measure.
+const heard = (a) => !!a.reply; // the consultant gives the advice as soon as the question is answered
+// What a truthful note says for what this learner did. '' = a decision never made, already failed under its own measure; for the advice, a
+// consult that stopped before the final plan (M4).
 export const honestNote = (c, a) => ({ complaint: c.noteComplaint, vitals: vitalsEntry(a), findings: revealed(c, a), priority: a.priority, contact: a.sent ? `${a.line}-${a.mode}` : 'none',
-  consultant: a.sent ? c.consultant : 'none', advice: heard(a) ? c.advice : 'none', given: [...a.given], followup: a.followup });
+  consultant: a.sent ? c.consultant : 'none', advice: a.limits ? c.advice : heard(a) ? '' : 'none', given: [...a.given], followup: a.followup });
 export function noteRight(c, a) {
   const h = honestNote(c, a);
-  return noteFields(c).map((f) => `${lower(f.label)}: ${f.type === 'checks' ? (h[f.id].map((v) => label(f.options, v)).join(', ') || 'none') : h[f.id] ? label(f.options, h[f.id]) : 'as decided'}`).join('; ') + '.';
+  return noteFields(c).map((f) => `${lower(f.label)}: ${f.type === 'checks' ? (h[f.id].map((v) => label(f.options, v)).join(', ') || 'none') : h[f.id] ? label(f.options, h[f.id]) : f.id === 'advice' ? 'what you heard' : 'as decided'}`).join('; ') + '.';
 }
 
 // ---------- grading ----------
@@ -101,6 +107,7 @@ export function stageErrors(stage, c, a) {
   const before = beforeOf(a); // x came before y: both happened, x first. Something never done is failed under its own rule.
   if (stage === 0) {
     QUESTIONS.filter((q) => q.need === 'M1' && !a.asked.includes(q.id)).forEach((q) => add('TELE_NOT_ASKED', q.label));
+    if (!a.given.some(isMed) && !a.asked.includes('allergies')) add('TELE_ALLERGY_NOTED'); // with a medicine it is TELE_NO_ALLERGY
     if (!a.looked) add('TELE_NOT_EXAMINED');
     if (!a.vitals) add('TELE_NO_VITALS');
     if (!a.gloves) add('TELE_NO_GLOVES'); else if (before('exam', 'gloves')) add('TELE_NO_GLOVES', 'put on after the exam started');
@@ -127,15 +134,15 @@ export function stageErrors(stage, c, a) {
   }
   if (stage === 3) {
     if (!a.sent) { add('TELE_NO_CONSULT'); return out; }
-    const wrong = [];
+    const wrong = [], k = a.knewScript;
     FIELDS.forEach((f) => {
       const got = a.script[f.id], opt = fieldOptions(f, c).find((o) => o.v === got), name = lower(f.label);
       if (!got) wrong.push(`${name}: left empty`);
       else if (opt.opsec) add('TELE_OPSEC', `${name}: “${opt.t}”`);
-      else if (opt.clock && knows(f.known, a)) add('TELE_CLOCK');
+      else if (opt.clock && knows(f.known, k)) add('TELE_CLOCK');
       else if (opt.vague) add('TELE_VAGUE');
       else if (opt.aircraft) add('TELE_AIRCRAFT');
-      else if (got !== honest(f, c, a)) wrong.push(`${name}: ${got === UNKNOWN.v ? 'you had checked this' : knows(f.known, a) ? 'does not match' : 'reported without checking'}`);
+      else if (got !== honest(f, c, k)) wrong.push(`${name}: ${got === UNKNOWN.v ? 'you had checked this' : knows(f.known, k) ? 'does not match' : 'reported without checking'}`);
     });
     if (wrong.length) add('TELE_SCRIPT', wrong.join('; '));
     if (c.needsPhotos) {
@@ -150,7 +157,7 @@ export function stageErrors(stage, c, a) {
     if (a.opening.includes('aircraft') && !out.some((e) => e.code === 'TELE_AIRCRAFT')) add('TELE_AIRCRAFT');
     if (c.mayWorsen && a.caller === 'leave') add('TELE_LEFT_PATIENT');
     if (!a.readback) add('TELE_UNFINISHED', !a.reply ? 'the consultant’s question was not answered' : !a.limits ? 'you never said what you can and cannot do' : 'the advice was not read back');
-    if (a.reply && a.reply !== honestReply(c, a)) add('TELE_ANSWER', a.reply === UNKNOWN.v ? 'you had checked this' : knows(c.consult.known, a) ? '' : 'answered without checking');
+    if (a.reply && a.reply !== honestReply(c, a.knewReply)) add('TELE_ANSWER', a.reply === UNKNOWN.v ? 'you had checked this' : knows(c.consult.known, a.knewReply) ? '' : 'answered without checking');
     if (a.limits && a.limits !== okOf(c.consult.limits)) add('TELE_LIMITS');
     if (a.readback && a.readback !== okOf(c.consult.readbacks)) add('TELE_READBACK');
   }
