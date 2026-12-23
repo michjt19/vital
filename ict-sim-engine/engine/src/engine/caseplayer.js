@@ -339,7 +339,7 @@ export function createCasePlayer({ R, store, bus }) {
   // The patient, the note's wide layout and the tray: the same in both modes.
   function renderScene() {
     scene.gear(at('vitals') ? run.a.taken : at('recheck') ? run.a.retaken : at('test') && run.a.test?.includes('cup') ? ['cup'] : []);
-    scene.treated(run.a.treatment, run.a.given); pkg.paint?.(scene, run.a, run.c);
+    scene.treated(run.a.treatment, run.a.given); pkg.paint?.(scene, run.a, run.c, here());
     if (onBelly()) { scene.mark(run.a.belly); scene.curtain(run.a.privacy.includes('curtain')); }
     const writing = at('note'); // the note opens as a wide form over the scene
     const wide = writing || !!C().WIDE?.includes(here()); // WIDE = a task's own screens that need the same room

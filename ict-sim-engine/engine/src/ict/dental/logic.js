@@ -2,7 +2,7 @@
 // answers: { gloves, airway: [checks done, and 'gauze' = pressure on the bleeding], position, vitals, taken, retaken, symptoms, rechecked,
 //            second: { sign: which reading the recheck showed }, redo, asked, exam: [ids], looked, problem: [ids], given: [in order], sig, absig,
 //            fill: [filling steps, in the order done], aftercare, hold, store, replanted (the tooth was put back once), evac, escort, returnIf, doc }
-import { ERRORS, CARE, QUESTIONS, AIRWAY, POSITIONS, EXAM, PROBLEMS, TREATMENTS, SIGS, ABSIGS, FILL, AFTERCARE, HOLDS, STORES, EVACS, ESCORTS, RETURN_IF, RECHECK_ASKS, FINDINGS, COMPLAINTS, WHENS, VITALS_NONE, TOOTH_NOTE, GIVEN, TOOLS, VITAL_TOOLS } from './config.js';
+import { MOUTH_OPEN, ERRORS, CARE, QUESTIONS, AIRWAY, POSITIONS, EXAM, PROBLEMS, TREATMENTS, SIGS, ABSIGS, FILL, AFTERCARE, HOLDS, STORES, EVACS, ESCORTS, RETURN_IF, RECHECK_ASKS, FINDINGS, COMPLAINTS, WHENS, VITALS_NONE, TOOTH_NOTE, GIVEN, TOOLS, VITAL_TOOLS } from './config.js';
 import { sameSet, okIds, forCase, partsOf, vitalsEntry, before as beforeOf, recheckMiss, andMore, labelOf as label } from '../../engine/casekit.js';
 export { forCase, partsOf, vitalsEntry };
 
@@ -246,6 +246,6 @@ export function remaining(id, c, a) {
 export const stepDone = (id, c, a) => remaining(id, c, a).length === 0;
 
 // What the 3D patient shows for these answers (engine/casemouth.js). Picture only; nothing is graded from it.
-export function paint(scene, a, c) {
-  scene.mouth?.({ open: a.looked, gauze: c.bleeds ? pressed(a) : has('gauze', a.fill) && !filled(a), fill: a.fill, cold: has('cold', a.given), lean: a.position });
+export function paint(scene, a, c, screen) {
+  scene.mouth?.({ open: a.looked && MOUTH_OPEN.includes(screen), gauze: c.bleeds ? pressed(a) : has('gauze', a.fill) && !filled(a), fill: a.fill, cold: has('cold', a.given), lean: a.position, tooth: a.store === 'socket' });
 }

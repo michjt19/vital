@@ -100,7 +100,8 @@ function hemmed(m) {
 // His plain model stands in until the textures load (or if they never do); this keeps its skin close to the same person's.
 export const PLAIN_SKIN = { a: undefined, b: 0x85593f, f: 0xb98f74 }; // undefined = the model's own colour
 
-export function dressPatient(cas, who = 'a') {
+// onReady(meshes by name) runs once, when the textured model is on.
+export function dressPatient(cas, who = 'a', onReady) {
   const meshes = [];
   let gone = false;
   if (isHer(who)) cas.mesh.visible = false;
@@ -131,7 +132,7 @@ export function dressPatient(cas, who = 'a') {
     if (LOOKS[who].short) { cropped(named.body.geometry, named.short.geometry); stubble(named.body.material, LOOKS[who].short.scalp); } // dark scalp under short curls
     if (LOOKS[who].hair?.crop) { cropped(named.body.geometry, named.hair.geometry); stubble(named.body.material, LOOKS[who].hair.crop); named.hair.visible = false; }
     made.forEach((o) => { cas.mesh.parent.add(o); o.bind(cas.mesh.skeleton, cas.mesh.bindMatrix); meshes.push(o); });
-    cas.mesh.visible = false; skin.ready = true;
+    onReady?.(named); cas.mesh.visible = false; skin.ready = true;
   }).catch((e) => console.warn(`[patient] textured model not loaded${isHer(who) ? '' : ', showing the plain one'}:`, e.message || e));
   return skin;
 }

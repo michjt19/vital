@@ -92,7 +92,9 @@ export const COPY = {
 export const DONE = { airway: 'Airway checked', look: 'Mouth and jaw examined', identify: 'Problem named', treat: 'Medicine given', filling: 'Filling placed', tooth: 'Tooth stored', evac: 'Evacuation decided' };
 // Kinds of pick that are kept as a list (the player adds or removes one at a time).
 export const LISTS = ['airway', 'exam', 'problem', 'fill', 'aftercare'];
-export const CLOSE = ['airway', 'look', 'examine', 'treat', 'filling', 'tooth']; // screens that look at his face up close
+export const CLOSE = ['airway', 'look', 'examine', 'identify', 'treat', 'filling', 'tooth']; // screens that look at his face up close
+export const MOUTH_OPEN = CLOSE.filter((x) => x !== 'airway'); // where he holds his mouth open, once you have asked him to
+export const WIDE = ['note']; // three tick lists: the note uses the player's plain two-column form
 export const TAPS = { mouth: ['exam', 'open'] }; // tapping his mouth while examining = looking inside
 export const CONTROLS = [
   ['Look around', 'Drag on empty space (one finger on touch).'],
@@ -451,7 +453,7 @@ export const TOOLS = [
   { id: 'thermo', label: 'Forehead thermometer', parts: ['head'], where: 'the forehead', vital: true, sign: 'Temperature' },
   { id: 'cold', label: 'Cold pack', treat: true, site: true },
   { id: 'watch', label: 'Watch', parts: [], self: true, vital: true, sign: 'Breathing rate', coach: 'tap the watch to count breaths' },
-  { id: 'acetaminophen', label: 'Acetaminophen', treat: true, site: true },
+  { id: 'acetaminophen', label: 'Acetamin\u00adophen', treat: true, site: true },
 ];
 
 // SIMULATED patients. problems = every right pick on "Name the problem". gives = the medicines the coached visit gives; pain = every pain medicine that is
