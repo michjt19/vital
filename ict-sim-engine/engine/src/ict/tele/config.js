@@ -2,7 +2,8 @@
 // Sources: TE&O outline 081-68W-0167 (report date 27 Feb 2026, public release) for the measures and performance steps; JTS CPG ID 94,
 // Telemedicine Guidance in the Deployed Setting (19 Sep 2023) for priorities (Table 2, p. 6), the call (pp. 7-8, App. B), privacy
 // (pp. 8-9), PACE (App. A), photos (p. 10, App. D) and the record (p. 14); JTS CPG ID 91, Prolonged Casualty Care (21 Dec 2021) for wound
-// care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38) and sepsis (p. 40); TCCC Guidelines, 01 May 2026, section 12, for how its
+// care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38) and sepsis (p. 40); JTS CPG ID 83,
+// Sepsis Management in Prolonged Field Care (28 Oct 2020) for when to treat (pp. 5, 17) and the fluid limit (p. 9); TCCC Guidelines, 01 May 2026, section 12, for how its
 // antibiotics differ; MEDCOM Pam 40-7-21 (ADTMC) for hydrocortisone (p. 221), terbinafine (p. 189) and dirty wounds
 // (p. 132).
 // Patients, vital signs, names, the unit PACE card, reply times and everything the consultants say are SIMULATED scenario values.
@@ -19,7 +20,7 @@ export const TASK = {
   conditions: 'You are a medic in an operational or field environment treating a patient with a medical or trauma condition that is outside your scope of practice to diagnose and/or treat. You are required to employ telemedicine based on the patient’s category to determine what modality is needed to communicate with the senior medical professional. You have Joint Trauma System Clinical Practice Guidelines (JTS CPGs) and approved equipment. In this simulation nothing is really sent or dialled, and the consultant is simulated.', // last sentence is VITAL's own; the TE&O's MOPP 4 line is left out
   standards: 'Employ Telemedicine in accordance with (IAW) Joint Trauma System Clinical Practice Guidelines (JTS CPG) Telemedicine (TM) for the Deployed Environment, while adhering to all performance steps with 100% accuracy, utilizing GO/NO-GO criteria.',
   cautions: [],
-  refs: ['TE&O 081-68W-0167 Employ Telemedicine (27 Feb 2026)', 'JTS CPG ID 94, Telemedicine Guidance in the Deployed Setting (19 Sep 2023)', 'JTS CPG ID 91, Prolonged Casualty Care Guidelines (21 Dec 2021): wound care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38), sepsis (p. 40)', 'TCCC Guidelines (01 May 2026), section 12: antibiotics', 'MEDCOM Pam 40-7-21: terbinafine (p. 189), hydrocortisone (p. 221), dirty wounds (p. 132)'],
+  refs: ['TE&O 081-68W-0167 Employ Telemedicine (27 Feb 2026)', 'JTS CPG ID 94, Telemedicine Guidance in the Deployed Setting (19 Sep 2023)', 'JTS CPG ID 91, Prolonged Casualty Care Guidelines (21 Dec 2021): wound care (p. 44), acetaminophen (p. 33), antibiotics and tetanus (p. 38), sepsis (p. 40)', 'JTS CPG ID 83, Sepsis Management in Prolonged Field Care (28 Oct 2020): when to treat (pp. 5, 17), fluid limit (p. 9)', 'TCCC Guidelines (01 May 2026), section 12: antibiotics', 'MEDCOM Pam 40-7-21: terbinafine (p. 189), hydrocortisone (p. 221), dirty wounds (p. 132)'],
   equipment: ['Exam gloves', 'Vital signs equipment', 'Unit PACE card (simulated)', 'Computer, phones and radio (simulated)', 'Call script', 'SF 600 practice entry'],
   scopeIn: ['Routine: a rash that will not clear', 'Urgent: a leg wound and a flight that leaves soon', 'Emergent: an infected leg wound with sepsis'],
   scopeOut: ['Real calls, messages or accounts', 'Video-guided procedures', 'Telemedicine straight to the patient'],
@@ -75,7 +76,7 @@ export const ERRORS = {
   TELE_TREATMENT: E('M5', true, 'The advice was not carried out', 'Give what the consultant advised, and no other medicine.'), // TE&O 5a
   TELE_DOSE: E('M5', true, 'Wrong amount or schedule', 'Give it exactly as you read it back.'), // TE&O 5a
   TELE_EVAC: E('M5', true, 'Evacuation not settled', 'Do what the consultant advised about evacuation, through your own evacuation channel.'), // TE&O 5a; CPG 94 p. 6
-  TELE_TREAT_EARLY: E('M5', false, 'Started treating before the advice came', 'You gave what the consultant went on to advise. Unless it is lifesaving, wait for the advice.'),
+  TELE_TREAT_EARLY: E('M5', false, 'Started treating before the advice came', 'You gave what the consultant went on to advise. Unless it is lifesaving, wait for the advice.'), // never C: see `treated` in logic.js
   TELE_DRESSED_EARLY: E('M5', false, 'Dressed the wound before cleaning it', 'Irrigate first, then cover it (MEDCOM Pam 40-7-21, p. 132).'),
   TELE_NO_RECHECK: E('M5', true, 'Patient not rechecked', 'Take the vital signs again and ask how he feels, so your report back means something.'), // TE&O 5c
   TELE_FOLLOWUP: E('M5', true, 'Report back at the wrong time, or not at all', 'Report back when the consultant asked you to.'), // TE&O 5c
@@ -344,7 +345,7 @@ export const CARE = {
       pace: 'Primary was down, Alternate connected, and it is encrypted. That is what a PACE plan is for.',
       mode: 'The flight leaves in 3 hours, and a message can take that long or longer to be answered. A call gets the decision now.',
       script: 'The flight time and a clear question are in the script, so the surgeon can answer what you need answered.',
-      call: 'He goes on the flight, with a plan you can do. TCCC now uses cefadroxil for open wounds; the surgeon chose moxifloxacin because of his penicillin allergy (TCCC Guidelines 2026, section 12).',
+      call: 'He goes on the flight, with a plan you can do. TCCC now uses cefadroxil for open combat wounds; the surgeon chose moxifloxacin because of his penicillin allergy (TCCC Guidelines 2026, section 12).',
       treat: 'The wound is clean and covered, the first dose is in, and the flight is being worked through your own channel.',
       recheck: 'Still stable. Call the surgeon with this second set before he boards.',
       note: 'The team that meets the flight can see the wound, the penicillin allergy, the first dose, and who advised it.',
@@ -370,7 +371,7 @@ export const CARE = {
     callHow: 'Pick who you need, what you say first and who gets the line up, then call. Answer the question, say what you do not have, and read the advice back.',
     treatHow: 'Do exactly what you read back. The IV items go on his left arm, where the saline lock is. Then set how much fluid, and what happens about the flight.',
     whyBy: {
-      vitals: 'Looks are not enough. A heart rate higher than the systolic pressure points to shock. So does a rate over 110 or a systolic pressure under 90 that lasts 30 minutes or is getting worse fast (JTS CPG 94, Table 2).',
+      vitals: 'Looks are not enough. A heart rate higher than the systolic pressure makes this emergent (JTS CPG 94, Table 2). Do not wait for his pressure to drop: that comes late in sepsis (JTS CPG 83, p. 5).',
       script: 'In an emergency people forget things. A script keeps you from leaving out the weight, the allergies or the kit, and the consultant plans from exactly those (JTS CPG 94, p. 7).',
       call: 'He may get worse at any moment, so you stay with him. The consultant’s first choice may not be in your kit: if you do not speak up, you hang up with a plan you cannot do (JTS CPG 94, p. 7).',
     },
@@ -393,7 +394,7 @@ export const CARE = {
       TELE_MODE: 'Call. He is getting worse now, and a message may not be read for hours.',
       TELE_PACE_ORDER: 'Primary and Alternate were down, so Contingency was next, and it worked.',
       TELE_TREATMENT: 'Ertapenem 1 g IV, lactated Ringer’s, acetaminophen 1 g, and a clean dressing. No other medicine was advised.',
-      TELE_DOSE: '30 mL per kg of lactated Ringer’s, as fast as it will run. At 80 kg that is 2,400 mL (JTS CPG 91, p. 40).',
+      TELE_DOSE: '30 mL per kg of lactated Ringer’s, as fast as it will run. At 80 kg that is 2,400 mL (JTS CPG 91, p. 40). It is the most to give without more advice, so watch for harder breathing (JTS CPG 83, p. 9).',
       TELE_EVAC: 'He still needs that flight. Keep working it through your own evacuation channel: the consult line does not move patients (JTS CPG 94, p. 6).',
       TELE_LIMITS: 'You do not carry ceftriaxone, vancomycin or metronidazole. Say so, and say what you do have.',
       TELE_READBACK: 'Ertapenem 1 g IV now and every 24 hours, lactated Ringer’s 2,400 mL fast, acetaminophen 1 g every 6 hours and no ibuprofen, clean dressing, call back in 30 minutes.',
@@ -469,7 +470,7 @@ export const CASES = [
       name: 'Dr. Reyes, general surgery', hello: 'I heard all of that.',
       question: 'Can he move his foot and toes, and feel you touch them?', known: { looked: true },
       answers: [NOT_CHECKED, { v: 'numb', t: 'No. The foot is cold and numb.' }, { v: 'ok', t: 'Yes. The foot is warm, and he moves and feels it normally.', ok: true }],
-      advice: 'A dirty cut that has been open 4 days needs a surgeon to clean it out, so yes, he should be on that flight. Before he goes: irrigate it with sterile saline, put on a clean dressing, and start moxifloxacin 400 mg by mouth once a day, since penicillin gives him hives. Arrange the flight through your own channels; this line does not move patients. Call me before he boards. Can you do all of that there?',
+      advice: 'A dirty cut that has been open 4 days needs a surgeon to clean it out, so yes, he should be on that flight. Before he goes: irrigate it, best with sterile saline, put on a clean dressing, and start moxifloxacin 400 mg by mouth once a day. Arrange the flight through your own channels; this line does not move patients. Call me before he boards. Can you do all of that there?',
       limits: [{ v: 'can', t: 'Yes. I can do all of that.', reply: 'Good. If you run out of saline, drinking water through a syringe and catheter is fine.' }, { v: 'nomoxi', t: 'Not all of it. I have no moxifloxacin.', reply: 'Check your kit again, and give it if you find any. If you run out of saline, drinking water is fine.' }, { v: 'nosaline', t: 'Not all of it. I have no sterile saline, only drinking water, a syringe and a catheter.', ok: true, reply: 'Drinking water is fine. Push it through the syringe and catheter. Do the rest as I said.' }],
       readbacks: [{ v: 'twice', t: 'Irrigate, clean dressing, moxifloxacin 400 mg twice a day. He waits for the next flight.' }, { v: 'ok', t: 'Irrigate with drinking water, clean dressing, moxifloxacin 400 mg once a day. He goes on the flight, through our channels. I call you before he boards.', ok: true }, THANKS],
       bye: 'Thank you. Ask the next stop to check whether he is due a tetanus shot. Call sooner if anything changes.',
@@ -501,7 +502,7 @@ export const CASES = [
       name: 'Dr. Lind, critical care', hello: 'I heard all of that.',
       question: 'Is he thinking clearly, and can he swallow?', known: { asked: ['orient'] },
       answers: [{ v: 'clear', t: 'He is thinking clearly and talking normally.' }, NOT_CHECKED, { v: 'ok', t: 'No, he does not know where he is or the day. He is awake and can swallow.', ok: true }],
-      advice: 'This is sepsis. Best is ceftriaxone, vancomycin and metronidazole by IV now. Run lactated Ringer’s, 30 mL per kg, as fast as it will go: 2,400 mL for him. Give acetaminophen for the fever, 1 g by mouth every 6 hours. No ibuprofen, it can hurt his kidneys. Put a clean dressing on the wound, and keep working the flight through your own channels. Call me back in 30 minutes. Can you do all of that there?',
+      advice: 'This is sepsis. Best is ceftriaxone, vancomycin and metronidazole by IV now. Run lactated Ringer’s, 30 mL per kg, as fast as it will go: 2,400 mL for him. Give acetaminophen for the fever, 1 g by mouth every 6 hours, as long as he is awake and can swallow. No ibuprofen, it can hurt his kidneys. Put a clean dressing on the wound, and keep working the flight through your own channels. Call me back in 30 minutes. Can you do all of that there?',
       limits: [{ v: 'nofluid', t: 'Not all of it. I have no IV fluid.', reply: 'Check your kit again, and give it if you find any. If you are missing an antibiotic, give ertapenem 1 g IV every 24 hours instead.' }, { v: 'noabx', t: 'Not all of it. I do not carry those three antibiotics. I have ertapenem and moxifloxacin.', ok: true, reply: 'Then give ertapenem 1 g IV now, and again every 24 hours. Do the rest as I said.' }, { v: 'can', t: 'Yes. I can do all of that.', reply: 'Good. If you are missing one of those antibiotics, give ertapenem 1 g IV every 24 hours instead.' }],
       readbacks: [{ v: 'ok', t: 'Ertapenem 1 g IV now, then every 24 hours. Lactated Ringer’s 2,400 mL fast. Acetaminophen 1 g every 6 hours, no ibuprofen. Clean dressing. Keep working the flight. I call you back in 30 minutes.', ok: true }, THANKS, { v: 'low', t: 'Ertapenem 1 g IV now. Lactated Ringer’s 240 mL. Ibuprofen for the fever. I call you back tomorrow.' }],
       bye: 'Thank you. Ask the next stop to check whether he is due a tetanus shot. Call sooner if he gets worse.',

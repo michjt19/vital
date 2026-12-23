@@ -66,6 +66,6 @@ export function screens(kit) {
       return fromCall(a) + part('Given', `<div class="cp-slot${a.given.length ? ' on' : ''}">${a.given.length ? esc(a.given.map(named).join(', then ')) : 'Drag an item from the tray onto the patient'}</div>`)
         + part(C().SIG_LABEL[c().protocol], select('sig', C().SIGS.filter((s) => s.for.includes(c().protocol)), a.sig, C().SIG_LABEL[c().protocol]))
         + part('Evacuation', `<div class="cp-rows">${rows('evac', C().EVACS, a.evac)}</div>`); },
-    recheck: (a) => (a.redo && !a.rechecked ? note('You treated him again after your last check, so take the signs again.') : '') + base.recheck(a) + part('When you report back', select('followup', C().FOLLOWUPS, a.followup, 'When you report back')),
+    recheck: (a) => (a.redo && !a.rechecked ? note('You treated him after your last check. These readings start over.') : '') + base.recheck(a) + part('When you report back', select('followup', C().FOLLOWUPS, a.followup, 'When you report back')),
   };
 }

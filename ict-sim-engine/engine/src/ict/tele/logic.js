@@ -53,10 +53,10 @@ export function record(kind, value, a, c, extra) {
     else { a.sent = true; a.knewScript = knownNow(a); }
   }
   if (kind === 'reply') a.knewReply = knownNow(a);
-  // More of the advice carried out after a recheck was started: that recheck no longer shows how he is, so it starts over and can be done again.
+  // More of the advice carried out after a recheck was started: that recheck no longer shows how he is, so it starts over and can be done again. A dressing changes no reading.
   if (kind === 'treatment') {
     const fresh = a.given.length > a.gave; a.gave = a.given.length;
-    if (fresh && c.advised.includes(value) && (a.retaken.length || a.symptoms)) { a.retaken = []; a.symptoms = false; a.rechecked = false; a.second = {}; a.redo = true; delete a.order.recheck; }
+    if (fresh && value !== 'gauze' && c.advised.includes(value) && (a.retaken.length || a.symptoms)) { a.retaken = []; a.symptoms = false; a.rechecked = false; a.second = {}; a.redo = true; delete a.order.recheck; }
   }
 }
 
@@ -84,6 +84,7 @@ export const nowText = (c, a) => (c.nowUntreated && !a.given.includes('fluids') 
 // Findings the learner has actually uncovered: by the exam or by the question.
 export const revealed = (c, a) => c.findings.filter((v) => { const f = FINDINGS.find((x) => x.v === v); return f.look ? a.looked : a.asked.includes(f.by); });
 const allGiven = (c, a) => c.advised.every((v) => a.given.includes(v));
+const allButDressing = (c, a) => c.advised.every((v) => v === 'gauze' || a.given.includes(v));
 
 // ---------- the note ----------
 const WAYS = LINES.flatMap((l) => l.ways.map((w) => ({ v: `${l.v}-${w}`, t: `${l.name} (${lower(l.t)}), ${MODE_NAME[w]}` })));
@@ -120,7 +121,7 @@ export function stageErrors(stage, c, a) {
     if (!a.given.some(afterAllergies) && !a.asked.includes('allergies')) add('TELE_ALLERGY_NOTED'); // with a medicine it is TELE_NO_ALLERGY
     if (!a.looked) add('TELE_NOT_EXAMINED');
     if (!a.vitals) add('TELE_NO_VITALS');
-    if (c.protocol !== 'emergent') { const late = [before('consult', 'examined') && 'the exam', before('consult', 'vitals') && 'the vital signs'].filter(Boolean); if (late.length) add('TELE_CHECKED_LATE', late.join(' and ')); }
+    if (c.protocol !== 'emergent') { const late = [before('consult', 'examined') && 'the exam', before('consult', 'vitals') && 'the vital signs', before('consult', 'allergies') && 'the allergy question'].filter(Boolean); if (late.length) add('TELE_CHECKED_LATE', late.join(' and ')); }
     if (!a.gloves) add('TELE_NO_GLOVES'); else if (before('exam', 'gloves')) add('TELE_NO_GLOVES', 'put on after the exam started');
     if (!a.priority) add('TELE_PRIORITY', 'never set');
     else if (a.priority !== c.protocol) add('TELE_PRIORITY', `you set ${a.priority}`);
@@ -181,8 +182,8 @@ export function stageErrors(stage, c, a) {
     if (a.given.includes(c.sigFor) && a.sig !== c.sig) add('TELE_DOSE', a.sig ? '' : 'never chosen');
     if (a.evac !== c.evac) add('TELE_EVAC', a.evac ? '' : 'never decided');
     if (a.given.some(afterAllergies)) { if (!a.asked.includes('allergies')) add('TELE_NO_ALLERGY'); else if (before('medicine', 'allergies')) add('TELE_NO_ALLERGY', 'asked after the medicine was given'); }
-    if (!a.rechecked) add('TELE_NO_RECHECK');
-    else if (before('recheck', 'treatment')) add('TELE_NO_RECHECK', 'done before the advice was carried out');
+    if (!a.rechecked) add('TELE_NO_RECHECK', a.redo ? 'you treated him after your last check' : '');
+    else if (before('recheck', 'medicated')) add('TELE_NO_RECHECK', 'done before the advice was carried out');
     else if (before('recheck', 'vitals')) add('TELE_NO_RECHECK', 'done before the first vital signs');
     if (a.followup !== c.followup) add('TELE_FOLLOWUP', a.followup ? '' : 'never chosen');
   }
@@ -203,7 +204,7 @@ export const allErrors = (c, a) => [0, 1, 2, 3, 4, 5].flatMap((s) => stageErrors
 // The milestones the order rules compare. Each is stamped the first time it becomes true.
 export const milestones = (a, c) => ({
   complaint: a.asked.includes('opener'),
-  questions: QUESTIONS.filter((q) => q.need === 'M1').every((q) => a.asked.includes(q.id)),
+  questions: QUESTIONS.filter((q) => q.need === 'M1' && (q.id !== 'orient' || c.protocol === 'emergent')).every((q) => a.asked.includes(q.id)),
   allergies: a.asked.includes('allergies'),
   gloves: a.gloves,
   exam: a.dressing || a.looked,
@@ -220,8 +221,9 @@ export const milestones = (a, c) => ({
   advice: heard(a),
   readback: !!a.readback,
   medicine: a.given.some(afterAllergies),
-  treated: a.given.some((v) => !(c.mayWorsen && c.advised.includes(v) && !afterAllergies(v))), // his fluid and dressing need no permission
+  treated: !c.mayWorsen && a.given.some(isMed), // sepsis treatment never waits for the call (JTS CPG 83, pp. 5 and 17); cleaning or covering a wound never does
   treatment: allGiven(c, a),
+  medicated: allButDressing(c, a),
   recheck: a.rechecked,
   followup: !!a.followup,
   note: Object.values(a.doc || {}).some((v) => (Array.isArray(v) ? v.length : v)),
@@ -249,7 +251,7 @@ export function judge(kind, value, c, a, extra) {
   }
   if (kind === 'mode') {
     if (value === c.mode) return null;
-    return value === 'video' && c.mode === 'phone' ? say('TELE_VIDEO', 'Your line is too slow for video, and nobody needs to watch your hands.') : say('TELE_MODE', { message: 'A message waits until someone reads it.', phone: 'Nothing here needs an answer right now.', video: 'Nothing here needs an answer right now.' }[value]);
+    return value === 'video' && c.mode === 'phone' ? say('TELE_VIDEO', 'Your line is too slow for video, and nobody needs to watch your hands.') : say('TELE_MODE', { message: 'Sending details ahead is fine, but a message alone waits until someone reads it.', phone: 'Nothing here needs an answer right now.', video: 'Nothing here needs an answer right now.' }[value]);
   }
   if (kind.startsWith('script.')) {
     const f = FIELDS.find((x) => x.id === kind.slice(7)), list = fieldOptions(f, c), opt = list.find((o) => o.v === value);

@@ -19,22 +19,23 @@ the librarian updates it (search + date checked) before the content proceeds.
 | DA Form 7741 (Medical) / DA Form 7742 (Trauma) grade sheets | DEC 2021 (still in use, per Sam) | 2026-12-14 | Distribution unlimited | `grade-sheets/` |
 | DA Form 7442 Tables tracking sheet | DEC 2026 | 2026-12-14 | Contains PII fields; VITAL never reproduces it | `army/` |
 | FY27 68W ICTL training calendar (MEDDAC-AK) | FY27 | — | Unit example | `army/` |
-| MEDCOM Pam 40-7-21 ADTMC | 13 Nov 2019 | 2026-12-14 (edition cited by outlines) | Public (Sam, 2026-12-21); no distribution statement found in the pamphlet. Pages 102-147 are shown in the app (D28, D29). Pages 189 and 221 (terbinafine, hydrocortisone) cited by 081-68W-0167 | `adtmc/` |
+| MEDCOM Pam 40-7-21 ADTMC | 13 Nov 2019 | 2026-12-14 (edition cited by outlines) | Public (Sam, 2026-12-21); no distribution statement found in the pamphlet. Pages 102-147 are shown in the app (D28, D29). Pages 132, 189 and 221 (dirty wounds, terbinafine, hydrocortisone) cited by 081-68W-0167 | `adtmc/` |
 | Combat Medic Specialist Fieldcraft — Fieldcraft II (Part 3 of 3), Ch. 22–30 | 1st ed. (released 31 Jan 2024) | 2026-12-14 | **All rights reserved** — reference only | `fieldcraft/` |
 | Fieldcraft Part 1 *Limited Primary Care* | 1st ed. (Oct 2023) | not in hand (host unreachable) | All rights reserved | — |
 | Fieldcraft Part 2 *Fieldcraft I* (incl. Ch. 20 Shock) | **unpublished** | 2026-12-14 | — | — |
 | ATP 4-02.2 Medical Evacuation (9-line) | 12 Jul 2019 (ACTIVE) | 2026-12-14 (armypubs) | Distribution unlimited | `army/` |
 | DD Form 1380 TCCC Card | Updated 21 Jul 2025 | 2026-12-14 | Public form | `army/` |
 | JTS CPG ID 12 Burn Care | 10 Jun 2025 | 2026-12-14 (JTS index, modified 10 Dec 2026) | Public | `jts-cpg/` |
-| JTS CPG ID 91 Prolonged Casualty Care | 21 Dec 2021 | 2026-12-14 | Public. Pages 38, 40, 44 cited by 081-68W-0167 | `jts-cpg/` |
+| JTS CPG ID 91 Prolonged Casualty Care | 21 Dec 2021 | 2026-12-14 | Public. Pages 33, 38, 40, 44 cited by 081-68W-0167 | `jts-cpg/` |
 | JTS CPG ID 70 Nursing Interventions in PCC | 08 Jul 2025 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 61 Analgesia & Sedation in PFC | 11 May 2017 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 69 CBRN Part 1 / Part 2 | 08 Apr 2026 / 25 Mar 2022 | 2026-12-14 | Public | `jts-cpg/` |
 | JTS CPG ID 82 Prehospital Blood Transfusion | 30 Oct 2020 | 2026-12-14 | Public | `jts-cpg/` |
-| JTS CPG ID 83 Sepsis Management in Prolonged Field Care | 28 Oct 2020 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. Agrees with ID 91 on C of 081-68W-0167: antibiotics p. 8, fluid pp. 9-10 |
+| JTS CPG ID 83 Sepsis Management in Prolonged Field Care | 28 Oct 2020 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. Pages 5, 9, 17 cited by 081-68W-0167. Antibiotics (p. 8) agree with ID 91; fluid timing differs (`README.md` §6, row 45) |
 | JTS CPG ID 62 Wound Management in Prolonged Field Care | 24 Jul 2017 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. On file, not yet used |
-| JTS CPG Management of Dental Emergencies in Deployed Setting (no ID on the index) | V1, listed 17 Nov 2026 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. For 081-68W-0168 |
-| FM 4-02.19 Dental Service Support Operations | 31 Jul 2009 | 2026-12-22 (archived copy) | Approved for public release | `army/`. Named in the 081-68W-0168 standards; the TE&O's reference list names its successor, ATP 4-02.19 (not on file) |
+| JTS CPG Management of Dental Emergencies in Deployed Setting (no ID on the index) | V1, 17 Nov 2026 | 2026-12-22 (JTS site) | Public | `jts-cpg/`. For 081-68W-0168. Hosted by JTS but not written by it; written for dentists |
+| FM 4-02.19 Dental Service Support Operations | 31 Jul 2009 | 2026-12-22 (archived copy) | Approved for public release | `army/`. Named in the 081-68W-0168 standards; the TE&O's reference list names ATP 4-02.19 (next row) |
+| ATP 4-02.19 Dental Services | 14 Aug 2020 | 2026-12-22 (archived copy of the armypubs file) | Approved for public release; distribution is unlimited | `army/`. For 081-68W-0168. Emergency dental care: paras 1-33, 1-34 |
 | JTS CPG ID 94 Telemedicine in the Deployed Setting | 19 Sep 2023 | 2026-12-14 | Public; no distribution statement or copyright notice found in the document. Pages 6, 7, 8, 17, 18, 19, 21 are built into the 081-68W-0167 pop-up, **waiting for Sam's OK** (D30). DSN number differs between Table 2 and Appendix C (`README.md` §6, row 43) | `jts-cpg/` |
 | JTS CPG ID 23 Hypothermia Prevention & Treatment | 07 Jun 2023 | 2026-12-14 (outline calls ID 23 "Environmental Injuries") | Public | `jts-cpg/` |
 | JTS CPG ID 59 Freezing / Non-Freezing Cold Injuries | 19 Nov 2026 | 2026-12-14 | Public | `jts-cpg/` |

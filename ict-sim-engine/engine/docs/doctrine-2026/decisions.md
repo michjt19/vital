@@ -424,13 +424,15 @@ Design: `docs/superpowers/specs/2026-12-21-gyn-0165-design.md`. Sources: TE&O 08
 
 ## D30 — 081-68W-0167 Employ Telemedicine: three patients and grading (2026-12-22; Sam, approved the design)
 Design: `docs/superpowers/specs/2026-12-22-tele-0167-design.md`. Sources: TE&O 081-68W-0167 (27 Feb 2026); JTS CPG ID 94 (19 Sep 2023);
-for the advice, JTS CPG ID 91 (pp. 38, 40, 44) and MEDCOM Pam 40-7-21 (pp. 189, 221). Same rules as D24-D27 unless listed here.
+for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9, 17), MEDCOM Pam 40-7-21 (pp. 132, 189, 221) and TCCC Guidelines
+01 May 2026 section 12. Same rules as D24-D27 unless listed here.
 - **Three patients**: A, routine rash, secure message with photos. B, urgent leg wound with a flight in 3 hours, phone, Primary down.
   C, emergent infected leg wound with sepsis, phone now, Primary and Alternate down. One Evaluation GO on any of them checks off the ICT (D22).
 - **Six measures, each miss in one of them only** (one exception: no consult at all, question 4 below). The grading table is in the design. Lines tried out of order, or not checked before use =
   NO-GO (M2). Wrong way of reaching them = NO-GO (M3).
 - **A question never asked or a finding never checked** is reported in the script as "I have not checked this". That is correct for M4; the
-  miss itself fails M1. Reporting something never checked = NO-GO (M4). The script is judged by what had been checked when it was sent, and the
+  miss itself fails M1 (two exceptions: allergies, which fail M5 when a medicine is given and are otherwise noted; and the where-and-what-day question,
+  only noted for A and B). Reporting something never checked = NO-GO (M4). The script is judged by what had been checked when it was sent, and the
   answer to the consultant by what had been checked when it was given; checking afterwards changes neither.
 - **A priority already set is locked once the consult starts**, because the consultant's own words give it away. One first set after the
   consult is still NO-GO (M1).
@@ -442,14 +444,16 @@ for the advice, JTS CPG ID 91 (pp. 38, 40, 44) and MEDCOM Pam 40-7-21 (pp. 189, 
   Skipping a working secure line and using the open radio = NO-GO (M2).
 - **Simulated, not doctrine**: patients, readings, the unit PACE card, the consultants and their report-back times, the 4-hour reply.
   Nothing is sent or dialled, and the real consult line's number appears only on the guideline's own pages.
-- **Fluid for the septic patient (C) does not wait** for the allergy question or the call (JTS CPG 91 p. 40). His antibiotic does.
-- **Details sent ahead by message, then a call = correct** (CPG 94 p. 7). A message with no call = NO-GO (M3) for B and C. A name, ID or grid that
+- **Treatment for the septic patient (C) does not wait for the call** (JTS CPG 91 p. 40; CPG 83 pp. 5, 17). His fluid does not wait for the allergy
+  question either; his antibiotic and acetaminophen do.
+- **Details sent ahead by message, then a call = correct** in Evaluation (CPG 94 p. 7). Instruction says so too, but asks for the call. A message with no call = NO-GO (M3) for B and C. A name, ID or grid that
   went out in the message counts even if it is taken off the script later.
-- **Treating again after a recheck starts that recheck over**, and the screen says so. The later one counts.
-- **Noted, never NO-GO:** A or B not asked where he is and what day it is (required for C); exam or vital signs of A or B finished only after
-  the consult; B's wound dressed before it is irrigated.
+- **Treating again after a recheck starts that recheck over**, and the screen says so. The later one counts. A dressing does not start it over.
+- **Noted, never NO-GO:** A or B not asked where he is and what day it is (required for C); exam, vital signs or the allergy question of A or B
+  done only after the consult (for C nothing is noted: with sepsis the call comes first, CPG 83 p. 5); B's wound dressed before it is irrigated.
 - **Antibiotics follow the consultant's source, not TCCC.** Moxifloxacin (B, penicillin allergy) and ertapenem (C, backup) come from JTS CPG 91.
   TCCC 01 May 2026 section 12 no longer lists either; the coaching says so (`README.md` §6, row 44).
+- **The consultants never say what only the medic could have reported**, such as B's penicillin allergy.
 - **"View JTS guideline"** opens CPG 94's own pages (pp. 6, 7, 8, 17, 18, 19, 21), unedited, in both modes, on the same basis as D28. Page 9 is cited
   but not shown: its example photo has a person's handwritten name, phone number and e-mail address.
 - **Waiting for Sam (built this way until Sam decides):**
@@ -465,13 +469,16 @@ for the advice, JTS CPG ID 91 (pp. 38, 40, 44) and MEDCOM Pam 40-7-21 (pp. 189, 
   5. C gets better only if the fluid was given; without it he is worse on the recheck.
   6. All three patients are male, and photos are offered for A only.
   7. An honest "I have not checked this" passes M4 (above). If the exam or vital signs are then done after the consult, that is noted for A and
-     B, not a NO-GO.
+     B, not a NO-GO, and nothing is noted for C.
   8. A name or ID number on a secure line is NO-GO (M4). The medic trainer's review recommends noting it instead: CPG 94 p. 9 sets the age-and-sex
      limit for open lines, and on a secure call the consultant may need the name. The grid, and the open radio, would stay NO-GO.
   9. Moxifloxacin tablets given to C, or acetaminophen to B, = NO-GO (M5) because neither was advised. CPG 91 p. 40 lists moxifloxacin as the
-     minimum for sepsis when nothing better is on hand.
+     minimum for sepsis when nothing better is on hand (so does CPG 83 p. 8). C's kit has ertapenem, which is better.
   10. A's full second set of vital signs right after the cream is required (as D24). His real follow-up is photos in 1 week.
   11. Trying another line after one connects = NO-GO (M2). Starting the note before the advice is carried out = NO-GO (M6).
+  12. Which antibiotics to teach: the ones here (JTS CPG 91) or the ones TCCC now lists (`README.md` §6, row 44).
+  13. Rules added after the design was approved, from the reviews: the priority lock; the script and the answer judged by what had been checked at
+      the time; C's treatment not waiting for the call; message, then call; the recheck that starts over; and the three noted items above.
 - `NEED SOURCE`: TEXTDERM, which the TE&O lists as a reference; whether to teach leaving B's wound open (JTS CPG ID 62 is now on file, not yet used).
 
 ## Open

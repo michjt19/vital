@@ -196,6 +196,7 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 42 | 081-68W-0167 steps 2b, 4c vs JTS CPG 94 p. 8 | TE&O: only secure, encrypted systems. CPG: do not delay a consult over an unsecured line; limit what identifies the patient | **D30**: every patient has a working secure line, so following the PACE plan never leads to this; the coaching states the CPG rule |
 | 43 | JTS CPG 94 consult line DSN | Table 2 (p. 6) and TE&O 081-68W-0167: 312-429-9089. Appendix C: 314-429-9089 | Not used by VITAL (nothing is dialled); report to source owner |
 | 44 | Antibiotics: JTS CPG ID 91 (Dec 2021) pp. 38, 40 vs TCCC 01 May 2026 §12 | CPG 91: moxifloxacin by mouth, ertapenem IV. TCCC: cefadroxil or cephalexin by mouth, ceftriaxone IV/IO/IM; neither older drug is listed | **D30**: 081-68W-0167 keeps moxifloxacin (penicillin allergy) and ertapenem (backup, ceftriaxone asked for first), and the coaching names the difference. **For Sam to confirm** |
+| 45 | Fluid for sepsis: JTS CPG ID 91 p. 40 vs JTS CPG ID 83 pp. 9-10, 17 | CPG 91 (2021): 30 mL/kg rapidly. CPG 83 (2020): up to 30 mL/kg within 3 hours (p. 9) or 2-4 hours (p. 10), as a maximum, watching the lungs | **D30**: 081-68W-0167 gives 30 mL/kg fast (the newer guideline) and coaches that it is the most to give without more advice. **For Sam to confirm** |
 
 ## 7. What we still don't have
 

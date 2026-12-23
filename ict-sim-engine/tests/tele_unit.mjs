@@ -158,17 +158,30 @@ test('allergies never asked: noted when no medicine was given, NO-GO only with o
 });
 test('fluid for the septic patient does not wait for allergies or the call; the antibiotic does', () => {
   const v = V(CC), keys = Object.keys(v), first = (drug) => did(CC, { first: [['treatment', drug]], treat: without(v.treat, drug) }, ['first', ...keys]);
-  assert.deepEqual(codes(CC, first('fluids')), []); assert.deepEqual(codes(CC, first('ertapenem')).sort(), ['TELE_NO_ALLERGY', 'TELE_TREAT_EARLY']);
+  assert.deepEqual(codes(CC, first('fluids')), []); assert.deepEqual(codes(CC, first('ertapenem')), ['TELE_NO_ALLERGY']);
+  const asked = did(CC, { ask: v.ask, first: [['treatment', 'ertapenem']], treat: without(v.treat, 'ertapenem') }, ['ask', 'first', ...keys.filter((k) => k !== 'ask')]);
+  assert.deepEqual(codes(CC, asked), [], 'sepsis treatment never waits for the call');
+  assert.deepEqual(codes(B, did(B, { first: [['treatment', 'gauze']] }, ['first', ...Object.keys(V(B))])).includes('TELE_TREAT_EARLY'), false, 'covering a wound is not starting treatment early');
 });
 test('advice finished after an early recheck: the recheck starts over and the second one counts', () => {
-  const v = V(CC), a = did(CC, { treat: without(v.treat, 'gauze'), late: [['treatment', 'gauze']] }, [...Object.keys(v).filter((k) => k !== 'note'), 'late']);
+  const v = V(CC), a = did(CC, { treat: without(v.treat, 'acetaminophen'), late: [['treatment', 'acetaminophen']] }, [...Object.keys(v).filter((k) => k !== 'note'), 'late']);
   assert.deepEqual([a.retaken, a.symptoms, a.rechecked, a.order.recheck], [[], false, false, undefined]); assert.ok(a.redo);
+  assert.match(L.allErrors(CC, a).find((e) => e.code === 'TELE_NO_RECHECK').detail, /treated him after your last check/);
+  const dressed = did(CC, { treat: without(v.treat, 'gauze'), late: [['treatment', 'gauze']] }, [...Object.keys(v).filter((k) => k !== 'note'), 'late', 'note']);
+  assert.ok(dressed.rechecked); assert.ok(!codes(CC, dressed).includes('TELE_NO_RECHECK'), 'a dressing put on last does not undo the recheck');
   play(CC, [...v.recheck, ...v.note], a); assert.deepEqual(codes(CC, a), []);
   const again = did(CC); play(CC, [['treatment', 'gauze']], again); assert.ok(again.rechecked, 'putting the same item on again changes nothing');
 });
 test('exam or vital signs done only after the consult: noted for A and B, not for the emergency', () => {
   for (const [c, want] of [[A, true], [B, true], [CC, false]]) assert.equal(codes(c, moved(c, 'vitals', 'treat')).includes('TELE_CHECKED_LATE'), want, c.id);
 });
+test('the allergy question asked only after the consult is noted for A and B', () => {
+  for (const [c, want] of [[A, true], [B, true], [CC, false]]) {
+    const v = V(c), a = did(c, { ask: without(v.ask, 'allergies'), script: swap('history', 'unknown')(c).script, later: [['ask', 'allergies']] }, Object.keys(v).flatMap((k) => (k === 'treat' ? ['later', k] : [k])));
+    assert.equal(codes(c, a).includes('TELE_CHECKED_LATE'), want, c.id); assert.deepEqual(failed(c, a), [], c.id);
+  }
+});
+test('the consultant never says what only the learner could have reported', () => assert.doesNotMatch(JSON.stringify(B.consult), /penicillin|hives/i));
 test('a priority already set is locked once the consult starts, so the consultant cannot give the answer away', () => {
   const a = did(CC, { priority: [['priority', 'routine']], recheck: [['priority', 'emergent'], ...V(CC).recheck] });
   assert.equal(a.priority, 'routine'); assert.deepEqual(codes(CC, a), ['TELE_PRIORITY']); assert.deepEqual(failed(CC, a), ['M1']);

@@ -185,9 +185,9 @@ with sync_playwright() as p:
         def call():
             pick(pg, 'connect', 'go'); check('C: a message gets no answer, and says so', 'no reply yet' in body(pg) and not ans(pg)['sent']); back(pg); act(pg, 'mode'); tick(pg, 'mode', 'video'); back(pg); act(pg, 'call')
             opening(pg, x); tick(pg, 'caller', 'leave'); pick(pg, 'connect', 'go'); check('C: video drops on this line', 'froze' in body(pg) and not ans(pg)['sent']); back(pg); act(pg, 'mode'); tick(pg, 'mode', 'phone'); back(pg); act(pg, 'call'); pick(pg, 'connect', 'go'); talk(pg, x)
-        def less(): [drag(pg, t) for t in ('ertapenem', 'acetaminophen')]; tick(pg, 'evac', 'unit')
+        def less(): [drag(pg, t) for t in ('ertapenem', 'gauze')]; tick(pg, 'evac', 'unit')
         def again():
-            vitals(pg); back(pg); act(pg, 'treat'); drag(pg, 'gauze'); back(pg); act(pg, 'recheck'); check('C: treated again after a check: the recheck starts over and says why', 'treated him again' in body(pg) and ans(pg)['retaken'] == [], body(pg)[:300]); recheck(pg, x); check('C: without fluid he is worse on the recheck', 'BP 86/52' in body(pg) and 'harder to wake' in body(pg), body(pg)[-500:])
+            vitals(pg); back(pg); act(pg, 'treat'); drag(pg, 'acetaminophen'); back(pg); act(pg, 'recheck'); check('C: treated again after a check: the recheck starts over and says why', 'treated him after your last check' in body(pg) and ans(pg)['retaken'] == [], body(pg)[:300]); recheck(pg, x); check('C: without fluid he is worse on the recheck', 'BP 86/52' in body(pg) and 'harder to wake' in body(pg), body(pg)[-500:])
         evaluate_(pg, 'C', mode=mode, call=call, treat=less, recheck=again, note=lambda: note(pg, x, given=['ertapenem', 'acetaminophen', 'gauze']))
         ev, bad, codes = finish(pg); shot(pg, 'eval_C_misses'); check('C: each miss fails its own measure and no other', bad == {'M4', 'M5'} and codes == ['TELE_LEFT_PATIENT', 'TELE_TREATMENT', 'TELE_VIDEO'], f'{bad} {codes}'); exit_(pg)
         # B: goes straight to the radio.
