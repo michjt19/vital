@@ -206,7 +206,7 @@ with sync_playwright() as p:
         s = lambda js: pg.evaluate(f'()=>{{const s=__ICT.casePlayer.scene;return {js}}}')
         s('s.present(true)'); pg.wait_for_function('()=>__ICT.casePlayer.scene.textured()', timeout=60000); check('her textured look loads', True)
         pg.evaluate('()=>__ICT.R.flyTo("full",null,true)'); settle(pg); shot(pg, 'sit')
-        for spot, part in (('arm', 'arm'), ('hand', 'hand'), ('head', 'head')): check(f'sitting: the {spot} is where the {part} item goes', s(f's.pick(...s.screenOf("{spot}"))?.part') == part)
+        for place, part in (('arm', 'arm'), ('hand', 'hand'), ('head', 'head')): check(f'sitting: the {place} is where the {part} item goes', s(f's.pick(...s.screenOf("{place}"))?.part') == part)
         up = s('[s.at("head")[1]-s.at("pelvis")[1], s.at("head")[2]]'); check('sitting: head well above the pelvis', up[0] > 0.4, str(up))
         hand = '["lowerarm_l","hand_l","index_01_l","index_03_l","thumb_02_l"].map(n=>s.at(n).map(v=>v.toFixed(6)).join()).join(";")'; rest = s(hand)
         s('s.gear(["cup"])'); held = s(hand); s('s.gear(["cup"])'); check('she takes the cup in her hand, and drawing the screen again does not move it', held != rest and s(hand) == held)
@@ -219,7 +219,7 @@ with sync_playwright() as p:
         near = lambda q, w: abs(q[0] - w[0])
         check('left areas are on HER left, right areas on her right', all(near(sides[a], left) < near(sides[a], right) for a in ('lu', 'll')) and all(near(sides[a], right) < near(sides[a], left) for a in ('ru', 'rl')))
         check('upper areas are nearer her head', all(sides[u][2] < sides[l][2] for u, l in (('ru', 'rl'), ('lu', 'll'))))
-        for spot in ('chest', 'thigh', 'arm', 'head'): check(f'lying: the {spot} is not part of the belly', (lambda q: q is not None and not q.get('area'))(s(f's.pick(...s.screenOf("{spot}"))')), str(s(f's.pick(...s.screenOf("{spot}"))')))
+        for place in ('chest', 'thigh', 'arm', 'head'): check(f'lying: the {place} is not part of the belly', (lambda q: q is not None and not q.get('area'))(s(f's.pick(...s.screenOf("{place}"))')), str(s(f's.pick(...s.screenOf("{place}"))')))
         s('s.mark(["ru","ll"])'); s('s.press("ll", true)'); pg.wait_for_timeout(500); shot(pg, 'press'); pg.wait_for_timeout(1800); shot(pg, 'marks')
         s('s.treated("compress")'); settle(pg); shot(pg, 'compress_lying'); s('s.treated("")'); s('s.mark([])')
         for _ in range(5): s('s.posture("sitting")'); settle(pg); s('s.posture("lying")'); settle(pg)
@@ -227,7 +227,7 @@ with sync_playwright() as p:
         n1 = pg.evaluate('()=>{let n=0;__ICT.R.scene.traverse(()=>n++);return n}'); check('ten changes of posture leave nothing behind in the scene', n1 - n0 <= 8, f'{n0} → {n1}')
         back = s('[s.at("head")[1]-s.at("pelvis")[1], s.at("head")[2]]'); check('she sits back up exactly as before', all(abs(x - y) < 1e-4 for x, y in zip(up, back)), f'{up} {back}')
         for a in ('ru', 'lu'): check(f'sitting: a tap on the {a} spot is still that area', s(f's.pick(...s.screenOf("{a}"))?.area') == a)
-        for spot, part in (('arm', 'arm'), ('hand', 'hand'), ('head', 'head')): check(f'sitting again: {spot} still picks {part}', s(f's.pick(...s.screenOf("{spot}"))?.part') == part)
+        for place, part in (('arm', 'arm'), ('hand', 'hand'), ('head', 'head')): check(f'sitting again: {place} still picks {part}', s(f's.pick(...s.screenOf("{place}"))?.part') == part)
         pg.click('#cpPanel [data-cp="exit"]')
 
     for c in 'abc':

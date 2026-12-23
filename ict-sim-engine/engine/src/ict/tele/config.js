@@ -435,7 +435,7 @@ export const CASES = [
       readbacks: [THANKS, { v: 'ok', t: 'Stop the hydrocortisone. Terbinafine 1% once a day for 1 week. New photos in 1 week.', ok: true }, { v: 'both', t: 'Keep the hydrocortisone and add terbinafine twice a day. New photos in 1 month.' }],
       bye: 'Thank you. Write sooner if it gets worse.',
     },
-    scene: { site: 'forearm', look: 'a' } },
+    scene: { site: 'forearm', look: 'a', comms: true } },
   { id: 'B', label: 'Patient B', protocol: 'urgent', lines: { p: 'down', a: 'up', c: 'up', e: 'up' }, line: 'a', mode: 'phone', specialty: 'surg',
     treatment: 'antibiotic', disposition: 'unit', advised: ['irrigate', 'gauze', 'antibiotic'], sig: 'daily', sigFor: 'antibiotic', evac: 'unit', followup: 'board',
     complaint: '“I cut my leg a few days ago, and it isn’t closing up.”', noteComplaint: 'wound', findings: ['open', 'foot'], consultant: 'reyes', advice: 'surgery',
@@ -467,7 +467,7 @@ export const CASES = [
       readbacks: [{ v: 'twice', t: 'Irrigate, clean dressing, moxifloxacin 400 mg twice a day. He waits for the next flight.' }, { v: 'ok', t: 'Irrigate with drinking water, clean dressing, moxifloxacin 400 mg once a day. He goes on the flight, through our channels. I call you before he boards.', ok: true }, THANKS],
       bye: 'Thank you. Call sooner if anything changes.',
     },
-    scene: { site: 'shin', look: 'b' } },
+    scene: { site: 'shin', look: 'b', comms: true } },
   { id: 'C', label: 'Patient C', protocol: 'emergent', lines: { p: 'down', a: 'down', c: 'up', e: 'up' }, line: 'c', mode: 'phone', specialty: 'crit', mayWorsen: true,
     treatment: 'ertapenem', disposition: 'unit', advised: ['ertapenem', 'fluids', 'acetaminophen', 'gauze'], sig: 'w30', sigFor: 'fluids', evac: 'unit', followup: 'm30',
     complaint: '“My leg… it hurts. I’m so cold.” His teammate adds: “He cut it five days ago. Now he’s not making sense.”', noteComplaint: 'sick', findings: ['pus', 'confused'], consultant: 'lind', advice: 'ertapenem',
@@ -499,7 +499,7 @@ export const CASES = [
       readbacks: [{ v: 'ok', t: 'Ertapenem 1 g IV now, then every 24 hours. Lactated Ringer’s 2,400 mL fast. Acetaminophen, no ibuprofen. Clean dressing. Keep working the flight. I call you back in 30 minutes.', ok: true }, THANKS, { v: 'low', t: 'Ertapenem 1 g IV now. Lactated Ringer’s 240 mL. Ibuprofen for the fever. I call you back tomorrow.' }],
       bye: 'Thank you. Call sooner if he gets worse.',
     },
-    scene: { site: 'shin', look: 'f', lying: true, septic: true } },
+    scene: { site: 'shin', look: 'f', lying: true, septic: true, comms: true } },
 ];
 
 // The instrument tray. Same fields as the other sick-call tasks. IV items go to the saline lock in the left arm.
@@ -516,7 +516,7 @@ export const TOOLS = [
   { id: 'ertapenem', label: 'Ertapenem IV', treat: true, ...IV },
   { id: 'irrigate', label: 'Syringe and water', treat: true, site: true },
   { id: 'watch', label: 'Watch', parts: [], self: true, vital: true, sign: 'Breathing rate', coach: 'tap the watch to count breaths' },
-  { id: 'acetaminophen', label: 'Acetaminophen', treat: true, parts: ['head'], where: 'the mouth' },
+  { id: 'acetaminophen', label: 'Acetamin\u00adophen', treat: true, parts: ['head'], where: 'the mouth' },
 ];
 export const VITAL_TOOLS = ['cuff', 'spo2', 'thermo', 'watch'];
 export const REMOVALS = [{ id: 'dressing', label: 'Old dressing', for: ['urgent', 'emergent'] }];

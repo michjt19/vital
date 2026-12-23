@@ -16,8 +16,8 @@ const SHIRT = 0.014; // how far the loose PT shirt stands off the skin
 const MOVE_S = 0.9, PRESS_S = 1.4; // seconds to lie back or sit up, and for the hand to press; display only, never graded
 const LEG_REST = 0.72, KNEE_UP = 0.2; // length of the pull-out leg rest (m); how far the thighs slope up to the knee roll (sine)
 
-// onSettled = called each time she has stopped moving.
-export function createBelly(cas, { seat, front, onSettled = () => {} }) {
+// onSettled = called each time she has stopped moving. check: false = only the lying down is wanted, no belly check.
+export function createBelly(cas, { seat, front, check = true, onSettled = () => {} }) {
   const navelAt = () => V(...cas.fromCollider(cas.meta.landmarks.umbilicus));
   const facing = (x, y, z) => V(x, y, z).applyQuaternion(cas.root.quaternion); // x = her left, y = toward her head, z = out of her front
   const group = new THREE.Group(), table = new THREE.Group(), bones = Object.entries(cas.bones);
@@ -130,6 +130,7 @@ export function createBelly(cas, { seat, front, onSettled = () => {} }) {
     const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...material })); group.add(o); return o;
   }
   function show() {
+    if (!check) return;
     const lying = state === 'lying' && !move;
     if (lying && !guide) { draw(); guide = drape({ up: (UP - DOWN) / 2, w: GUIDE, h: UP + DOWN, lift: () => SHIRT + 0.004, material: { map: tex, transparent: true, depthTest: false, depthWrite: false, roughness: 1 } }); guide.renderOrder = 5; }
     if (guide) guide.visible = lying;

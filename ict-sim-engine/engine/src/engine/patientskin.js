@@ -13,7 +13,7 @@ function fetchPatient(url) {
 }
 
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
-// How each patient looks (the case's scene.look). a and b share one model, c, d and e another: different skin, hair and shirt.
+// How each patient looks (the case's scene.look). a, b and f share one model, c, d and e another: different skin, hair and shirt.
 // Per part of the file: which texture (the PT shirt and shorts are plain cloth), a tint, and cut-out hair. Parts not listed here
 // (the other hair styles) are not made.
 const LOOK_A = {
@@ -25,6 +25,7 @@ const LOOKS = {
   a: LOOK_A,
   b: { ...LOOK_A, body: { ...LOOK_A.body, color: 0x9d8069 }, shirt: { ...LOOK_A.shirt, color: 0x1c1d21 },
     hair: { crop: 0x120e0c }, brows: { ...LOOK_A.brows, color: 0x3a2e27 } },
+  f: { ...LOOK_A, body: { ...LOOK_A.body, color: 0xd6b59c }, shirt: { ...LOOK_A.shirt, color: 0x1c1d21 }, hair: { crop: 0x33241a }, brows: { ...LOOK_A.brows, color: 0x5a4433 } },
 };
 const { hair: _short, ...HER } = LOOK_A;
 const herLook = (skin, shirt, hair, color, brows, scalp) => ({ ...HER, body: { ...HER.body, color: skin }, shirt: { ...HER.shirt, color: shirt }, brows: { ...HER.brows, color: brows }, [hair]: { map: hair, cutout: true, color, scalp } });
@@ -97,7 +98,7 @@ function hemmed(m) {
 
 // Adds the textured meshes to `cas`, bound to its skeleton so they take the same pose. Returns { ready, dispose }.
 // His plain model stands in until the textures load (or if they never do); this keeps its skin close to the same person's.
-export const PLAIN_SKIN = { a: undefined, b: 0x85593f }; // undefined = the model's own colour
+export const PLAIN_SKIN = { a: undefined, b: 0x85593f, f: 0xb98f74 }; // undefined = the model's own colour
 
 export function dressPatient(cas, who = 'a') {
   const meshes = [];

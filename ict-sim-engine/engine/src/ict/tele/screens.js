@@ -4,9 +4,8 @@ import { fieldOptions } from './logic.js';
 
 export function screens(kit) {
   const { esc, C, coach, part, note, chip, rows, select, base } = kit, c = () => kit.run.c;
-  const card = (label, html) => part(label, html);
-  const situation = () => card('Situation', `<ul class="cp-sit">${c().situation.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}.</li>`).join('')}</ul>`);
-  const onHand = () => card('What you have on hand', note(c().kit));
+  const situation = () => part('Situation', `<ul class="cp-sit">${c().situation.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}${/[.?]$/.test(v) ? '' : '.'}</li>`).join('')}</ul>`);
+  const onHand = () => part('Your kit', note(c().kit));
   const line = (v) => C().LINES.find((l) => l.v === v), text = (list, v) => list.find((o) => o.v === v)?.t || '';
   const span = (html) => `<div class="cp-span">${html}</div>`;
   const button = (kind, v, label, name) => `<button type="button" class="cp-chip" data-cp="pick" data-kind="${kind}" data-v="${v}" aria-label="${esc(name)}">${esc(label)}</button>`;
@@ -21,7 +20,7 @@ export function screens(kit) {
 
   // What the consultant hears or reads: the learner's own script, word for word.
   const script = (a) => `<ul class="cp-sum">${C().FIELDS.filter((f) => a.script[f.id]).map((f) => `<li><b>${esc(f.label)}</b> ${esc(text(fieldOptions(f, c()), a.script[f.id]))}</li>`).join('')}</ul>`;
-  const me = (html) => `<li class="me">${html}</li>`, sys = (t) => `<li class="sys">${esc(t)}</li>`, them = (t) => `<li><b>${esc(c().consult.name)}</b>${esc(t)}</li>`;
+  const me = (html) => `<li class="mine">${html}</li>`, sys = (t) => `<li class="sys">${esc(t)}</li>`, them = (t) => `<li><b>${esc(c().consult.name)}</b>${esc(t)}</li>`;
 
   function talk(a) {
     const k = c().consult, sent = a.mode === 'message', lacks = c().needsPhotos && C().PHOTOS.some((p) => p.need && !a.photos.includes(p.v));
@@ -44,7 +43,7 @@ export function screens(kit) {
     return part('Who you need', select('specialty', C().SPECIALTIES, a.specialty, 'Who you need'))
       + part('What you say first', `<div class="cp-rows">${rows('opening', C().OPENING, a.opening, true)}</div>`)
       + (message ? '' : part('Who gets the line up', `<div class="cp-rows">${rows('caller', C().CALLER, a.caller)}</div>`))
-      + part(message ? 'Send it' : 'Call', `${note1 ? `<p class="cp-reply" role="status">${esc(note1)}</p>` : ''}${what || over ? note(`Set up: ${[what, over && `${over} line`].filter(Boolean).join(', ')}.`) : ''}<div class="cp-chips"><button type="button" class="cp-chip" data-cp="pick" data-kind="connect" data-v="go"${ready ? '' : ' disabled'}>${message ? 'Send the message' : 'Make the call'}</button></div>`);
+      + part(message ? 'Send it' : 'Call', `${note1 ? `<p class="cp-reply" role="status">${esc(note1)}</p>` : ''}${what || over ? note(`Set up: ${[what, over && `${over} line`].filter(Boolean).join(', ')}.`) : ''}<div class="cp-chips"><button type="button" class="primary" data-cp="pick" data-kind="connect" data-v="go"${ready ? '' : ' disabled'}>${message ? 'Send the message' : 'Make the call'}</button></div>`);
   }
 
   // What the learner wrote down on the call, so the plan can be carried out from it. The words are the consultant's own.

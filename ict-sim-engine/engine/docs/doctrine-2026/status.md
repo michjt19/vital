@@ -2,6 +2,15 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-22: 081-68W-0167 Employ Telemedicine built, waiting for Sam to play it (NOT live)
+
+- Three patients (D30): A routine rash (message with photos), B urgent leg wound (phone, Primary down), C emergent sepsis (phone now, two lines
+  down). Instruction and Evaluation both work. `verified: false`; not in `LIVE`. Questions for Sam: end of D30.
+- Local branch `tele-0167`, on top of the gyn-0165 work, so changes asked for there may carry over.
+- The shared sick-call player can now take a task's own screens and reference book. Skin and gynecological grading, wording and records unchanged.
+- To go live after Sam's approval: add `tele-0167` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
+  seven guideline page images.
+
 ## 2026-12-22: 081-68W-0165 Gynecological Complaint built, waiting for Sam to play it (NOT live)
 
 - Three patients (D29): A period cramps (I-3, self-care), B positive test with left-sided pain (I-2, Provider Now), C infection with a fever

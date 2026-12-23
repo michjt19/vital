@@ -117,10 +117,10 @@ http.createServer((req, res) => {
     res.end(fs.readFileSync('src/assets/patient-cutout.webp'));
     return;
   }
-  const page = /^\/assets\/adtmc\/([ij]-\d+-(?:algorithm|instructions)\.webp)$/.exec(req.url); // ADTMC page images
-  if (page && fs.existsSync(`src/assets/adtmc/${page[1]}`)) {
+  const page = /^\/assets\/(adtmc\/[ij]-\d+-(?:algorithm|instructions)\.webp|jts\/cpg94-\d+\.webp)$/.exec(req.url); // pages of the ADTMC pamphlet and the JTS guideline
+  if (page && fs.existsSync(`src/assets/${page[1]}`)) {
     res.writeHead(200, { 'Content-Type': 'image/webp' });
-    res.end(fs.readFileSync(`src/assets/adtmc/${page[1]}`));
+    res.end(fs.readFileSync(`src/assets/${page[1]}`));
     return;
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
