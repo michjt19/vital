@@ -4,7 +4,7 @@ from eng_common import *
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(args=ARGS); pg=b.new_page(viewport={'width':390,'height':844}, device_scale_factor=1, has_touch=True, is_mobile=True)
-    skip_onb(pg); login_stub(pg)
+    skip_onb(pg); set_mos(pg); login_stub(pg)
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     # nothing may be wider than the phone screen, on any page
     fits=lambda where: ok(f'{where}: fits the screen width', pg.evaluate("()=>{const m=document.querySelector('#shellMain');return document.documentElement.scrollWidth<=innerWidth&&m.scrollWidth<=m.clientWidth}"))

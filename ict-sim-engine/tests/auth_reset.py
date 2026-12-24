@@ -4,7 +4,7 @@ Run from repo root: python ict-sim-engine/tests/auth_reset.py
 import sys, pathlib, re, json, time
 from playwright.sync_api import sync_playwright
 
-_dist = pathlib.Path('ict-sim-engine/engine/dist/ict_sim_engine.html').resolve()
+_dist = pathlib.Path(__file__).resolve().parent.parent / 'engine' / 'dist' / 'ict_sim_engine.html'
 base = _dist.as_uri()
 html = _dist.read_text(encoding='utf-8')
 results = []

@@ -61,7 +61,7 @@ with sync_playwright() as p:
         pg.screenshot(path=OUT_DIR + f'tour_step{k + 1}.png')
     # Settings: gated on the profile
     check('settings: Save and finish disabled until the profile is filled', pg.is_disabled('#tourNext') and 'Still needed' in pg.inner_text('#tourGate'))
-    pg.fill('#sName', 'SPC Rivera'); pg.fill('#sUnit', 'C Co 1-26 IN')
+    pg.fill('#sName', 'SPC Rivera'); pg.fill('#sUnit', 'HHC, 1st BN')
     check('settings: still needs MOS', 'MOS' in pg.inner_text('#tourGate') and pg.is_disabled('#tourNext'))
     pg.select_option('#sMos', '68W'); pg.wait_for_timeout(150)
     check('settings: unlocked once complete', pg.is_enabled('#tourNext') and 'All set' in pg.inner_text('#tourGate'))

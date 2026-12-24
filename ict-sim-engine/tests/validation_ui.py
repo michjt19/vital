@@ -48,10 +48,10 @@ with sync_playwright() as p:
     pg.click('#vSave'); check('validate: task required', pg.inner_text('#vMsg') == 'Choose a task.')
     pg.select_option('#vIct', 'io-0238'); pg.click('#vSave'); check('validate: a date required', 'expiration date' in pg.inner_text('#vMsg'))
     check('ICT selected: Expires field shown', pg.is_visible('#vExp'))
-    pg.fill('#vDate', D(-340)); pg.fill('#vExp', D(20)); pg.fill('#vNote', 'Validated at BACH'); pg.click('#vSave')
+    pg.fill('#vDate', D(-340)); pg.fill('#vExp', D(20)); pg.fill('#vNote', 'Validated at the clinic'); pg.click('#vSave')
     pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry added.'", timeout=5000)
     ins = json.loads(st['log'][0][1])
-    check('add: row sent without user_id (server stamps it)', 'user_id' not in ins and ins['ict_id'] == 'io-0238' and ins['expiration_date'] == D(20) and ins['note'] == 'Validated at BACH', ins)
+    check('add: row sent without user_id (server stamps it)', 'user_id' not in ins and ins['ict_id'] == 'io-0238' and ins['expiration_date'] == D(20) and ins['note'] == 'Validated at the clinic', ins)
     pg.wait_for_function("()=>document.querySelectorAll('#recVal [data-val-del]').length===1", timeout=5000)  # list re-renders after the refetch
     check('add: listed as expiring ≤30 days', 'Expires ≤30 days' in pg.inner_text('#recVal'))
     pg.select_option('#vIct', 'ictl:081-000-0127'); pg.fill('#vExp', D(-2)); pg.click('#vSave'); pg.wait_for_function("()=>document.querySelectorAll('#recVal [data-val-del]').length===2", timeout=5000)

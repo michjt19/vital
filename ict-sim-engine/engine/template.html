@@ -298,7 +298,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .orient{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--surface)}
 .orient .oi{width:48px;height:48px;border-radius:var(--r-lg);background:var(--info-soft);color:var(--info);display:grid;place-items:center;flex:none}
 .orient div{flex:1 1 280px}.orient h2{font-size:16px}.orient p{margin:4px 0 0;color:var(--text-2);font-size:14px}
-@media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}#dKpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}#dKpis.six .kpi:last-child,#dKpis.four .kpi:last-child{grid-column:auto}}
+@media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}#dKpis,#dKpis.six,#dKpis.four{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}#dKpis.six .kpi:last-child,#dKpis.four .kpi:last-child{grid-column:auto}}
 @media(max-width:620px){.hero{grid-template-columns:1fr}.hero .heroimg{width:100%;height:150px;order:-1}}
 /* ── Auth views ── The page itself never scrolls (html,body above), so each screen here scrolls its own content. */
 .auth-view{display:flex;height:100vh;height:100dvh;background:var(--bg)}

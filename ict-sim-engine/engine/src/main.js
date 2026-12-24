@@ -390,7 +390,7 @@ function renderDashboard() {
       ${heroImg(pk, 240).replace('<img', '<img class="heroimg"')}`;
   } else $('#dNext').innerHTML = '<div><p class="kicker">All current</p><h2>Every available ICT is GO and current.</h2><div class="row"><a class="btn" href="#catalog">Browse catalog</a></div></div>';
   const acts = store.activity(6);
-  $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start your first task in Instruction.</p>'}`;
+  $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start your first task with guided practice.</p>'}`;
   renderNudge(); renderGame(); renderValHome();
 }
 function actRow(e) {
