@@ -2,6 +2,14 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-23: 0165, 0167, 0168 and 0239 switched on (LIVE)
+
+- Sam approved all four (D35). `LIVE` (`src/catalog.js`) now lists five sick-call tasks: 0125, 0165, 0167, 0168 and 0239. This replaces every "NOT live",
+  "not in `LIVE`" and "waiting for Sam to play it" line in the entries below.
+- No change to patients, grading, wording or saved records. `verified: false` on all five: no clinical SME sign-off yet (D10).
+- Home readiness counts live ICTs, so a soldier who was GO on the skin task goes from 1 of 1 to 1 of 5.
+- Still open, not blocking: the `NEED SOURCE` lines in D29 to D32.
+
 ## 2026-12-23: 0165, 0167, 0168 and 0239 merged to `master` together (NOT live)
 
 - One PR carries all four sick-call tasks and decisions D29 to D34. None is in `LIVE`, so soldiers do not get them yet.

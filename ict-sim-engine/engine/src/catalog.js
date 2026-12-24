@@ -67,7 +67,8 @@ export const SHELVED_MOS = [
 // their names) but is not listed, launched or counted. Empty = every task is pulled while they are rebuilt one at a time.
 // The one exception is the test build (VITAL_ALL_TASKS=1, see build.mjs), which writes to dist-test/ and never deploys,
 // so the pulled task code stays covered by the browser tests.
-const LIVE = ['derm-0125']; // switched on for soldiers (Sam approved derm-0125, 2026-12-21)
+// Switched on for soldiers. Sam approved derm-0125 on 2026-12-21 (D25) and the other four on 2026-12-23 (D35).
+const LIVE = ['derm-0125', 'gyn-0165', 'tele-0167', 'dental-0168', 'gi-0239'];
 export const ACTIVE_PACKAGES = typeof __ALL_TASKS__ !== 'undefined' && __ALL_TASKS__
   ? ['derm-0125', 'gyn-0165', 'tele-0167', 'dental-0168', 'gi-0239', 'io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd']
   : typeof __PREVIEW__ !== 'undefined' && __PREVIEW__.length ? __PREVIEW__ : LIVE;
