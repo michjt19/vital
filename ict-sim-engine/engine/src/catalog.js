@@ -10,6 +10,7 @@ export const MOS = [
     { title: 'Treat a Patient with Gynecological Complaint', pkg: 'gyn-0165', region: 'torso' },
     { title: 'Employ Telemedicine', pkg: 'tele-0167', region: 'hand' },
     { title: 'Treat Dental Emergencies', pkg: 'dental-0168', region: 'head' },
+    { title: 'Treat a Patient With Gastrointestinal Complaint', pkg: 'gi-0239', region: 'torso' },
     { title: 'Place an Intraosseous Device', pkg: 'io-0238', region: 'shoulder' },
     { title: 'Treat Massive Hemorrhage', pkg: 'mh-0125', region: 'thigh' },
     { title: 'Treat a Patient With Chest Injury', pkg: 'ci-0037', region: 'chest' },
@@ -68,7 +69,7 @@ export const SHELVED_MOS = [
 // so the pulled task code stays covered by the browser tests.
 const LIVE = ['derm-0125']; // switched on for soldiers (Sam approved derm-0125, 2026-12-21)
 export const ACTIVE_PACKAGES = typeof __ALL_TASKS__ !== 'undefined' && __ALL_TASKS__
-  ? ['derm-0125', 'gyn-0165', 'tele-0167', 'dental-0168', 'io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd']
+  ? ['derm-0125', 'gyn-0165', 'tele-0167', 'dental-0168', 'gi-0239', 'io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd']
   : typeof __PREVIEW__ !== 'undefined' && __PREVIEW__.length ? __PREVIEW__ : LIVE;
 
 // Body regions → normalized hotspot positions on the holographic figure (x lateral, y height 0..1.8 m)

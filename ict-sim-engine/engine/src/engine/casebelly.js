@@ -1,6 +1,6 @@
 // casebelly.js — the belly check of a sick-call patient (casescene.js, spec.site 'belly'). She lies back on the table and sits up
-// again; her belly has four areas, named by HER right and left, checked over the shirt. Also the examiner's hand, the marks on
-// the areas already checked, and the warm compress. Visual and hit-testing only; no grading happens here.
+// again; the belly has four areas, named by the PATIENT'S right and left, checked over the shirt. Also the examiner's hand, the marks on
+// the areas already checked, the stethoscope, and the warm compress. Visual and hit-testing only; no grading happens here.
 import { THREE } from './render.js';
 import { swing } from './rigpose.js';
 import { localSkin } from './skinsheet.js';
@@ -131,6 +131,7 @@ export function createBelly(cas, { seat, front, check = true, onSettled = () => 
   }
   function show() {
     if (!check) return;
+    showScope();
     const lying = state === 'lying' && !move;
     if (lying && !guide) { draw(); guide = drape({ up: (UP - DOWN) / 2, w: GUIDE, h: UP + DOWN, lift: () => SHIRT + 0.004, material: { map: tex, transparent: true, depthTest: false, depthWrite: false, roughness: 1 } }); guide.renderOrder = 5; }
     if (guide) guide.visible = lying;
@@ -156,11 +157,25 @@ export function createBelly(cas, { seat, front, check = true, onSettled = () => 
     frame();
   }
 
+  // ---------- the stethoscope: its chest piece resting at the middle of the belly, the tubing leading off to the examiner ----------
+  let scope = null, listening = false;
+  function showScope() {
+    const on = listening && state === 'lying' && !move;
+    if (on && !scope) {
+      const c = spot('navel'), out = facing(0, 0, 1), at = (x, y, z) => c.clone().add(facing(x, y, 0)).addScaledVector(out, SHIRT + z), m = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, transparent: true, ...o }), turn = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), out);
+      const disc = (r, h, z, mm) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 40), mm); o.position.copy(at(0, 0, z)); o.quaternion.copy(turn); return o; };
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([at(-0.018, 0, 0.012), at(-0.07, 0.008, 0.03), at(-0.2, -0.01, 0.07), at(-0.45, -0.04, 0.14), at(-0.95, -0.1, 0.24)]), 60, 0.0042, 12), m(0x2b3336, { roughness: 0.6 }));
+      scope = new THREE.Group(); scope.add(disc(0.022, 0.008, 0.006, m(0xc3c9cc, { metalness: 0.6 })), disc(0.012, 0.01, 0.014, m(0xc3c9cc, { metalness: 0.6 })), tube); scope.children.forEach((o) => { o.renderOrder = 6; o.castShadow = true; }); group.add(scope);
+    }
+    if (scope) scope.visible = on;
+  }
+
   return {
     group, table, areas: AREAS, wear, to, areaAt, spot, press,
     posture: () => state, moving: () => !!move,
     mark(list) { if (list.join() === marked.join()) return; marked = [...list]; draw(); },
     compress(on) { if (warm !== on) { warm = on; show(); } },
+    listen(on) { listening = on; showScope(); },
     // Camera: from her right side, looking down at the belly. Never along the legs.
     view: (aim) => ({ t: aim(navelLying.clone().add(V(0, -0.05, -0.08)), -1.25, 0.24), land: [-1.25, 1, 1.6], port: [-1.25, 1.05, 1.75] }),
     dispose() { gone = true; tex.dispose(); }, // the meshes go with the scene; the hand's shape is shared (hands.js)

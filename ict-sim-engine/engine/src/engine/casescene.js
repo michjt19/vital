@@ -1,7 +1,7 @@
 // casescene.js — the 3D side of a sick-call case: a patient seated on an exam table in PT uniform, boots and socks, with the
 // skin change on the forefeet (spec.site 'foot'), a boil under a dressing on the left knee ('knee'), or nothing to see and a
 // belly to check ('belly': the patient can also lie back), or a rash or cut on the left 'forearm' or 'shin' (casewound.js), or his 'mouth' (casemouth.js). `lying` = he
-// is on his back for the whole visit; `comms` = a table of phones and radios in the room. spec comes from the case (config.js). Visual and hit-testing only;
+// is on his back for the whole visit; `comms` = a table of phones and radios in the room. spec comes from the case (config.js). `iv` = an IV line can be started (caseiv.js). Visual and hit-testing only;
 // no grading happens here.
 import { THREE, disposeTree, GLSL_NOISE } from './render.js';
 import { createCasualty } from './casualty.js';
@@ -11,6 +11,7 @@ import { turn, swing } from './rigpose.js';
 import { localSkin, sheet } from './skinsheet.js';
 import { createBelly } from './casebelly.js';
 import { createWound } from './casewound.js';
+import { createIv } from './caseiv.js';
 import { createComms } from './casecomms.js';
 import { createMouth } from './casemouth.js';
 import { takePhotos } from './casephoto.js';
@@ -290,13 +291,14 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
   const cas = createCasualty(R, { skin: PLAIN_SKIN[spec.look], body }); seat(cas, onKnee ? { l: 0.36 } : {}); // the left hand rests higher up, clear of the sore knee
   if (R.pad) R.pad.visible = false;
   const worn = new THREE.Group(); root.add(worn); // everything on the patient, so an empty room can hide it with them
+  const iv = spec.iv ? createIv(cas) : null; if (iv) worn.add(iv.group); // an IV line, once fluids are given (spec.iv)
   let waiting = null; // equipment to fit once she has stopped moving (gear)
   const mouth = spec.site === 'mouth' ? createMouth(cas, spec.mouth, () => { framed = true; frame(); R.flyTo('site'); }) : null; let framed = false; // framed = he has opened his mouth: come closer
   const skin = dressPatient(cas, spec.look, mouth ? (made) => mouth.attach(made.body) : undefined); // textured look, loaded from our own site; the rig above still does the work
   const calves = skinPts(cas, /^calf_[lr]$/).filter((p) => p.y < SEAT - 0.02 && p.y > SEAT - 0.45);
   const front = Math.min(0.305, ...calves.map((p) => p.z - 0.008)), onLimb = ['forearm', 'shin'].includes(spec.site);
   // couch = whatever lets this patient lie back; belly = the same thing when it is her belly that is checked.
-  const couch = spec.site === 'belly' || spec.lying ? createBelly(cas, { seat: SEAT, front, check: !spec.lying, onSettled: () => waiting && gear(waiting) }) : null, belly = spec.lying ? null : couch;
+  const couch = spec.site === 'belly' || spec.lying ? createBelly(cas, { seat: SEAT, front, check: !spec.lying, onSettled: () => { iv?.settle(); if (waiting) gear(waiting); } }) : null, belly = spec.lying ? null : couch;
   root.add(examTable(front, couch ? -0.98 : undefined)); const curtain = belly ? privacyCurtain() : null; if (couch) root.add(couch.table); if (belly) { root.add(curtain.group); worn.add(belly.group); }
   const boots = [], socks = [], rashes = [];
   ['l', 'r'].forEach((s) => {
@@ -441,7 +443,7 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
     // Show the treatment given: a cream on the area, or the compress on the knee.
     treated(id, given = []) {
       const cream = ['antifungal', 'steroid'].includes(id); creams.forEach((c) => (c.visible = cream));
-      belly?.compress(given.includes('compress')); wound?.treated(given);
+      belly?.compress(given.includes('compress')); wound?.treated(given); if (iv && given.includes('fluids')) iv.start(side.fluids || 'l');
       if (knee) { knee.cream.visible = cream; knee.compress.visible = id === 'compress'; }
     },
     // Show the equipment for the readings taken so far; `setSide` remembers which arm or hand was used.
@@ -451,14 +453,14 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
     screenOf(part) { const p = R.project(SPOTS[part]()), r = R.canvas.getBoundingClientRect(); return [p.x + r.left, p.y + r.top]; },
     // Belly check (site 'belly' only). posture: 'sitting' or 'lying', a short movement; `now` skips it. mark: areas already checked.
     // press: the examiner's hand on one area for a moment, gloved or bare.
-    posture(name, now) { if (!belly) return; if (name !== belly.posture()) { gearRoot.visible = name === 'sitting'; belly.to(name, now); } },
+    posture(name, now) { if (!belly) return; if (name !== belly.posture()) { gearRoot.visible = name === 'sitting'; iv?.hide(); belly.to(name, now); } },
     get lying() { return belly?.posture() === 'lying'; }, get moving() { return !!belly?.moving() || !!mouth?.moving; },
     // Phones and radios (spec.comms): { line: 'up' | 'down' } for the ones tried. photos: { name: picture } of the rash, or nothing yet.
     lines(state) { comms?.set(state); },
     // The mouth (site 'mouth' only): open, gauze, fill, cold, lean, tooth (casemouth.js).
     mouth(state) { if (mouth && !state.open && framed) { framed = false; frame(); } mouth?.set(state); }, get opened() { return mouth?.opened ?? 0; },
     photos() { const shots = wound?.photos(); if (!shots) return {}; const made = album || takePhotos(R, shots); if (skin.ready) album = made; return made; },
-    curtain(drawn) { curtain?.draw(drawn); }, mark(areas) { belly?.mark(areas); }, press(area, gloved) { belly?.press(area, gloved); },
+    curtain(drawn) { curtain?.draw(drawn); }, mark(areas) { belly?.mark(areas); }, press(area, gloved) { belly?.press(area, gloved); }, listen(on) { belly?.listen(on); }, get ivArm() { return iv?.arm || ''; },
     at: (name) => joint(name).toArray(), spot: (name) => SPOTS[name]().toArray(), // where things are, for the tests
     textured: () => skin.ready,
     dispose() { mouth?.dispose(); couch?.dispose(); curtain?.dispose(); skin.dispose(); R.controls.maxDistance = reach; if (R.pad) R.pad.visible = true; R.scene.remove(root); disposeTree(root); cas.dispose(); },

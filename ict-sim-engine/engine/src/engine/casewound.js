@@ -3,6 +3,7 @@
 // given, the saline lock and drip of a patient who is lying down, and the photos of the rash. Visual and hit-testing only.
 import { THREE } from './render.js';
 import { localSkin, sheet } from './skinsheet.js';
+import { createDrip } from './caseiv.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rgb = (hex) => new THREE.Color(hex).toArray(), soft = THREE.MathUtils.smoothstep;
 const mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
@@ -70,20 +71,8 @@ export function createWound(cas, spec) {
   const cream = lay(at, { w: arm ? 0.054 : 0.05, h: arm ? 0.054 : 0.09, n: 24, material: { ...CLEAR, polygonOffsetFactor: -8, roughness: 0.25 }, lift: () => 0.002, color: (s, t) => rgb(0xfbf8f0).concat(0.72 * (1 - soft(Math.hypot(s, t), 0.7, 1))) }); cream.visible = false;
   skin.dispose();
 
-  // ---------- the drip: a saline lock taped to the left forearm, and a pole with what has been hung ----------
-  let drip = null;
-  if (up) {
-    const e = cas.jointWorld('lowerarm_l'), w = cas.jointWorld('hand_l'), top = V(0, 1, 0), from = e.clone().lerp(w, 0.55), hit = cas.probeN(from.clone().addScaledVector(top, 0.2).toArray(), [0, -1, 0], ['lowerarm_l']), lock = hit ? V(...hit.point) : from;
-    const near = localSkin(cas, ['lowerarm_l'], lock, top, 0.09), dir = w.clone().sub(e).normalize();
-    group.add(sheet(near, lock, top, { w: 0.05, h: 0.032, n: 16, material: { ...CLEAR, polygonOffsetFactor: -5, roughness: 0.35 }, lift: () => 0.0012, color: () => rgb(0xf2f5f6).concat(0.6) })); near.dispose();
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.032, 12), plain(0x2f7f86)); hub.position.copy(lock).add(V(0, 0.007, 0)); hub.quaternion.setFromUnitVectors(V(0, 1, 0), dir); group.add(hub);
-    const pole = new THREE.Group(), P = V(0.62, 0, lock.z - 0.35), steel = plain(0x9aa0a4, 0.3, { metalness: 0.4 }), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; pole.add(o); return o; };
-    add(new THREE.CylinderGeometry(0.009, 0.009, 1.62, 14), steel, P.x, 0.83, P.z); add(new THREE.CylinderGeometry(0.17, 0.19, 0.025, 28), steel, P.x, 0.013, P.z); add(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 8).rotateZ(Math.PI / 2), steel, P.x, 1.62, P.z);
-    const bag = (x, w1, h1, color) => { const g = new THREE.Group(), y = 1.6 - h1 / 2; const o = new THREE.Mesh(new THREE.CapsuleGeometry(w1 / 2, h1 - w1, 6, 20).scale(1, 1, 0.42), plain(color, 0.15, { transparent: true, opacity: 0.72 })); o.position.set(P.x + x, y, P.z); g.add(o);
-      const end = lock.clone().add(V(0, 0.01, 0)), path = new THREE.CatmullRomCurve3([V(P.x + x, y - h1 / 2, P.z), V(P.x + x * 0.8, 1.02, P.z + 0.03), V((P.x + end.x) / 2 + 0.06, 0.74, (P.z + end.z) / 2), end.clone().add(V(0.05, 0.03, -0.05)), end]);
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(path, 48, 0.0022, 8), plain(0xe8eef0, 0.3, { transparent: true, opacity: 0.85 }))); g.visible = false; pole.add(g); return g; };
-    drip = { pole, fluids: bag(-0.07, 0.1, 0.24, 0xdfeef2), ertapenem: bag(0.08, 0.06, 0.13, 0xf0ead2) }; pole.visible = false; group.add(pole);
-  }
+  // ---------- the drip, for a patient who is lying down ----------
+  const drip = up ? createDrip(cas) : null; if (drip) group.add(drip.group);
 
   let open = arm;
   return {
@@ -94,7 +83,7 @@ export function createWound(cas, spec) {
       const has = (v) => given.includes(v);
       cream.visible = open && has('antifungal') && !has('gauze'); fresh.visible = open && has('gauze');
       if (c && open) { c.clean.visible = has('irrigate') && !has('gauze'); c.dirty.visible = !has('irrigate') && !has('gauze'); }
-      if (drip) { drip.fluids.visible = has('fluids'); drip.ertapenem.visible = has('ertapenem'); drip.pole.visible = has('fluids') || has('ertapenem'); }
+      drip?.hang(given);
     },
     // The photos his teammate took of the rash (config PHOTOS): where the camera was, and what was laid beside or over the skin.
     photos() {

@@ -8,12 +8,13 @@ const derm = (await import('../engine/src/ict/derm/index.js')).default;
 const gyn = (await import('../engine/src/ict/gyn/index.js')).default;
 const tele = (await import('../engine/src/ict/tele/index.js')).default;
 const dental = (await import('../engine/src/ict/dental/index.js')).default;
-const TASKS = [derm, gyn, tele, dental];
+const gi = (await import('../engine/src/ict/gi/index.js')).default;
+const TASKS = [derm, gyn, tele, dental, gi];
 const steps = (pkg, c) => pkg.forCase(pkg.CONTENT.FLOW, c); // the coached steps this patient has
 
 test('the shared player names no task', () => {
   const src = readFileSync(new URL('../engine/src/engine/caseplayer.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(src, /DERM_|GYN_|TELE_|DENT_|ADVISOR|PACE|tooth|teeth|dental|skin complaint|Two patients/);
+  assert.doesNotMatch(src, /DERM_|GYN_|TELE_|DENT_|GI_|ADVISOR|PACE|tooth|teeth|dental|skin complaint|Two patients/);
 });
 
 test('the skin task supplies what the player needs, in its old words', () => {
@@ -87,7 +88,7 @@ test('orderReview: something never done does not put another step out of order; 
 });
 test('every task: "still to do" on the note names the button that is there', () => { for (const pkg of TASKS) assert.deepEqual(pkg.remaining('note', pkg.CASES[0], pkg.newAnswers()), ['fill in every field, then submit the entry'], pkg.id); });
 test('every task: never asking about allergies is not an order mistake', () => {
-  for (const [C, code, detail] of [[derm.CONTENT, 'DERM_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ORDER', 'told after the test'], [gyn.CONTENT, 'GYN_NO_NSAID_CHECK', 'asked after the medicine was given'], [tele.CONTENT, 'TELE_NO_ALLERGY', 'asked after the medicine was given'], [tele.CONTENT, 'TELE_NOT_SECURE', 'checked after the consult was started'], [dental.CONTENT, 'DENT_NO_ALLERGY', 'asked after the medicine was given'], [dental.CONTENT, 'DENT_NO_NSAID_CHECK', 'asked after the medicine was given'], [dental.CONTENT, 'DENT_NO_RECHECK', 'done before you acted on the red flag']]) {
+  for (const [C, code, detail] of [[derm.CONTENT, 'DERM_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ALLERGY', 'asked after the medicine was given'], [gyn.CONTENT, 'GYN_NO_ORDER', 'told after the test'], [gyn.CONTENT, 'GYN_NO_NSAID_CHECK', 'asked after the medicine was given'], [tele.CONTENT, 'TELE_NO_ALLERGY', 'asked after the medicine was given'], [tele.CONTENT, 'TELE_NOT_SECURE', 'checked after the consult was started'], [dental.CONTENT, 'DENT_NO_ALLERGY', 'asked after the medicine was given'], [dental.CONTENT, 'DENT_NO_NSAID_CHECK', 'asked after the medicine was given'], [dental.CONTENT, 'DENT_NO_RECHECK', 'done before you acted on the red flag'], [gi.CONTENT, 'GI_NO_ALLERGY', 'asked after the medicine was given'], [gi.CONTENT, 'GI_NO_SALICYLATE', 'asked after the medicine was given']]) {
     const order = Object.fromEntries(C.ORDER.map((o, i) => [o.key, i + 1])), bad = (e) => K.orderReview(C.ORDER, order, [e], C.ORDER_CODES).filter((x) => x.broke).length;
     assert.equal(bad({ code }), 0, code); assert.equal(bad({ code, detail }), 1, code);
   }

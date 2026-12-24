@@ -8,7 +8,9 @@
 // A task can bring its own screens, note fields and wording (all optional): pkg.screens(kit), pkg.blocked, pkg.record,
 // pkg.reading, pkg.nowText, pkg.noteFields, pkg.noteRight, pkg.paint, and CONTENT.REFERENCE, CONTENT.WIDE, COPY.welcome and the briefs.
 // Also optional: TOOLS[].at = { screen: kind }, the screens where an item counts and the kind of pick it is there (without it: treatment, on
-// 'treat'); CONTENT.TAPS = { part: [kind, value] }, a pick made by tapping that part while examining; CONTENT.CLOSE = screens seen up close.
+// 'treat'); CONTENT.TAPS = { part: [kind, value] }, a pick made by tapping that part while examining; CONTENT.CLOSE = screens seen up close;
+// COPY.directions, COPY.lieFirst and COPY.tapArea = a task's own words for the directions list (then the one chosen is also shown in full) and for tapping the belly.
+// A task's own exam screen can mark the part to show first once the patient has moved (class cp-top).
 // Evaluation (decisions D24): a test. After the brief, a list of actions (pkg.CONTENT.ACTIONS); each opens its own
 // screen and the learner returns to the list. No step names, no prompts, no corrections, every pick accepted. The
 // whole run is graded when the learner ends the encounter, including the order rules in the package's logic.
@@ -46,6 +48,10 @@ const ICONS = {
   acetaminophen: svg('<rect x="8" y="11" width="16" height="17" rx="3"/><path d="M10 11V6h12v5M12 20h8"/>'),
   filling: svg('<path d="M9 5c3-2 4 0 7 0s4-2 7 0 4 6 2 11c-1 4-1 11-4 11s-1-8-5-8-2 8-5 8-3-7-4-11C5 11 6 7 9 5z"/><path d="M12 9.5h8v3.5a4 4 0 0 1-8 0z"/>'),
   cold: svg('<rect x="4" y="8" width="24" height="17" rx="4"/><path d="M16 11.5v10M11.7 14l8.6 5M20.3 14l-8.6 5"/>'),
+  steth: svg('<path d="M9 4v7a6 6 0 0 0 12 0V4M7 4h4M19 4h4"/><path d="M15 17v4a6 6 0 0 0 11 3"/><circle cx="26" cy="20" r="3"/>'),
+  bismuth: svg('<path d="M12 4h8v4h-8zM13 8v3l-4 4v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V15l-4-4V8"/><path d="M9 18c2-2 5 2 7 0s5-2 7 0"/>'),
+  loperamide: svg('<rect x="4" y="7" width="24" height="18" rx="3"/><rect x="8" y="11" width="7" height="4" rx="2"/><rect x="17" y="11" width="7" height="4" rx="2"/><rect x="8" y="18" width="7" height="4" rx="2"/><rect x="17" y="18" width="7" height="4" rx="2"/>'),
+  bisacodyl: svg('<rect x="9" y="11" width="14" height="17" rx="3"/><path d="M11 11V6h10v5"/><circle cx="13.5" cy="20" r="2"/><circle cx="19" cy="20" r="2"/>'),
   needle: svg('<path d="M5 27l8-8M11 15l6 6 9-9-6-6zM22 10l5-5M20 4l8 8"/>'),
 };
 
@@ -246,7 +252,7 @@ export function createCasePlayer({ R, store, bus }) {
       const any = pickedOne || a.given.length > 0; // an extra item can be given before the treatment itself
       const slot = `<div class="cp-slot${any ? ' on' : ''}">${any ? esc(shown) : 'Drag a treatment from the tray onto the patient'}</div>`;
       return part('Treatment', `${slot}<p class="cp-or">or</p><div class="cp-chips">${chip('treatment', 'refer', C().TREATMENTS.find((t) => t.v === 'refer').t, a.treatment === 'refer')}</div>`)
-        + (showSig ? part('How often', select('sig', C().SIGS, a.sig, 'How often')) : '')
+        + (showSig ? part(C().COPY.directions || 'How often', select('sig', C().SIGS, a.sig, C().COPY.directions || 'How often') + (C().COPY.directions && a.sig ? `<p class="cp-reply">${esc(C().SIGS.find((x) => x.v === a.sig).t)}</p>` : '')) : '')
         + (showAdvice ? part('Advice to give', `<div class="cp-rows">${rows('relief', mine(C().RELIEF), a.relief, true)}</div>`, coach() && !needsSig ? 'optional: tick any that help' : 'tick each one that helps') : '');
     },
     recheck: (a) => part('Vital signs', recheckList(a), coach() ? 'take them again' : '')
@@ -340,7 +346,7 @@ export function createCasePlayer({ R, store, bus }) {
   function renderScene() {
     scene.gear(at('vitals') ? run.a.taken : at('recheck') ? run.a.retaken : at('test') && run.a.test?.includes('cup') ? ['cup'] : []);
     scene.treated(run.a.treatment, run.a.given); pkg.paint?.(scene, run.a, run.c, here());
-    if (onBelly()) { scene.mark(run.a.belly); scene.curtain(run.a.privacy.includes('curtain')); }
+    if (onBelly()) { scene.mark(run.a.belly); scene.curtain(!!run.a.privacy?.includes('curtain')); }
     const writing = at('note'); // the note opens as a wide form over the scene
     const wide = writing || !!C().WIDE?.includes(here()); // WIDE = a task's own screens that need the same room
     panel.classList.toggle('wide', wide); panel.classList.toggle('cols', wide && !!C().WIDE); panel.classList.toggle('more', writing && !!C().NOTE_EXTRA); tray.hidden = wide;
@@ -354,7 +360,7 @@ export function createCasePlayer({ R, store, bus }) {
   // Every pick goes through here. Instruction rejects a wrong one and explains; Evaluation accepts it.
   function choose(kind, value, extra) {
     if (!run || run.done) return false;
-    if (kind === 'posture') { run.fix = null; run.miss = ''; run.ok = ''; lie(value === 'lying'); render(); panel.querySelector('.cp-body').scrollTop = 0; return true; } // never judged or recorded
+    if (kind === 'posture') { run.fix = null; run.miss = ''; run.ok = ''; lie(value === 'lying'); render(); const top = panel.querySelector('.cp-top'); if (top) top.scrollIntoView({ block: 'start' }); else panel.querySelector('.cp-body').scrollTop = 0; return true; } // never judged or recorded
     const a = run.a, stop = pkg.blocked?.(kind, value, run.c, a, extra);
     run.fix = null; run.miss = ''; run.ok = '';
     if (stop) { run.miss = stop; render(); return true; } // cannot be done yet, or any more: said plainly, never recorded
@@ -461,9 +467,11 @@ export function createCasePlayer({ R, store, bus }) {
     if (!t.treat) { if (hit.side) scene.setSide(id, hit.side); return choose('tool', id, hit.part); }
     const kind = t.at ? t.at[here()] : at('treat') ? 'treatment' : ''; // where this item counts, and what kind of pick it is there
     if (!kind) {
-      if (!coach()) return void nothingYet(t.at ? Object.keys(t.at).map((v) => C().ACTIONS.find((x) => x.id === v).label).join(' or ') : 'Give treatment');
+      if (!coach()) return void nothingYet(t.at ? C().ACTIONS.filter((x) => t.at[x.id]).map((x) => x.label).join(' or ') : 'Give treatment');
       logError(C().CODES.wrongTool); run.fix = coach() ? { why: t.at ? 'This item is not used at this step.' : 'This is not the time to treat.', right: t.at ? `It is used at: ${flow().filter((f) => t.at[f.id]).map((f) => f.title).join('; ') || 'no step for this patient'}.` : 'Treatment is given at the Treat step.' } : null; return render();
     }
+    if (t.at && onBelly() && parts.includes(c.site) && !lying()) { run.miss = C().COPY.lieFirst || LIE_FIRST; return render(); }
+    if (kind === 'treatment' && hit.side && !run.a.given.includes(id)) scene.setSide(id, hit.side); // an IV stays in the arm it was started in
     if (parts.includes(hit.part)) { if (choose(kind, id, kind === 'treatment' ? undefined : true) && !coach()) render(); } else choose('tool', id, hit.part);
   }
 
@@ -478,6 +486,8 @@ export function createCasePlayer({ R, store, bus }) {
   function putBack() { const id = held; held = null; render(); tray.querySelector(`[data-tool="${id}"]`)?.focus(); }
   function placeOn(p) { const t = C().TOOLS.find((x) => x.id === held); held = null; place(t, { part: p, side: 'l', item: p === run.c.site ? run.c.expose.find((x) => !run.a[x]) : undefined }); tray.querySelector(`[data-tool="${t.id}"]`)?.focus(); }
 
+  // An item used on the belly during the exam (TOOLS[].at) needs the patient lying back, like the hands do: said wherever it is let go, since a seated patient's hands cover the belly.
+  const LIE_FIRST = 'Ask her to lie back first.', TAP_AREA = 'Tap one of the four areas of her belly.';
   const uncovered = () => run.c.expose.every((x) => run.a[x]);
   // The camera for a screen: up close for the ones a task names (CONTENT.CLOSE), and for the exam once nothing covers the area.
   const view = () => (C().CLOSE ? C().CLOSE.includes(here()) : (at('look') || at('examine')) && uncovered() && !onBelly()) ? 'site' : 'full';
@@ -488,9 +498,9 @@ export function createCasePlayer({ R, store, bus }) {
     const examining = at('look') || at('examine');
     if (onBelly()) { // a tap that is not on her belly, or before she lies back, is said plainly and never recorded
       if (!examining) return;
-      if (!scene.lying) { run.miss = 'Ask her to lie back first.'; return render(); }
+      if (!scene.lying) { run.miss = C().COPY.lieFirst || LIE_FIRST; return render(); }
       if (hit.area) return void pressBelly(hit.area);
-      run.miss = 'Tap one of the four areas of her belly.'; return render();
+      run.miss = C().COPY.tapArea || TAP_AREA; return render();
     }
     if (hit.item) return void (examining && choose('remove', hit.item));
     if (!examining) return;

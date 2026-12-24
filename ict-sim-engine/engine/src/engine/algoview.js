@@ -3,7 +3,7 @@
 // graded or recorded, and the run is not paused. The page images are the app's own files (src/assets/adtmc).
 import { $, esc } from './util.js';
 
-// pages: [{ v, t, algorithm: { src, page }, instructions: { src, page }, note? }] (config ADTMC_PAGES). A book whose entries are one
+// pages: [{ v, t, algorithm: { src, page }, instructions: { src, page }, note?, both? }] (both = the note shows on both tabs) (config ADTMC_PAGES). A book whose entries are one
 // page each has { v, t, src, page } instead, and shows no tabs; an entry can also be a text card, { v, t, card: [[heading, [lines]]], source }. words = { title, pickLabel, all, hint } for a book that is not the ADTMC.
 const ADTMC = { title: 'ADTMC Algorithm', pickLabel: 'Protocol', all: 'All protocols', hint: 'For reference only. Looking here does not pick the protocol for your patient.' };
 export function createAlgoView({ onClose }) {
@@ -14,7 +14,7 @@ export function createAlgoView({ onClose }) {
   function show() {
     const p = list.find((x) => x.v === pick.value), at = p?.src ? p : p?.[tab];
     tabs.forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.algo === tab)); b.disabled = !p; });
-    $('#algoNote').textContent = p && tab === 'algorithm' ? p.note || '' : '';
+    $('#algoNote').textContent = p && (tab === 'algorithm' || p.both) ? p.note || '' : '';
     $('#algoSrc').textContent = p ? p.source || `${source}, page ${at.page}` : source;
     box.scrollTop = box.scrollLeft = 0; img.hidden = true; contents.hidden = !!p; card.hidden = !p?.card;
     if (p?.card) { img.removeAttribute('src'); msg.textContent = ''; card.innerHTML = p.card.map(([h, lines]) => `<h3>${esc(h)}</h3>${lines.map((x) => `<p>${esc(x)}</p>`).join('')}`).join(''); return; }
