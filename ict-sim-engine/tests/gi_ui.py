@@ -190,6 +190,9 @@ with sync_playwright() as p:
         def cook(): dispo(pg, x); choose(pg, 'activity', 'none')
         evaluate_(pg, 'A', examine=lambda: exam(pg, skip=('steth',)), treat=more, disposition=cook, note=lambda: note(pg, x, treatment='loperamide', findings=['noblood', 'loose4', 'soft'])) # an honest note: no bowel sounds, because nobody listened
         ev, bad, codes = finish(pg); shot(pg, 'eval_A_misses'); check('A: each miss fails its own measure and no other', bad == {'M1', 'M2', 'M3'} and codes == ['GI_BELLY_NOT_CHECKED', 'GI_RTD', 'GI_TREATMENT'], f'{bad} {codes}'); check('A: the results say what was left out', 'you did not listen to his belly' in body(pg), body(pg)[:900]); exit_(pg)
+        # A sent to the provider instead of self-care: allowed, so noted and still GO (D33).
+        evaluate_(pg, 'A', disposition=lambda: tick(pg, 'disposition', 'provider'), note=lambda: note(pg, x, disposition='provider'))
+        ev, bad, codes = finish(pg); shot(pg, 'eval_A_higher'); check('A: sent higher is noted and he is still GO', ev['go'] and codes == ['GI_SENT_HIGHER'] and 'always send a patient higher' in body(pg), f'{bad} {codes}'); exit_(pg)
         # B: IV fluids started, then held. Noted once, still GO.
         x = P['B']
         def iv(): drag(pg, 'fluids'); pick(pg, 'treatment', 'refer')

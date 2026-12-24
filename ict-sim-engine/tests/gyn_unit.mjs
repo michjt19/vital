@@ -56,6 +56,12 @@ const miss = [ // [patients, what was missed, code, measures that become NO-GO]
   ['B', (a) => { a.relief.push('motrin'); }, 'GYN_RELIEF', ['M2']],
   ['ABC', (a) => { a.rechecked = false; }, 'GYN_NO_RECHECK', ['M2']],
   ['B', (a) => { a.disposition = 'aem'; }, 'GYN_DISPOSITION', ['M3']],
+  ['A', (a) => { a.disposition = 'aem'; }, 'GYN_SENT_HIGHER', []], // sending higher is allowed (D33)
+  ['A', (a) => { a.disposition = 'provider'; }, 'GYN_SENT_HIGHER', []],
+  ['A', (a) => { a.disposition = 'evac'; }, 'GYN_DISPOSITION', ['M3']],
+  ['A', (a) => { a.given = ['fluconazole', 'ibuprofen']; return { treatment: 'fluconazole' }; }, 'GYN_TREATMENT', ['M2']], // a true note is not a second failure (D33)
+  ['B', (a) => { a.given = ['ibuprofen']; return { treatment: 'ibuprofen' }; }, 'GYN_TREATMENT', ['M2']],
+  ['A', () => ({ treatment: 'fluconazole' }), 'GYN_DOC_WRONG', ['M4']], // never given
   ['C', (a) => { a.disposition = 'rtd'; }, 'GYN_DISPOSITION', ['M3']],
   ['A', (a) => { a.activity = 'none'; }, 'GYN_RTD', ['M3']],
   ['A', drop('returnIf', 'new'), 'GYN_RTD', ['M3']],

@@ -113,7 +113,7 @@ export function stageErrors(stage, c, a) {
     if (dose.length) add('DENT_DOSE', dose.join(' and '));
     if (meds.length) { if (!has('allergies', a.asked)) add('DENT_NO_ALLERGY'); else if (before('medicine', 'allergies')) add('DENT_NO_ALLERGY', 'asked after the medicine was given'); }
     if (given('ibuprofen')) { if (!has('nsaid', a.asked)) add('DENT_NO_NSAID_CHECK'); else if (before('ibuprofen', 'nsaid')) add('DENT_NO_NSAID_CHECK', 'asked after the medicine was given'); }
-    if (given('acetaminophen') && !has('liver', a.asked)) add('DENT_ACET_NOTED');
+    if (given('acetaminophen')) { if (!has('liver', a.asked)) add('DENT_NO_ACET_CHECK'); else if (before('acetaminophen', 'liver')) add('DENT_NO_ACET_CHECK', 'asked after the medicine was given'); }
     // A can wait, so he is fully assessed first. B and C only need the problem named: a danger sign does not wait for the rest (D27).
     if ((risk ? ['named'] : ['named', 'examined', 'questions', 'vitals']).some((x) => before('medicine', x))) add('DENT_ORDER_TREAT');
   }
@@ -169,8 +169,10 @@ export const milestones = (a, c) => ({
   redFlag: redFlagFound(c, a),
   allergies: has('allergies', a.asked),
   nsaid: has('nsaid', a.asked),
+  liver: has('liver', a.asked),
   medicine: a.given.some(isMed),
   ibuprofen: has('ibuprofen', a.given),
+  acetaminophen: has('acetaminophen', a.given),
   fillStart: a.fill.length > 0,
   filled: filled(a),
   tooth: !!(a.hold || a.store),

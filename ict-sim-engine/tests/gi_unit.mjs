@@ -103,7 +103,10 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['BC', () => ({ interval: [['interval', '5']] }), [], []],
   // M3
   ['A', talk('job'), ['GI_JOB_NOTED'], []],
-  ['ABC', () => ({ disposition: [['disposition', 'aem']] }), ['GI_DISPOSITION'], ['M3']],
+  ['BC', () => ({ disposition: [['disposition', 'aem']] }), ['GI_DISPOSITION'], ['M3']],
+  ['A', () => ({ disposition: [['disposition', 'aem']], rtd: [] }), ['GI_SENT_HIGHER'], []], // sending higher is allowed (D33)
+  ['A', () => ({ disposition: [['disposition', 'provider']], rtd: [] }), ['GI_SENT_HIGHER'], []],
+  ['ABC', () => ({ disposition: [['disposition', 'evac']], rtd: [] }), ['GI_DISPOSITION'], ['M3']],
   ['A', (c) => ({ rtd: without(V(c).rtd, 'nco') }), ['GI_NO_REVIEW'], ['M3']],
   ['A', (c) => ({ rtd: without(V(c).rtd, 'faint') }), ['GI_RTD'], ['M3']],
   ['A', (c) => ({ rtd: [...V(c).rtd, ['activity', 'gloves']] }), ['GI_RTD'], ['M3']],

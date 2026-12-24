@@ -97,6 +97,11 @@ test('the note records the vital signs that were taken (D26)', () => {
   const none = { ...goodA(), vitals: false };
   assert.deepEqual(failed(A, v('none', none)), ['M1'], 'an honest "not taken" is not failed twice'); assert.deepEqual(failed(A, v('base', none)), ['M1', 'M4'], 'readings never taken cannot be recorded');
 });
+test('a wrong treatment fails M2 only: the note may name anything that was really given (D33)', () => {
+  const n = (c, a, given, entry) => failed(c, { ...a, given, doc: { ...a.doc, treatment: entry } });
+  assert.deepEqual(n(A, goodA(), ['steroid', 'antifungal'], 'steroid'), ['M2']); assert.deepEqual(n(A, goodA(), ['steroid', 'antifungal'], 'antifungal'), ['M2']);
+  assert.deepEqual(n(B, goodB(), ['antifungal'], 'antifungal'), ['M2']); assert.deepEqual(n(A, goodA(), ['antifungal'], 'steroid'), ['M4'], 'never given');
+});
 test('findings follow what was asked and seen: location and allergy come from questions', () => {
   const seen = (o) => pkg.revealed(B, { ...pkg.newAnswers(), ...o });
   assert.deepEqual(seen({ looked: true, asked: [] }), ['lump', 'joint', 'noeschar']);

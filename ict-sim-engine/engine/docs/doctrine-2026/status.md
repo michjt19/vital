@@ -4,19 +4,20 @@ Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
 ## 2026-12-23: 081-68W-0239 Gastrointestinal Complaint built, waiting for Sam to play it (NOT live)
 
+- **2026-12-23, later:** Sam delegated the open questions in D31 and D32. Rulings: D33. Still waiting: Sam plays the four tasks, and answers D29 (1, 2, 4, 6, 7) and D30.
 - Three patients (D32): A diarrhea in a cook (bismuth, self-care), B belly pain that could be appendicitis (hold treatment, Provider Now), C vomiting
-  with dehydration (IV fluids, Provider Now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`. Sam has not seen the patients or
-  the grading. Questions for Sam: end of D32.
+  with dehydration (IV fluids, Provider Now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`. Sam has not
+  played it.
 - Reviewed by the medic trainer, compliance, consistency and code reviewers; fixes are in. Where the trainer wanted a softer or stricter grade, it is a
-  question in D32 (10-14), not a change.
-- Found on the way, not changed: in the skin task (live) and the gynecological task, a learner who gives one wrong treatment, then picks another, and
-  notes the first one truthfully fails the note as well as the treatment. Fixed here only; the same small fix would suit both if Sam agrees.
+  question in D32 (10-14), settled by D33.
+- The skin task (live) and the gynecological task failed a truthful note after a wrong treatment was followed by another. Fixed on this branch (D33); the
+  live site keeps the old behavior until this merges.
 - New in 3D: a stethoscope on the belly, and an IV line that stays in his arm when he lies back or sits up (`src/engine/caseiv.js`).
 - Local branch `gi-0239`, on top of `dental-0168`, which is on top of `tele-0167` and the gyn-0165 work.
 - The shared sick-call player gained optional wording settings and a tray item that can be used on the belly. The IV line moved out of
   `casewound.js` so two tasks can share it. Skin, gynecological, telemedicine and dental grading, wording and records unchanged.
 - To go live after Sam's approval: add `gi-0239` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
-  fourteen ADTMC pages, live or not, so do not merge before Sam answers question 8 of D32.
+  fourteen ADTMC pages (settled, D33) and the seven JTS guideline pages (not settled, D30 question 1), so do not merge before Sam answers that one.
 
 ## 2026-12-22: 081-68W-0168 Treat Dental Emergencies built, waiting for Sam to play it (NOT live)
 
@@ -30,7 +31,7 @@ Running list of what is shipped, in progress and waiting on Sam. Newest first.
 - The shared sick-call player gained optional settings (where an item counts, close-up screens, text cards in the reference pop-up). Skin,
   gynecological and telemedicine grading, wording and records unchanged.
 - To go live after Sam's approval: add `dental-0168` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
-  two ADTMC dental pages, live or not, so do not merge before Sam answers question 8 of D31.
+  two ADTMC dental pages, live or not (settled, D33).
 
 ## 2026-12-22: 081-68W-0167 Employ Telemedicine built, waiting for Sam to play it (NOT live)
 

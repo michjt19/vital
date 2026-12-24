@@ -37,6 +37,8 @@ const aside = (c, v) => v === 'fluids' && !!c.ivOk;
 const given = (c, a) => givenItems(a).filter((v) => !aside(c, v)), gaveMedicine = (a) => givenItems(a).some(isMed);
 // The treatment decision. Fluids once running stay running: tapping Hold treatment afterwards does not take them back (D27).
 const decision = (c, a) => (c.treatment === 'fluids' && has('fluids', a.given) && a.treatment === 'refer' ? 'fluids' : decided(c, { ...a, given: given(c, a) }));
+// A self-care patient sent to a higher level of care: allowed without approval (Pam p. 8, para 15b), so it is only noted (D33).
+const sentHigher = (c, v) => c.disposition === 'rtd' && has(v, ['aem', 'provider']);
 const harmful = (v) => { const r = RELIEF.find((x) => x.v === v); return !r.ok && !r.optional; };
 
 // A patient who needs fluids and has none yet: his second set of vital signs is worse, and so is how he feels (config readings[2]).
@@ -94,7 +96,8 @@ export function stageErrors(stage, c, a) {
   if (stage === 2) {
     if (!has('job', a.asked) && forCase(QUESTIONS, c).some((q) => q.id === 'job')) add('GI_JOB_NOTED');
     if (before('disposition', selfCare ? 'treatment' : 'redFlag')) add('GI_ORDER_DISPO');
-    if (a.disposition !== c.disposition) add('GI_DISPOSITION');
+    if (sentHigher(c, a.disposition)) add('GI_SENT_HIGHER');
+    else if (a.disposition !== c.disposition) add('GI_DISPOSITION');
     else if (selfCare) {
       if (a.review !== 'nco') add('GI_NO_REVIEW');
       if (!(sameSet(a.returnIf, okIds(RETURN_IF)) && a.activity === c.activity)) add('GI_RTD');
@@ -168,7 +171,7 @@ export function judge(kind, value, c, a, extra) {
   if (kind === 'sig') return !c.sig || value === c.sig ? null : bad('GI_TREATMENT', c.sig === 'order' ? 'A medic does not pick the fluid and rate alone.' : 'Those are not the directions for this medicine.', label(SIGS, c.sig));
   if (kind === 'relief') return harmful(value) ? bad('GI_RELIEF', 'That advice could make it worse.', care.relief) : null;
   if (kind === 'interval') return has(value, [...c.intervals, '5']) ? null : bad('GI_INTERVAL', 'He could get worse in that time.', c.intervals.map((v) => label(EVERY, v)).join(', or '));
-  if (kind === 'disposition') return value === c.disposition ? null : bad('GI_DISPOSITION', care.dispoWhy[value], label(DISPOSITIONS, c.disposition));
+  if (kind === 'disposition') return value === c.disposition ? null : bad(sentHigher(c, value) ? 'GI_SENT_HIGHER' : 'GI_DISPOSITION', care.dispoWhy[value], label(DISPOSITIONS, c.disposition), sentHigher(c, value) ? graded : {});
   if (kind === 'review') return value === 'nco' ? null : bad('GI_NO_REVIEW', 'A self-care patient is reviewed before he leaves.', label(REVIEWS, 'nco'));
   if (kind === 'returnIf') return RETURN_IF.find((r) => r.v === value)?.ok ? null : bad('GI_RTD', 'He may need to be seen again.', 'Come back if it lasts more than a week, gets worse, or he gets dizzy or faint.');
   if (kind === 'activity') return value === c.activity ? null : bad('GI_RTD', value === 'gloves' ? 'Gloves are not enough. He could make the whole unit sick.' : `That is not the ${c.protocol} activity change.`, label(ACTIVITY, c.activity || 'none'));

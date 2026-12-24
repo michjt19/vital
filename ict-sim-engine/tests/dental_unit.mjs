@@ -126,7 +126,7 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['ABC', (c) => ({ ask: without(V(c).ask, 'allergies') }), ['DENT_NO_ALLERGY'], ['M3']],
   ['A', () => ({ ask: without(V(A).ask, 'nsaid') }), ['DENT_NO_NSAID_CHECK'], ['M3']],
   ['BC', (c) => ({ ask: without(V(c).ask, 'nsaid') }), [], []], // only ibuprofen needs that question
-  ['BC', (c) => ({ ask: without(V(c).ask, 'liver') }), ['DENT_ACET_NOTED'], []],
+  ['BC', (c) => ({ ask: without(V(c).ask, 'liver') }), ['DENT_NO_ACET_CHECK'], ['M3']],
   ['A', () => ({ ask: without(V(A).ask, 'liver') }), [], []], // only acetaminophen needs that one
   // M4
   ['A', () => ({ filling: [], aftercare: [] }), ['DENT_NO_FILLING'], ['M4']],

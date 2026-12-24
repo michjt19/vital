@@ -53,6 +53,7 @@ export const ERRORS = {
   GI_INTERVAL: E('M2', true, 'Wrong recheck interval', 'The task gives every 5 or 15 minutes, based on how the patient looks.'), // TE&O 2d
   GI_INTERVAL_5: E('M2', false, 'Rechecked a stable patient every 5 minutes', 'The task allows it. For a stable patient, every 15 minutes is enough.'), // D23, D27
   GI_DISPOSITION: E('M3', true, 'Wrong disposition', 'A red flag or an abnormal vital sign means Provider Now. An item in the chart’s second diamond means AEM Now. With neither, self-care and return to duty.'),
+  GI_SENT_HIGHER: E('M3', false, 'Sent higher than the protocol calls for', 'You may always send a patient higher if something worries you. Here the protocol calls for self-care.'), // Pam p. 8 para 15b, p. 12 (D33)
   GI_NO_REVIEW: E('M3', true, 'Self-care patient not reviewed with the supervising NCO', 'Review a self-care patient with your supervising NCO before he leaves.'), // Pam pp. 11-12
   GI_RTD: E('M3', true, 'Return-to-duty instructions or follow-up wrong or incomplete', 'Give the protocol’s activity changes, and tell him when to come back.'),
   GI_JOB_NOTED: E('M3', false, 'Did not ask about his job', 'Ask what he does. A Soldier who handles food cannot go back to it yet.'), // C-2 activity modification, p. 54
@@ -290,7 +291,8 @@ export const CARE = {
       GI_RED_FLAG_MISSED: 'C-2 red flags: vomiting blood or coffee grounds, black stool, severe belly pain, significant weight loss. A recent hospital stay, recent antibiotics, bloody diarrhea or bowel disease also mean Provider Now. More than 6 loose stools in 24 hours, signs of fluid loss, or 3 days or more means AEM Now.',
       GI_TREATMENT: 'C-2: bismuth subsalicylate, 30 mL every hour as needed, no more than 8 doses in 24 hours, for up to 2 days. Loperamide only after you talk to the provider. He can drink, so no IV.',
       GI_RELIEF: 'Clear liquids for 24 hours, then bananas, rice, applesauce and toast. Wash hands after the bathroom and before eating. The medicine can turn stool or tongue black. No aspirin with it, and no caffeine.',
-      GI_DISPOSITION: `No red flag, nothing on the AEM list and normal vital signs: self-care and return to duty. ${HIGHER} This practice grades the C-2 answer.`,
+      GI_DISPOSITION: 'No red flag, nothing on the AEM list and normal vital signs: self-care and return to duty. A provider is always told before anyone is evacuated.',
+      GI_SENT_HIGHER: `No red flag, nothing on the AEM list and normal vital signs: C-2 calls for self-care and return to duty. ${HIGHER}`,
       GI_RTD: 'C-2: no food handling until symptoms have been gone for 48 hours, and a restroom within 2 minutes. Come back if it lasts more than a week, gets worse, or he gets dizzy or faint when he stands.',
       GI_ORDER_PROTOCOL: 'Ask what brings him in first. “Diarrhea” tells you to open C-2.',
     },

@@ -74,7 +74,7 @@ export function stageErrors(stage, c, a) {
     else {
       // Accuracy = the record matches what this learner uncovered and did. A decision that was wrong or never made is
       // already failed under its own measure, so it is not failed again here.
-      const did = { ...a, treatment: decided(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k];
+      const did = { ...a, treatment: decided(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k] && !(k === 'treatment' && (a.given || []).includes(d[k])); // an item really given is a true entry; a wrong one already failed M2 (D33)
       const wrong = [d.complaint !== c.noteComplaint && 'complaint', d.vitals !== vitalsEntry(a) && 'vital signs', !sameSet(d.findings || [], found) && 'findings', differs('protocol') && 'protocol',
         differs('treatment') && 'treatment', differs('disposition') && 'disposition'].filter(Boolean);
       if (wrong.length) add('DERM_DOC_WRONG', wrong.join(', '));

@@ -63,7 +63,7 @@ export const ERRORS = {
   DENT_DOSE: E('M3', true, 'Medicine directions wrong or missing', 'Give the directions on the dental card.'), // ADTMC pp. 181, 183; dental CPG p. 66
   DENT_NO_ALLERGY: E('M3', true, 'Allergies not checked before medicine', 'Ask about allergies before you give any medicine.'), // ADTMC p. 14 note 5
   DENT_NO_NSAID_CHECK: E('M3', true, 'Did not check that ibuprofen is safe for him', 'Before ibuprofen, ask about asthma, stomach bleeding, and any bad reaction to aspirin or ibuprofen.'), // ADTMC pp. 14, 183
-  DENT_ACET_NOTED: E('M3', false, 'Did not check that acetaminophen is safe for him', 'Before acetaminophen, ask about liver or kidney disease and heavy drinking.'), // ADTMC pp. 14, 181; noted until Sam decides (D31)
+  DENT_NO_ACET_CHECK: E('M3', true, 'Did not check that acetaminophen is safe for him', 'Before acetaminophen, ask about liver or kidney disease and heavy drinking.'), // ADTMC p. 14 note 5, p. 181; the same rule as ibuprofen (D33)
   DENT_MED_NOTED: E('M3', false, 'Treatment he does not need', 'Give what the problem calls for, and nothing extra.'), // sources silent or split (D31)
   DENT_ORDER_TREAT: E('M3', true, 'Medicine given too early', 'Find out what is wrong before you give medicine.'), // TE&O steps 2, then 3
   DENT_NO_FILLING: E('M4', true, 'Temporary filling not placed', 'A lost filling with no infection gets a temporary filling until a dentist can fix it.'), // TE&O 4; dental CPG p. 55
@@ -150,7 +150,7 @@ export const ORDER = [
   { key: 'note', step: 6, label: 'Started the note' },
 ];
 // { late: key } = only when it was done too late; never done at all is its own miss, not an order mistake.
-export const ORDER_CODES = { DENT_NO_GLOVES: 'gloves', DENT_ORDER_LIFE: 'airway', DENT_PROBLEM_EARLY: 'named', DENT_NO_ALLERGY: { late: 'medicine' }, DENT_NO_NSAID_CHECK: { late: 'medicine' }, DENT_ORDER_TREAT: 'medicine', DENT_ORDER_FILL: 'filled', DENT_NO_RECHECK: { late: 'recheck' }, DENT_RECHECK_NOTED: { late: 'recheck' }, DENT_ORDER_EVAC: 'evac', DENT_ORDER_NOTE: 'note' };
+export const ORDER_CODES = { DENT_NO_GLOVES: 'gloves', DENT_ORDER_LIFE: 'airway', DENT_PROBLEM_EARLY: 'named', DENT_NO_ALLERGY: { late: 'medicine' }, DENT_NO_NSAID_CHECK: { late: 'medicine' }, DENT_NO_ACET_CHECK: { late: 'medicine' }, DENT_ORDER_TREAT: 'medicine', DENT_ORDER_FILL: 'filled', DENT_NO_RECHECK: { late: 'recheck' }, DENT_RECHECK_NOTED: { late: 'recheck' }, DENT_ORDER_EVAC: 'evac', DENT_ORDER_NOTE: 'note' };
 
 // ---------- 1. Life threats ----------
 // The four checks. What each one shows is the patient's own (CASES found). topic = for "Still to do".
@@ -169,7 +169,7 @@ export const POSITIONS = [
 
 // ---------- 2. Name the problem ----------
 export const OPENER = { id: 'opener', label: 'What’s going on today?' };
-// need: 'M2' = required; 'med' = before any medicine (nsaid: before ibuprofen only); 'acet' = noted if acetaminophen is given without it; 'note' = noted if left out; none = context only.
+// need: 'M2' = required; 'med' = before any medicine (nsaid: before ibuprofen only); 'acet' = required before acetaminophen only; 'note' = noted if left out; none = context only.
 export const QUESTIONS = [
   { id: 'when', label: 'When did it start, or when did it happen?', need: 'M2', topic: 'when it started' }, // TE&O Notes: document time of injury
   { id: 'pain', label: 'How bad is the pain, from 0 to 10?', need: 'M2', topic: 'how bad the pain is' }, // ADTMC p. 13; severe pain is an L-2 red flag

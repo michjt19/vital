@@ -32,6 +32,8 @@ const redFlagFound = (c, a) => !!c.redFlag && (!c.redFlag.test || a.tested) && c
 const isExtra = (v) => !!TREATMENTS.find((t) => t.v === v)?.extra;
 const medicines = (a) => givenItems(a).filter((v) => !isExtra(v)), gaveMedicine = (a) => medicines(a).length > 0;
 const decision = (c, a) => decided(c, { ...a, given: medicines(a) }); // so a compress alone still counts as treatment held (D27)
+// A self-care patient sent to a higher level of care: allowed without approval (Pam p. 8, para 15b), so it is only noted (D33).
+const sentHigher = (c, v) => c.disposition === 'rtd' && ['aem', 'provider'].includes(v);
 // Advice that could do harm: neither right for her nor allowed.
 const harmful = (v) => { const r = RELIEF.find((x) => x.v === v); return !r.ok && !r.optional; };
 
@@ -80,7 +82,8 @@ export function stageErrors(stage, c, a) {
   }
   if (stage === 2) {
     if (before('disposition', selfCare ? 'treatment' : 'redFlag')) add('GYN_ORDER_DISPO');
-    if (a.disposition !== c.disposition) add('GYN_DISPOSITION');
+    if (sentHigher(c, a.disposition)) add('GYN_SENT_HIGHER');
+    else if (a.disposition !== c.disposition) add('GYN_DISPOSITION');
     else if (selfCare) {
       if (a.review !== 'nco') add('GYN_NO_REVIEW');
       if (!(sameSet(a.returnIf, okIds(RETURN_IF)) && a.activity === c.activity)) add('GYN_RTD');
@@ -93,7 +96,7 @@ export function stageErrors(stage, c, a) {
     else {
       // Accuracy = the record matches what this learner uncovered and did. A decision that was wrong or never made is already
       // failed under its own measure, so it is not failed again here.
-      const did = { ...a, treatment: decision(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k];
+      const did = { ...a, treatment: decision(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k] && !(k === 'treatment' && medicines(a).includes(d[k])); // a medicine really given is a true entry; a wrong one already failed M2 (D33)
       const wrong = [d.complaint !== c.noteComplaint && 'complaint', d.vitals !== vitalsEntry(a) && 'vital signs', ...NOTE_EXTRA.map((x) => d[x.id] !== x.answer(c, a) && x.label[0].toLowerCase() + x.label.slice(1)), !sameSet(d.findings || [], found) && 'findings',
         differs('protocol') && 'protocol', differs('treatment') && 'treatment', differs('disposition') && 'disposition'].filter(Boolean);
       if (wrong.length) add('GYN_DOC_WRONG', wrong.join(', '));
@@ -148,7 +151,7 @@ export function judge(kind, value, c, a, extra) {
   if (kind === 'treatment') return value === c.treatment ? null : bad('GYN_TREATMENT', c.treatment === 'refer' ? care.flagWhy : value === 'refer' ? 'There is no red flag here.' : `${c.protocol} does not call for that here.`, label(TREATMENTS, c.treatment));
   if (kind === 'sig') return !c.sig || value === c.sig ? null : bad('GYN_TREATMENT', 'That is not how this medicine is given here.', label(SIGS, c.sig));
   if (kind === 'relief') return harmful(value) ? bad('GYN_RELIEF', 'That advice could make it worse.', care.relief) : null;
-  if (kind === 'disposition') return value === c.disposition ? null : bad('GYN_DISPOSITION', care.dispoWhy[value], label(DISPOSITIONS, c.disposition));
+  if (kind === 'disposition') return value === c.disposition ? null : bad(sentHigher(c, value) ? 'GYN_SENT_HIGHER' : 'GYN_DISPOSITION', care.dispoWhy[value], label(DISPOSITIONS, c.disposition), sentHigher(c, value) ? { graded: true } : {});
   if (kind === 'review') return value === 'nco' ? null : bad('GYN_NO_REVIEW', 'A self-care patient is reviewed before she leaves.', label(REVIEWS, 'nco'));
   if (kind === 'returnIf') return RETURN_IF.find((r) => r.v === value)?.ok ? null : bad('GYN_RTD', 'She may need to be seen again.', 'Come back if it is not controlled, gets worse, or something new appears.');
   if (kind === 'activity') return value === c.activity ? null : bad('GYN_RTD', `That is not the ${c.protocol} activity change.`, label(ACTIVITY, c.activity || 'none'));

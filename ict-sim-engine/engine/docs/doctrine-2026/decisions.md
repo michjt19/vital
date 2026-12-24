@@ -415,10 +415,10 @@ Design: `docs/superpowers/specs/2026-12-21-gyn-0165-design.md`. Sources: TE&O 08
   1. A: ibuprofen given without first asking about asthma, stomach bleeding and aspirin reactions = NO-GO (M2), like allergies
      (contraindications come before any medicine, p. 14 note 5; ibuprofen's own, p. 183).
   2. "Belly checked" means all four areas. No source in hand sets that number.
-  3. A sent higher than self-care stays NO-GO (M3), although p. 12 lets anyone send a patient higher; the coaching says so.
+  3. A sent higher than self-care stays NO-GO (M3), although p. 12 lets anyone send a patient higher; the coaching says so. **Settled by D33: noted.**
   4. A recheck done after she is returned to duty still counts (D24). Changing it would change the skin task too.
   5. A self-care patient is reviewed with the supervising NCO (pp. 11-12, D25). P. 14 note 4 says the supervising provider is consulted
-     before any Soldier leaves. Both sick-call tasks grade the NCO review.
+     before any Soldier leaves. Both sick-call tasks grade the NCO review. **Settled by D33: the NCO.**
   6. Wording of the assault question: the I-3 red flag is sexual assault; the approved line says "an assault".
   7. `NEED SOURCE`: who tells B she is pregnant and who else is notified; reporting options after a sexual assault.
 
@@ -500,7 +500,7 @@ third-party site: Dental Technician, Volume 1, ch. 6, Hospital Corpsman 1 & C (1
 - **The local protocol is simulated.** The TE&O says "IAW local protocols" and names no doses, so the app shows a simulated aid-station dental card, each
   line with its source, beside the ADTMC's own dental pages (L-2, pp. 162-163).
 - **Simulated, not doctrine**: patients, readings, the dental card, and C getting worse if his bleeding is not controlled.
-- **Waiting for Sam (built this way until Sam decides):**
+- **Questions for Sam, all settled by D33 (2026-12-23):**
   1. The filling steps come from older Navy manuals on a third-party site and are labelled so. Only clean, dry and fill, in that order, can be a NO-GO
      (M4). Does your unit have its own steps?
   2. Amoxicillin 500 mg every 8 hours for 3 to 7 days for B (dental CPG p. 66). JTS CPG 91 p. 39 lists Pen-VK or Augmentin instead.
@@ -520,7 +520,7 @@ third-party site: Dental Technician, Volume 1, ch. 6, Hospital Corpsman 1 & C (1
   14. C is told not to bite down hard on the gauze, because of his jaw. That is the builder's inference, not a source's words.
 - `NEED SOURCE`: a current military source for placing a temporary filling; how soon a lost filling must be seen; eating and drinking before jaw surgery; antibiotics for a broken jaw.
 
-## D32 — 081-68W-0239 Gastrointestinal Complaint: three patients and grading (2026-12-23; Sam asked to "build the next ICT in the same manner as the previous". Sam has NOT yet seen or approved the patients or the grading)
+## D32 — 081-68W-0239 Gastrointestinal Complaint: three patients and grading (2026-12-23; Sam asked to "build the next ICT in the same manner as the previous". Sam then delegated the open questions, D33. Sam has not played it yet)
 Design: `docs/superpowers/specs/2026-12-23-gi-0239-design.md`. Sources: TE&O 081-68W-0239 (27 Feb 2026); MEDCOM Pam 40-7-21 (C-1 to C-7, pp. 51-64;
 screening, pp. 11-14; loperamide, p. 211; bismuth, p. 213). Same rules as D24-D27 unless listed here.
 - **Three patients**, all male, sick call with a provider on call: A, diarrhea in a cook (self-care). B, belly pain that could be appendicitis (hold
@@ -530,7 +530,7 @@ screening, pp. 11-14; loperamide, p. 211; bismuth, p. 213). Same rules as D24-D2
 - **B and C may be sent for the provider as soon as a danger sign is found, and treated or held once the protocol is picked too** (D27). The exam still has to be finished.
 - **No fluid, amount or rate is named.** The right directions are "from the provider or your SOP".
 - **Simulated, not doctrine**: patients, readings, findings, and C getting worse without fluids.
-- **Waiting for Sam (built this way until Sam decides):**
+- **Questions for Sam, all settled by D33 (2026-12-23):**
   1. The three patients themselves, and that all three are male.
   2. No patient has bleeding. It is asked about every time, and it is a danger sign in the TE&O, but nobody here has it. Should one?
   3. Leaving out the stethoscope, the bump or any of the four areas = NO-GO (M1). For C, so is not looking for swelling (C-1 chart).
@@ -550,6 +550,31 @@ screening, pp. 11-14; loperamide, p. 211; bismuth, p. 213). Same rules as D24-D2
   14. A given no bismuth = NO-GO (M2). The C-2 text says it "may be given".
 - `NEED SOURCE`: which IV fluid and how much for dehydration at sick call; the order of a sick-call belly exam; eating and drinking before belly surgery;
   which patients are rechecked every 5 minutes.
+
+## D33 — Rulings on the dental and gastrointestinal questions (2026-12-23; Sam delegated these calls: "You decide the answers for those questions")
+Covers the questions listed in D31 and D32. The rule used: a miss is a NO-GO only where the task sheet or the medic's own pamphlet requires the step. Where a source
+says "should", or sources disagree, it is noted. Sam still plays both tasks before either goes live, and nothing here sets `verified`.
+**Changed**
+- **A self-care patient sent higher is noted, never NO-GO** (D32 question 11; also settles D29 question 3). Pam 40-7-21 p. 8, para 15b: a screener may send a patient to an
+  equal or higher level without approval; p. 12: better to over-refer. Applies to Patient A of 0239 and 0165; 0168 already worked this way. Evacuating without telling
+  a provider stays NO-GO. The live skin task (0125) still grades it NO-GO: it was not part of the question, so it is left for Sam.
+- **Acetaminophen given without asking about liver, kidneys and heavy drinking = NO-GO (M3)** (D31 question 12). Pam p. 14 note 5 puts contraindications before any medicine,
+  and p. 181 lists them. Ibuprofen already worked this way.
+- **The note may name anything that was really given.** A wrong treatment fails its own measure only. Fixed in 0239, 0165 and the live skin task 0125 (no other skin grading changes).
+**Kept as built, 081-68W-0168 (D31)**
+- 1, filling steps from the older Navy manuals, labelled so; only clean, dry and fill can be a NO-GO. 2, amoxicillin (the dental CPG is newer and about this problem).
+  3, the ADTMC pain doses. 4, ibuprofen or an antibiotic for the broken jaw is noted. 5, B or C sent without a medic = NO-GO (TE&O DANGER: constant airway monitoring).
+  6, A not rechecked = noted. 7, all three are male. 9, sending A now = noted. 10, no review = NO-GO (Pam p. 12). 14, the "do not bite down hard" advice stays, as our own inference.
+- 11, C not asked whether he passed out = noted. The TE&O does not ask for it, and Pam p. 87 says "should". 13, B laid flat = noted: no source in hand names it.
+**Kept as built, 081-68W-0239 (D32)**
+- 1, the three patients, all male. 2, no bleeding patient: every patient is asked about blood, and not asking is a NO-GO. 3, the whole belly exam is required. 4, the IV fluid
+  rules. 5, C to the provider. 6, 5 or 15 minutes. 7, 48 hours, the stricter of the two pages. 9, the ranitidine line. 14, no bismuth for A = NO-GO (TE&O 2a).
+- 10, provider told after the recheck: nothing is noted, because the TE&O's own steps run in that order (2d, then 3). The coaching and the results text still say to tell the provider right away.
+- 12, the fever question stays required, the same rule as the approved skin task. The C-2 text (p. 53) and the C-3 red flags (p. 56) both name fever.
+- 13, the supervising NCO reviews A (D25; also settles D29 question 5).
+**Publishing pages**
+- **ADTMC pages 162-163 (D31 question 8) and 51-64 (D32 question 8) may be published**, on the same basis as D28: public, no distribution statement found, and para 16 (p. 8) allows
+  local reproduction. This does not cover the JTS guideline pages in 0167: **D30 question 1 is still open, and merging this line of work would publish them too, so still do not merge.**
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

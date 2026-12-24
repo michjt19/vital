@@ -54,6 +54,7 @@ export const ERRORS = {
   GYN_RELIEF: E('M2', true, 'Advice incomplete or wrong', 'Give the advice the protocol lists, and nothing that could cause harm.'),
   GYN_NO_RECHECK: E('M2', true, 'Patient not rechecked', 'Recheck vital signs and symptoms.'), // TE&O 2c
   GYN_DISPOSITION: E('M3', true, 'Wrong disposition', 'A red flag or an abnormal vital sign means Provider Now. An item in the chart’s second diamond means AEM Now. With neither, self-care and return to duty.'),
+  GYN_SENT_HIGHER: E('M3', false, 'Sent higher than the protocol calls for', 'You may always send a patient higher if something worries you. Here the protocol calls for self-care.'), // Pam p. 8 para 15b, p. 12 (D33)
   GYN_NO_REVIEW: E('M3', true, 'Self-care patient not reviewed with the supervising NCO', 'Review a self-care patient with your supervising NCO before she leaves.'), // Pam pp. 11-12
   GYN_RTD: E('M3', true, 'Return-to-duty instructions or follow-up wrong or incomplete', 'Give the protocol’s activity changes, and tell her to come back if the medicine is not controlling it, symptoms get worse, or something new appears.'),
   GYN_DOC_MISSING: E('M4', true, 'Documentation incomplete', 'Fill in every field.'),
@@ -285,7 +286,8 @@ export const CARE = {
       GYN_RED_FLAG_MISSED: 'I-3 red flags: sexual assault, trauma, severe pain, pregnancy. Pain off to one side, pain with intercourse, and bleeding after menopause or for more than 10 days when not on birth control also mean Provider Now. A new problem, failed self-care, pain that began after age 25, a cycle under 21 or over 35 days, heavy bleeding, cramps getting worse, or pain that stops her working means AEM Now.',
       GYN_TREATMENT: 'I-3 cramps: ibuprofen 200 mg, 2 tablets every 6 hours as needed, with food, for up to 7 days. A warm compress may be added.',
       GYN_RELIEF: 'Take it with food, no more than 8 tablets (1,600 mg) in a day, and it can cause heartburn, stomach pain or dizziness.',
-      GYN_DISPOSITION: 'No red flag, normal vital signs and a negative test: self-care and return to duty. On the job you may always send a patient higher if something worries you (ADTMC p. 12). This practice grades the I-3 answer.',
+      GYN_DISPOSITION: 'No red flag, normal vital signs and a negative test: self-care and return to duty. A provider is always told before anyone is evacuated.',
+      GYN_SENT_HIGHER: 'No red flag, normal vital signs and a negative test: I-3 calls for self-care and return to duty. On the job you may always send a patient higher if something worries you (ADTMC p. 12).',
       GYN_RTD: 'I-3: cardio at her own pace and distance for 3 days, and restroom access every hour. Come back if the medicine is not controlling it, symptoms get worse, or something new appears.',
     },
   },
