@@ -157,7 +157,7 @@ export const ORDER_CODES = { DENT_NO_GLOVES: 'gloves', DENT_ORDER_LIFE: 'airway'
 export const AIRWAY = [
   { v: 'voice', t: 'Have him say his name and swallow', topic: 'his voice and swallowing' }, // voice change, trouble speaking or swallowing, drooling: dental CPG p. 82
   { v: 'breath', t: 'Watch and listen to him breathe', topic: 'his breathing' }, // TE&O 1c
-  { v: 'blood', t: 'Look for blood, loose teeth, pieces, and dentures or a retainer', topic: 'for blood and loose teeth' }, // TE&O 1a, WARNING (displaced dental appliances, aspirated teeth); dental CPG p. 19
+  { v: 'blood', t: 'Look for blood, loose teeth or dentures', topic: 'for blood and loose teeth' }, // TE&O 1a, WARNING (displaced dental appliances, aspirated teeth); dental CPG p. 19
   { v: 'neck', t: 'Feel under the jaw and down the neck', topic: 'under the jaw' }, // floor-of-mouth and neck swelling: dental CPG pp. 11, 82
 ];
 export const POSITIONS = [
