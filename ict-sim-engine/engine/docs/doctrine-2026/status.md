@@ -2,6 +2,18 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-23: 081-68W-0239 Gastrointestinal Complaint built, waiting for Sam to play it (NOT live)
+
+- Three patients (D32): A diarrhea in a cook (bismuth, self-care), B belly pain that could be appendicitis (hold treatment, Provider Now), C vomiting
+  with dehydration (IV fluids, Provider Now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`. Sam has not seen the patients or
+  the grading. Questions for Sam: end of D32.
+- New in 3D: a stethoscope on the belly, and an IV line that stays in his arm when he lies back or sits up (`src/engine/caseiv.js`).
+- Local branch `gi-0239`, on top of `dental-0168`, which is on top of `tele-0167` and the gyn-0165 work.
+- The shared sick-call player gained optional wording settings and a tray item that can be used on the belly. The IV line moved out of
+  `casewound.js` so two tasks can share it. Skin, gynecological, telemedicine and dental grading, wording and records unchanged.
+- To go live after Sam's approval: add `gi-0239` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
+  fourteen ADTMC pages, live or not, so do not merge before Sam answers question 8 of D32.
+
 ## 2026-12-22: 081-68W-0168 Treat Dental Emergencies built, waiting for Sam to play it (NOT live)
 
 - Three patients (D31): A lost filling (temporary filling, routine visit), B infected wisdom tooth (antibiotic, evacuate now), C broken jaw with a

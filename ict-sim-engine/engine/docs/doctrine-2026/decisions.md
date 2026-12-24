@@ -520,6 +520,29 @@ third-party site: Dental Technician, Volume 1, ch. 6, Hospital Corpsman 1 & C (1
   14. C is told not to bite down hard on the gauze, because of his jaw. That is the builder's inference, not a source's words.
 - `NEED SOURCE`: a current military source for placing a temporary filling; how soon a lost filling must be seen; eating and drinking before jaw surgery; antibiotics for a broken jaw.
 
+## D32 — 081-68W-0239 Gastrointestinal Complaint: three patients and grading (2026-12-23; Sam asked to "build the next ICT in the same manner as the previous". Sam has NOT yet seen or approved the patients or the grading)
+Design: `docs/superpowers/specs/2026-12-23-gi-0239-design.md`. Sources: TE&O 081-68W-0239 (27 Feb 2026); MEDCOM Pam 40-7-21 (C-1 to C-7, pp. 51-64;
+screening, pp. 11-14; loperamide, p. 211; bismuth, p. 213). Same rules as D24-D27 unless listed here.
+- **Three patients**, all male, sick call with a provider on call: A, diarrhea in a cook (self-care). B, belly pain that could be appendicitis (hold
+  treatment, Provider Now). C, vomiting with dehydration (IV fluids, Provider Now). One Evaluation GO on any of them checks off the ICT (D22).
+- **Four measures, each miss in one of them only.** The grading table is in the design.
+- **The belly exam is done, not just asked about**: he lies back, and the medic looks, listens, presses four areas and bumps the table. The order is not graded.
+- **B and C may be treated and sent for the provider as soon as the protocol and a danger sign are found** (D27). The exam still has to be finished.
+- **No fluid, amount or rate is named.** The right directions are "from the provider or your SOP".
+- **Simulated, not doctrine**: patients, readings, findings, and C getting worse without fluids.
+- **Waiting for Sam (built this way until Sam decides):**
+  1. The three patients themselves, and that all three are male.
+  2. No patient has bleeding. It is asked about every time, and it is a danger sign in the TE&O, but nobody here has it. Should one?
+  3. Leaving out the stethoscope, the bump or any of the four areas = NO-GO (M1). For C, so is not looking for swelling (C-1 chart).
+  4. C not given IV fluids = NO-GO (M2). IV fluids for B = noted. IV fluids for A = NO-GO (M2).
+  5. C goes to the provider, not the AEM. The C-1 chart says AEM for fluid loss, but an abnormal vital sign is always Provider Now (Pam p. 14, note 10).
+  6. The TE&O says recheck every 5 or 15 minutes "based on presentation". For B and C either passes. For A, 15 is taught and 5 is noted.
+  7. A cannot handle food until 48 hours after the diarrhea stops (C-2 chart). The C-2 text says only until it stops.
+  8. Fourteen more ADTMC pages (C-1 to C-7, pp. 51-64) are shown, on the same basis as D28. Merging publishes them, live or not, so do not merge before Sam answers.
+  9. The C-7 pages list ranitidine. The FDA asked for all of it to be taken off the market on 1 April 2020, so a line above the pages says so. The pages are not changed.
+- `NEED SOURCE`: which IV fluid and how much for dehydration at sick call; the order of a sick-call belly exam; eating and drinking before belly surgery;
+  which patients are rechecked every 5 minutes.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

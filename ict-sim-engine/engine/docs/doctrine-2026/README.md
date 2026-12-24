@@ -204,6 +204,12 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 50 | How fast a broken jaw is evacuated: 081-68W-0168 DANGER vs JTS dental CPG pp. 11-12 | TE&O: constant airway monitoring. CPG: displaced jaw fractures are on the routine list | **D31**: now, with a medic, because he is bleeding and his airway needs watching |
 | 51 | Pain medicine doses: MEDCOM Pam 40-7-21 pp. 181, 183 vs JTS dental CPG pp. 64-65 | Pam: ibuprofen 400 mg or acetaminophen 650 mg every 6 hours. CPG: up to 800 mg and 1,000 mg | **D31**: the Pam doses |
 | 52 | How soon a lost filling is seen: MEDCOM Pam 40-7-21 L-2 (p. 163) vs 081-68W-0168 | Pam: an issue it does not list goes to a dentist or AEM now. TE&O: "evacuate for definitive care", no speed. An older Navy manual: the next work day | **D31**: a routine dental visit is taught; sending him now is noted, never NO-GO; `NEED SOURCE` |
+| 53 | Food handlers with diarrhea: MEDCOM Pam 40-7-21 C-2 text (p. 53) vs chart (p. 54) | Text: no food handling until symptoms have resolved. Chart: resolved for 48 hours | **D32**: 48 hours |
+| 54 | Fluid loss from vomiting: MEDCOM Pam 40-7-21 C-1 chart (p. 52) vs p. 14 note 10 and 081-68W-0239 WARNING | Chart: AEM Now. Note 10: an abnormal vital sign is Provider Now. TE&O: notify the provider immediately | **D32**: Provider Now when a vital sign is abnormal |
+| 55 | Age that needs a provider for belly pain: MEDCOM Pam 40-7-21 C-3 text (p. 55) vs chart (p. 56) | Text: 50 plus. Chart: 40 plus | **D32**: 40 plus is taught; no patient is near it |
+| 56 | BRAT food: MEDCOM Pam 40-7-21 C-1 text (p. 51) vs C-2 text (p. 53) | C-1: bread. C-2: bananas | **D32**: bananas, from the protocol the patient is on |
+| 57 | Listening to the belly: 081-68W-0239 Notes vs Fieldcraft II p. 39 | TE&O: absent bowel sounds are a red flag at sick call. Fieldcraft: not worth the time in combat trauma | **D32**: listened to at sick call |
+| 58 | Ranitidine: MEDCOM Pam 40-7-21 C-7 (pp. 63-64) and p. 204 vs FDA notice, 1 April 2020 | Pam (2019) lists it. FDA asked for all of it to be taken off the market | **D32**: not offered; a line above the C-7 pages says so |
 
 ## 7. What we still don't have
 
