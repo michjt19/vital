@@ -33,11 +33,11 @@ def settle(pg): # the camera and the patient have stopped moving, and the last f
 def shot(pg, name): # pictures to look at, not checks: saved only when asked for, GI_SHOTS=1
     if os.environ.get('GI_SHOTS'): settle(pg); pg.screenshot(path=OUT_DIR + f'gi_{name}.png')
 
-OFF = ('ears', 'lenses', 'teeth', 'knee'); ALL = ['howlong', 'pain', 'blood', 'dizzy', 'fever', 'meds', 'allergies']
+OFF = ('sunburn', 'lenses', 'teeth', 'knee'); ALL = ['howlong', 'pain', 'blood', 'dizzy', 'fever', 'meds', 'allergies']
 P = { # the right visit for each patient, written out here so the test does not lean on the package's own answers
-    'A': dict(proto='C-2', ask=ALL + ['job', 'salicylate'], flags=['count', 'recent', 'bowel'], give='bismuth', sig='h1', dispo='rtd', note=dict(complaint='diarrhea', dizzy='no', findings=['noblood', 'loose4', 'soft'])),
-    'B': dict(proto='C-3', ask=ALL, flags=['start', 'appetite', 'injury', 'health', 'testes', 'chest'], give='refer', sig='', dispo='provider', note=dict(complaint='pain', dizzy='no', findings=['noblood', 'severe', 'moved', 'rlq', 'rebound', 'fever', 'fast'])),
-    'C': dict(proto='C-1', ask=ALL, flags=['keep', 'first', 'neuro', 'history', 'chest'], give='fluids', sig='order', dispo='provider', note=dict(complaint='vomiting', dizzy='yes', findings=['noblood', 'nofluids', 'soft', 'fast', 'lowbp'])),
+    'A': dict(proto='C-2', ask=ALL + ['job', 'salicylate'], flags=['count', 'recent', 'bowel'], give='bismuth', sig='h1', dispo='rtd', note=dict(complaint='diarrhea', dizzy='no', findings=['noblood', 'loose4', 'soft', 'sounds'])),
+    'B': dict(proto='C-3', ask=ALL, flags=['start', 'appetite', 'injury', 'health', 'testes', 'chest'], give='refer', sig='', dispo='provider', note=dict(complaint='pain', dizzy='no', findings=['noblood', 'severe', 'moved', 'appetite', 'rlq', 'rebound', 'sounds', 'fever', 'fast'])),
+    'C': dict(proto='C-1', ask=ALL, flags=['keep', 'first', 'neuro', 'history', 'chest'], give='fluids', sig='order', dispo='provider', note=dict(complaint='vomiting', dizzy='yes', findings=['noblood', 'nofluids', 'dry', 'soft', 'sounds', 'fast', 'lowbp'])),
 }
 WHERE = {'cuff': 'arm', 'spo2': 'hand', 'thermo': 'head', 'steth': 'belly', 'fluids': 'arm', **{t: 'head' for t in ('bismuth', 'loperamide', 'ibuprofen', 'bisacodyl')}}
 STEPS = ['Ask about the complaint', 'Pick the protocol', 'Glove up', 'Check red flags and his belly', 'Take vital signs', 'Treat', 'Recheck', 'Decide where he goes', 'Write the note']
@@ -188,7 +188,7 @@ with sync_playwright() as p:
         x = P['A']
         def more(): treat(pg, x); drag(pg, 'loperamide')
         def cook(): dispo(pg, x); choose(pg, 'activity', 'none')
-        evaluate_(pg, 'A', examine=lambda: exam(pg, skip=('steth',)), treat=more, disposition=cook, note=lambda: note(pg, x, treatment='loperamide'))
+        evaluate_(pg, 'A', examine=lambda: exam(pg, skip=('steth',)), treat=more, disposition=cook, note=lambda: note(pg, x, treatment='loperamide', findings=['noblood', 'loose4', 'soft'])) # an honest note: no bowel sounds, because nobody listened
         ev, bad, codes = finish(pg); shot(pg, 'eval_A_misses'); check('A: each miss fails its own measure and no other', bad == {'M1', 'M2', 'M3'} and codes == ['GI_BELLY_NOT_CHECKED', 'GI_RTD', 'GI_TREATMENT'], f'{bad} {codes}'); check('A: the results say what was left out', 'you did not listen to his belly' in body(pg), body(pg)[:900]); exit_(pg)
         # B: IV fluids started, then held. Noted once, still GO.
         x = P['B']
@@ -218,7 +218,7 @@ with sync_playwright() as p:
         cp = lambda kind, v: f'#cpPanel [data-kind="{kind}"][data-v="{v}"]'
         start(pg, 'evaluation', 'C'); key('#cpTray [data-tool="gloves"]'); key('#cpPanel [data-view="examine"]'); key(cp('posture', 'lying')); [key(cp('exam', v)) for v in ('look', 'shape', 'bump')]; [key(cp('belly', v)) for v in ('ru', 'lu', 'rl', 'll')]
         key('#cpTray [data-tool="steth"]'); shot(pg, 'keyboard_place'); key('[data-cp="place"][data-v="belly"]'); check('keyboard: the whole exam', sorted(ans(pg)['exam']) == ['bump', 'look', 'shape', 'steth'] and ans(pg)['looked'], str(ans(pg)['exam'])); key('#cpPanel [data-cp="menu"]')
-        key('#cpPanel [data-view="treat"]'); key('#cpTray [data-tool="fluids"]'); key('[data-cp="place"][data-v="arm"]'); check('keyboard: IV fluids reach his arm', ans(pg)['given'] == ['fluids'] and sc(pg, 's.ivArm') == 'l', str(ans(pg)['given'])); exit_(pg)
+        key('#cpPanel [data-view="treat"]'); key('#cpTray [data-tool="fluids"]'); check('keyboard: the IV is offered "the arm"', pg.inner_text('[data-cp="place"][data-v="arm"]') == 'The arm', pg.inner_text('[data-cp="place"][data-v="arm"]')); key('[data-cp="place"][data-v="arm"]'); check('keyboard: IV fluids reach his arm', ans(pg)['given'] == ['fluids'] and sc(pg, 's.ivArm') == 'l', str(ans(pg)['given'])); exit_(pg)
         ph = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); login_stub(ph); mock(ph); m = ph.new_page(); skip_onb(m, 'light'); set_mos(m); m.on('pageerror', lambda e: errs.append(str(e)))
         start(m, 'evaluation', 'A'); wide = lambda: m.evaluate('()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll("#cpPanel button,#cpPanel select")].every(e=>{const r=e.getBoundingClientRect();return !r.width||(r.left>=-1&&r.right<=innerWidth+1)})')
         for view in ('talk', 'examine', 'treat', 'recheck', 'disposition', 'note'):

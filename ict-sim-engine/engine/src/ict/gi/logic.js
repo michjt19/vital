@@ -106,8 +106,8 @@ export function stageErrors(stage, c, a) {
     if (!d.complaint || !d.vitals || NOTE_EXTRA.some((x) => !d[x.id]) || (found.length && !d.findings?.length) || !d.protocol || !d.treatment || !d.disposition) add('GI_DOC_MISSING');
     else {
       // Accuracy = the record matches what this learner uncovered and did. A decision that was wrong or never made is already failed under
-      // its own measure, so it is not failed again here. Fluids he may have, and holding treatment, can both be true: either is accepted.
-      const did = { ...a, treatment: decision(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k] && !(k === 'treatment' && aside(c, d[k]) && has(d[k], a.given));
+      // its own measure, so it is not failed again here. An item he was really given is always a true entry, even if another decision followed.
+      const did = { ...a, treatment: decision(c, a) }, differs = (k) => did[k] !== '' && d[k] !== did[k] && !(k === 'treatment' && has(d[k], a.given));
       const wrong = [d.complaint !== c.noteComplaint && 'complaint', !sameSet(d.findings || [], found) && 'findings', d.vitals !== vitalsEntry(a) && 'vital signs', ...NOTE_EXTRA.map((x) => d[x.id] !== x.answer(c, a) && lower(x.label)),
         differs('protocol') && 'protocol', differs('treatment') && 'treatment', differs('disposition') && 'disposition'].filter(Boolean);
       if (wrong.length) add('GI_DOC_WRONG', wrong.join(', '));
@@ -142,8 +142,9 @@ const bad = (code, why, right, more = {}) => ({ code, why, right, ...more });
 const graded = { graded: true }; // stageErrors reports it too, so Evaluation does not log it a second time at the pick
 
 // Why a treatment is wrong for this patient.
-function treatmentWhy(value, c) {
+function treatmentWhy(value, c, a) {
   if (c.treatment === 'refer') return CARE[c.protocol].flagWhy;
+  if (c.treatment === 'fluids' && value === 'refer' && has('fluids', a.given)) return 'The IV is already running, and he still needs it.';
   if (c.treatment === 'fluids') return value === 'refer' ? 'He cannot keep water down. Holding treatment leaves him dehydrated.' : 'A medicine does not replace the fluid he has lost.';
   if (value === 'refer') return 'There is no red flag here.';
   if (value === 'fluids') return 'He can drink, and he shows no sign of dehydration.';
@@ -159,11 +160,11 @@ export function judge(kind, value, c, a, extra) {
   if (kind === 'tool') {
     const t = TOOLS.find((x) => x.id === value), parts = partsOf(t, c);
     if (!parts) return bad('GI_WRONG_TOOL', `Not needed for this exam: ${lower(t.label)}.`, 'Gloves, stethoscope, BP cuff, pulse oximeter, thermometer, watch and the right treatment.');
-    return parts.length && !has(extra, parts) ? bad('GI_WRONG_TOOL', `The ${t.label.replace(/^[A-Z](?=[a-z])/, (s) => s.toLowerCase())} does not go there.`, `Place it on ${whereOf(t, c)}.`) : null;
+    return parts.length && !has(extra, parts) ? bad('GI_WRONG_TOOL', `The ${t.label.replace(/^[A-Z](?=[a-z])/, (s) => s.toLowerCase())} ${t.many ? 'do' : 'does'} not go there.`, `Place ${t.many ? 'them' : 'it'} on ${whereOf(t, c)}.`) : null;
   }
   if (kind === 'protocol') return value === c.protocol ? null : bad('GI_PROTOCOL', 'That protocol does not match his chief complaint.', label(PROTOCOLS, c.protocol));
   if (kind === 'treatment' && aside(c, value)) return bad('GI_IV_NOTED', 'He is not dizzy, and nothing yet shows he is dehydrated. The provider may still want a line.', label(TREATMENTS, c.treatment), graded);
-  if (kind === 'treatment') return value === c.treatment ? null : bad('GI_TREATMENT', treatmentWhy(value, c), label(TREATMENTS, c.treatment));
+  if (kind === 'treatment') return value === c.treatment ? null : bad('GI_TREATMENT', treatmentWhy(value, c, a), label(TREATMENTS, c.treatment));
   if (kind === 'sig') return !c.sig || value === c.sig ? null : bad('GI_TREATMENT', c.sig === 'order' ? 'A medic does not pick the fluid and rate alone.' : 'Those are not the directions for this medicine.', label(SIGS, c.sig));
   if (kind === 'relief') return harmful(value) ? bad('GI_RELIEF', 'That advice could make it worse.', care.relief) : null;
   if (kind === 'interval') return has(value, [...c.intervals, '5']) ? null : bad('GI_INTERVAL', 'He could get worse in that time.', c.intervals.map((v) => label(EVERY, v)).join(', or '));

@@ -479,6 +479,8 @@ export function createCasePlayer({ R, store, bus }) {
   // one is judged exactly like letting go of the item there. Clothing or a dressing still covers what is under it.
   function places() {
     const list = new Map(); C().TOOLS.forEach((t) => (pkg.partsOf(t, run.c) || []).forEach((p) => list.has(p) || list.set(p, t.site ? run.c.siteName : t.where)));
+    // The held item's own word for its first place: IV fluids go in "the arm", the cuff on "the upper arm". The order never changes.
+    const t = C().TOOLS.find((x) => x.id === held), own = t && !t.site && t.where && pkg.partsOf(t, run.c)?.[0]; if (own) list.set(own, t.where);
     return [...list];
   }
   const whereTo = () => (held && run.keyed ? part(`Where does the ${toolName(held).toLowerCase().replace(/^bp/, 'BP')} go?`, `<div class="cp-chips">${places().map(([p, name]) => `<button type="button" class="cp-chip" data-cp="place" data-v="${p}">${esc(name[0].toUpperCase() + name.slice(1))}</button>`).join('')}</div>`, 'Esc puts it back') : '');

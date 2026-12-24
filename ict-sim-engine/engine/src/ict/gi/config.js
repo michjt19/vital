@@ -14,7 +14,7 @@ export const TASK = {
   id: '081-68W-0239', number: '081-68W-0239', verified: false, mos: ['68W'],
   title: 'Treat a Patient With Gastrointestinal Complaint', short: 'Gastrointestinal complaint',
   summary: 'A sick-call visit: ask the right questions, examine the belly, catch the patient who cannot wait, treat, decide where he goes and document it.',
-  conditions: 'You are a 68W Combat Medic Specialist assigned to a Battalion Aid Station or Medical Treatment Facility in a garrison or operational environment. A patient with gastrointestinal complaints requires treatment. You have access to MEDCOM Pam 40-7-21 (ADTMC), local SOPs, medications, IV fluids, Class VIII medical supplies, and electronic medical record documentation systems. In this simulation you do not do a rectal exam: a provider does that.', // the second and last sentences are VITAL's own; the TE&O's prerequisite task (0250) and MOPP 4 line are left out
+  conditions: 'You are a 68W Combat Medic Specialist assigned to a Battalion Aid Station or Medical Treatment Facility in a garrison or operational environment. A patient with gastrointestinal complaints requires treatment. You have access to MEDCOM Pam 40-7-21 (ADTMC), local SOPs, medications, IV fluids, Class VIII medical supplies, and electronic medical record documentation systems. In this simulation you do not take standing vital signs, and you do not do a rectal exam: a provider does that.', // the second and last sentences are VITAL's own; the TE&O's prerequisite task (0250) and MOPP 4 line are left out
   standards: 'Treat a patient with gastrointestinal complaint, IAW MEDCOM Pam 40-7-21 (ADTMC) and local SOPs. A focused abdominal examination is completed based on chief complaint. Appropriate ADTMC protocol is identified and applied. Treatment is provided based on assessment findings. Patient disposition is determined and return-to-duty instructions are provided. All care is properly documented in the electronic medical record.',
   cautions: ['Failure to identify signs of acute abdomen, gastrointestinal bleeding, or dehydration may result in serious patient harm or death. Immediately notify medical provider of any critical findings.', 'Ensure proper infection control procedures when examining patients with gastrointestinal complaints. Monitor for signs of dehydration and electrolyte imbalance.'],
   refs: ['TE&O 081-68W-0239 Treat a Patient with Gastrointestinal Complaint (27 Feb 2026)', 'MEDCOM Pam 40-7-21, Algorithm-Directed Troop Medical Care, C-1 (pp. 51-52), C-2 (pp. 53-54), C-3 (pp. 55-56), the screening and disposition rules (pp. 11-14), loperamide (p. 211) and bismuth subsalicylate (p. 213)'],
@@ -133,9 +133,9 @@ export const QUESTIONS = [
   { id: 'keep', label: 'Can you keep any water down?', need: 'flag', for: ['C-1'], topic: 'keeping water down' },
   { id: 'first', label: 'Did belly pain come first, before the vomiting?', need: 'flag', for: ['C-1'], topic: 'whether pain came first' },
   { id: 'neuro', label: 'Any hit to the head in the last 3 days? Any headache, confusion or vision trouble?', need: 'flag', for: ['C-1'], topic: 'a head injury, headache and confusion' },
-  { id: 'history', label: 'Any diabetes or cancer treatment?', need: 'flag', for: ['C-1'], topic: 'diabetes and cancer treatment' },
+  { id: 'history', label: 'Any diabetes or cancer treatment? What are your height and weight?', need: 'flag', for: ['C-1'], topic: 'diabetes, cancer treatment, and height and weight' },
   { id: 'chest', label: 'Any chest pain?', need: 'flag', for: ['C-1', 'C-3'], topic: 'chest pain' },
-  { id: 'ears', label: 'Any ringing in your ears?', wrong: true },
+  { id: 'sunburn', label: 'Do you sunburn easily?', wrong: true },
   { id: 'lenses', label: 'Do you wear contact lenses?', wrong: true },
   { id: 'teeth', label: 'When was your last dental exam?', wrong: true },
   { id: 'knee', label: 'Do your knees click when you run?', wrong: true },
@@ -150,8 +150,8 @@ export const PROTOCOLS = [
 // algorithm on the next page. both = the note shows on both.
 export const ADTMC_SOURCE = 'MEDCOM Pam 40-7-21, 13 November 2019';
 const PAGE_NOTES = {
-  'C-2': { note: 'The instructions say food workers stay off food until symptoms are gone. This chart says gone for 48 hours. This task uses 48 hours.', both: true },
-  'C-7': { note: 'This page lists ranitidine. In April 2020 the FDA asked for all ranitidine to be taken off the market. Ask your provider what to use instead.', both: true },
+  'C-2': { note: 'Page 53 says food workers must not handle food until symptoms have resolved. The chart on page 54 adds 48 hours. This task uses 48 hours.', both: true },
+  'C-7': { note: 'This page lists ranitidine. In April 2020 the FDA asked for all of it to be taken off the market. In November 2025 it approved a reformulated tablet. Ask your provider what to use.', both: true },
 };
 export const ADTMC_PAGES = PROTOCOLS.map((p, i) => ({ ...p, ...PAGE_NOTES[p.v],
   instructions: { src: `assets/adtmc/c-${i + 1}-instructions.webp`, page: 51 + 2 * i }, algorithm: { src: `assets/adtmc/c-${i + 1}-algorithm.webp`, page: 52 + 2 * i } }));
@@ -247,7 +247,10 @@ export const FINDINGS = [
   { v: 'rlq', t: 'Tight and sore in the lower right belly', area: 'rl', for: ['C-3'] },
   { v: 'rebound', t: 'Pain when the table is bumped', exam: 'bump', for: ['C-3'] },
   { v: 'nofluids', t: 'Cannot keep water down', by: 'keep', for: ['C-1'] },
+  { v: 'appetite', t: 'Not hungry; nausea after the pain began', by: 'appetite', for: ['C-3'] },
+  { v: 'dry', t: 'Dry lips and tongue', exam: 'look', for: ['C-1'] },
   { v: 'soft', t: 'Belly soft in all four areas', belly: true, for: ['C-1', 'C-2'] },
+  { v: 'sounds', t: 'Bowel sounds heard', exam: 'steth' },
   { v: 'fever', t: 'Fever', tool: 'thermo' },
   { v: 'fast', t: 'Heart rate over 90', tool: 'spo2' },
   { v: 'lowbp', t: 'Blood pressure 100/60 or lower', tool: 'cuff' },
@@ -269,7 +272,7 @@ export const CARE = {
     order: 'Ask what brings him in and the required questions, pick the protocol, put gloves on, check the red flags and his belly, and take vital signs. Then treat, recheck, decide the disposition, and write the note last.',
     whyBy: {
       look: 'Diarrhea usually stops on its own. Bleeding, severe pain, recent antibiotics or bowel disease mean Provider Now. More than 6 loose stools in 24 hours, 3 days or more, or fluid loss means AEM Now (ADTMC p. 54).',
-      treat: 'C-2 lists bismuth subsalicylate first. Loperamide is second, and only after you talk to the provider: slowing the bowel can make the illness last longer (ADTMC p. 53).',
+      treat: 'C-2 lists bismuth subsalicylate first. Loperamide is second, and only after you talk to the provider (ADTMC pp. 53-54). Page 211 lists belly pain as a reason not to give it, and he has cramps.',
       disposition: 'He cooks for the whole unit. C-2 keeps him away from food until 48 hours after it stops (ADTMC p. 54). A self-care patient is reviewed with your NCO before he leaves (ADTMC pp. 11-12).',
     },
     means: {
@@ -277,10 +280,10 @@ export const CARE = {
       protocol: 'C-2 covers diarrhea. Its page tells you what to rule out and what you may give.',
       gloves: 'You are ready to examine him. Gloves come off and hands get washed before the next patient.',
       look: 'Four loose stools is under the limit of 6. No recent antibiotics or bowel disease. His belly is soft, with loud bowel sounds, and the bump does not hurt. No red flag so far.',
-      vitals: 'All four are normal, and he is not dizzy when he stands. No sign that he has lost too much fluid.',
+      vitals: 'All four are normal, and he is not dizzy when he stands. No sign of fluid loss. On the job, also check him sitting, then standing: heart rate up 20 or more, or blood pressure down 20 (top) or 10 (bottom), is abnormal (ADTMC p. 13).',
       treat: 'He knows how much to take, the daily limit, what to eat and drink, and that black stool can come from the medicine.',
       recheck: 'Nothing got worse and his vital signs are still normal, so you can decide the disposition.',
-      disposition: 'Self-care, reviewed with your NCO. No food handling until 48 hours after it stops, a restroom close by, and clear reasons to come back.',
+      disposition: 'Self-care, reviewed with your NCO. No food handling until 48 hours after it stops, a restroom close by, and clear reasons to come back. Tell your NCO if others are sick or DFAC food is suspected: it could be an outbreak (ADTMC p. 51).',
       note: 'The note matches the visit, including what you ruled out.',
     },
     coach: {
@@ -307,7 +310,7 @@ export const CARE = {
       treat: 'C-3 self-care is water, fiber and a food diary, and only after a serious problem is ruled out. With a red flag the provider decides the treatment, not you.',
     },
     means: {
-      ask: 'Pain 7 of 10. Seven or more is severe: that alone means a provider (ADTMC p. 13), and severe pain is a C-3 red flag. Tell the provider now, not at the end. The next steps are what you do while the provider is on the way.',
+      ask: 'Pain 7 of 10. Seven or more is severe: that alone means a provider (ADTMC p. 13). Tell the provider now, not at the end. The next steps are what you do while the provider is on the way.',
       protocol: 'C-3 covers belly pain. Its page tells you what to rule out next.',
       gloves: 'You are ready to examine him.',
       look: 'The pain moved from the belly button to the lower right. He is not hungry, that area is tight and sore, and bumping the table hurts. It could be appendicitis. Update the provider.',
@@ -332,11 +335,11 @@ export const CARE = {
     lookHow: examHow('C-1', 'Look for a swollen belly, and feel for one that is hard instead of soft.'),
     recheckHow: 'The provider is told right away. While you wait, take the vital signs again, ask how he feels, and set how often you will check.',
     askNotes: { keep: 'A Soldier who cannot keep liquids down will need IV fluids (ADTMC p. 51).' },
-    flagAsks: 'Ask whether he can keep water down, whether pain came first, and about a head injury, headache, diabetes, cancer treatment and chest pain.',
+    flagAsks: 'Ask whether he can keep water down, whether pain came first, and about a head injury, headache, diabetes, cancer treatment, height and weight, and chest pain.',
     flagWhy: 'He is dehydrated, and his vital signs are abnormal.',
     relief: 'Have him stay. A provider will see him now. No big drinks: C-1 starts with ice chips and small sips.',
     dispoWhy: { aem: 'The C-1 chart sends fluid loss to an AEM. But his heart rate and blood pressure are abnormal, and an abnormal vital sign is always Provider Now (ADTMC p. 14, note 10).', rtd: 'He cannot keep water down, and his heart rate and blood pressure are abnormal.', evac: 'The provider has to know. He is dehydrated and his vital signs are abnormal.' },
-    order: 'Ask what brings him in, pick the protocol and find a sign of dehydration, such as dizziness, no water staying down or a fast heart rate. Then start IV fluids and send for the provider right away. Put gloves on before you touch him. Finish the questions, belly exam and vital signs, recheck after the fluids are running, and write the note last.',
+    order: 'Ask what brings him in, pick the protocol and find a sign of dehydration, such as dizziness, no water staying down or a fast heart rate. Then put gloves on, start IV fluids and send for the provider right away. Finish the questions, belly exam and vital signs, recheck after the fluids are running, and write the note last.',
     whyBy: {
       look: 'Vomiting has many causes. Blood, pain that came first, a swollen belly, chest pain, or a head injury means Provider Now. Not keeping water down means he is running out of fluid (ADTMC p. 52).',
       vitals: 'A fast heart rate and low blood pressure show how much fluid he has lost. ADTMC calls a heart rate over 90, or 100/60 or lower with dizziness, abnormal: Provider Now (pp. 13-14).',
@@ -369,15 +372,16 @@ export const CARE = {
 };
 
 // redFlag = what has to be found before he can be held, given fluids or referred: any of these findings, or a yes to any of these questions (asked).
+// For C a low blood pressure counts before dizziness is asked about: he is dizzy, and nobody fails for acting on it early.
 // ivOk = IV fluids are only noted for him (D32). intervals = the recheck intervals that are right for him. dizzy = the honest note entry.
 // belly = what he says when each area is pressed; feel = what the hand finds, once all four are checked; found = the rest of the exam.
 // readings = [first, recheck, recheck without fluids]; vitalsNote's 'base' must match the first set. scene = how the 3D patient looks.
 export const CASES = [
   { id: 'A', label: 'Patient A', protocol: 'C-2', treatment: 'bismuth', sig: 'h1', disposition: 'rtd', activity: 'c2', intervals: ['15'],
     complaint: '“I’ve had diarrhea since yesterday.”', noteComplaint: 'diarrhea', dizzy: 'no',
-    findings: ['noblood', 'loose4', 'soft'], expose: [], site: 'belly', siteName: 'his belly', now: 'About the same. I haven’t had to go again since I got here.',
-    answers: { ears: 'No. Why?', lenses: 'No.', teeth: 'A few months ago, I think.', knee: 'Not that I’ve noticed.',
-      howlong: 'It started yesterday morning.', pain: 'Just some cramps. Maybe a 2 out of 10.', blood: 'No, nothing like that. It’s just watery.', dizzy: 'No, I’m fine standing.', fever: 'No.', meds: 'No, nothing.', job: 'I’m a cook. I’m on the line at the DFAC.', allergies: 'None.', salicylate: 'No, none of that. I don’t take aspirin.',
+    findings: ['noblood', 'loose4', 'soft', 'sounds'], expose: [], site: 'belly', siteName: 'his belly', now: 'About the same. I haven’t had to go again since I got here.',
+    answers: { sunburn: 'No. Why?', lenses: 'No.', teeth: 'A few months ago, I think.', knee: 'Not that I’ve noticed.',
+      howlong: 'It started yesterday morning. I’m keeping water down fine.', pain: 'Just some cramps. Maybe a 2 out of 10.', blood: 'No, nothing like that. It’s just watery.', dizzy: 'No, I’m fine standing.', fever: 'No.', meds: 'No, nothing.', job: 'I’m a cook. I’m on the line at the DFAC.', allergies: 'None.', salicylate: 'No, none of that. I don’t take aspirin.',
       count: 'Four.', recent: 'No, neither one.', bowel: 'No.' },
     belly: { ru: 'That’s fine.', lu: 'That’s fine too.', rl: 'A little crampy. It doesn’t really hurt.', ll: 'Same. Just crampy.' }, feel: 'Soft in all four areas. No one spot is worse.',
     found: { look: 'His eyes and skin look normal. His mouth is moist.', shape: 'Flat. No swelling.', steth: 'Loud, gurgling bowel sounds.', bump: 'It does not bother him.' },
@@ -386,8 +390,8 @@ export const CASES = [
     scene: { site: 'belly', look: 'f', iv: true } },
   { id: 'B', label: 'Patient B', protocol: 'C-3', treatment: 'refer', sig: '', disposition: 'provider', redFlag: { any: ['severe', 'moved', 'rlq', 'rebound', 'fever', 'fast'] }, ivOk: true, intervals: ['5', '15'],
     complaint: '“My stomach has been hurting since last night.”', noteComplaint: 'pain', dizzy: 'no',
-    findings: ['noblood', 'severe', 'moved', 'rlq', 'rebound', 'fever', 'fast'], expose: [], site: 'belly', siteName: 'his belly', now: 'It’s worse. It hurts to move.',
-    answers: { ears: 'No, nothing like that.', lenses: 'No, never.', teeth: 'Last spring.', knee: 'No.',
+    findings: ['noblood', 'severe', 'moved', 'appetite', 'rlq', 'rebound', 'sounds', 'fever', 'fast'], expose: [], site: 'belly', siteName: 'his belly', now: 'It’s worse. It hurts to move.',
+    answers: { sunburn: 'No, not really.', lenses: 'No, never.', teeth: 'Last spring.', knee: 'No.',
       howlong: 'Since about 2100 last night.', pain: 'It’s a 7 out of 10 now.', blood: 'No.', dizzy: 'No, not dizzy.', fever: 'I felt hot this morning. I didn’t check.', meds: 'No.', allergies: 'No, no allergies.',
       start: 'It started around my belly button. Now it’s down low on my right side.', appetite: 'No, I don’t want food. I started feeling sick after the pain came.', injury: 'No.', chest: 'No, just my belly.', health: 'I’m 22. No health problems. A beer on the weekend, that’s it.', testes: 'No.' },
     belly: { ru: 'That’s okay.', lu: 'That’s okay.', rl: 'Ow! Right there. That’s the spot.', ll: 'I feel that over on my right side.' }, feel: 'Soft on the left and up high. Low on the right his belly is tight, and he guards it.',
@@ -397,10 +401,10 @@ export const CASES = [
     scene: { site: 'belly', look: 'a', iv: true } },
   { id: 'C', label: 'Patient C', protocol: 'C-1', treatment: 'fluids', sig: 'order', disposition: 'provider', redFlag: { any: ['nofluids', 'fast', 'lowbp'], asked: ['dizzy'] }, intervals: ['5', '15'],
     complaint: '“I can’t stop throwing up.”', noteComplaint: 'vomiting', dizzy: 'yes',
-    findings: ['noblood', 'nofluids', 'soft', 'fast', 'lowbp'], expose: [], site: 'belly', siteName: 'his belly', now: 'A little better. Still weak.', nowUntreated: 'Worse. I feel like I’m going to pass out.',
-    answers: { ears: 'No, not at all.', lenses: 'No.', teeth: 'Before I came here.', knee: 'Uh, no.',
+    findings: ['noblood', 'nofluids', 'dry', 'soft', 'sounds', 'fast', 'lowbp'], expose: [], site: 'belly', siteName: 'his belly', now: 'A little better. Still dizzy.', nowUntreated: 'Worse. I feel like I’m going to pass out.',
+    answers: { sunburn: 'No, not at all.', lenses: 'No.', teeth: 'Before I came here.', knee: 'Uh, no.',
       howlong: 'Two days now.', pain: 'It’s just sore from throwing up. Maybe a 2 out of 10.', blood: 'No blood. No black stool either.', dizzy: 'Yeah. I almost fell over getting out of bed.', fever: 'I don’t think so.', meds: 'No.', allergies: 'Nope.',
-      keep: 'No. Even water comes right back up, since yesterday.', first: 'No, the throwing up came first.', neuro: 'No, I didn’t hit my head. No headache.', history: 'No.', chest: 'No.' },
+      keep: 'No. Even water comes right back up, since yesterday.', first: 'No, the throwing up came first.', neuro: 'No, I didn’t hit my head. No headache. I’m thinking and seeing fine.', history: 'No, neither one. I’m 5-10, 170 pounds.', chest: 'No.' },
     belly: { ru: 'A little sore.', lu: 'Sore, but okay.', rl: 'That’s fine.', ll: 'That’s fine.' }, feel: 'Soft in all four areas. A little sore up high, from the vomiting.',
     found: { look: 'His lips and tongue are dry. His eyes and skin are not yellow.', shape: 'Flat. No swelling.', steth: 'Normal bowel sounds.', bump: 'It does not bother him.' },
     readings: { cuff: ['BP 98/58', 'BP 100/60', 'BP 94/56'], spo2: ['HR 116, SpO2 97%', 'HR 106, SpO2 98%', 'HR 122, SpO2 97%'], thermo: ['Temp 99.0 °F', 'Temp 98.9 °F', 'Temp 99.0 °F'], watch: ['RR 20', 'RR 18', 'RR 20'] },
@@ -409,7 +413,7 @@ export const CASES = [
 ];
 export const VITALS_NONE = { v: 'none', t: 'Not taken, or not a full set' };
 
-// The instrument tray. Same fields as the other sick-call tasks'. at = { screen: kind of pick } where an item is not a treatment.
+// The instrument tray. Same fields as the other sick-call tasks'. at = { screen: kind of pick } where an item is not a treatment. many = its name is a plural.
 export const TOOLS = [
   { id: 'loperamide', label: 'Loperamide', treat: true, parts: ['head'], where: 'the mouth' },
   { id: 'gloves', label: 'Exam gloves', parts: [], self: true },
@@ -420,7 +424,7 @@ export const TOOLS = [
   { id: 'bismuth', label: 'Bismuth liquid', treat: true, parts: ['head'], where: 'the mouth' },
   { id: 'tourniquet', label: 'Tourniquet' },
   { id: 'thermo', label: 'Thermometer', parts: ['head'], where: 'the mouth', vital: true, sign: 'Temperature' },
-  { id: 'fluids', label: 'IV fluids', treat: true, parts: ['arm', 'hand'], where: 'the arm' },
+  { id: 'fluids', label: 'IV fluids', treat: true, parts: ['arm', 'hand'], where: 'the arm', many: true },
   { id: 'watch', label: 'Watch', parts: [], self: true, vital: true, sign: 'Breathing rate', coach: 'tap the watch to count breaths' },
   { id: 'bisacodyl', label: 'Bisacodyl', treat: true, parts: ['head'], where: 'the mouth' },
 ];
@@ -457,7 +461,7 @@ export const FLOW = [
   { id: 'recheck', stage: 1, title: 'Recheck', how: 'Take the vital signs again, ask how he feels now, and set how often you will check.',
     why: 'A patient can change while you are with him. A second set next to the first shows it.' },
   { id: 'disposition', stage: 2, title: 'Decide where he goes', how: 'Choose the disposition. If he returns to duty, review him with your supervising NCO first, then give return instructions and activity changes.',
-    why: 'Anything in the chart’s first diamond, or an abnormal vital sign, is Provider Now. Anything in the second diamond is AEM Now, a medic with more training. With neither, it is self-care, and your NCO reviews him before he leaves (ADTMC pp. 11-14).' },
+    why: 'A red flag, anything in the chart’s first diamond, or an abnormal vital sign is Provider Now. Anything in the second diamond is AEM Now, a medic with more training. With neither, it is self-care, and your NCO reviews him before he leaves (ADTMC pp. 11-14).' },
   { id: 'note', stage: 3, title: 'Write the note', how: 'Record what you found and what you did, including what you ruled out. Fill in every field, then submit the entry.',
     why: 'The next medic or provider knows only what you wrote. Record what happened, not what you meant to do.' },
 ];

@@ -7,6 +7,10 @@ Running list of what is shipped, in progress and waiting on Sam. Newest first.
 - Three patients (D32): A diarrhea in a cook (bismuth, self-care), B belly pain that could be appendicitis (hold treatment, Provider Now), C vomiting
   with dehydration (IV fluids, Provider Now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`. Sam has not seen the patients or
   the grading. Questions for Sam: end of D32.
+- Reviewed by the medic trainer, compliance, consistency and code reviewers; fixes are in. Where the trainer wanted a softer or stricter grade, it is a
+  question in D32 (10-14), not a change.
+- Found on the way, not changed: in the skin task (live) and the gynecological task, a learner who gives one wrong treatment, then picks another, and
+  notes the first one truthfully fails the note as well as the treatment. Fixed here only; the same small fix would suit both if Sam agrees.
 - New in 3D: a stethoscope on the belly, and an IV line that stays in his arm when he lies back or sits up (`src/engine/caseiv.js`).
 - Local branch `gi-0239`, on top of `dental-0168`, which is on top of `tele-0167` and the gyn-0165 work.
 - The shared sick-call player gained optional wording settings and a tray item that can be used on the belly. The IV line moved out of

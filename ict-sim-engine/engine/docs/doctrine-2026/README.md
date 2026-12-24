@@ -209,7 +209,8 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 55 | Age that needs a provider for belly pain: MEDCOM Pam 40-7-21 C-3 text (p. 55) vs chart (p. 56) | Text: 50 plus. Chart: 40 plus | **D32**: 40 plus is taught; no patient is near it |
 | 56 | BRAT food: MEDCOM Pam 40-7-21 C-1 text (p. 51) vs C-2 text (p. 53) | C-1: bread. C-2: bananas | **D32**: bananas, from the protocol the patient is on |
 | 57 | Listening to the belly: 081-68W-0239 Notes vs Fieldcraft II p. 39 | TE&O: absent bowel sounds are a red flag at sick call. Fieldcraft: not worth the time in combat trauma | **D32**: listened to at sick call |
-| 58 | Ranitidine: MEDCOM Pam 40-7-21 C-7 (pp. 63-64) and p. 204 vs FDA notice, 1 April 2020 | Pam (2019) lists it. FDA asked for all of it to be taken off the market | **D32**: not offered; a line above the C-7 pages says so |
+| 58 | Ranitidine: MEDCOM Pam 40-7-21 C-7 (pp. 63-64) and p. 204 vs FDA notices, 1 April 2020 and 24 November 2025 | Pam (2019) lists it. FDA asked for all of it to be taken off the market, then approved a reformulated tablet | **D32**: not offered; a line above the C-7 pages says both |
+| 59 | Severe belly pain: MEDCOM Pam 40-7-21 C-2 text (p. 53) vs p. 13 | C-2: 8 or more of 10, or in obvious distress. Page 13: 7 to 10 is severe and goes to the provider | **D32**: 7 or more; no patient is in between |
 
 ## 7. What we still don't have
 

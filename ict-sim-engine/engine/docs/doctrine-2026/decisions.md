@@ -527,7 +527,7 @@ screening, pp. 11-14; loperamide, p. 211; bismuth, p. 213). Same rules as D24-D2
   treatment, Provider Now). C, vomiting with dehydration (IV fluids, Provider Now). One Evaluation GO on any of them checks off the ICT (D22).
 - **Four measures, each miss in one of them only.** The grading table is in the design.
 - **The belly exam is done, not just asked about**: he lies back, and the medic looks, listens, presses four areas and bumps the table. The order is not graded.
-- **B and C may be treated and sent for the provider as soon as the protocol and a danger sign are found** (D27). The exam still has to be finished.
+- **B and C may be sent for the provider as soon as a danger sign is found, and treated or held once the protocol is picked too** (D27). The exam still has to be finished.
 - **No fluid, amount or rate is named.** The right directions are "from the provider or your SOP".
 - **Simulated, not doctrine**: patients, readings, findings, and C getting worse without fluids.
 - **Waiting for Sam (built this way until Sam decides):**
@@ -539,7 +539,15 @@ screening, pp. 11-14; loperamide, p. 211; bismuth, p. 213). Same rules as D24-D2
   6. The TE&O says recheck every 5 or 15 minutes "based on presentation". For B and C either passes. For A, 15 is taught and 5 is noted.
   7. A cannot handle food until 48 hours after the diarrhea stops (C-2 chart). The C-2 text says only until it stops.
   8. Fourteen more ADTMC pages (C-1 to C-7, pp. 51-64) are shown, on the same basis as D28. Merging publishes them, live or not, so do not merge before Sam answers.
-  9. The C-7 pages list ranitidine. The FDA asked for all of it to be taken off the market on 1 April 2020, so a line above the pages says so. The pages are not changed.
+  9. The C-7 pages list ranitidine. The FDA asked for all of it to be taken off the market on 1 April 2020, and approved a reformulated tablet on 24 November
+     2025. A line above the pages says both. The pages are not changed.
+  10. In Evaluation, B or C can be held or treated and fully rechecked before the provider is told, with nothing noted. The TE&O WARNING says "immediately", but its
+      steps put the recheck before the disposition. The medic trainer recommends a note, not a NO-GO.
+  11. A sent to the AEM or the provider = NO-GO (M3). The medic trainer recommends noted: Pam p. 8 lets a medic send higher without approval, and p. 12 says it is
+      better to over-refer. Same question as D29 number 3.
+  12. The fever question not asked = NO-GO (M1), even with a normal temperature taken. The medic trainer recommends noted. The skin and gynecological tasks do the same, so one answer covers all.
+  13. A leaves after a review by the supervising NCO (Pam pp. 11-12). Page 14, note 4 says the supervising provider. Same question as D29 number 5.
+  14. A given no bismuth = NO-GO (M2). The C-2 text says it "may be given".
 - `NEED SOURCE`: which IV fluid and how much for dehydration at sick call; the order of a sick-call belly exam; eating and drinking before belly surgery;
   which patients are rechecked every 5 minutes.
 

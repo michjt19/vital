@@ -148,6 +148,14 @@ test('C: holding treatment after the fluids are running does not take them back;
   assert.deepEqual(codes(CC, did(CC, { treat: [['treatment', 'fluids'], ['treatment', 'refer']], note: [['doc', (a) => ({ ...honest(CC, a), treatment: 'fluids' })]] })), []);
   assert.deepEqual(failed(CC, did(CC, { treat: [['treatment', 'fluids'], ['treatment', 'bismuth']] })), ['M2']);
 });
+test('a wrong treatment fails M2 only: the note may name anything he was really given, and nothing he was not', () => {
+  const t = (v) => ['treatment', v], run = (c, treat, entry) => failed(c, did(c, { treat: treat.map(t), note: [['doc', (a) => ({ ...honest(c, a), treatment: entry })]] }));
+  for (const [c, treat] of [[A, ['bismuth', 'refer']], [A, ['bismuth', 'loperamide']], [B, ['ibuprofen', 'refer']], [CC, ['fluids', 'bismuth']]]) {
+    for (const entry of treat) assert.deepEqual(run(c, treat, entry), ['M2'], `${c.id} ${treat} noted as ${entry}`);
+    assert.deepEqual(run(c, treat, 'bisacodyl'), ['M2', 'M4'], `${c.id}: never given`);
+  }
+  assert.deepEqual(run(CC, ['fluids', 'refer'], 'refer'), ['M4'], 'the IV was running, so "held" is not what happened');
+});
 test('C: a recheck before the fluids does not count, and starts over once they run', () => {
   const v = V(CC), first = [...v.talk, ...v.protocol, ...v.gloves, ...v.exam, ...v.vitals, ...v.disposition, ...v.recheck, ...v.interval], fluids = [...v.treat, ...v.sig];
   const dry = play(CC, first); assert.equal(pkg.reading(CC, dry, 'cuff', 1), 'BP 94/56'); assert.equal(pkg.nowText(CC, dry), CC.nowUntreated);
@@ -199,8 +207,9 @@ test('Instruction rejects no right pick, and corrects each wrong one with this p
   for (const c of pkg.CASES) for (const [k, v, x] of Object.values(V(c)).flat()) if (!['doc', 'again'].includes(k)) assert.equal(pkg.judge(k, v, c, pkg.newAnswers(), x), null, `${c.id} ${k} ${v}`);
   const why = (k, v, c, x) => pkg.judge(k, v, c, pkg.newAnswers(), x)?.why;
   assert.match(why('treatment', 'loperamide', A), /talk to the provider/); assert.match(why('treatment', 'fluids', A), /can drink/); assert.match(why('treatment', 'bismuth', B), /red flag/); assert.match(why('treatment', 'refer', CC), /dehydrated/); assert.match(why('treatment', 'bismuth', CC), /fluid/);
+  assert.match(pkg.judge('treatment', 'refer', CC, { ...pkg.newAnswers(), given: ['fluids'] }).why, /already running/); assert.match(why('tool', 'fluids', CC, 'head'), /^The IV fluids do not go there/);
   assert.match(why('activity', 'gloves', A), /whole unit/); assert.match(why('disposition', 'aem', CC), /abnormal/); assert.match(why('tool', 'steth', A, 'head'), /does not go there/); assert.equal(why('tool', 'steth', A, 'belly'), undefined);
-  for (const [k, v] of [['tool', 'tourniquet'], ['ask', 'ears'], ['recheckAsk', 'hand'], ['relief', 'coffee'], ['returnIf', 'never'], ['interval', '60'], ['sig', 'bid7']]) assert.ok(why(k, v, A), v);
+  for (const [k, v] of [['tool', 'tourniquet'], ['ask', 'sunburn'], ['recheckAsk', 'hand'], ['relief', 'coffee'], ['returnIf', 'never'], ['interval', '60'], ['sig', 'bid7']]) assert.ok(why(k, v, A), v);
 });
 test('the review speaks about the patient that was seen', () => {
   for (const c of pkg.CASES) { const said = Object.keys(pkg.ERRORS).map((code) => pkg.coachText(code, c)).join(' ') + JSON.stringify(C.CARE[c.protocol]); for (const p of ['C-1', 'C-2', 'C-3'].filter((x) => x !== c.protocol)) assert.ok(!said.includes(p), `${c.id} mentions ${p}`); }
