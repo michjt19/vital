@@ -117,7 +117,7 @@ def coached(pg, case):
     for l in x['path']: pick(pg, 'line', l)
     check(f'{case}: lines that are down say so', pg.locator('#cpPanel .cp-lines .down').count() == len(x['path']) - 1); check(f'{case}: an open line that is not checked is not enough', locked(pg)); pick(pg, 'secure', x['path'][-1]); done('PACE')
     step('mode'); tick(pg, 'mode', 'phone' if case == 'A' else 'message'); check(f'{case}: the wrong way to reach them is corrected', 'Incorrect' in fix(pg) and ans(pg)['mode'] == '', fix(pg)); tick(pg, 'mode', x['mode']); done('mode')
-    step('script'); choose(pg, 'script.who', 'id'); check(f'{case}: a name and ID number in the script is corrected', 'gives away who he is' in fix(pg) and not ans(pg)['script'].get('who'), fix(pg)); script(pg); done('script')
+    step('script'); choose(pg, 'script.who', 'id'); check(f'{case}: a name and ID number in the script is corrected', ('gives away who he is' if case == 'A' else 'can wait until the consultant asks') in fix(pg) and not ans(pg)['script'].get('who'), fix(pg)); script(pg); done('script')
     if case == 'A':
         step('photos'); check('A: five photos, and each is a real picture', pg.wait_for_function('()=>{const i=[...document.querySelectorAll("#cpPanel .cp-photo img")];return i.length===5&&i.every(x=>x.naturalWidth>=400)}', timeout=20000) is not None)
         tick(pg, 'photo', 'face'); check('A: his face is corrected', 'shows who he is' in fix(pg) and ans(pg)['photos'] == [], fix(pg)); tick(pg, 'photo', 'close'); tick(pg, 'photo', 'wide'); check('A: location tags still on is not enough', locked(pg)); tick(pg, 'geo', 'off'); done('photos')
@@ -194,6 +194,13 @@ with sync_playwright() as p:
         # B: goes straight to the radio.
         x = P['B']; evaluate_(pg, 'B', pace=lambda: pick(pg, 'line', 'e'), note=lambda: note(pg, x, contact='e-phone'))
         ev, bad, codes = finish(pg); check('B: patient information over the open radio is NO-GO on the PACE plan only', bad == {'M2'} and codes == ['TELE_OPEN_LINE', 'TELE_PACE_ORDER'], f'{bad} {codes}'); exit_(pg)
+        # C: his name is given on the secure call. B: acetaminophen is added to the advice. Both are noted, never NO-GO (D34).
+        x = P['C']
+        def named(): script(pg, who='id'); check('C: the longest entry can be read in full', inside(pg)); shot(pg, 'eval_C_name')
+        evaluate_(pg, 'C', script=named); ev, bad, codes = finish(pg); check('C: his name on a secure call is noted, and still GO', ev['go'] and not bad and codes == ['TELE_NAME'] and 'Noted' in body(pg), f'{bad} {codes}'); exit_(pg)
+        x = P['B']
+        def extra(): treat(pg, x); drag(pg, 'acetaminophen')
+        evaluate_(pg, 'B', treat=extra, note=lambda: note(pg, x, given=[*x['give'], 'acetaminophen'])); ev, bad, codes = finish(pg); check('B: acetaminophen on top of the advice is noted, and still GO', ev['go'] and not bad and codes == ['TELE_EXTRA_ACET'], f'{bad} {codes}'); exit_(pg)
 
     if want('edge'):
         start(pg, 'evaluation', 'B', glide=True)

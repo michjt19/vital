@@ -9,6 +9,8 @@ const flagQuestions = (c) => forCase(QUESTIONS, c).filter((q) => q.need === 'fla
 const whereOf = (t, c) => (t.site ? c.siteName : t.where);
 // The review's explanation of a miss, in this patient's words where CARE has them.
 export const coachText = (code, c) => CARE[c.protocol].coach[code] || ERRORS[code].coach;
+// A self-care patient sent to a higher level of care: allowed without approval (Pam p. 8, para 15b), so it is only noted (D33, D34).
+const sentHigher = (c, v) => c.disposition === 'rtd' && v === 'provider';
 
 // Findings the learner has actually uncovered: by looking at the area, or by the question that brings it out.
 export const revealed = (c, a) => c.findings.filter((v) => { const f = FINDINGS.find((x) => x.v === v); return (a.looked && !f.askOnly) || (!!f.by && a.asked.includes(f.by)); });
@@ -60,7 +62,8 @@ export function stageErrors(stage, c, a) {
   }
   if (stage === 2) {
     if (before('disposition', selfCare ? 'treatment' : 'redFlag')) add('DERM_ORDER_DISPO');
-    if (a.disposition !== c.disposition) add('DERM_DISPOSITION');
+    if (sentHigher(c, a.disposition)) add('DERM_SENT_HIGHER');
+    else if (a.disposition !== c.disposition) add('DERM_DISPOSITION');
     else if (c.disposition === 'rtd') {
       if (a.review !== 'nco') add('DERM_NO_REVIEW'); // D25
       if (!(sameSet(a.returnIf, okIds(RETURN_IF)) && a.activity === 'none')) add('DERM_RTD');
@@ -102,7 +105,8 @@ export const milestones = (a, c) => ({
 
 export const allErrors = (c, a) => [0, 1, 2, 3].flatMap((s) => stageErrors(s, c, a));
 
-const bad = (code, why, right) => ({ code, why, right });
+// graded: stageErrors reports it at the end, so Evaluation does not log it a second time at the pick.
+const bad = (code, why, right, more = {}) => ({ code, why, right, ...more });
 
 // One judgement for one pick: null = correct, otherwise { code, why, right }. Instruction mode uses it to say
 // "Incorrect" at once; the same facts drive grading in stageErrors, so the two cannot disagree.
@@ -126,7 +130,7 @@ export function judge(kind, value, c, a, extra) {
   if (kind === 'sig') return !c.sig || value === c.sig ? null : bad('DERM_TREATMENT', `That is not the ${c.protocol} schedule.`, label(SIGS, c.sig));
   if (kind === 'relief') return RELIEF.find((r) => r.v === value)?.ok ? null : bad('DERM_RELIEF', 'That advice could make it worse.', care.relief);
   if (kind === 'interval') return value === c.interval || allowedInterval(value) ? null : bad('DERM_INTERVAL', 'That is not the interval for this stable patient.', label(INTERVALS, c.interval));
-  if (kind === 'disposition') return value === c.disposition ? null : bad('DERM_DISPOSITION', c.disposition === 'provider' ? `${care.flagWhy} A provider sees them now.` : 'There is no red flag here.', label(DISPOSITIONS, c.disposition));
+  if (kind === 'disposition') return value === c.disposition ? null : bad(sentHigher(c, value) ? 'DERM_SENT_HIGHER' : 'DERM_DISPOSITION', c.disposition === 'provider' ? `${care.flagWhy} A provider sees them now.` : 'There is no red flag here.', label(DISPOSITIONS, c.disposition), sentHigher(c, value) ? { graded: true } : {});
   if (kind === 'review') return value === 'nco' ? null : bad('DERM_NO_REVIEW', 'A self-care patient is reviewed before they leave.', label(REVIEWS, 'nco'));
   if (kind === 'returnIf') return RETURN_IF.find((r) => r.v === value)?.ok ? null : bad('DERM_RTD', 'They may need to be seen again.', 'Come back if it is not working, gets worse, or something new appears.');
   if (kind === 'activity') return value === 'none' ? null : bad('DERM_RTD', `${c.protocol} gives no activity changes.`, label(ACTIVITY, 'none'));

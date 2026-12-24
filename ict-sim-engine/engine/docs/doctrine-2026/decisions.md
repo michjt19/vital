@@ -411,7 +411,7 @@ Design: `docs/superpowers/specs/2026-12-21-gyn-0165-design.md`. Sources: TE&O 08
   improved). Instruction now says why each step matters, what is still to do and what the finding means. Evaluation results show the
   learner's own order beside the correct one. Skin task grading, IDs and saved records did not change.
 - **Pages I-1 to I-6 (pp. 102-111) join the ADTMC pop-up**, on the same basis as the J pages (D28).
-- **Waiting for Sam (2026-12-22, built this way until Sam decides):**
+- **Questions for Sam (2026-12-22). All settled: 3 and 5 by D33, the rest by D34 (7 only in part):**
   1. A: ibuprofen given without first asking about asthma, stomach bleeding and aspirin reactions = NO-GO (M2), like allergies
      (contraindications come before any medicine, p. 14 note 5; ibuprofen's own, p. 183).
   2. "Belly checked" means all four areas. No source in hand sets that number.
@@ -438,7 +438,7 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9-10, 
   consult is still NO-GO (M1).
 - **The advice counts as received once the consultant has given it.** A consult broken off after that fails M4 only, if the advice is then
   carried out.
-- **Name, ID number or our location** in the script, the opening or the photos = NO-GO (M4).
+- **Name, ID number or our location** in the script, the opening or the photos = NO-GO (M4). **Changed by D34:** a name or ID spoken on a secure call is noted.
 - **Every patient has a working secure line**, so following the PACE plan never leads to the conflict between the TE&O (only secure systems) and CPG 94 p. 8 (do not
   delay a consult over an unsecured line). The coaching gives the CPG rule for a day when only an open line is left.
   Skipping a working secure line and using the open radio = NO-GO (M2).
@@ -458,10 +458,10 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9-10, 
 - **Anything given before the call is read to the consultant automatically** (CPG 83 p. 12). It is not graded.
 - **"View JTS guideline"** opens CPG 94's own pages (pp. 6, 7, 8, 17, 18, 19, 21), unedited, in both modes, on the same basis as D28. Page 9 is cited
   but not shown: its example photo has a person's handwritten name, phone number and e-mail address.
-- **Waiting for Sam (built this way until Sam decides):**
+- **Questions for Sam. All settled by D34; 1, 8 and 9 changed something:**
   1. Showing pages of the JTS guideline in the simulation, including its phone numbers and e-mail address. The document carries no
-     distribution statement or copyright notice; `sources.md` lists it as public. **Do not merge before Sam decides:** the build publishes
-     the page images even while the task is not live.
+     distribution statement or copyright notice; `sources.md` lists it as public. The build publishes
+     the page images even while the task is not live. **Settled by D34: they may be published.**
   2. Noted, never NO-GO: wrong specialty, no call-back number or "this is a real patient", a clock time instead of how long ago, a vague
      question, asking the consult line for an aircraft in the script or opening, a poor photo, trying video, gloves, priority set before the
      vital signs, and a medicine given to A or B before the call when it matches the advice (cleaning or covering a wound early is not noted). Choosing the consult line to send the aircraft on the
@@ -473,9 +473,9 @@ for the advice, JTS CPG ID 91 (pp. 33, 38, 40, 44), JTS CPG ID 83 (pp. 5, 9-10, 
   7. An honest "I have not checked this" passes M4 (above). If the exam or vital signs are then done after the consult, that is noted for A and
      B, not a NO-GO, and nothing is noted for C.
   8. A name or ID number on a secure line is NO-GO (M4). The medic trainer's review recommends noting it instead: CPG 94 p. 9 sets the age-and-sex
-     limit for open lines, and on a secure call the consultant may need the name. The grid, and the open radio, would stay NO-GO.
+     limit for open lines, and on a secure call the consultant may need the name. The grid, and the open radio, would stay NO-GO. **Settled by D34: noted when spoken on a secure call, NO-GO in a message.**
   9. Moxifloxacin tablets given to C, or acetaminophen to B, = NO-GO (M5) because neither was advised. CPG 91 p. 40 lists moxifloxacin as the
-     minimum for sepsis when nothing better is on hand (so does CPG 83 p. 8). C's kit has ertapenem, which is better.
+     minimum for sepsis when nothing better is on hand (so does CPG 83 p. 8). C's kit has ertapenem, which is better. **Settled by D34: acetaminophen is noted, moxifloxacin stays NO-GO.**
   10. A's full second set of vital signs right after the cream is required (as D24). His real follow-up is photos in 1 week.
   11. Trying another line after one connects = NO-GO (M2). Starting the note before the advice is carried out = NO-GO (M6).
   12. Which antibiotics to teach: the ones here (JTS CPG 91) or the ones TCCC now lists (`README.md` §6, row 44).
@@ -510,7 +510,7 @@ third-party site: Dental Technician, Volume 1, ch. 6, Hospital Corpsman 1 & C (1
   5. B and C sent without a medic = NO-GO (M5).
   6. A not rechecked, or not told when to come back = noted. The come-back advice is the builder's wording: no source in hand gives it for a filling. B or C not rechecked = NO-GO (M1).
   7. All three patients are male.
-  8. Two more ADTMC pages (162-163) are shown, on the same basis as D28. Merging publishes them, live or not, so do not merge before Sam answers.
+  8. Two more ADTMC pages (162-163) are shown, on the same basis as D28. Merging publishes them, live or not. **Settled by D33: they may be published.**
   9. A goes to a routine dental visit. No current source gives his speed (an older Navy manual says the next work day): ADTMC L-2 (p. 163) sends any issue it does not list to a dentist or an AEM now, and
      the dental CPG does not cover it. So sending A now is noted, not a NO-GO. Return to duty with no dental visit, or keeping him overnight = NO-GO (M5). Deciding before he is treated is still a NO-GO, whatever is chosen.
   10. A sent to dental without a review by the supervising NCO or provider = NO-GO (M5), like D25: ADTMC p. 12 says the consult is required.
@@ -538,7 +538,7 @@ screening, pp. 11-14; loperamide, p. 211; bismuth, p. 213). Same rules as D24-D2
   5. C goes to the provider, not the AEM. The C-1 chart says AEM for fluid loss, but an abnormal vital sign is always Provider Now (Pam p. 14, note 10).
   6. The TE&O says recheck every 5 or 15 minutes "based on presentation". For B and C either passes. For A, 15 is taught and 5 is noted.
   7. A cannot handle food until 48 hours after the diarrhea stops (C-2 chart). The C-2 text says only until it stops.
-  8. Fourteen more ADTMC pages (C-1 to C-7, pp. 51-64) are shown, on the same basis as D28. Merging publishes them, live or not, so do not merge before Sam answers.
+  8. Fourteen more ADTMC pages (C-1 to C-7, pp. 51-64) are shown, on the same basis as D28. Merging publishes them, live or not. **Settled by D33: they may be published.**
   9. The C-7 pages list ranitidine. The FDA asked for all of it to be taken off the market on 1 April 2020, and approved a reformulated tablet on 24 November
      2025. A line above the pages says both. The pages are not changed.
   10. In Evaluation, B or C can be held or treated and fully rechecked before the provider is told, with nothing noted. The TE&O WARNING says "immediately", but its
@@ -557,7 +557,7 @@ says "should", or sources disagree, it is noted. Sam still plays both tasks befo
 **Changed**
 - **A self-care patient sent higher is noted, never NO-GO** (D32 question 11; also settles D29 question 3). Pam 40-7-21 p. 8, para 15b: a screener may send a patient to an
   equal or higher level without approval; p. 12: better to over-refer. Applies to Patient A of 0239 and 0165; 0168 already worked this way. Evacuating without telling
-  a provider stays NO-GO. The live skin task (0125) still grades it NO-GO: it was not part of the question, so it is left for Sam.
+  a provider stays NO-GO. The live skin task (0125) follows in D34.
 - **Acetaminophen given without asking about liver, kidneys and heavy drinking = NO-GO (M3)** (D31 question 12). Pam p. 14 note 5 puts contraindications before any medicine,
   and p. 181 lists them. Ibuprofen already worked this way.
 - **The note may name anything that was really given.** A wrong treatment fails its own measure only. Fixed in 0239, 0165 and the live skin task 0125 (no other skin grading changes).
@@ -574,7 +574,39 @@ says "should", or sources disagree, it is noted. Sam still plays both tasks befo
 - 13, the supervising NCO reviews A (D25; also settles D29 question 5).
 **Publishing pages**
 - **ADTMC pages 162-163 (D31 question 8) and 51-64 (D32 question 8) may be published**, on the same basis as D28: public, no distribution statement found, and para 16 (p. 8) allows
-  local reproduction. This does not cover the JTS guideline pages in 0167: **D30 question 1 is still open, and merging this line of work would publish them too, so still do not merge.**
+  local reproduction. The JTS guideline pages in 0167 are settled by D34.
+
+## D34 — Rulings on the gynecological and telemedicine questions, and the skin task (2026-12-23; Sam delegated these calls: "Yes, decide those too and make the skin task match")
+Covers the questions still open in D29 and all of D30. Same rule as D33. Sam still plays both tasks before either goes live, and nothing here sets `verified`.
+**Changed**
+- **Skin task 0125: a self-care patient sent to the provider is noted, never NO-GO** (`DERM_SENT_HIGHER`), as in 0165, 0168 and 0239 (Pam p. 8 para 15b, p. 12). Evacuating
+  without telling a provider stays NO-GO. The live site keeps the old grading until this merges.
+- **A name or ID number spoken on a secure call is noted, never NO-GO** (`TELE_NAME`; D30 question 8). JTS CPG 94 p. 18: do not write it on a script you will send, "just be prepared to
+  give this information during the call"; p. 12: the consultant charts the visit when the medic can give two identifiers. **Written in a message, or spoken on the open radio, it stays
+  NO-GO (M4)** (pp. 9, 18; TE&O 4c), and so does the grid, always. The answer choices with a name now also give age and sex, so a name is the only thing wrong with them.
+- **Acetaminophen given to A or B on top of the advice is noted, never NO-GO** (`TELE_EXTRA_ACET`; D30 question 9): the advice was still carried out, and it is within a medic's
+  scope. The allergy question is still required first. Any other medicine that was not advised stays NO-GO (M5), including moxifloxacin for C: he has ertapenem, which is
+  the better choice (JTS CPG 91 p. 40), and shock is a reason not to give medicine by mouth (TCCC 2026 section 12c).
+**Kept as built, 081-68W-0165 (D29)**
+- 1, ibuprofen given without its safety question = NO-GO (Pam p. 14 note 5, p. 183). 2, the whole belly is checked, as in 0239; four areas is our way of dividing it, not a sourced number.
+  4, a recheck after she is returned to duty still counts (D24, approved by Sam). 6, the approved assault question stays: it is plain, it covers sexual assault, and the
+  coaching names the red flag in full.
+- 7, partly sourced: the medic reports the positive test to the provider, who follows up on the result and any notification (Pam p. 14 note 7). The coaching now says so. Who tells
+  her is not stated in any source in hand, so the task does not say. Reporting options after a sexual assault: still `NEED SOURCE`, and not taught.
+**Kept as built, 081-68W-0167 (D30)**
+- 2, the noted-only list. 3, leaving C to make the call = NO-GO ("never", CPG 94 p. 7). 4, no consult fails M4 and M5: neither was done. 5, C improves only if fluid was given.
+  6, all male, photos for A only. 7, an honest "I have not checked this" passes M4. 10, A's second set of vital signs (TE&O 5c). 13, the rules added after design approval.
+- 11, going on to another line after one connects = NO-GO (CPG 94 p. 17: each lower line is for when the one above fails). A note started before the advice is carried out = NO-GO, as in
+  the other sick-call tasks.
+- 12, the antibiotics stay as the consultant orders them. TCCC 2026 section 12 is for open combat wounds and gives nothing for a penicillin allergy or for sepsis; JTS CPG 91 covers both
+  (p. 38, "as directed by medical control"; p. 40). The coaching keeps naming the difference.
+- 14, 30 mL/kg as fast as it will run (JTS CPG 91, the newer guideline), coached as the most to give without more advice.
+- TEXTDERM and leaving B's wound open: not taught.
+**Publishing pages**
+- **The seven JTS CPG 94 pages (6, 7, 8, 17, 18, 19, 21) may be published** (D30 question 1), unedited, on the same basis as D28: public on the Joint Trauma System's and CENTCOM's own sites, no
+  distribution statement or copyright notice found. The phone numbers and e-mail address on them belong to the consult service, not to a person. Page 9 stays out: it shows a real
+  person's handwritten details.
+- With this, no question blocks merging. What is left is Sam playing 0165, 0167, 0168 and 0239.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

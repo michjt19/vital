@@ -87,7 +87,11 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['AB', (c) => ({ ask: without(V(c).ask, 'orient') }), ['TELE_ORIENT_NOTED'], []],
   ['C', (c) => ({ ask: without(V(c).ask, 'orient'), ...swap('findings', 'ok')(c), reply: [['reply', 'unknown']] }), ['TELE_NOT_ASKED', 'TELE_SWALLOW'], ['M1']], // the tablet went in with no check at all
   ['B', () => ({ treat: [['treatment', 'gauze'], ['treatment', 'irrigate'], ['treatment', 'antibiotic']] }), ['TELE_DRESSED_EARLY'], []],
-  ['ABC', swap('who', 'id'), ['TELE_OPSEC'], ['M4']],
+  ['A', swap('who', 'id'), ['TELE_OPSEC'], ['M4']], // written in a message
+  ['BC', swap('who', 'id'), ['TELE_NAME'], []], // spoken on a secure call (D34)
+  ['A', (c) => ({ mode: [['mode', 'phone'], ['caller', 'stay']], ...swap('who', 'id')(c) }), ['TELE_MODE', 'TELE_NAME'], ['M3']],
+  ['BC', (c) => ({ pace: [['line', 'e']], secure: [['secure', 'e']], ...swap('who', 'id')(c) }), ['TELE_OPEN_LINE', 'TELE_OPSEC', 'TELE_PACE_ORDER'], ['M2', 'M4']], // spoken on the open radio
+  ['BC', (c) => ({ mode: [['mode', 'message'], ...swap('who', 'id')(c).script, ['connect', 'go'], ['mode', 'phone']], ...swap('who', 'id')(c) }), ['TELE_OPSEC'], ['M4']], // sent, then also spoken: failed once
   ['ABC', swap('who', 'thin'), ['TELE_SCRIPT'], ['M4']],
   ['ABC', swap('evac', 'grid'), ['TELE_OPSEC'], ['M4']],
   ['ABC', swap('history', ''), ['TELE_SCRIPT'], ['M4']],
@@ -112,6 +116,10 @@ const misses = [ // [patients, change, codes, measures that become NO-GO]
   ['ABC', (c) => ({ treat: V(c).treat.slice(1) }), ['TELE_TREATMENT'], ['M5']],
   ['A', (c) => ({ treat: [...V(c).treat, ['treatment', 'antibiotic']] }), ['TELE_TREATMENT'], ['M5']],
   ['A', (c) => ({ treat: [...V(c).treat, ['treatment', 'gauze']] }), [], []], // a dressing is not a medicine
+  ['AB', (c) => ({ treat: [...V(c).treat, ['treatment', 'acetaminophen']] }), ['TELE_EXTRA_ACET'], []], // the advice was carried out (D34)
+  ['AB', (c) => ({ connect: [['treatment', 'acetaminophen'], ['connect', 'go']] }), ['TELE_EXTRA_ACET'], []], // before the call: noted once
+  ['AB', () => ({ treat: [['treatment', 'acetaminophen']] }), ['TELE_EXTRA_ACET', 'TELE_TREATMENT'], ['M5']], // in place of the advice
+  ['C', (c) => ({ treat: [...V(c).treat, ['treatment', 'antibiotic']] }), ['TELE_TREATMENT'], ['M5']], // a second antibiotic, by mouth, for a confused patient
   ['ABC', () => ({ sig: [] }), ['TELE_DOSE'], ['M5']],
   ['BC', () => ({ evac: [['evac', 'line']] }), ['TELE_EVAC'], ['M5']],
   ['ABC', () => ({ recheck: [] }), ['TELE_NO_RECHECK'], ['M5']],

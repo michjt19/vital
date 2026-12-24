@@ -11,7 +11,7 @@ from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS,
 # Parts, so they can run side by side: a / b = coached run of each patient, eval = Evaluation, fast = Evaluation with an
 # early referral and one with no vital signs, adtmc = the pamphlet pop-up, app = exits, phone, web server.
 # No arguments = all of them. e.g. python derm_ui.py b eval
-PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'fast', 'adtmc', 'app']
+PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'higher', 'fast', 'adtmc', 'app']
 def want(x): return x in PARTS
 fails = []
 def check(name, cond, extra=''):
@@ -321,6 +321,14 @@ with sync_playwright() as p:
         check('one GO checks off the task', pg.evaluate("()=>__ICT.store.events.some(e=>e.type==='ict.completed'&&e.ict==='derm-0125')"))
         pg.click('#cpPanel footer [data-cp="exit"]'); pg.wait_for_selector('#case', state='hidden', timeout=10000)
         check('exit returns to the app', pg.locator('#shell').is_visible())
+
+    if want('higher'): # D34: a self-care patient sent higher is noted, never NO-GO
+        evaluate_run(pg, 'A', 'antifungal'); finish_eval(pg, 'antifungal', 'provider', FOUND['A'])
+        r = last(pg); res = pg.inner_text('#cpPanel .cp-body'); shot(pg, 'higher')
+        check('sent to the provider with no red flag: GO, and noted', r['go'] is True and [e['code'] for e in r['errorLog'] if 'HIGHER' in e['code']] == ['DERM_SENT_HIGHER'] and 'Sent higher than the protocol calls for' in res and 'Failed a measure' not in res, res)
+        pg.click('#cpPanel footer [data-cp="exit"]'); pg.wait_for_selector('#case', state='hidden', timeout=10000)
+        evaluate_run(pg, 'A', 'antifungal'); finish_eval(pg, 'antifungal', 'evac', FOUND['A'])
+        r = last(pg); check('evacuated without telling a provider: NO-GO on the disposition only', r['go'] is False and r['measures'] == {'M1': 'GO', 'M2': 'GO', 'M3': 'NO-GO', 'M4': 'GO'}, str(r))
 
     if want('fast'): # D27: the red flag goes to the provider at once; everything else follows while waiting
         launch(pg, 'evaluation', 'B'); pg.click('#cpTray [data-tool="gloves"]')

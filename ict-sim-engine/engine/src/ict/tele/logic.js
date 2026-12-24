@@ -33,8 +33,11 @@ const honestReply = (c, k) => (knows(c.consult.known, k) ? 'ok' : UNKNOWN.v);
 // A report is judged by what had been checked when it was given; checking afterwards changes nothing.
 const knownNow = (a) => ({ asked: [...a.asked], looked: a.looked, vitals: a.vitals });
 
-// What in the script or the opening says who he is or where they are, in the learner's own words.
-const giveaways = (a, c) => [...FIELDS.flatMap((f) => { const o = fieldOptions(f, c).find((x) => x.v === a.script[f.id]); return o?.opsec ? [`${lower(f.label)}: “${o.t}”`] : []; }), ...(a.opening.includes('grid') ? ['you gave your grid location in the opening'] : [])];
+// What in the script or the opening says who he is (name) or where they are, in the learner's own words.
+const giveaways = (a, c) => [...FIELDS.flatMap((f) => { const o = fieldOptions(f, c).find((x) => x.v === a.script[f.id]); return o?.opsec ? [{ name: f.id === 'who', t: `${lower(f.label)}: “${o.t}”` }] : []; }), ...(a.opening.includes('grid') ? [{ name: false, t: 'you gave your grid location in the opening' }] : [])];
+// His name and ID number may be spoken on a secure call: the consultant can ask for them (JTS CPG 94, pp. 12, 18), so that is only noted. In a
+// message, or on an open line, they give him away (D34).
+const mayName = (a) => !!a.line && lineOf(a.line).secure && ['phone', 'video'].includes(a.mode);
 
 // This task's own kinds of pick, stored. The shared player has already refused what `blocked` or, in Instruction, `judge` turned down.
 export function record(kind, value, a, c, extra) {
@@ -49,7 +52,7 @@ export function record(kind, value, a, c, extra) {
   if (kind === 'tool' && a.retaken.includes(value)) a.second[value] ??= second(c, a, value); // a reading, once taken, does not change
   if (kind === 'connect') {
     if (a.mode === 'video' && !lineOf(a.line).ways.includes('video')) a.video = true; // the picture drops; nobody was reached
-    else if (a.mode === 'message' && c.mode !== 'message') { a.messaged = true; a.leaked = giveaways(a, c); } // sent, but nobody answers in time
+    else if (a.mode === 'message' && c.mode !== 'message') { a.messaged = true; a.leaked = giveaways(a, c).map((x) => x.t); } // sent, but nobody answers in time
     else { a.sent = true; a.knewScript = knownNow(a); a.toldGiven = [...a.given]; } // the consultant hears what was already given (JTS CPG 83, p. 12)
   }
   if (kind === 'reply') a.knewReply = knownNow(a);
@@ -165,7 +168,9 @@ export function stageErrors(stage, c, a) {
     }
     if (![c.specialty, 'ed'].includes(a.specialty)) add('TELE_SPECIALTY');
     if (!okIds(OPENING).every((v) => a.opening.includes(v))) add('TELE_OPENING');
-    [...new Set([...a.leaked, ...giveaways(a, c)])].forEach((x) => add('TELE_OPSEC', x)); // a message already sent counts, whatever the script says now
+    const told = giveaways(a, c), spoken = (x) => x.name && mayName(a);
+    [...new Set([...a.leaked, ...told.filter((x) => !spoken(x)).map((x) => x.t)])].forEach((x) => add('TELE_OPSEC', x)); // a message already sent counts, whatever the script says now
+    told.filter((x) => spoken(x) && !a.leaked.includes(x.t)).forEach((x) => add('TELE_NAME', x.t));
     if (a.opening.includes('aircraft') && !out.some((e) => e.code === 'TELE_AIRCRAFT')) add('TELE_AIRCRAFT');
     if (c.mayWorsen && a.caller === 'leave') add('TELE_LEFT_PATIENT');
     if (!a.readback) add('TELE_UNFINISHED', !a.reply ? 'the consultant’s question was not answered' : !a.limits ? 'you never said what you can and cannot do' : 'the advice was not read back');
@@ -174,10 +179,11 @@ export function stageErrors(stage, c, a) {
     if (a.readback && a.readback !== okOf(c.consult.readbacks)) add('TELE_READBACK');
   }
   if (stage === 4) {
-    const lack = c.advised.filter((v) => !a.given.includes(v)), extra = a.given.filter((v) => isMed(v) && !c.advised.includes(v));
+    const lack = c.advised.filter((v) => !a.given.includes(v)), extra = a.given.filter((v) => isMed(v) && !c.advised.includes(v) && v !== 'acetaminophen');
     if (!heard(a)) add('TELE_TREATMENT', 'no advice was received');
     else if (lack.length || extra.length) add('TELE_TREATMENT', [lack.length && `not given: ${lack.map((v) => lower(label(TREATMENTS, v))).join(', ')}`, extra.length && `not advised: ${extra.map((v) => lower(label(TREATMENTS, v))).join(', ')}`].filter(Boolean).join('; '));
     else if (before('treated', 'advice')) add('TELE_TREAT_EARLY');
+    if (heard(a) && a.given.includes('acetaminophen') && !c.advised.includes('acetaminophen')) add('TELE_EXTRA_ACET');
     if (c.protocol === 'emergent' && a.given.includes('acetaminophen') && (!a.asked.includes('orient') || before('tablet', 'oriented'))) add('TELE_SWALLOW');
     if (c.advised.includes('irrigate') && a.given.includes('irrigate') && a.given.includes('gauze') && a.given.indexOf('gauze') < a.given.indexOf('irrigate')) add('TELE_DRESSED_EARLY');
     if (a.given.includes(c.sigFor) && a.sig !== c.sig) add('TELE_DOSE', a.sig ? '' : 'never chosen');
@@ -222,7 +228,7 @@ export const milestones = (a, c) => ({
   advice: heard(a),
   readback: !!a.readback,
   medicine: a.given.some(afterAllergies),
-  treated: !c.mayWorsen && a.given.some(isMed), // sepsis treatment never waits for the call (JTS CPG 83, pp. 5 and 17); cleaning or covering a wound never does
+  treated: !c.mayWorsen && a.given.some((v) => isMed(v) && c.advised.includes(v)), // sepsis treatment never waits for the call (JTS CPG 83, pp. 5 and 17); cleaning or covering a wound never does
   treatment: allGiven(c, a),
   medicated: allButDressing(c, a),
   tablet: a.given.includes('acetaminophen'),
@@ -260,6 +266,7 @@ export function judge(kind, value, c, a, extra) {
     const f = FIELDS.find((x) => x.id === kind.slice(7)), list = fieldOptions(f, c), opt = list.find((o) => o.v === value);
     if (!value || opt.ok) return null;
     const right = `${label(list, okOf(list))}.`.replace('?.', '?');
+    if (opt.opsec && f.id === 'who' && mayName(a)) return bad('TELE_NAME', 'On a secure call his name can wait until the consultant asks.', right);
     if (opt.opsec) return bad('TELE_OPSEC', f.id === 'who' ? 'That gives away who he is.' : 'That gives away where you are.', right);
     if (opt.clock) return bad('TELE_CLOCK', 'The consultant may be in another time zone.', right);
     if (opt.vague) return bad('TELE_VAGUE', 'That does not tell the consultant what you need.', right);
@@ -279,7 +286,7 @@ export function judge(kind, value, c, a, extra) {
   if (kind === 'reply') return value === 'ok' ? null : bad('TELE_ANSWER', value === UNKNOWN.v ? 'You did check this.' : 'That is not what you found.', coachText('TELE_ANSWER', c));
   if (kind === 'limits') return value === okOf(k.limits) ? null : say('TELE_LIMITS', value === 'can' ? 'Look at what you have on hand.' : 'You do have that.');
   if (kind === 'readback') return value === okOf(k.readbacks) ? null : say('TELE_READBACK', value === 'thanks' ? 'That does not check anything.' : 'That is not what was advised.');
-  if (kind === 'treatment') return c.advised.includes(value) || !isMed(value) ? null : say('TELE_TREATMENT', 'That was not advised.');
+  if (kind === 'treatment') return c.advised.includes(value) || !isMed(value) ? null : say(value === 'acetaminophen' ? 'TELE_EXTRA_ACET' : 'TELE_TREATMENT', 'That was not advised.');
   if (kind === 'sig') return !value || value === c.sig ? null : say('TELE_DOSE', 'That is not what you read back.');
   if (kind === 'evac') return value === c.evac ? null : say('TELE_EVAC', value === 'line' ? 'The consult line does not move patients.' : 'That is not what was advised.');
   if (kind === 'followup') return !value || value === c.followup ? null : say('TELE_FOLLOWUP', 'That is not what the consultant asked for.');

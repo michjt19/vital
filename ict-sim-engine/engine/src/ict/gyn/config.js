@@ -309,7 +309,7 @@ export const CARE = {
       ask: 'Two weeks late, last period 6 weeks ago, and some pain. A last period over 28 days ago means the provider is contacted (ADTMC p. 13).',
       protocol: 'I-2 covers a suspected pregnancy. Its page tells you what to rule out next.',
       gloves: 'You are ready to handle the sample and examine her.',
-      test: 'Positive. The provider asked for the result, so report it to the provider now. Pain, bleeding or a past ectopic pregnancy would make this an emergency.',
+      test: 'Positive. Report it to the provider now: the provider handles what follows from the result (ADTMC p. 14). Pain, bleeding or a past ectopic pregnancy would make this an emergency.',
       look: 'A positive test and pain low on the left side is an I-2 red flag. It could be an ectopic pregnancy. Tell the provider now, not at the end. The next steps are what you do while the provider is on the way.',
       vitals: 'All four are normal, but normal vital signs do not cancel a red flag.',
       treat: 'Treatment is held because of the red flag. No ibuprofen: I-2 says to avoid it.',

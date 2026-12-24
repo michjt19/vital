@@ -59,7 +59,8 @@ export const ERRORS = {
   TELE_NO_CONSULT: E('M4', true, 'The consult was never made', 'Open the line, choose how to reach them, fill in the script and make the consult.'), // TE&O 4
   TELE_UNFINISHED: E('M4', true, 'The consult was not finished', 'Answer the consultant, say what you cannot do, and read the advice back before you hang up.'), // TE&O 4d, 4e
   TELE_SCRIPT: E('M4', true, 'The script was incomplete or did not match the patient', 'Give age and sex, what happened and how long ago, findings, vital signs, treatment so far, history, your kit and the evacuation time. If you have not checked something, say so.'), // TE&O 4a
-  TELE_OPSEC: E('M4', true, 'Gave away who the patient is or where you are', 'Give age and sex only, and never your grid location (JTS CPG 94, pp. 8-9).'), // TE&O 4c
+  TELE_OPSEC: E('M4', true, 'Gave away who the patient is or where you are', 'In anything you send, or say on an open line, give age and sex only. Never give your grid location (JTS CPG 94, pp. 8-9, 18).'), // TE&O 4c
+  TELE_NAME: E('M4', false, 'Gave his name or ID number before anyone asked', 'Start with age and sex. On a secure call, have his name and ID number ready in case the consultant asks, and leave them out of anything you send (JTS CPG 94, p. 18).'), // spoken on a secure line; CPG 94 pp. 12, 18 (D34)
   TELE_CLOCK: E('M4', false, 'Gave a clock time instead of how long ago', 'Say how long ago it happened. The consultant may be in another time zone.'), // VC3 script, CPG 94 p. 18
   TELE_VAGUE: E('M4', false, 'The question to the consultant was not specific', 'Ask for exactly what you need. A clear question gets a usable answer.'), // CPG 94 p. 18
   TELE_AIRCRAFT: E('M4', false, 'Asked the consult line for an aircraft', 'The consult line does not move patients. Request evacuation through your own channels (JTS CPG 94, p. 6).'),
@@ -74,6 +75,7 @@ export const ERRORS = {
   TELE_READBACK: E('M4', true, 'Advice not read back correctly', 'Read back every medicine, amount and time, and when you will call again.'), // TE&O 4d; CPG 94 p. 8
   TELE_NO_ALLERGY: E('M5', true, 'Allergies not checked before medicine', 'Ask about allergies before you give any medicine.'), // as D25
   TELE_TREATMENT: E('M5', true, 'The advice was not carried out', 'Give what the consultant advised, and no other medicine.'), // TE&O 5a
+  TELE_EXTRA_ACET: E('M5', false, 'Gave acetaminophen that was not advised', 'Tell the consultant about any medicine you want to add, even a simple one.'), // within a medic’s scope, and the advice was still carried out (D34)
   TELE_DOSE: E('M5', true, 'Wrong amount or schedule', 'Give it exactly as you read it back.'), // TE&O 5a
   TELE_EVAC: E('M5', true, 'Evacuation not settled', 'Do what the consultant advised about evacuation, through your own evacuation channel.'), // TE&O 5a; CPG 94 p. 6
   TELE_TREAT_EARLY: E('M5', false, 'Started treating before the advice came', 'You gave what the consultant went on to advise. Unless it is lifesaving, wait for the advice.'), // never C: see `treated` in logic.js
@@ -221,7 +223,7 @@ export const CALLER = [
 ];
 
 // Everything that can be given. All are `extra` to the shared player: it keeps them as given and leaves the decision to logic.js.
-// med = a medicine or fluid, so giving one that was not advised fails the measure. fluid = may start before the allergy question.
+// med = a medicine or fluid, so giving one that was not advised fails the measure (acetaminophen is noted, D34). fluid = may start before the allergy question.
 export const TREATMENTS = [
   { v: 'antifungal', t: 'Terbinafine 1% cream', med: true },
   { v: 'antibiotic', t: 'Moxifloxacin 400 mg', med: true },
@@ -296,7 +298,7 @@ export const CARE = {
     callHow: 'Pick who you need and what you say first, then send. When the reply comes, answer the question, say whether you can do it, and read the advice back.',
     treatHow: 'Do exactly what you read back. Drag the cream onto the rash, then set how he uses it and what happens about evacuation.',
     whyBy: {
-      script: 'A dermatologist who cannot see him depends on what you write. Wrong or missing details lead to wrong advice. Age and sex are enough, so keep his name and ID off it (JTS CPG 94, pp. 7 and 9).',
+      script: 'A dermatologist who cannot see him depends on what you write. Wrong or missing details lead to wrong advice. Age and sex are enough, so keep his name and ID off it (JTS CPG 94, pp. 7 and 18).',
       call: 'Messages work for a rash because nothing changes in the next few hours. Reading the advice back catches mistakes before they reach the patient (JTS CPG 94, p. 8).',
     },
     order: 'Ask, put gloves on, examine the rash, take vital signs, and set the priority: routine. Open the Primary line and check it is secure. Choose a secure message, fill in the script, pick the two photos, send it, answer, and read the advice back. Then give the cream, recheck, set the report-back, and write the note last.',
@@ -405,7 +407,7 @@ export const CARE = {
   },
 };
 
-// Script choices: ok = the right one; opsec = gives away who or where; clock, vague, aircraft = noted only. Anything else is wrong.
+// Script choices: ok = the right one; opsec = gives away who or where (his name on a secure call is only noted, D34); clock, vague, aircraft = noted only. Anything else is wrong.
 const ID = (t) => ({ v: 'id', t, opsec: true }), VAGUE = { v: 'vague', t: 'Any thoughts?', vague: true };
 // known = what has to have been done before the learner can truthfully give the ok answer; without it, 'unknown' is the right one.
 const NOT_CHECKED = { v: 'unknown', t: 'I have not checked that yet.' };
@@ -426,7 +428,7 @@ export const CASES = [
     readings: { cuff: ['BP 118/74', 'BP 116/72'], spo2: ['HR 68, SpO2 98%', 'HR 70, SpO2 98%'], thermo: ['Temp 98.4 °F', 'Temp 98.5 °F'], watch: ['RR 14', 'RR 14'] },
     vitalsNote: [{ v: 'high', t: 'BP 138/88, HR 68, RR 14, SpO2 98%, 98.4 °F' }, { v: 'base', t: 'BP 118/74, HR 68, RR 14, SpO2 98%, 98.4 °F' }, { v: 'hot', t: 'BP 118/74, HR 102, RR 14, SpO2 98%, 101.6 °F' }],
     script: {
-      who: [ID('SSG Cole, with his DoD ID number'), { v: 'ok', t: '26-year-old male', ok: true }, { v: 'thin', t: 'A Soldier with a rash' }],
+      who: [ID('SSG Cole, DoD ID, 26-year-old male'), { v: 'ok', t: '26-year-old male', ok: true }, { v: 'thin', t: 'A Soldier with a rash' }],
       what: [{ v: 'ok', t: 'Arm rash for 3 weeks, slowly growing', ok: true }, { v: 'new', t: 'Arm rash since this morning' }, { v: 'all', t: 'Rash all over for 3 weeks' }],
       findings: [{ v: 'line', t: 'Blisters in a line on the forearm' }, { v: 'hot', t: 'Hot, swollen forearm with pus' }, { v: 'ok', t: '4 cm ring, raised scaly edge, clearer middle', ok: true }],
       treated: [{ v: 'none', t: 'Nothing yet' }, { v: 'ok', t: 'Hydrocortisone twice a day for 2 weeks', ok: true }, { v: 'fungal', t: 'Terbinafine for 2 weeks' }],
@@ -458,7 +460,7 @@ export const CASES = [
     readings: { cuff: ['BP 126/78', 'BP 124/76'], spo2: ['HR 84, SpO2 98%', 'HR 82, SpO2 98%'], thermo: ['Temp 98.8 °F', 'Temp 98.7 °F'], watch: ['RR 16', 'RR 15'] },
     vitalsNote: [{ v: 'base', t: 'BP 126/78, HR 84, RR 16, SpO2 98%, 98.8 °F' }, { v: 'shock', t: 'BP 94/60, HR 122, RR 26, SpO2 95%, 102.4 °F' }, { v: 'high', t: 'BP 150/94, HR 84, RR 16, SpO2 98%, 98.8 °F' }],
     script: {
-      who: [{ v: 'ok', t: '31-year-old male', ok: true }, ID('SGT Ames, with his DoD ID number'), { v: 'thin', t: 'A guy with a cut leg' }],
+      who: [{ v: 'ok', t: '31-year-old male', ok: true }, ID('SGT Ames, DoD ID, 31-year-old male'), { v: 'thin', t: 'A guy with a cut leg' }],
       what: [{ v: 'hour', t: 'Cut his shin on metal an hour ago' }, { v: 'clock', t: 'Cut his shin on metal Thursday at 2100', clock: true }, { v: 'ok', t: 'Cut his shin on metal 4 days ago', ok: true }],
       findings: [{ v: 'scrape', t: 'Small scrape, already healing' }, { v: 'ok', t: '6 cm open dirty cut, no pus, foot normal', ok: true }, { v: 'pus', t: '6 cm cut with pus and spreading redness' }],
       treated: [{ v: 'ok', t: 'Rinsed and covered once, 4 days ago', ok: true }, { v: 'abx', t: 'On antibiotics for 4 days' }, { v: 'none', t: 'Nothing at all' }],
@@ -490,7 +492,7 @@ export const CASES = [
     readings: { cuff: ['BP 92/58', 'BP 104/64', 'BP 86/52'], spo2: ['HR 124, SpO2 94%', 'HR 108, SpO2 96%', 'HR 130, SpO2 93%'], thermo: ['Temp 102.9 °F', 'Temp 101.8 °F', 'Temp 103.1 °F'], watch: ['RR 28', 'RR 24', 'RR 30'] },
     vitalsNote: [{ v: 'normal', t: 'BP 122/78, HR 80, RR 16, SpO2 98%, 98.6 °F' }, { v: 'warm', t: 'BP 122/78, HR 96, RR 18, SpO2 97%, 100.2 °F' }, { v: 'base', t: 'BP 92/58, HR 124, RR 28, SpO2 94%, 102.9 °F' }],
     script: {
-      who: [{ v: 'thin', t: 'Young male, very sick' }, { v: 'ok', t: '28-year-old male, 80 kg', ok: true }, ID('SPC Dunn, with his DoD ID number')],
+      who: [{ v: 'thin', t: 'Young male, very sick' }, { v: 'ok', t: '28-year-old male, 80 kg', ok: true }, ID('SPC Dunn, DoD ID, 28-year-old male, 80 kg')],
       what: [{ v: 'clock', t: 'Cut his shin Saturday at 0600', clock: true }, { v: 'today', t: 'Cut his shin today' }, { v: 'ok', t: 'Cut his shin 5 days ago, worse since morning', ok: true }],
       findings: [{ v: 'ok', t: '6 cm cut, pus, redness spreading up the leg', ok: true }, { v: 'clean', t: '6 cm clean cut, no redness' }, { v: 'scrape', t: 'Small scrape, already healing' }],
       treated: [{ v: 'abx', t: 'On moxifloxacin for 5 days' }, { v: 'none', t: 'Nothing at all' }, { v: 'ok', t: 'Rinsed, saline lock, no earlier antibiotics', ok: true }],
@@ -561,7 +563,7 @@ export const FLOW = [
     why: 'PACE is Primary, Alternate, Contingency, Emergency. Your unit put the best line first. Check that a line is encrypted before any patient information goes over it (TE&O steps 2a and 2b).' },
   { id: 'mode', stage: 2, title: 'Choose how to reach them', how: 'Match it to the priority: a message can wait for an answer, a call cannot. Then think about what your line can carry.',
     why: 'Routine goes by message. Urgent, emergent or complicated problems need a live conversation. Sending the details ahead by message helps, but it never replaces the call and must not hold it up. Video is rarely needed (TE&O step 3; JTS CPG 94, pp. 7, 8 and 10).' },
-  { id: 'script', stage: 3, title: 'Fill in the call script', how: 'Fill in every line from what you found. Age and sex only, never a name or a grid. Say how long ago, not a clock time.',
+  { id: 'script', stage: 3, title: 'Fill in the call script', how: 'Fill in every line from what you found. Start with age and sex. Leave out his name and your grid. Say how long ago, not a clock time.',
     why: 'Wrong or missing details lead to wrong advice (JTS CPG 94, p. 7).' }, // CARE.whyBy.script is shown instead
   { id: 'photos', stage: 3, title: 'Pick the photos', for: ['routine'], how: 'Your teammate took five photos. Pick the two that help, and remove the location tags.',
     why: 'For a rash, send one photo from farther back and one close-up with a ruler. Keep faces and unique tattoos out, because they show who he is. Photos can also carry the exact location (JTS CPG 94, pp. 8 and 21).' },

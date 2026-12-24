@@ -50,6 +50,7 @@ export const ERRORS = {
   DERM_INTERVAL: E('M2', true, 'Wrong recheck interval', 'For this stable patient recheck every 15 minutes.'),
   DERM_INTERVAL_5: E('M2', false, 'Recheck set at 5 minutes', 'The task allows every 5 or 15 minutes. For a stable patient, this trainer teaches 15.'), // TE&O 2c allows 5 or 15 (D27)
   DERM_DISPOSITION: E('M3', true, 'Wrong disposition', 'Any red flag or abnormal vital sign means Provider Now. With none, minor care and return to duty.'),
+  DERM_SENT_HIGHER: E('M3', false, 'Sent higher than the protocol calls for', 'You may always send a patient higher if something worries you. Here the protocol calls for self-care.'), // Pam p. 8 para 15b, p. 12 (D33, D34)
   DERM_NO_REVIEW: E('M3', true, 'Self-care patient not reviewed with the supervising NCO', 'Review a self-care patient with your supervising NCO before they leave.'),
   DERM_RTD: E('M3', true, 'Return-to-duty instructions or follow-up wrong or incomplete', 'Tell the patient to come back if the treatment does not work, symptoms get worse, or new symptoms appear. No activity limits.'),
   DERM_DOC_MISSING: E('M4', true, 'Documentation incomplete', 'Fill in every field.'),
@@ -234,7 +235,8 @@ export const CARE = {
       DERM_RED_FLAG_MISSED: 'J-6 red flags: diabetes, a weakened immune system, and significant erosions, ulcers or bad odor.',
       DERM_TREATMENT: 'J-6: antifungal cream twice a day for one week, unless a red flag sends the patient to a provider now.',
       DERM_RELIEF: 'Keep feet clean and dry, change socks, wear ventilated shoes and alternate them, use antifungal powder daily, protect feet in public places, do not share shoes.',
-      DERM_DISPOSITION: "A J-6 red flag means Provider Now. With none, athlete's foot is self-care and return to duty.",
+      DERM_DISPOSITION: "A J-6 red flag means Provider Now. With none, athlete's foot is self-care and return to duty. A provider is always told before anyone is evacuated.",
+      DERM_SENT_HIGHER: 'No red flag and normal vital signs: J-6 calls for self-care and return to duty. On the job you may always send a patient higher if something worries you (ADTMC p. 12).',
     },
   },
   'J-9': {
