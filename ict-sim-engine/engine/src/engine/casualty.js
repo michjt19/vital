@@ -2,17 +2,8 @@
 // Visual: GPU-skinned mesh with skin / PT-uniform / hair / eye shading and effect uniforms (wound, blood, pallor, wet prep, puncture).
 // Validation: a CPU-skinned static collider + landmark queries, so hit math always matches what the learner sees.
 import { THREE, GLSL_NOISE } from './render.js';
-import { HUMAN_META, HUMAN_BUF } from '../assets/human.js';
+import { defaultBody } from './bodies.js';
 
-let DEC = null;
-function decode() {
-  if (DEC) return DEC;
-  const buf = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
-  const f16 = (b) => Float32Array.from(new Int16Array(buf(b)), (x) => x / 10000);
-  DEC = { pos: new Float32Array(buf(HUMAN_BUF.pos)), idx: new Uint16Array(buf(HUMAN_BUF.idx)), si: new Uint8Array(buf(HUMAN_BUF.si)), sw: new Uint8Array(buf(HUMAN_BUF.sw)), mask: new Uint8Array(buf(HUMAN_BUF.mask)), fs: f16(HUMAN_BUF.fs), fp: f16(HUMAN_BUF.fp), fh: f16(HUMAN_BUF.fh) };
-  return DEC;
-}
-export { decode as decodeHuman }; // shared with hands.js (rescuer hands cut from the same mesh)
 export const BONE_PART = (name) => (/upperarm|clavicle/.test(name) ? 'arm' : /lowerarm/.test(name) ? 'forearm' : /hand|thumb|index|middle|ring|pinky/.test(name) ? 'hand'
   : /thigh/.test(name) ? 'thigh' : /calf/.test(name) ? 'leg' : /foot|ball/.test(name) ? 'foot' : /head|neck/.test(name) ? 'head' : 'torso');
 
@@ -89,7 +80,7 @@ ${GLSL_NOISE}`)
 const R_MH = new THREE.Matrix4().set(0, -1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0, 0, 1); // MakeHuman rest -> world (supine): (x,y,z) -> (-y, z, -x)
 
 export function createCasualty(R, opts = {}) {
-  const D = decode(), meta = HUMAN_META;
+  const D = opts.body || defaultBody(), meta = D.meta; // another body has the same skeleton and faces, its own shape (bodies.js)
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(D.pos, 3));
   geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(D.si), 4));
@@ -200,7 +191,7 @@ export function createCasualty(R, opts = {}) {
   }
 
   return {
-    root, mesh, uniforms: u, bones: byName, meta, collider, dominantBones: dominant, hit, probe, probeN, section, landmark, fromCollider, jointWorld, vertexWorld, limbProfile, bakeCollider, animate, applyPose, blend, place,
+    root, mesh, uniforms: u, bones: byName, meta, idx: D.idx, collider, dominantBones: dominant, hit, probe, probeN, section, landmark, fromCollider, jointWorld, vertexWorld, limbProfile, bakeCollider, animate, applyPose, blend, place,
     dispose() { geo.dispose(); cgeo.dispose(); mesh.material.dispose(); mesh.skeleton?.dispose(); collider.material.dispose(); R.scene.remove(root); },
   };
 }

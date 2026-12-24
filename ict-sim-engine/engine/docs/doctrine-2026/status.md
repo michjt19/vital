@@ -2,6 +2,69 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-23: 0165, 0167, 0168 and 0239 merged to `master` together (NOT live)
+
+- One PR carries all four sick-call tasks and decisions D29 to D34. None is in `LIVE`, so soldiers do not get them yet.
+- **Live with this merge:** the skin task (0125) moves to version 0.5.0. Instruction says why each step matters, results show the learner's own order,
+  a self-care patient sent to the provider is noted, not a NO-GO (D34), and a truthful note no longer fails after a wrong treatment (D33).
+- **Public with this merge, although the tasks are off:** the ADTMC C, I and L-2 pages, seven JTS CPG 94 pages and the second patient's model files.
+- **Still waiting:** Sam plays the four tasks. Each then goes live on its own: add it to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR.
+- The "local branch" and "waiting to merge" lines in the four entries below are history: that work is all on `master` now.
+- The 0120 and 0122 drafts and source packs are still local only, until their licensing wording fix.
+- The local preview starts from `.claude/launch.json` (`vital-preview`, port 3400) with the skin task and these four switched on.
+
+## 2026-12-23: 081-68W-0239 Gastrointestinal Complaint built, waiting for Sam to play it (NOT live)
+
+- **2026-12-23, later:** Sam delegated the open questions in D31 and D32. Rulings: D33. Then the rest of D29 and all of D30, and the skin task's grading: D34. Still waiting: Sam plays the four tasks.
+- Three patients (D32): A diarrhea in a cook (bismuth, self-care), B belly pain that could be appendicitis (hold treatment, Provider Now), C vomiting
+  with dehydration (IV fluids, Provider Now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`. Sam has not
+  played it.
+- Reviewed by the medic trainer, compliance, consistency and code reviewers; fixes are in. Where the trainer wanted a softer or stricter grade, it is a
+  question in D32 (10-14), settled by D33.
+- The skin task (live) and the gynecological task failed a truthful note after a wrong treatment was followed by another. Fixed on this branch (D33); the
+  live site keeps the old behavior until this merges. The same goes for the skin task's self-care patient sent higher, now noted (D34).
+- New in 3D: a stethoscope on the belly, and an IV line that stays in his arm when he lies back or sits up (`src/engine/caseiv.js`).
+- Local branch `gi-0239`, on top of `dental-0168`, which is on top of `tele-0167` and the gyn-0165 work.
+- The shared sick-call player gained optional wording settings and a tray item that can be used on the belly. The IV line moved out of
+  `casewound.js` so two tasks can share it. Skin, gynecological, telemedicine and dental grading, wording and records unchanged.
+- To go live after Sam's approval: add `gi-0239` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
+  fourteen ADTMC pages (settled, D33) and the seven JTS guideline pages (settled, D34).
+
+## 2026-12-22: 081-68W-0168 Treat Dental Emergencies built, waiting for Sam to play it (NOT live)
+
+- Three patients (D31): A lost filling (temporary filling, routine visit), B infected wisdom tooth (antibiotic, evacuate now), C broken jaw with a
+  knocked-out tooth (bleeding first, tooth in milk or saline, evacuate now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`.
+  Questions for Sam: end of D31.
+- Reviewed by the medic trainer, compliance, consistency and code reviewers; fixes are in. Where a reviewer wanted a stricter rule without a clear
+  source, it is noted for now and listed in D31 (questions 11-13).
+- New in 3D: the patient opens his own mouth (`src/engine/casemouth.js`), with teeth, gums, tongue and what is wrong in it.
+- Local branch `dental-0168`, on top of `tele-0167`, which is on top of the gyn-0165 work.
+- The shared sick-call player gained optional settings (where an item counts, close-up screens, text cards in the reference pop-up). Skin,
+  gynecological and telemedicine grading, wording and records unchanged.
+- To go live after Sam's approval: add `dental-0168` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
+  two ADTMC dental pages, live or not (settled, D33).
+
+## 2026-12-22: 081-68W-0167 Employ Telemedicine built, waiting for Sam to play it (NOT live)
+
+- Three patients (D30): A routine rash (message with photos), B urgent leg wound (phone, Primary down), C emergent sepsis (phone now, two lines
+  down). Instruction and Evaluation both work. `verified: false`; not in `LIVE`. Questions for Sam: end of D30.
+- Local branch `tele-0167`, on top of the gyn-0165 work, so changes asked for there may carry over.
+- The shared sick-call player can now take a task's own screens and reference book. Skin and gynecological grading, wording and records unchanged.
+  One fix reaches them: in Instruction each new step now opens at its top instead of keeping the last step's scroll position.
+- To go live after Sam's approval: add `tele-0167` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes the
+  seven guideline page images, live or not, which is settled (D34).
+
+## 2026-12-22: 081-68W-0165 Gynecological Complaint built, waiting for Sam to play it (NOT live)
+
+- Three patients (D29): A period cramps (I-3, self-care), B positive test with left-sided pain (I-2, Provider Now), C infection with a fever
+  (I-4, Provider Now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`.
+- Reviewed by the medic trainer, compliance, consistency and code reviewers; fixes are in. Open questions for Sam: end of D29.
+- Changes the live skin task will get when this ships (version 0.5.0; grading and saved records unchanged): why / still to do / what this means
+  in Instruction, the learner's own order in the results, keyboard placement of items, his eyes and brows.
+- To go live after Sam's approval: add `gyn-0165` to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR. Merging also publishes her
+  model files and the I pages.
+- Later: more findings to choose from in the note; a chaperone and provider who can be seen.
+
 ## 2026-12-16: 081-000-0037 Treat a Patient With Chest Injury shipped
 
 - Live (v1, D21): left chest GSW, seal, tension after the seal, burp, needle decompression, circulation (not in shock), DD 1380.

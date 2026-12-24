@@ -42,7 +42,7 @@ with sync_playwright() as p:
     check('records: empty state + reference-only copy', 'No entries yet' in pg.inner_text('#recVal') and 'not official validation records' in pg.inner_text('#recValCard'))
     check('records: no retired (cat:) tasks offered', pg.locator('#vIct option[value^="cat:"]').count() == 0)
     check('records: 32 SL1 ICTs offered in the "ICTs (Skill Level 1)" group', pg.locator('#vIct optgroup[label="ICTs (Skill Level 1)"] option').count() == 32)
-    check('records: packaged ICT offered under its package id, others as ictl:<number>', pg.locator('#vIct option[value="io-0238"]').count() == 1 and pg.locator('#vIct option[value="mh-0125"]').count() == 1 and pg.locator('#vIct option[value="ci-0037"]').count() == 1 and pg.locator('#vIct option[value^="ictl:"]').count() == 28 and pg.locator('#vIct option[value="derm-0125"]').count() == 1
+    check('records: packaged ICT offered under its package id, others as ictl:<number>', pg.locator('#vIct option[value="io-0238"]').count() == 1 and pg.locator('#vIct option[value="mh-0125"]').count() == 1 and pg.locator('#vIct option[value="ci-0037"]').count() == 1 and pg.locator('#vIct option[value^="ictl:"]').count() == 24 and pg.locator('#vIct option[value="derm-0125"]').count() == 1 and pg.locator('#vIct option[value="gyn-0165"]').count() == 1 and pg.locator('#vIct option[value="tele-0167"]').count() == 1 and pg.locator('#vIct option[value="dental-0168"]').count() == 1 and pg.locator('#vIct option[value="gi-0239"]').count() == 1
           and pg.inner_text('#vIct option[value="ictl:081-000-0127"]') == '081-000-0127 Treat an Open Abdominal Wound')
     check('records: Additional skills group', sorted(pg.eval_on_selector_all('#vIct optgroup[label="Additional skills (Non-ICTs)"] option', 'els=>els.map(e=>e.value)')) == ['skill-ncd', 'skill-tourniquet'])
     pg.click('#vSave'); check('validate: task required', pg.inner_text('#vMsg') == 'Choose a task.')
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     check('past expiration shows Expired immediately', 'Expired' in pg.inner_text('#recVal'))
     # edit first entry
     pg.click('[data-val-edit="v1"]'); check('edit: form filled', pg.input_value('#vExp') == D(20) and pg.inner_text('#vSave') == 'Save changes')
-    pg.fill('#vExp', D(200)); pg.click('#vSave'); pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry updated.'", timeout=5000)
+    pg.fill('#vExp', D(200)); pg.click('#vSave'); pg.wait_for_function("()=>document.getElementById('vMsg').textContent==='Entry updated.'&&document.getElementById('recVal').innerText.includes('Current')", timeout=5000)  # the list re-renders after the message
     check('edit: PATCH applied, now Current', st['log'][-1][0] == 'PATCH' and 'Current' in pg.inner_text('#recVal'), st['log'][-1])
     # Home card: only the expired one is within 60 days now
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dVal:not([hidden])', timeout=10000)

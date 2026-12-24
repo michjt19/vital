@@ -94,9 +94,10 @@ out = out.replace('content="__CSP__"', () => `content="${CSP}"`); // the meta si
 fs.writeFileSync(`${OUT}/ict_sim_engine.html`, out);
 // files the app fetches from its own site
 fs.mkdirSync(`${OUT}/assets`, { recursive: true });
-fs.copyFileSync('src/assets/patient.json', `${OUT}/assets/patient.json`);
+for (const f of ['patient.json', 'patient-f.json', 'human-f.json']) fs.copyFileSync(`src/assets/${f}`, `${OUT}/assets/${f}`); // 3D patients (patientskin.js, bodies.js)
 fs.copyFileSync('src/assets/patient-cutout.webp', `${OUT}/assets/patient-cutout.webp`); // landing and About banners: a still of our own 3D patient
 fs.cpSync('src/assets/adtmc', `${OUT}/assets/adtmc`, { recursive: true }); // ADTMC page images (algoview.js)
+fs.cpSync('src/assets/jts', `${OUT}/assets/jts`, { recursive: true }); // pages of the public JTS telemedicine guideline (algoview.js)
 console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`, `· CSP ${scriptHashes.length} script hash(es)`);
 
 // Write index.html redirect so GitHub Pages root resolves to the engine

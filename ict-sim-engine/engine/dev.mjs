@@ -106,9 +106,10 @@ http.createServer((req, res) => {
     });
     return;
   }
-  if (req.url === '/assets/patient.json') {
+  const model = /^\/assets\/(patient\.json|patient-f\.json|human-f\.json)$/.exec(req.url); // 3D patients
+  if (model) {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(fs.readFileSync('src/assets/patient.json'));
+    res.end(fs.readFileSync(`src/assets/${model[1]}`));
     return;
   }
   if (req.url === '/assets/patient-cutout.webp') { // landing and About banners
@@ -116,10 +117,10 @@ http.createServer((req, res) => {
     res.end(fs.readFileSync('src/assets/patient-cutout.webp'));
     return;
   }
-  const page = /^\/assets\/adtmc\/(j-\d+-(?:algorithm|instructions)\.webp)$/.exec(req.url); // ADTMC page images
-  if (page && fs.existsSync(`src/assets/adtmc/${page[1]}`)) {
+  const page = /^\/assets\/(adtmc\/[cijl]-\d+-(?:algorithm|instructions)\.webp|jts\/cpg94-\d+\.webp)$/.exec(req.url); // pages of the ADTMC pamphlet and the JTS guideline
+  if (page && fs.existsSync(`src/assets/${page[1]}`)) {
     res.writeHead(200, { 'Content-Type': 'image/webp' });
-    res.end(fs.readFileSync(`src/assets/adtmc/${page[1]}`));
+    res.end(fs.readFileSync(`src/assets/${page[1]}`));
     return;
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
