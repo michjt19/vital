@@ -7,6 +7,8 @@ Running list of what is shipped, in progress and waiting on Sam. Newest first.
 - Three patients (D31): A lost filling (temporary filling, routine visit), B infected wisdom tooth (antibiotic, evacuate now), C broken jaw with a
   knocked-out tooth (bleeding first, tooth in milk or saline, evacuate now). Instruction and Evaluation both work. `verified: false`; not in `LIVE`.
   Questions for Sam: end of D31.
+- Reviewed by the medic trainer, compliance, consistency and code reviewers; fixes are in. Where a reviewer wanted a stricter rule without a clear
+  source, it is noted for now and listed in D31 (questions 11-13).
 - New in 3D: the patient opens his own mouth (`src/engine/casemouth.js`), with teeth, gums, tongue and what is wrong in it.
 - Local branch `dental-0168`, on top of `tele-0167`, which is on top of the gyn-0165 work.
 - The shared sick-call player gained optional settings (where an item counts, close-up screens, text cards in the reference pop-up). Skin,
