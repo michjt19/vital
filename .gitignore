@@ -25,11 +25,6 @@ Thumbs.db
 # Superpowers workspace (scratch, recoverable from git log)
 .superpowers/
 
-# Web app env
-web/.env.local
-
-ict-sim-engine/tests/out/
-
 # Tool output / local artifacts (not source)
 .playwright-mcp/
 screenshots/

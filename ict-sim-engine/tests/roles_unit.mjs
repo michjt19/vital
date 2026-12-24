@@ -20,7 +20,6 @@ test('view as Soldier: admin hides admin tools, keeps the switch', () => {
   assert.deepEqual(R.navVisibility(adm, 'soldier'), { admin: false, viewSwitch: true, soldierView: true });
   assert.deepEqual(R.navVisibility(adm, 'admin'), { admin: true, viewSwitch: true, soldierView: false });
   assert.deepEqual(R.navVisibility(adm, 'bogus'), { admin: true, viewSwitch: true, soldierView: false });
-  assert.deepEqual(R.VIEW_AS, ['admin', 'soldier']);
 });
 test('view as Soldier means nothing to a non-admin', () => {
   for (const st of [R.rolesState([]), R.rolesState(null)]) assert.deepEqual(R.navVisibility(st, 'soldier'), { admin: false, viewSwitch: false, soldierView: false });

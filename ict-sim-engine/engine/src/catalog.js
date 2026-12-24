@@ -72,9 +72,3 @@ const LIVE = ['derm-0125', 'gyn-0165', 'tele-0167', 'dental-0168', 'gi-0239'];
 export const ACTIVE_PACKAGES = typeof __ALL_TASKS__ !== 'undefined' && __ALL_TASKS__
   ? ['derm-0125', 'gyn-0165', 'tele-0167', 'dental-0168', 'gi-0239', 'io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd']
   : typeof __PREVIEW__ !== 'undefined' && __PREVIEW__.length ? __PREVIEW__ : LIVE;
-
-// Body regions → normalized hotspot positions on the holographic figure (x lateral, y height 0..1.8 m)
-export const REGIONS = {
-  head: [0, 1.62, 0.08], chest: [0.08, 1.32, 0.12], torso: [0, 1.15, 0.12], pelvis: [0, 0.95, 0.1], shoulder: [0.2, 1.42, 0.05],
-  arm: [0.27, 1.22, 0.02], forearm: [0.33, 0.98, 0.05], hand: [0.36, 0.78, 0.05], thigh: [0.1, 0.68, 0.1],
-};

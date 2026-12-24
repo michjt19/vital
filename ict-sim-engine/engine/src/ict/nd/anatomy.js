@@ -58,8 +58,7 @@ export function calibrate(cas) {
   return AN;
 }
 
-// Which accepted site (if any) a point is at, within r metres.
-export function siteAt(p, r) { let best = null; for (const [k, s] of Object.entries(AN.sites)) { const d = dist(p, s.pos); if (d <= r && (!best || d < best.d)) best = { key: k, d }; } return best; }
+// The accepted site nearest to a point.
 export const nearestSite = (p) => Object.entries(AN.sites).map(([k, s]) => ({ key: k, d: dist(p, s.pos), s })).sort((a, b) => a.d - b.d)[0];
 export const onRightChest = (p) => p[2] > AN.midZ + 0.02;
 // Medial to the nipple line (toward the sternum/heart) on the right chest.

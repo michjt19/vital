@@ -2,7 +2,7 @@
 
 These steps can't be done from code. Do them in order within each section. Dashboard labels change from time to time: if a label differs slightly, search the settings page for the quoted words.
 Project: Supabase `sebunpcvjeccozxsxgbq` (VITAL Platform, us-east-2) · GitHub `michjt19/vital`.
-Finding IDs refer to `SECURITY_AUDIT.md`.
+Finding IDs refer to `SECURITY_AUDIT.md`. Section 0 (the December 2026 security deploy) was finished on 2026-12-13 and removed; the other sections keep their numbers.
 
 > **Immediate rotation needed? No.** No `service_role` key, `sb_secret_` key, JWT secret or token was found in the repo or its history.
 
@@ -24,28 +24,10 @@ Done by Claude on the owner's instruction:
 Still open:
 - Optional, yours only (account security): MFA on your Supabase and GitHub accounts (§1.11, §2.6); JWT signing-key migration (§1.8); rate-limit review (§1.4).
 
-## 0. Deploy the Phase 2 changes (do these together, in this order)
-
-Branch `security-hardening` is committed locally and **not pushed**. When you are ready:
-
-1. **Apply the four migrations** (Supabase → SQL Editor, or `supabase db push`), in file order:
-   `20261213071121_account_approval.sql` → `20261213071143_audit_log.sql` → `20261213071200_grants_hardening.sql` → `20261213071601_events_integrity.sql`.
-   They were dry-run against the live database inside a rolled-back transaction (all statements succeeded, nothing persisted).
-   Existing accounts (today: just you) are marked **approved**, so nobody is locked out.
-   *If you apply them through the dashboard or the MCP tool*, Supabase stamps each with the apply time: rename the files to the recorded versions afterwards (`docs/OPERATIONS.md` §3).
-2. **Verify:** paste `supabase/tests/security_rls.sql` into the SQL editor and run it. It runs 38 checks as test users and **always ends with an error on purpose** (so nothing persists). The error text, `RLS REPORT (rolled back)`, lists every check: all 38 lines must start with `PASS`. Then **Advisors → Security Advisor**: expect only the known SECURITY DEFINER warnings.
-3. **Password minimum 12** (§1.3) — same sitting, so server and app agree.
-4. **Push the branch / merge** (when you say so) → the site redeploys with the new app.
-5. **Redeploy the Edge Function** `validation-reminders` (constant-time secret check, VITAL-21): `supabase functions deploy validation-reminders --no-verify-jwt`, or Dashboard → Edge Functions → validation-reminders → Deploy a new version from `supabase/functions/validation-reminders/index.ts`.
-6. **Approve new people:** sign in → **Admin → Account requests**. New sign-ups wait under *Pending*; the Admin item in the sidebar shows how many. Check the email and name against who you expect, then Approve or Deny. Approved accounts can later be **Suspended** (their access stops at once). You cannot change your own account's status.
-   To see the same list in SQL: `select * from public.account_status order by requested_at desc;`
-
----
-
 ## 1. Supabase — Authentication (VITAL-10)
 
 ### 1.1 Confirm email — **Deferred** (owner decision 2026-12-12)
-Leave **"Confirm email" OFF** for now. In-app admin approval (§0.6) replaces it as the identity check: an unapproved account can sign in but sees and stores nothing on the server. Turning confirmation on later needs working email delivery first (§1.2).
+Leave **"Confirm email" OFF** for now. In-app admin approval replaces it as the identity check: an unapproved account can sign in but sees and stores nothing on the server. To approve people: sign in → **Admin → Account requests**, check the email and name against who you expect, then Approve or Deny. An approved account can later be **Suspended** (its access stops at once). You cannot change your own account's status. Turning confirmation on later needs working email delivery first (§1.2).
 
 ### 1.2 Custom SMTP — **Deferred** (no email work for now)
 Not needed while confirmation is off. Kept for later: Supabase's built-in mailer only delivers to members of your Supabase organization, and Resend's free tier needs a domain you own; the no-cost route is a dedicated Gmail account with 2-Step Verification and an **App password**, configured under **Authentication → Emails → SMTP Settings** (`smtp.gmail.com`, port `465`). The same channel could later send you a notice when someone requests access.
@@ -56,10 +38,9 @@ Dashboard → **Authentication → Sign In / Providers → Email** (password sec
 - **Minimum password length: 12**
 - Password requirements: **No required characters** (NIST SP 800-63B: length and a blocklist, not composition rules — the app's hint suggests a short phrase).
 - **"Prevent use of leaked passwords"**: Pro-plan only, so **skipped** (decision D-d). The app now enforces 12 characters plus an offline blocklist of common and context words (`src/authmsg.js`).
-- **Do this in the same sitting as the deploy** (§0.3): the currently deployed app still says "Min. 8".
 
 ### 1.4 Rate limits (no CAPTCHA, decision D-e)
-CAPTCHA is **not** enabled: Turnstile and hCaptcha require a third-party script at runtime, which breaks the offline, no-external-resources rule and the strict CSP. Leave **Authentication → Attack Protection → CAPTCHA** OFF.
+CAPTCHA is **not** enabled: Turnstile and hCaptcha require a third-party script at runtime, which breaks the no-third-party-hosts rule and the strict CSP. Leave **Authentication → Attack Protection → CAPTCHA** OFF.
 **Authentication → Rate Limits**, set:
 - Sign-ups and sign-ins (per 5 min per IP): **10**. Note that a whole training room behind one government NAT shares one IP; raise to 30 if a class gets blocked.
 - Token refreshes (per 5 min per IP): leave default.
@@ -200,6 +181,6 @@ Results as of 2026-12-12 are summarised in `SECURITY_AUDIT.md` §4 A.
   openssl s_client -connect sebunpcvjeccozxsxgbq.supabase.co:443 -servername sebunpcvjeccozxsxgbq.supabase.co </dev/null 2>/dev/null | grep -E "^ +[0-9]+ s:|a:PKEY"
   openssl s_client -connect michjt19.github.io:443 -servername michjt19.github.io </dev/null 2>/dev/null | grep -E "^ +[0-9]+ s:|a:PKEY"
   ```
-- **Monthly:** Supabase → **Advisors → Security Advisor**; resolve new warnings. The "authenticated can execute SECURITY DEFINER" warnings for `admin_list_accounts`, `admin_review_account` and `admin_audit_log` are intended: each refuses non-admins inside the function.
+- **Monthly:** Supabase → **Advisors → Security Advisor**; resolve new warnings. The "authenticated can execute SECURITY DEFINER" warnings for `admin_list_accounts`, `admin_review_account` and `admin_audit_log` are intended: each refuses non-admins inside the function. So is the one for `delete_my_account`: it deletes only the caller's own account.
 - **Quarterly:** review who holds the admin role (query 3.9) and the audit log.
 - **On any suspected leak:** Project Settings → API Keys → roll the affected key; Edge Functions → Secrets → update; Vault → rotate `validation_reminders_cron_secret` and update the Edge Function `CRON_SECRET` to match.

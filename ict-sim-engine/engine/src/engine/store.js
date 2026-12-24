@@ -12,13 +12,12 @@ export const legacyUuid = (ev) => `legacy:${ev.ts}:${ev.type}:${ev.ict ?? ''}`;
 export { DUE_SOON_DAYS };
 
 // ---------- event validation (SECURITY_AUDIT.md VITAL-12, VITAL-05) ----------
-// wellFormed: what a backup may bring onto this device. Structural only, so every genuine old backup still restores.
+// wellFormed: the structural check every record must pass before it can be sent.
 // sendable: what the server accepts (mirrors the CHECK constraints in migration 20261213071601_events_integrity.sql);
 // a record that is well-formed but not sendable stays on this device and is counted in the sync status, never dropped.
 export const EVENT_TYPE_RE = /^[a-z][a-z0-9_.-]{0,47}$/;
 export const EVENT_MAX_CHARS = 12000;          // server allows 16384 bytes of payload; margin for multi-byte text
 export const SERVER_MIN_TS = 1577836800000;    // 2020-01-01, matches the server constraint
-export const BACKUP_MAX_BYTES = 25 * 1024 * 1024, BACKUP_MAX_EVENTS = 100000;
 const str = (v, max) => v === undefined || v === null || (typeof v === 'string' && v.length <= max);
 export function wellFormed(e) {
   if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
@@ -105,19 +104,5 @@ export function createStore(bus, { cycleDays = () => null } = {}) {
     get events() { return mem.events; }, get view() { return view(); }, get persistent() { return persistent; },
     reset() { mem.events = []; touch(); save(); bus.emit('store:reset'); },
     get recovered() { return recovered; },
-    // notice: added field (format is append-only; restore ignores it). VITAL-28.
-    backup() { return { format: 'ictse-backup', schema: SCHEMA, exported: new Date().toISOString(), notice: RECORD_NOTICE, learner: mem.learner, events: mem.events }; },
-    // Merge a backup into this device: de-duplicates by uuid (legacy key for old events), keeps chronological order, renumbers ids.
-    // report (optional) receives { rejected }: records that failed validation and were not imported (shown to the user).
-    restore(b, report = {}) {
-      if (!b || typeof b !== 'object' || b.format !== 'ictse-backup' || b.schema !== SCHEMA || !Array.isArray(b.events)) throw new Error('Not a VITAL backup (or from an incompatible version).');
-      if (b.events.length > BACKUP_MAX_EVENTS) throw new Error(`Backup has more than ${BACKUP_MAX_EVENTS} records; it was not restored.`);
-      const ok = b.events.filter(wellFormed);
-      report.rejected = b.events.length - ok.length;
-      const added = mergeEvents(ok.map((e) => ({ ...e })));
-      const text = (v) => (typeof v === 'string' ? v.slice(0, 80) : '');
-      if (!mem.learner.name && text(b.learner?.name)) mem.learner = { ...mem.learner, name: text(b.learner.name), unit: text(b.learner.unit) };
-      save(); bus.emit('store:learner'); return added;
-    },
   };
 }

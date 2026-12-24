@@ -1,5 +1,7 @@
 # Simple ICT Simulations: Windlass First — Implementation Plan
 
+> **Status (2026-12-23):** paused. The rebuild moved to the sick-call tasks first (D23); no `mh-0125-preview` package exists in the app today.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A windlass-tourniquet run of 081-000-0125 in the new simple format, both modes, playable locally by Sam.

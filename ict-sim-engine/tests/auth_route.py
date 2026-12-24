@@ -1,10 +1,10 @@
 """auth_route.py — verifies the built HTML gates the app when session is null.
 Run from repo root: python ict-sim-engine/tests/auth_route.py
 """
-import sys, os, pathlib
+import sys, pathlib
 from playwright.sync_api import sync_playwright
 
-html_path = pathlib.Path('ict-sim-engine/engine/dist/ict_sim_engine.html').resolve()
+html_path = pathlib.Path(__file__).resolve().parent.parent / 'engine' / 'dist' / 'ict_sim_engine.html'
 file_url = html_path.as_uri() + '#dashboard'
 
 with sync_playwright() as p:

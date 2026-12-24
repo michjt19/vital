@@ -7,7 +7,7 @@ import { createCasualty } from '../../engine/casualty.js';
 import { MAT, rbox, webbingMaterial, windlassRod, windlassClip, DEVICE_MODELS } from '../../engine/devices.js';
 import * as AN from './anatomy.js';
 import { VARIANTS, IN } from './config.js';
-import { bleedFrac, tBleed } from './model.js';
+import { bleedFrac } from './model.js';
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 export function createScene(R) {

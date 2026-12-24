@@ -1,7 +1,7 @@
 # catalog_ui.py — Task catalog shows only delivered ICTs for the profile MOS (68W is the only MOS for now);
 # no MOS → prompt only. Dashboard has no task map and no "Progress by MOS" card.
 # Mocked Supabase REST (no network). Run after a build: python ict-sim-engine/tests/catalog_ui.py
-import json, os, sys
+import os, sys
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))

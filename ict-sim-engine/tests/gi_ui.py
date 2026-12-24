@@ -1,6 +1,6 @@
 # gi_ui.py — 081-68W-0239 in the all-tasks test build, over a local web server (patient pictures are files the app fetches).
 # Run via: bash ict-sim-engine/tests/check.sh gi_ui.py
-import os, re, sys, json, functools, threading, http.server
+import os, sys, functools, threading, http.server
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 sys.stdout.reconfigure(encoding='utf-8')

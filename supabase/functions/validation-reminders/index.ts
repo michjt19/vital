@@ -1,5 +1,5 @@
 // validation-reminders — Phase 3.5 daily email reminders for Soldier-reported ICT expirations (30 and 7 days out).
-// Deployed with --no-verify-jwt (guarded by CRON_SECRET instead); scheduled daily by migration 20261212000010.
+// Deployed with --no-verify-jwt (guarded by CRON_SECRET instead); scheduled daily by migration 20261212212238.
 // Sends nothing until these Edge Function secrets exist:
 //   RESEND_API_KEY   — Resend API key
 //   REMINDER_FROM    — verified sender, e.g. "VITAL <reminders@your-domain>"
@@ -22,6 +22,11 @@ const DAYS = [30, 7];
 const ALIASES: Record<string, string> = { 'io-0237': 'io-0238', 'tq-tfc': 'skill-tourniquet', 'nd-ncd': 'skill-ncd' };
 const SKILL_IDS = ['skill-tourniquet', 'skill-ncd'];
 const NAMES: Record<string, string> = {
+  'derm-0125': '081-68W-0125 Treat a Patient With Dermatological Complaint',
+  'gyn-0165': '081-68W-0165 Treat a Patient with Gynecological Complaint',
+  'tele-0167': '081-68W-0167 Employ Telemedicine',
+  'dental-0168': '081-68W-0168 Treat Dental Emergencies',
+  'gi-0239': '081-68W-0239 Treat a Patient With Gastrointestinal Complaint',
   'io-0238': '081-000-0238 Place an Intraosseous Device',
   'mh-0125': '081-000-0125 Treat Massive Hemorrhage',
   'ci-0037': '081-000-0037 Treat a Patient With Chest Injury',

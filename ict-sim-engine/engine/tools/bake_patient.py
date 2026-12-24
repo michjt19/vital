@@ -8,7 +8,7 @@ Data: MPFB2 as in bodyshape.py, and makehuman_system_assets_cc0.zip (files2.make
 sha256 b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107).
 Needs numpy; textures are resized with the Chromium that Playwright (the test runner) already installs.
 """
-import argparse, base64, io, json, pathlib
+import argparse, base64, json, pathlib
 import numpy as np
 from playwright.sync_api import sync_playwright
 from bodyshape import apply_shape

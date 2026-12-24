@@ -1,6 +1,11 @@
 # VITAL Platform Roadmap — Design Document
 
-**Status:** Pending approval · **Date:** 2026-12-11 · **Owner:** Sam Casner
+**Status:** History, no longer the plan · **Date:** 2026-12-11 · **Owner:** Sam Casner
+
+> **Read this first (2026-12-23).** Kept because applied migrations and the security audit cite it. Much of it has since changed: trainer and
+> leadership features were removed (2026-12-13), the single offline file and the backup file were retired, and the task list is now the 32 SL1 ICTs.
+> What holds today: `CLAUDE.md`, and `decisions.md` and `status.md` in `ict-sim-engine/engine/docs/doctrine-2026/`.
+
 **Rule:** This document describes the full build arc from today's foundation to the DHA Fellowship end state and beyond. Each phase is a self-contained work package. Phases do not need to be approved together — each phase gets its own writing-plans invocation before any code is written.
 
 ---

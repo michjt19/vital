@@ -60,9 +60,6 @@ def skip_to_end(pg):
     for _ in range(80):
         if not pg.evaluate("()=>__ICT.S.running"): return
         pg.keyboard.press('d'); pg.click('#dbgSkip'); pg.keyboard.press('d'); pg.wait_for_timeout(100)
-def settle(pg, seconds):
-    # move the scenario clock on, as the in-app "keep holding" button does (test shortcut for waiting)
-    pg.evaluate("s=>{__ICT.S.simTime+=s}", seconds); pg.wait_for_timeout(150)
 
 # ---------- shared phases ----------
 def sweep_and_shock(pg):

@@ -5,7 +5,7 @@ Run from repo root, after a build: python ict-sim-engine/tests/auth_scroll.py
 import os, sys, pathlib
 from playwright.sync_api import sync_playwright
 
-URL = os.environ.get('ICT_URL', pathlib.Path('ict-sim-engine/engine/dist/ict_sim_engine.html').resolve().as_uri())
+URL = os.environ.get('ICT_URL', (pathlib.Path(__file__).resolve().parent.parent / 'engine' / 'dist' / 'ict_sim_engine.html').as_uri())
 SIZES = ((1366, 650), (1280, 480), (375, 667), (1440, 1000))
 SCREENS = {'landing': ('.vp-wm', '#landingNotice'), 'privacy': ('.vp-wm', '#infoAccess'), 'login': ('.auth-card__kicker', '#loginToRegister'), 'register': ('.auth-card__kicker', 'main button >> nth=-1')}
 fails = []

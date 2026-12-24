@@ -35,8 +35,6 @@ html[data-theme=light]{
   --text-2:#55534D;
   --text-3:#6E6B63;
   --accent:#B38600;
-  --accent-2:#9A7300;
-  --accent-ink:#FFFFFF;
   --accent-text:#7A5B00;
   --accent-soft:#FBF3DC;
   --logo-accent:#B38600;
@@ -55,7 +53,7 @@ html[data-theme=light]{
 html[data-theme=dark]{
   --bg:#0b0e12;--bg-2:#0f1318;--surface:#141920;--surface-2:#192029;--raised:#1e2631;--hover:#222b37;
   --border:#252e3a;--border-2:#334051;--text:#e9edf2;--text-2:#aab4c0;--text-3:#7f8a97;
-  --accent:#f2b705;--accent-2:#ffcf3d;--accent-ink:#1b1500;--accent-text:#f6c632;--accent-soft:rgba(242,183,5,.12);
+  --accent:#f2b705;--accent-text:#f6c632;--accent-soft:rgba(242,183,5,.12);
   --logo-accent:#F2B705;
   --sage:#1F2C27;--sage-ink:#DCE8E2;--sage-text:#C2D1CA;
   --primary:#e9edf2;--primary-hover:#ffffff;--primary-ink:#141920;
@@ -72,7 +70,6 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:var(-
 h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance;font-family:var(--font-display)}
 a{color:var(--accent-text)}
 .mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.tnum{font-variant-numeric:tabular-nums}
 
 /* ── Buttons ── */
 button,.cta,.ghostbtn,.btn{
@@ -247,7 +244,6 @@ body.in-ict #shell,body.in-ict .skip{display:none}
     <p class="navgrp">Support</p>
     <nav class="nav" aria-label="Support">
       <a href="#help" data-nav="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Help &amp; tutorials</a>
-      <a href="#instructor" data-nav="instructor"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6.5V12c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6.5z"/><path d="M9 12l2 2 4-4"/></svg>Instructor</a>
       <a href="#admin" data-nav="admin" id="navAdmin" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6"/><path d="M17 11.5h5M19.5 9v5"/></svg>Admin<span class="navcount" id="navAdminCount" hidden></span></a>
     </nav>
     <nav class="nav navacct" aria-label="Account">
@@ -280,13 +276,13 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 #dRing .trk{fill:none;stroke:var(--border);stroke-width:10}#dRing .val{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .6s}
 .ringtxt{position:absolute;inset:0;display:grid;place-items:center;align-content:center;text-align:center}.ringtxt b{font:700 32px/1 var(--font-display);font-variant-numeric:tabular-nums}.ringtxt span{font-size:12px;color:var(--text-3);margin-top:4px}
 .readiness h2{font-size:16px}.readiness p{margin:6px 0 0;color:var(--text-2);font-size:14px}
-#dKpis{grid-column:span 12;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}#dKpis.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+#dKpis{grid-column:span 12;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}#dKpis.six{grid-template-columns:repeat(6,minmax(0,1fr))}#dKpis.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .confq{margin:12px 0 4px}.confq p{margin:0 0 8px;font-size:14px}.confq small{color:var(--text-3)}.confq .seg button{min-width:44px}
 .kpi{padding:18px 20px;border-radius:var(--r-xl)}.kpi small{display:block;font-size:13px;color:var(--text-2);font-weight:500}
 .kpi b{display:block;font:700 28px/1.15 var(--font-display);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}.kpi b i{font-style:normal;font-size:15px;color:var(--text-3);margin-left:3px;font-weight:600}
 .kpi span{font-size:13px;color:var(--text-3)}
 .kpi.alert b{color:var(--warn)}
-.d-act{grid-column:span 12}.d-game{grid-column:span 12}.d-val{grid-column:span 12}.vlist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.vlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}.vlist li small{display:block;color:var(--text-2)}.vlist li>span{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent,var(--info));text-decoration:underline;font:inherit;cursor:pointer}.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}.issues li{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}.issues p{margin:0 0 4px}.inote{white-space:pre-wrap;overflow-wrap:anywhere}.trlb{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
+.d-act{grid-column:span 12}.d-game{grid-column:span 12}.d-val{grid-column:span 12}.vlist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.vlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}.vlist li small{display:block;color:var(--text-2)}.vlist li>span{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent,var(--info));text-decoration:underline;font:inherit;cursor:pointer}.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}.issues li{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}.issues p{margin:0 0 4px}.inote{white-space:pre-wrap;overflow-wrap:anywhere}
 .gamerow{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center;margin-bottom:8px}.streak{display:flex;align-items:baseline;gap:8px}.streak .flame{font-size:26px}.streak b{font-size:34px;font-weight:700;line-height:1}.streak small,.week small{color:var(--text-2);font-size:13px}
 .week{display:flex;gap:14px;align-items:center}.week svg{width:64px;height:64px}.week .trk{fill:none;stroke:var(--surface-2);stroke-width:8}.week .val{fill:none;stroke:var(--go);stroke-width:8;stroke-linecap:round}.week b{display:block;font-size:18px}
 .badgeshelf{list-style:none;padding:0;margin:8px 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.badgeshelf li{justify-self:stretch;width:auto;display:grid;grid-template-columns:22px 1fr;gap:0 8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);color:var(--text-3)}
@@ -302,7 +298,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .orient{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--surface)}
 .orient .oi{width:48px;height:48px;border-radius:var(--r-lg);background:var(--info-soft);color:var(--info);display:grid;place-items:center;flex:none}
 .orient div{flex:1 1 280px}.orient h2{font-size:16px}.orient p{margin:4px 0 0;color:var(--text-2);font-size:14px}
-@media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}#dKpis{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}#dKpis.six .kpi:last-child{grid-column:auto}}
+@media(max-width:1100px){.hero{grid-column:span 12}.readiness{grid-column:span 12}#dKpis,#dKpis.six,#dKpis.four{grid-template-columns:repeat(2,minmax(0,1fr))}#dKpis .kpi:last-child{grid-column:span 2}#dKpis.six .kpi:last-child,#dKpis.four .kpi:last-child{grid-column:auto}}
 @media(max-width:620px){.hero{grid-template-columns:1fr}.hero .heroimg{width:100%;height:150px;order:-1}}
 /* ── Auth views ── The page itself never scrolls (html,body above), so each screen here scrolls its own content. */
 .auth-view{display:flex;height:100vh;height:100dvh;background:var(--bg)}
@@ -402,7 +398,6 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 
 <!-- ===== CATALOG ===== -->
 <style>
-.catctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
 .seg{display:inline-flex;border:1px solid var(--border-2);border-radius:var(--r-pill);overflow:hidden;background:var(--surface-2);padding:3px}
 .seg button{border:0;border-radius:var(--r-pill);background:transparent;min-height:36px;font-size:14px;color:var(--text-2);padding:6px 16px}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
@@ -485,41 +480,20 @@ ol.stepl b{display:block;font-size:14px;font-weight:600;color:var(--text)}ol.ste
       </div>
     </section>
 
-<!-- ===== INSTRUCTOR ===== -->
-<style>
-.qbank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.qbank li{border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;background:var(--surface-2)}
-.qbank .qm{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.qbank p{margin:4px 0;font-size:14px}.qbank .ans{color:var(--go);font-weight:600}
-.steps-doc{counter-reset:c;list-style:none;padding:0;margin:0}.steps-doc li{counter-increment:c;padding:6px 0 6px 36px;position:relative}.steps-doc li::before{content:counter(c);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;font:700 12px var(--font);color:var(--accent-text)}
-</style>
-    <section id="v-instructor" class="view" hidden aria-labelledby="insTitle">
-      <div class="pagehead"><div><p class="kicker">Instructor</p><h1 id="insTitle" tabindex="-1">Instructor &amp; QA tools</h1><p class="sub">Package validation, tolerances, question banks and calibration. Read-only here.</p></div></div>
-      <div class="callout danger"><b>Overrides void GO.</b> In-task instructor mode (press <kbd>D</kbd> or the Instructor button) can skip steps and change tolerances; every override is logged and the run cannot be scored GO. It is never on by default.</div>
-      <div class="rgrid">
-        <div class="card"><div class="cardhead"><h2>Package registry · contract validation</h2></div><div id="insReg"></div></div>
-        <div class="card"><div class="cardhead"><h2>Tolerances by mode</h2><select id="insPkg" aria-label="Package"></select></div><div id="insTol"></div></div>
-        <div class="card"><div class="cardhead"><h2>Question bank</h2><span class="small" id="insQn"></span></div><ul class="qbank" id="insQ"></ul></div>
-        <div class="card"><div class="cardhead"><h2>Calibration workflow</h2></div><ol class="steps-doc">
-          <li>Launch the ICT, start a run, press <kbd>D</kbd> to open the instructor panel.</li><li>Keep <b>Hotspots &amp; hit radii</b> on — handle radii and target zones render over the 3D scene.</li>
-          <li>Tap the casualty to read world coordinates and the distance to the validated target.</li><li>Adjust tolerances live; each change is logged and voids GO for the run.</li>
-          <li>Run one clean pass (must reach GO with overrides off) and one deliberate-failure pass (must fail on the expected error).</li><li>Record final values in the package <code>MODES.*.tol</code> config and in the change log.</li></ol></div>
-      </div>
-    </section>
-
 <!-- ===== HELP ===== -->
 <style>
 .helpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .ctl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 14px;font-size:14px;margin:0}.ctl dt{font-weight:600}.ctl dd{margin:0;color:var(--text-2)}
 kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid var(--border-2);background:var(--surface-2);box-shadow:inset 0 -1px 0 var(--border-2)}
 .faq details{border-bottom:1px solid var(--border);padding:10px 0}.faq details:last-child{border:0}.faq summary{color:var(--text);margin:0}.faq p{margin:8px 0 0;color:var(--text-2);font-size:14px}
-.helpart{max-width:72ch}
+.steps-doc{counter-reset:c;list-style:none;padding:0;margin:0}.steps-doc li{counter-increment:c;padding:6px 0 6px 36px;position:relative}.steps-doc li::before{content:counter(c);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;font:700 12px var(--font);color:var(--accent-text)}
 </style>
     <section id="v-help" class="view" hidden aria-labelledby="helpTitle">
       <div class="pagehead"><div><p class="kicker">Help</p><h1 id="helpTitle" tabindex="-1">Help &amp; tutorials</h1><p class="sub">How the simulator works, how you are graded, and every control.</p></div></div>
       <div class="card orient" id="helpTour" style="margin-bottom:16px"><span class="oi"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M8 5v14l11-7z"/></svg></span><div><h2>Guided tour</h2><p>A two-minute walk through the app: Home, the task catalog, your record, practice lanes and Settings. Each run opens with a short brief before it starts.</p></div><div class="row" style="margin:0"><button type="button" data-act="tour">Take the tour</button></div></div>
-      <div class="card" style="margin-bottom:16px"><h2 style="margin-bottom:12px">Instructor quick-start: running a session</h2><ol class="steps-doc">
-        <li><b>Instructional run</b> — hints and coaching; repeat until the sequence is clean.</li>
-        <li><b>Evaluation run</b> — GO / NO-GO with no hints. The whole run is graded when the Soldier ends it.</li>
+      <div class="card" style="margin-bottom:16px"><h2 style="margin-bottom:12px">Quick start: running a session</h2><ol class="steps-doc">
+        <li><b>Instruction</b> — coached step by step; repeat until the sequence is clean.</li>
+        <li><b>Evaluation</b> — GO / NO-GO with no hints. The whole run is graded when you end it.</li>
         <li><b>Print the transcript</b> from My training, then validate hands-on on a trainer/manikin. The transcript is a practice record, not a sign-off.</li>
         <li><b>Record ICT credit</b> in your unit's training system IAW unit SOP. Records are saved to each Soldier's VITAL account automatically.</li></ol></div>
       <div class="helpgrid">
@@ -551,7 +525,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
       <div class="pagehead"><div><p class="kicker">Settings</p><h1 id="setTitle" tabindex="-1">Settings</h1><p class="sub">Preferences are saved on this device. Your profile and training records sync to your VITAL account.</p></div></div>
       <div class="setgrid">
         <form class="card" id="setProfile"><div class="cardhead"><h2>Profile</h2><span class="small" id="setLid"></span></div>
-          <div class="formgrid"><label>Name or rank &amp; name<input id="sName" required maxlength="40" autocomplete="off" placeholder="e.g. SSG Casner"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. BACH HESD"></label>
+          <div class="formgrid"><label>Name or rank &amp; name<input id="sName" required maxlength="40" autocomplete="off" placeholder="e.g. SGT Smith"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. HHC, 1st BN"></label>
           <label>Primary MOS<select id="sMos"></select></label></div>
           <p class="small">Saved to your VITAL account. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div>
           <p class="small" id="syncStatus" aria-live="polite" style="margin-top:12px"></p><div class="row" id="syncFix" hidden><button type="button" data-act="reset">Start fresh for this account…</button></div></form>
@@ -705,7 +679,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
     </div>
     <div class="auth-aside__foot">
       <span>Prototype</span>
-      <span class="appVer">v2.4</span>
+      <span class="appVer">v2.7</span>
     </div>
   </aside>
   <main class="auth-main">
@@ -752,7 +726,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
     </div>
     <div class="auth-aside__foot">
       <span>Prototype</span>
-      <span class="appVer">v2.4</span>
+      <span class="appVer">v2.7</span>
     </div>
   </aside>
   <main class="auth-main">
@@ -788,7 +762,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
     </div>
     <div class="auth-aside__foot">
       <span>Prototype</span>
-      <span class="appVer">v2.4</span>
+      <span class="appVer">v2.7</span>
     </div>
   </aside>
   <main class="auth-main">
@@ -819,7 +793,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
       </div>
       <div class="form-group">
         <label for="regUnit">Unit</label>
-        <input id="regUnit" type="text" placeholder="e.g. 2-7 CAV, 1st Cav Div" required/>
+        <input id="regUnit" type="text" placeholder="e.g. HHC, 1st BN" required/>
       </div>
       <hr class="auth-divider"/>
       <div class="form-group">
@@ -898,9 +872,6 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 @media(max-width:719px){#tour.wide #tourCard{padding:22px 20px 18px}#tour.wide .tc-body h2{font-size:22px}.tc-hero{height:110px}}
 </style>
 <div id="tour" hidden><div class="tour-shield" id="tourShield"></div><div id="tourHole" hidden></div><div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourT"></div></div>
-<div id="profileDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="pfT"><form class="box" id="profileForm"><p class="kicker">Profile</p><h2 id="pfT">Who is training?</h2>
-  <label>Name or rank &amp; name<input id="pfName" required autocomplete="off" maxlength="40" placeholder="e.g. SSG Casner"></label><label>Unit<input id="pfUnit" autocomplete="off" maxlength="40" placeholder="e.g. BACH HESD"></label>
-  <p class="small">Saved to your VITAL account. Avoid SSN or DoD ID — the record uses a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save</button><button type="button" id="pfCancel">Cancel</button></div></form></div>
 <div id="resetDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="box"><p class="kicker">Confirm</p><h2 id="rsT">Start fresh for this account?</h2><p class="small" id="rsBody">This device's training record belongs to another account. Starting fresh clears it from this device so it can sync with your account.</p><div class="row"><button id="resetYes" class="primary">Start fresh</button><button id="resetNo">Cancel</button></div></div></div>
 <div id="soDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="soT"><div class="box"><p class="kicker">Sign out</p><h2 id="soT">Some records have not synced</h2><p class="small" id="soBody"></p><div class="row"><button id="soNo" class="primary">Stay signed in</button><button id="soYes" class="quiet">Sign out and remove them</button></div></div></div>
 <div id="delDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="delT"><div class="box"><p class="kicker">Delete account</p><h2 id="delT">Delete your VITAL account?</h2><p class="small" id="delBody"></p>
@@ -957,7 +928,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 .find{margin:6px 0;padding-left:18px;font-size:15px}.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;font-size:14px}
 .fld select,.fld input{width:60%;font-size:15px}
 .sacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sacts button{font-size:14px}.sfind{margin:6px 0 0;padding-left:18px;font-size:14px}.sfind li{margin:2px 0}.fchecks{flex-wrap:wrap;justify-content:flex-start}.fchecks label{display:flex;gap:6px;align-items:center;width:100%;font-size:14px}
-#panel .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#panel button[aria-pressed="true"]{border-color:var(--ok)}
+#panel .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#panel button[aria-pressed="true"]{border-color:var(--go)}
 .toast{pointer-events:none;position:fixed;top:78px;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));z-index:7;padding:12px 16px;border-radius:var(--r-lg);font-weight:600;font-size:15px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-lg);animation:pop .18s ease-out}
 .toast.anchored{transform:none}
 @keyframes pop{from{opacity:0;margin-top:6px}}
@@ -1138,7 +1109,7 @@ ol.steps span{color:var(--text-2)}
 @media print{body>*:not(#printRec){display:none!important}#printRec{display:block!important;color:#000;background:#fff;font:12pt/1.5 Arial,sans-serif;padding:0}html,body{overflow:visible!important;height:auto;background:#fff}
 #printRec h1{font-size:20pt;margin:0 0 2pt}#printRec h2{font-size:13pt;margin:18pt 0 6pt}.pr-sub{margin:0 0 12pt;color:#444}#printRec table{width:100%;border-collapse:collapse}#printRec th,#printRec td{border:1px solid #999;padding:5pt 8pt;text-align:left;color:#000;background:#fff;font:11pt Arial,sans-serif;text-transform:none;letter-spacing:0}#printRec th{width:32%;background:#f2f2f2}
 .sig{display:grid;grid-template-columns:2fr 2fr 1fr;gap:18pt;margin-top:34pt}.sig div{border-top:1px solid #000;padding-top:3pt;font-size:10pt}.pr-note{margin-top:22pt;font-size:9.5pt;color:#333}}
-.btnlink{display:inline-flex;padding:10px 20px;border-radius:var(--r-pill);background:var(--primary);color:var(--primary-ink);font:600 15px var(--font);text-decoration:none}
+
 </style>
 <section class="screen intro" id="s-intro" hidden><div class="sheet" id="introBody"></div></section>
 <section class="screen" id="s-debrief" hidden><div class="sheet" id="debriefBody"></div></section>

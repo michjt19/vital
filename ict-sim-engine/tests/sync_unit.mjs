@@ -46,11 +46,6 @@ test('mergeEvents rejects junk', () => {
   const s = fresh();
   assert.equal(s.mergeEvents([null, { ts: 'x', type: 'a' }, { ts: 1 }]), 0);
 });
-test('restore legacy backup then ensureUuids', () => {
-  const s = fresh();
-  assert.equal(s.restore({ format: 'ictse-backup', schema: 1, learner: { name: 'A' }, events: [{ id: 1, ts: 5, type: 'run.completed', ict: 'x' }] }), 1);
-  assert.equal(s.ensureUuids(), 1);
-});
 test('learner rank', () => {
   const s = fresh();
   assert.equal(s.learner.rank, '');
@@ -198,16 +193,16 @@ test('fetchAllPages error on page 2 throws', async () => { await assert.rejects(
 
 const { mergeProfile } = await import('../engine/src/profile.js');
 test('mergeProfile null profile keeps local', () => { const m = mergeProfile(null, { name: 'A', unit: 'U', rank: '' }, { mos: '68W' }); assert.equal(m.changed, false); assert.equal(m.learner.name, 'A'); assert.equal(m.mos, '68W'); });
-test('mergeProfile server wins when non-empty', () => { const m = mergeProfile({ full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: 'BACH' }, { name: '', unit: '', rank: '' }, { mos: '' }); assert.equal(m.changed, true); assert.deepEqual(m.learner, { name: 'SPC Doe', unit: 'BACH', rank: 'SPC' }); assert.equal(m.mos, '68W'); });
+test('mergeProfile server wins when non-empty', () => { const m = mergeProfile({ full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: 'HHC' }, { name: '', unit: '', rank: '' }, { mos: '' }); assert.equal(m.changed, true); assert.deepEqual(m.learner, { name: 'SPC Doe', unit: 'HHC', rank: 'SPC' }); assert.equal(m.mos, '68W'); });
 test('mergeProfile empty server fields keep local', () => { const m = mergeProfile({ full_name: '', rank: '  ', mos: '', unit: '' }, { name: 'SSG X', unit: 'U', rank: 'SSG' }, { mos: '91B' }); assert.equal(m.learner.name, 'SSG X'); assert.equal(m.learner.rank, 'SSG'); assert.equal(m.mos, '91B'); assert.equal(m.changed, false); });
 const { signupFill } = await import('../engine/src/profile.js');
-test('signupFill fills only fields blank on server and device', () => { const out = signupFill({ full_name: '', rank: '', mos: '68W', unit: '' }, { full_name: ' SPC Doe ', rank: 'SPC', mos: '91B', unit: 'BACH' }, { name: '', unit: 'Local', rank: '' }, ''); assert.deepEqual(out, { full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: '' }); });
+test('signupFill fills only fields blank on server and device', () => { const out = signupFill({ full_name: '', rank: '', mos: '68W', unit: '' }, { full_name: ' SPC Doe ', rank: 'SPC', mos: '91B', unit: 'HHC' }, { name: '', unit: 'Local', rank: '' }, ''); assert.deepEqual(out, { full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: '' }); });
 test('signupFill: unread row, no metadata or nothing blank gives null', () => { assert.equal(signupFill(null, { full_name: 'A' }, {}, ''), null); assert.equal(signupFill({ full_name: '' }, undefined, {}, ''), null); assert.equal(signupFill({ full_name: 'B', rank: 'x', mos: 'x', unit: 'x' }, { full_name: 'A' }, {}, ''), null); });
 
 const { profilePayload } = await import('../engine/src/profile.js');
 test('profilePayload omits empty rank', () => assert.deepEqual(profilePayload({ name: 'A', unit: 'U', rank: '' }, '68W'), { full_name: 'A', unit: 'U', mos: '68W' }));
 test('profilePayload all empty -> {}', () => assert.deepEqual(profilePayload({ name: ' ', unit: '', rank: '' }, ''), {}));
-test('profilePayload full maps all four', () => assert.deepEqual(profilePayload({ name: 'SPC Doe', unit: 'BACH', rank: 'SPC' }, '68W'), { full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: 'BACH' }));
+test('profilePayload full maps all four', () => assert.deepEqual(profilePayload({ name: 'SPC Doe', unit: 'HHC', rank: 'SPC' }, '68W'), { full_name: 'SPC Doe', rank: 'SPC', mos: '68W', unit: 'HHC' }));
 
 const { parseRecovery } = await import('../engine/src/recovery.js');
 test('parseRecovery query', () => assert.deepEqual(parseRecovery('https://x/vital/?type=recovery&access_token=a&refresh_token=r'), { isRecovery: true, access_token: 'a', refresh_token: 'r' }));

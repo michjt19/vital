@@ -5,7 +5,7 @@ import { MAT, rbox, DEVICE_MODELS } from '../../engine/devices.js';
 import * as AN from './anatomy.js';
 import { vitalsAt } from './model.js';
 
-const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0);
 export function createScene(R) {
   const root = new THREE.Group(); R.scene.add(root);
   const cas = createCasualty(R, { anchor: { bone: 'spine_03', x: -0.3, z: 0 }, shirt: false });
