@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vital-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--env-file=../../.env.local", "dev.mjs"],
+      "cwd": "ict-sim-engine/engine",
+      "env": {
+        "VITAL_PREVIEW": "derm-0125,gyn-0165,tele-0167,dental-0168,gi-0239"
+      },
+      "port": 3400,
+      "url": "http://127.0.0.1:3400"
+    }
+  ]
+}

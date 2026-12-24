@@ -2,6 +2,17 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first.
 
+## 2026-12-23: 0165, 0167, 0168 and 0239 merged to `master` together (NOT live)
+
+- One PR carries all four sick-call tasks and decisions D29 to D34. None is in `LIVE`, so soldiers do not get them yet.
+- **Live with this merge:** the skin task (0125) moves to version 0.5.0. Instruction says why each step matters, results show the learner's own order,
+  a self-care patient sent to the provider is noted, not a NO-GO (D34), and a truthful note no longer fails after a wrong treatment (D33).
+- **Public with this merge, although the tasks are off:** the ADTMC C, I and L-2 pages, seven JTS CPG 94 pages and the second patient's model files.
+- **Still waiting:** Sam plays the four tasks. Each then goes live on its own: add it to `LIVE` (`src/catalog.js`), update `pulled_ui.py`, ship by PR.
+- The "local branch" and "waiting to merge" lines in the four entries below are history: that work is all on `master` now.
+- The 0120 and 0122 drafts and source packs are still local only, until their licensing wording fix.
+- The local preview starts from `.claude/launch.json` (`vital-preview`, port 3400) with the skin task and these four switched on.
+
 ## 2026-12-23: 081-68W-0239 Gastrointestinal Complaint built, waiting for Sam to play it (NOT live)
 
 - **2026-12-23, later:** Sam delegated the open questions in D31 and D32. Rulings: D33. Then the rest of D29 and all of D30, and the skin task's grading: D34. Still waiting: Sam plays the four tasks.
