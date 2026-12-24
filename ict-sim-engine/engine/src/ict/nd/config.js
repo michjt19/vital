@@ -1,7 +1,7 @@
 // config.js — CONFIG, MODES, ERRORS, TOOLS, STEPS, OBJECTIVES, QUESTION_BANK for Needle Chest Decompression (3D).
 // Validators are pure: (ev, s, tol, A, tool) → {ok,set}|{progress,set,msg}|{error}|{coach,neutral}|{panel}|null.
 import * as AN from './anatomy.js';
-const { dist, perpErrDeg, medialTiltDeg, siteAt, nearestSite, onRightChest, medialToNipple } = AN;
+const { dist, perpErrDeg, medialTiltDeg, onRightChest, medialToNipple } = AN;
 
 export const CONFIG = {
   TASK: {

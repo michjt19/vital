@@ -1,7 +1,7 @@
 // ORIENTATION COPY (decisions.md D4, 2026-12-14): frozen copy of src/ict/tq/scene.js as of D4, owned by the one-time onboarding
 // orientation so changes to the tourniquet skill can never break onboarding. Do not import from src/ict/tq/ here.
 // ict/tq/scene.js — 3D scene for the tourniquet package. Reads state; never mutates it.
-import { THREE, rng, canvasTex, V } from '../../engine/render.js';
+import { THREE, rng, canvasTex } from '../../engine/render.js';
 import { createCasualty } from '../../engine/casualty.js';
 import { MAT, rbox, webbingMaterial, windlassRod, windlassClip, createSettler, DEVICE_MODELS } from '../../engine/devices.js';
 import { rescuerHand, poseHandOnSkin } from '../../engine/hands.js';
@@ -140,11 +140,10 @@ export function createScene(R) {
     foot: { t: () => [AN.ankleX + 0.04, 0.12, zcAt(AN.ankleX)], land: [0.42, 0.62, 0.62], port: [0.78, 0.66, 0.72] },
   };
   // ---------- Sync visuals from state ----------
-  let lastState = null, rodShown = null, strapShown = null;
+  let rodShown = null, strapShown = null;
   const STRAP_OPEN = -1.9; // strap hinge angle when hanging open (pose 0); pose 1 = over the rod
   function bandOffset(s) { return TQ.looseOffset * (1 - s.tension) + 0.0015 - (s.bandSecured ? Math.min(A.twist(s.rodAngle), 3) * 0.0011 : 0); }
   function syncState(s, tol) {
-    lastState = s;
     const loss = s ? s.bloodLoss : 600;
     uniforms.uBlood.value = Math.min(1, Math.max(0, (loss - 120) / 1400));
     const ps = 0.12 + Math.sqrt(Math.max(0, loss - 150)) * 0.018; pool.scale.set(ps * 1.25, ps, 1);

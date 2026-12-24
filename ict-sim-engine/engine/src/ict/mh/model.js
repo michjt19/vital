@@ -2,7 +2,7 @@
 // No DOM, no three.js, no randomness. The limb tourniquet tension model is the one already used by the tourniquet
 // Additional skill (tq/config.js), reused as an approved SDV (content §2.3.6; D19 Q6).
 import { CONFIG as TQ_SKILL } from '../tq/config.js';
-import { CONFIG, PHYS, VARIANTS, TQ_BAND_IN, IN } from './config.js';
+import { CONFIG, PHYS, VARIANTS, TQ_BAND_IN } from './config.js';
 
 export const clockString = (t) => { const m0 = CONFIG.SCENARIO.clockStart.h * 60 + CONFIG.SCENARIO.clockStart.m + Math.floor(t / 60); return `${String(Math.floor(m0 / 60) % 24).padStart(2, '0')}${String(m0 % 60).padStart(2, '0')}`; };
 
@@ -27,8 +27,6 @@ export function deviceEffect(s, d) {
 export const bandProxIn = (s, A) => A.proxIn(s.variant, s.tq.s);
 export const onJoint = (s, A) => { const L = A.limbOf(s.variant); return s.tq.s < L.jointM; };
 export const inBand = (x, tol) => x >= TQ_BAND_IN.min - tol.marginIn && x <= TQ_BAND_IN.max + tol.marginIn;
-
-export const packedWell = (p) => !!p && p.onSource && p.heightIn > 0;
 
 // Bleed fraction 0..1 of the variant's untreated rate (content §2.3.5, §2.3.6). A is the anatomy module.
 export function bleedFrac(s, A) {
@@ -84,4 +82,3 @@ export function exposureRate(s, A) {
   return bf;
 }
 
-export const inches = (m) => m / IN;

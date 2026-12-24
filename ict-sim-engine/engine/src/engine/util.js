@@ -1,8 +1,6 @@
 // util.js — tiny shared helpers (no DOM state).
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-// Only absolute https links ever reach an href (SECURITY_AUDIT.md VITAL-20): esc() alone does not stop javascript: URLs.
-export const safeHttpsUrl = (u) => { try { const x = new URL(String(u ?? '')); return x.protocol === 'https:' && !x.username && !x.password ? x.href : ''; } catch { return ''; } };
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const TAU = Math.PI * 2;

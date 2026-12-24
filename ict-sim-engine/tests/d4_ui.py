@@ -2,7 +2,7 @@
 # dashboard), old deep links redirect, new events use new ids, no orientation entry points, and the Simulation Guide
 # (label, modal, pause of clock + physiology, Esc / Close, focus return, paused time on graded runs and in the lane AAR).
 # Mocked Supabase REST (no network). Run from repo root after a build: python ict-sim-engine/tests/d4_ui.py  (exit code)
-import json, os, sys, time, urllib.parse
+import json, os, sys, time
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
@@ -136,9 +136,8 @@ with sync_playwright() as p:
     check('help: controls list includes Hints and Exit (same list as the Simulation Guide)', 'Hints' in hc and 'Exit' in hc and pg.inner_html('#helpCtl') == pg.evaluate("()=>{const d=document.getElementById('sgList');return d.innerHTML}") , hc[:200])
     pg.goto(URL + '#ict-orient-101'); pg.wait_for_timeout(1500)
     check('old ICT-style orientation route no longer opens it', not pg.evaluate("()=>__ICT.runner.active") and pg.evaluate('location.hash') != '#ict-orient-101')
-    pg.goto(URL + '#instructor'); pg.wait_for_selector('#insReg table', timeout=10000)
-    reg = pg.inner_text('#insReg')
-    check('instructor: kinds shown; orientation listed as onboarding, not an ICT', 'Additional skill' in reg and 'Onboarding (not an ICT)' in reg)
+    pg.goto(URL + '#instructor'); pg.wait_for_timeout(800)
+    check('Instructor page is gone: no menu item, and an old link opens Home', pg.locator('[data-nav="instructor"], #v-instructor').count() == 0 and pg.is_visible('#v-dashboard'))
     # ---------- Additional skill: practice record (D4 addendum) ----------
     pg.goto(URL + '#task-skill-tourniquet'); pg.wait_for_selector('#taskBody .tdhead', timeout=20000)
     check('skill task page: no "Sustain by", status Complete · GO', 'Sustain' not in pg.inner_text('#taskBody') and 'Complete · GO' in pg.inner_text('#taskBody'))

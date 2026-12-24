@@ -19,6 +19,22 @@ def H(pg,k): return pg.evaluate("k=>__ICT.scene.handles(__ICT.S)[k]",k)
 def st(pg): return pg.evaluate("()=>{const S=__ICT.S;if(!S)return null;return {step:__ICT.pkg.STEPS[S.stepIdx].id,err:S.totalErrors,failed:S.failed&&S.failed.code,run:S.running}}")
 def tool(pg,tid,target):
     wt(pg); t=target() if callable(target) else target; drag(pg, ctr(pg,f'.tool[data-tool={tid}]'), t); pg.wait_for_timeout(250)
+# Pass/fail for the walkthroughs. ok() prints one line and remembers a failure; finish() turns failures and page errors
+# into the exit code. at() is the usual check: the run stands at this step with this many errors and has not failed.
+_failed=[]
+def ok(name, cond, detail=''):
+    print(('PASS  ' if cond else 'FAIL  ')+name+('' if cond else f'  -> {detail}'), flush=True)
+    if not cond: _failed.append(name)
+    return bool(cond)
+def at(pg, name, step, err=0):
+    s=st(pg); return ok(f'{name}: now at {step}, {err} error(s)', s and s['step']==step and s['err']==err and not s['failed'], s)
+def failed_as(pg, name, code):
+    s=st(pg); return ok(f'{name}: NO-GO with {code}', s and s['failed']==code, s)
+def finish(errs=()):
+    # login_stub aborts the account server on purpose, so the browser logs a failed load for each of those calls
+    real=[e for e in errs if 'Failed to load resource' not in e]
+    ok('no page errors', not real, real[:5])
+    print(f'{len(_failed)} failed' if _failed else 'all passed'); raise SystemExit(1 if _failed else 0)
 def quiz_all_correct(pg):
     for i in range(10):
         a=pg.evaluate("()=>{const q=document.querySelector('#quizBody');return null}")

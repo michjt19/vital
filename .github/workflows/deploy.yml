@@ -71,7 +71,7 @@ jobs:
       - name: Smoke check the build
         run: node ict-sim-engine/tests/deploy_smoke.mjs
 
-      - name: Offline check (no external URLs in the shipped file)
+      - name: Own-files check (no external scripts or styles in the shipped file)
         run: |
           f=ict-sim-engine/engine/dist/ict_sim_engine.html
           bad=$(grep -oE '<(script|link)[^>]+(src|href)="https?://[^"]+' "$f" || true)

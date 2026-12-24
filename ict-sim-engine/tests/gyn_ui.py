@@ -1,6 +1,6 @@
 # gyn_ui.py — 081-68W-0165 in the all-tasks test build, over a local web server (her 3D body is a file the app fetches).
 # Run via: bash ict-sim-engine/tests/check.sh gyn_ui.py
-import os, re, sys, json, functools, threading, http.server
+import os, sys, json, functools, threading, http.server
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 sys.stdout.reconfigure(encoding='utf-8')

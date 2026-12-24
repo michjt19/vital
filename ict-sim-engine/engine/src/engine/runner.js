@@ -636,7 +636,7 @@ export function createRunner({ R, store, bus }) {
     $('#doneBody').innerHTML = `<p class="kicker">Orientation complete</p><h1>You're ready to train.</h1>
       <p class="lead">You used every control the simulator grades: orbit and zoom, drop zones, tapping the casualty, dragging kit onto the body, holding, pulling and rotating handles.</p>
       <ul class="checks">${pkg.STEPS.map((st) => `<li class="ok"><span>✓</span>${esc(st.title)} <small>${esc(st.control || '')}</small></li>`).join('')}</ul>
-      <div class="callout"><b>Next:</b> run your first ICT in <b>Instructional</b> mode (hints on, no failure), then take it in <b>Evaluation</b> mode for GO / NO-GO.</div>
+      <div class="callout"><b>Next:</b> run your first ICT in <b>Instruction</b> (coached, never fails you), then take it in <b>Evaluation</b> for GO / NO-GO.</div>
       <p class="small">Need a reminder later? <b>Help &amp; tutorials</b> lists these controls any time.</p>
       <div class="row"><button class="primary" data-d="cat">Open the task catalog</button><button data-d="dash">Home</button></div>`;
   }

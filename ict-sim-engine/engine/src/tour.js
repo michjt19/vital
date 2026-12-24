@@ -30,7 +30,7 @@ export const TOUR_STEPS = [
   { id: 'home-next', stop: 0, route: '#dashboard', target: '#dNext', title: 'Your next task, picked for you',
     body: () => 'VITAL recommends what to train next: overdue sustainment first, then unfinished work, then new tasks. Start in guided Practice, or go straight to Evaluate when you are ready.' },
   { id: 'home-ready', stop: 0, route: '#dashboard', target: '.readiness', title: 'Readiness at a glance',
-    body: () => 'The ring shows how many of your ICTs are GO and current. The tiles below track your GO rate, knowledge checks, sustainment due in the next 30 days, and time in the simulator.' },
+    body: () => 'The ring shows how many of your ICTs are GO and current. The tiles below track your GO rate, sustainment due in the next 30 days, and time in the simulator.' },
   { id: 'catalog', stop: 1, route: '#catalog', target: '#catList', title: 'Your Individual Critical Tasks',
     body: (c) => c.firstTask === null
       ? 'New tasks are coming soon. They will be listed here, with their task number and your status.'

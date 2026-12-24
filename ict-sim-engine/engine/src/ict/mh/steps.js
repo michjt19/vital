@@ -4,7 +4,7 @@
 // Checklist steps with no id here are scored elsewhere: timer items (V1-10, V2-09, V6-06, V7-07, V8-06) by TIMERS, and each
 // section's final DD 1380 step by DOC-02 / DOC-03. Learner-facing text is VITAL's own wording with a locator (D10, D17 L1).
 import { VARIANTS, PHYS, GAUZE_BAND_IN, TQ2, CONFIG } from './config.js';
-import { bleedFrac, distalPulse, deviceEffect, bandProxIn, onJoint, inBand, clockString, inches } from './model.js';
+import { bleedFrac, distalPulse, deviceEffect, bandProxIn, onJoint, inBand, clockString } from './model.js';
 
 const near = (ev, p, r, tol) => (ev.point ? Math.hypot(ev.point[0] - p[0], ev.point[1] - p[1], ev.point[2] - p[2]) <= r : false) || ev.px(p) <= tol.snapPx;
 const onWound = (ev, s, tol, A, r = tol.regionM) => near(ev, A.site(s.variant).pos, r, tol);

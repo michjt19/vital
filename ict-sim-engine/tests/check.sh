@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build + all unit tests, then any engine tests named as arguments, one at a time.
+# Build + all unit tests and contract checks, then any engine tests named as arguments, one at a time.
 # Prints one PASS/FAIL line per step and the tail of the output only on failure.
-#   bash ict-sim-engine/tests/check.sh                  # build + unit tests
+#   bash ict-sim-engine/tests/check.sh                  # build + unit tests + contract checks
 #   bash ict-sim-engine/tests/check.sh eng_io0238.py    # + one engine test
 set -u
 cd "$(dirname "$0")/../.." || exit 1
@@ -22,7 +22,7 @@ run() {
   fi
 }
 run build npm --prefix ict-sim-engine/engine run build
-for f in "$T"/*_unit.mjs; do run "$(basename "$f")" node "$f"; done
+run "unit tests + contract checks" node "$T/run_checks.mjs" --built
 # Browser tests of task behavior run against the all-tasks test build (dist-test/); pulled_ui.py checks the real one.
 if [ $# -gt 0 ]; then
   run build-all-tasks env VITAL_ALL_TASKS=1 npm --prefix ict-sim-engine/engine run build

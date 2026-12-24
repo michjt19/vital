@@ -615,6 +615,12 @@ Covers the questions still open in D29 and all of D30. Same rule as D33. Sam sti
   which this is not.
 - Every other task stays off (D23).
 
+## D36 — Practice lanes in two parts; Instructor page removed (2026-12-23; Sam, approved directly)
+- **Practice lanes will have two parts:** a **trauma lane**, a combat casualty assessment built from the trauma grade sheet (DA 7742), and **medical lanes** that follow the
+  medical grade sheet (DA 7741). D1, D2, D12 and D14 still apply. Sam and the builder work the design out together; nothing is built yet.
+- **The Instructor page is deleted.** It listed packages, tolerances and question banks. The in-run instructor/debug panel of the hands-on tasks is separate and stays.
+- **Later:** the confidence question before and after a run, for the sick-call tasks.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

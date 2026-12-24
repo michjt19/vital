@@ -1,6 +1,6 @@
 # Plan: self-service account deletion, and the "offline" wording
 
-Date: 2026-12-21 · Status: **decided by Sam, 21 Dec 2026.** Item 2 shipped (PR #24). Item 1 built on branch `account-delete`.
+Date: 2026-12-21 · Status: **decided by Sam, 21 Dec 2026.** Both items shipped: item 2 in PR #24, item 1 with migration `20261221101208_delete_account`.
 
 ## Context
 The About page went live on 21 Dec 2026 (PR #23), and the reviews left two items open:

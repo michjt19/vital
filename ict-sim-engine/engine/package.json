@@ -1,11 +1,11 @@
 {
   "name": "vital",
-  "version": "2.4.0",
+  "version": "2.7.0",
   "description": "VITAL — Virtual Individual Task Assessment & Learning. Online, browser-based Army ICT training platform",
   "scripts": {
     "build": "node build.mjs",
     "dev": "node dev.mjs",
-    "test": "python3 ../tests/eng_run.py"
+    "test": "node ../tests/run_checks.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {
@@ -14,8 +14,6 @@
   },
   "private": true,
   "devDependencies": {
-    "@fontsource/inter": "5.3.2",
-    "@fontsource/inter-tight": "5.3.1",
     "esbuild": "0.28.2"
   }
 }

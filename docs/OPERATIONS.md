@@ -1,26 +1,27 @@
 # VITAL — operations runbook
 
 How the platform runs, how changes ship, and what to do when something breaks.
-Product rules live in `CLAUDE.md`; the plan lives in `docs/superpowers/specs/2026-12-11-vital-platform-roadmap.md`.
+Product rules live in `CLAUDE.md`. What was decided lives in `ict-sim-engine/engine/docs/doctrine-2026/decisions.md`; what is shipped, in progress or waiting lives in `status.md` beside it.
 
 ## 1. What runs where
 
 | Piece | Where | Notes |
 |---|---|---|
-| App | GitHub Pages, https://michjt19.github.io/vital/ | One offline HTML file built from `ict-sim-engine/engine/`. `index.html` redirects to `ict_sim_engine.html`. |
+| App | GitHub Pages, https://michjt19.github.io/vital/ | One HTML file plus its own `assets/` (3D models, reference pages), built from `ict-sim-engine/engine/`. Nothing loads from another host except the Supabase API. `index.html` redirects to `ict_sim_engine.html`. |
 | Source | GitHub `michjt19/vital`, branch `master` | One long-lived branch. Feature branches are short and auto-delete on merge. |
 | Backend | Supabase project `sebunpcvjeccozxsxgbq` ("VITAL Platform", us-east-2, **free plan**) | Auth, Postgres with RLS, one Edge Function, pg_cron. |
-| Training record | Each device (`localStorage` `ictse.events.v1`) + Supabase `training_events` | Event log; the device works offline and syncs when signed in. Users can also export `ictse-backup` JSON. |
+| Training record | Each device (`localStorage` `ictse.events.v1`) + Supabase `training_events` | Event log. Every action syncs to the signed-in account; anything recorded while the connection is down waits on the device and syncs later. There is no backup file. |
 
 ## 2. Shipping a change
 
-1. Work on `master` for small changes, or a short branch + pull request for larger ones.
+1. Work locally on `master`, then commit on a short temporary branch. `master` takes changes only through a pull request (no approval needed, all 7 checks must pass).
 2. Before pushing, run locally (from the repo root):
-   - Unit and contract tests: `for f in ict-sim-engine/tests/*_unit.mjs; do node $f || break; done; node ict-sim-engine/tests/auth_contract.mjs; node ict-sim-engine/tests/auth_dom.mjs`
+   - Unit tests and contract checks: `npm --prefix ict-sim-engine/engine test`
    - Build: `cd ict-sim-engine/engine; set -a; . ../../.env.local; set +a; node build.mjs`
-   - Browser suites for the area you touched (Python + Playwright, need the build): `python ict-sim-engine/tests/<suite>.py`, e.g. `roles_ui`, `lanes_ui`, `account_ui`, `confidence_ui`, `gamify_ui`, `leaderboard_ui`, `issues_ui`, `validation_ui`, `lanes_metrics_ui`, `auth_route`, `auth_reset`. The full 3D suite is `run_eng.py` (slow).
-3. Push. GitHub Actions (`.github/workflows/deploy.yml`) runs unit tests, contract checks, a duplicate-migration check, the build, a smoke check and an offline check (no external `<script>`/`<link>`). On `master` it then deploys to Pages. **Any failure stops the deploy**; the live site keeps the last good build.
-4. Pull requests get the same checks without deploying.
+   - Browser suites for the area you touched (Python + Playwright, need the build): `python ict-sim-engine/tests/<suite>.py`, e.g. `derm_ui`, `gyn_ui`, `tele_ui`, `dental_ui`, `gi_ui`, `roles_ui`, `lanes_ui`, `account_ui`, `confidence_ui`, `gamify_ui`, `issues_ui`, `validation_ui`, `landing_ui`, `about_ui`, `auth_route`, `auth_reset`. `pulled_ui.py` checks the real build; suites for tasks that are switched off need the all-tasks test build (`VITAL_ALL_TASKS=1`, written to `dist-test/`).
+   - All of it in one go: `bash ict-sim-engine/tests/check.sh [suite.py ...]` builds, runs the checks, then runs the suites you name against the right build. The 3D walkthroughs are `run_eng.py` (slow).
+3. Push the branch and open a pull request. GitHub Actions (`.github/workflows/deploy.yml`) runs unit tests, contract checks, a duplicate-migration check, the build, a smoke check, an own-files check (no external `<script>`/`<link>`) and a security-headers check. CodeQL, gitleaks, zizmor and dependency review run beside it.
+4. Merge when all checks pass (`gh pr merge <n> --merge --delete-branch`). On `master` the same checks run again, then the site deploys to Pages. **Any failure stops the deploy**; the live site keeps the last good build. Only changes under `ict-sim-engine/`, `supabase/migrations/` or the workflow file itself redeploy the site.
 
 `dist/` is not committed; CI builds it. Locally, the browser tests use your own build.
 
@@ -48,7 +49,7 @@ Never commit a service-role key, database password or Resend key. Never print `.
 |---|---|---|
 | pg_cron `validation-reminders-daily` | 13:00 daily | Calls the `validation-reminders` Edge Function (no email sent until Resend is configured). |
 | GitHub Action `Supabase keepalive` | 11:17 daily | One anon health request so the free-plan project is never paused for inactivity. |
-| Dependabot | Monthly | Grouped update PRs for GitHub Actions and build tools; CI tests each. Review and merge by hand. |
+| Dependabot | Weekly (Python test tools: monthly) | Grouped update PRs for GitHub Actions and build tools; CI tests each. Review and merge by hand. three.js is never proposed: upgrade it deliberately. |
 
 GitHub disables scheduled workflows in a repo with no commits for 60 days. If the repo goes quiet that long, re-enable "Supabase keepalive" under Actions.
 
@@ -57,13 +58,14 @@ GitHub disables scheduled workflows in a repo with no commits for 60 days. If th
 | Finding | Why it stays |
 |---|---|
 | `admin_list_accounts`, `admin_review_account`, `admin_audit_log` are SECURITY DEFINER and callable by signed-in users | Intentional: each checks `private.is_admin()` first and refuses everyone else (42501). |
+| `delete_my_account` is SECURITY DEFINER and callable by signed-in users | Intentional: it deletes only the caller's own account, and the app asks for a typed confirmation first. |
 | Leaked password protection disabled | Requires the Supabase Pro plan. Turn it on (Auth → Passwords) if the project is upgraded. |
 | Multiple permissive policies (admin `FOR ALL` + member `SELECT`) | Performance-only note; negligible at this data size. Revisit if tables reach ~100k rows. |
 | "Unused" indexes on foreign-key columns | They cover foreign keys (removing them raises a different advisor) and the tables are new. |
 
 ## 7. Protections in place
 
-- `master`: deletion and force-push blocked (ruleset "Protect master"). Normal pushes allowed.
+- `master`: deletion, force-push and direct pushes blocked (ruleset "Protect master"): a pull request with all 7 checks passing is required, 0 approvals.
 - Merged branches auto-delete.
 - Deploy only after all CI checks pass.
 
@@ -71,14 +73,14 @@ GitHub disables scheduled workflows in a repo with no commits for 60 days. If th
 
 | Symptom | Do this |
 |---|---|
-| Bad deploy | `git revert <commit>` and push; CI redeploys the previous behavior. Or re-run an earlier successful "Test and deploy" run. |
+| Bad deploy | `git revert <commit>` on a branch, pull request, merge; CI redeploys the previous behavior. Or re-run an earlier successful "Test and deploy" run. |
 | Sign-in / sync fails for everyone | Check the Supabase project status in the dashboard. If paused, Restore. Check the keepalive workflow's last run. |
-| A user lost local data | Their record re-pulls from `training_events` on sign-in; otherwise restore their `ictse-backup` file in Settings. |
+| A user lost local data | Their record re-pulls from `training_events` on sign-in. Anything that never reached the account is gone. |
 | Bad migration | Write a new migration that reverses it; apply; rename the file to the recorded version. |
-| Data loss in Supabase | The free plan has no downloadable backups. Upgrading to Pro adds daily backups; until then device logs and `ictse-backup` files are the fallback. |
+| Data loss in Supabase | The free plan has no downloadable backups. Upgrading to Pro adds daily backups. Until then the only other copy is the log on each user's own device, which syncs up again when they sign in. |
 
 ## 9. Owner-only decisions (not automated)
 
 - Resend account, sending domain and key → enables reminder emails. Before turning it on, add the reminder emails and Resend to About → Privacy.
 - Supabase Pro upgrade → daily backups, leaked-password protection, no pausing.
-- Medic Table lane sheets and current ICT source documents → official content.
+- Medic Table sheets and the source documents listed as missing in `sources.md` → official content.
