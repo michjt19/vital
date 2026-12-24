@@ -1,4 +1,4 @@
-# pulled_ui.py — the shipped build: only the rebuilt tasks are listed (derm-0125), pulled tasks stay blocked, old records still shown.
+# pulled_ui.py — the shipped build: only the rebuilt tasks are listed (LIVE below), pulled tasks stay blocked, old records still shown.
 # Always tests dist/ (not ICT_URL). Run after a build: python ict-sim-engine/tests/pulled_ui.py
 import json, os, pathlib, sys
 sys.stdout.reconfigure(encoding='utf-8')
@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from eng_common import ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS
 
 URL = (pathlib.Path(__file__).resolve().parent.parent / 'engine' / 'dist' / 'ict_sim_engine.html').as_uri()
+LIVE = ['derm-0125', 'gyn-0165', 'tele-0167', 'dental-0168', 'gi-0239']  # must match LIVE in src/catalog.js
 fails = []
 def check(name, cond, extra=''):
     print(('PASS ' if cond else 'FAIL ') + name + (f'  [{extra}]' if extra and not cond else ''))
@@ -29,20 +30,24 @@ with sync_playwright() as p:
 
     pg.goto(URL + '#catalog'); pg.wait_for_selector('#v-catalog .tcard', timeout=60000)
     cards = pg.locator('#v-catalog .tcard a').evaluate_all("els => els.map(e => e.getAttribute('href'))")
-    check('catalog: only the live task is listed', cards == ['#task-derm-0125'], str(cards))
+    check('catalog: only the live tasks are listed', cards == [f'#task-{t}' for t in LIVE], str(cards))
     check('catalog: additional skills section hidden', pg.locator('#catSkillsSec').is_hidden())
-    check('sidebar count is 1', pg.inner_text('#navCount').strip() == '1', pg.inner_text('#navCount'))
+    check(f'sidebar count is {len(LIVE)}', pg.inner_text('#navCount').strip() == str(len(LIVE)), pg.inner_text('#navCount'))
+    for t in LIVE:
+        pg.evaluate('h=>{location.hash=h}', f'#task-{t}'); pg.wait_for_selector(f'#taskBody [data-launch="{t}"]', timeout=10000)
+        modes = pg.locator(f'#taskBody [data-launch="{t}"]').evaluate_all('els => els.map(e => e.dataset.mode)')
+        check(f'{t}: task page offers Instruction and Evaluation', modes == ['instructional', 'evaluation'], str(modes))
     for link in ('#ict-mh-0125', '#task-io-0238', '#ict-skill-tourniquet', '#ict-tq-tfc'):
         pg.evaluate('h=>{location.hash=h}', link); pg.wait_for_function("()=>location.hash==='#catalog'", timeout=10000)
         check(f'{link} goes to the catalog', pg.evaluate('()=>!__ICT.runner.active'))
     pg.evaluate("()=>{location.hash='#dashboard'}"); pg.wait_for_selector('#dNext h2')
     home = pg.inner_text('#v-dashboard')
-    check('home: offers the live task, never "every ICT is current"', 'Dermatological' in pg.inner_text('#dNext') and 'Every available ICT' not in home, pg.inner_text('#dNext'))
+    check('home: offers a live task, never "every ICT is current"', 'Dermatological' in pg.inner_text('#dNext') and 'Every available ICT' not in home, pg.inner_text('#dNext'))
     launches = set(pg.locator('#v-dashboard [data-launch]').evaluate_all('els => els.map(e => e.dataset.launch)'))
-    check('home: buttons launch only the live task', launches == {'derm-0125'}, str(launches))
+    check('home: buttons launch only live tasks', launches and launches <= set(LIVE), str(launches))
     pg.evaluate("()=>{location.hash='#records'}"); pg.wait_for_function("()=>document.querySelector('#recTable').textContent.includes('081-000-0125')", timeout=60000)
     links = pg.locator('#recTable a').evaluate_all("els => els.map(e => e.getAttribute('href'))")
-    check('records: the old result is still listed, only the live task has a link', '1/1' in pg.inner_text('#recTable') and set(links) == {'#task-derm-0125'}, str(links))
+    check('records: the old result is still listed, only live tasks have a link', '1/1' in pg.inner_text('#recTable') and set(links) == {f'#task-{t}' for t in LIVE}, str(links))
     check('records: tasks with no record are not listed', '081-000-0238' not in pg.inner_text('#recTable'))
     opts = pg.evaluate("()=>[...document.querySelectorAll('#vIct option')].map(o=>o.value)")
     check('validation tracker: package ids unchanged', all(i in opts for i in ('io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd')), str(opts[:8]))

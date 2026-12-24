@@ -608,6 +608,13 @@ Covers the questions still open in D29 and all of D30. Same rule as D33. Sam sti
   person's handwritten details.
 - With this, no question blocks merging. What is left is Sam playing 0165, 0167, 0168 and 0239.
 
+## D35 — 081-68W-0165, 0167, 0168 and 0239 go live (2026-12-23; Sam, approved directly: "Approve everything and send it" to the live site)
+- **All four are switched on** (`LIVE`, `src/catalog.js`) beside the skin task (0125). Sam had been told that they were off until he had played and approved them, and that the
+  local preview had them ready to play. This closes the "Sam plays it first" condition in D32, D33 and D34.
+- **Nothing in the tasks changed**: patients, grading and wording are as settled in D29 to D34. `TASK.verified` stays `false` on all five: it records clinical SME sign-off (D10),
+  which this is not.
+- Every other task stays off (D23).
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.
