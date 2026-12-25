@@ -249,7 +249,7 @@ with sync_playwright() as p:
         check('phone: nothing runs off the side', not r.pg.evaluate('document.documentElement.scrollWidth>innerWidth+1')); r.shot('20-phone-start'); r.begin(); r.shot('21-phone')
         r.pg.click('[data-tl=guide]'); t = r.js('LANE.t'); r.pg.wait_for_timeout(400); check('Simulation Guide stops the clock', r.js('LANE.t') == t); r.shot('22-phone-guide'); r.pg.click('[data-tl=resume]'); r.pg.wait_for_timeout(200); check('and starts it again', r.js('LANE.t') > t)
         r.pg.click('[data-tl=sound]'); check('sound can be switched off', r.pg.inner_text('[data-tl=sound]') == 'Sound off')
-        r.pg.click('[data-tl=exit]'); r.pg.wait_for_selector('#lnPick'); types = [e['type'] for e in r.events()]
+        r.js("(()=>{window.__view=LANE.screen.canvas.getContext('webgl2');})()"); r.pg.click('[data-tl=exit]'); r.pg.wait_for_selector('#lnPick'); check('leaving gives the graphics memory back', r.pg.evaluate('__view.isContextLost()')); types = [e['type'] for e in r.events()]
         check('leaving early is saved as left early, with no result', 'lane.abandoned' in types and 'lane.completed' not in types, types); check('no page errors (phone)', not r.errs, r.errs[:3]); r.ctx.close()
     b.close()
 print(f"\n{'ALL PASS' if not fails else str(len(fails)) + ' FAILED: ' + '; '.join(fails)}"); sys.exit(1 if fails else 0)

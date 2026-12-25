@@ -1,7 +1,7 @@
 // stage.js — trauma lane scene: puts the trench, the casualty, the medic's arms and the camera together and draws them. The lane's
 // player (player.js) and hands-on actions (actions/) drive it. It shows things; it never decides anything about the run.
-import { THREE } from '../../engine/render.js';
-import { makeTextures, V3, LOCAL } from './cloth.js';
+import { THREE, disposeTree } from '../../engine/render.js';
+import { makeTextures, releaseTextures, V3, LOCAL } from './cloth.js';
 import { sky, trench, aidBag, rifle, floorY, Z1 } from './trench.js';
 import { makeCasualty } from './body.js';
 import { makeMedic } from './medic.js';
@@ -35,11 +35,12 @@ export const VIEWS = {
 
 // Built in parts, with a pause between them, so the page stays usable; `told` hears how far it is (0 to 1).
 export async function createStage(canvas, files, { bare = false, calm = false, told = () => {} } = {}) {
-  const part = (k) => { told(k); return new Promise((go) => setTimeout(go)); };
+  let clean = () => {}; const part = (k) => { try { told(k); } catch (e) { clean(); throw e; } return new Promise((go) => setTimeout(go)); }; // told() throws when the lane was closed while loading
   await makeTextures((k) => part(0.35 * k));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__keepPicture });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.72; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(64, 1.6, 0.03, 60); scene.fog = new THREE.FogExp2(0xa9abaa, 0.040); sky(scene, renderer); scene.environmentIntensity = 1.25;
+  clean = () => { disposeTree(scene); releaseTextures(); renderer.dispose(); renderer.forceContextLoss(); }; // gives all graphics memory back now, not whenever the browser gets to it
   const key = new THREE.DirectionalLight(0xffeedb, 1.5), KEY = V3(-1.2, 4.6, -0.55); key.castShadow = true; Object.assign(key.shadow.camera, { left: -1.7, right: 1.7, top: 1.7, bottom: -1.7, near: 0.5, far: 9 }); key.shadow.mapSize.set(2048, 2048); key.shadow.normalBias = 0.012; key.shadow.bias = -0.0003; key.shadow.radius = 2.5; scene.add(key, key.target);
   const R = { scene, canvas, camera }; trench(scene); await part(0.48);
   const him = makeCasualty(R, files); await part(0.72); const med = makeMedic(R, files); setReference(med.s); await part(0.78);
@@ -98,6 +99,6 @@ export async function createStage(canvas, files, { bare = false, calm = false, t
   const place = (x, z) => { him.spot.position.set(x, floorY(x, 0.0) * 0.5 * clamp(Math.abs(x) - 0.4), z); };
   place(HIT_AT.x, HIT_AT.z); await renderer.compileAsync(scene, camera); await part(1);
   return { THREE, scene, camera, renderer, him, med, squad, bag, gun, probes, place, setView, goView, turnHead, view: () => view, moving: () => !!shift, size, setCovered, step, sight, onScreen, canvasBox, movers, arms, setLife: (l) => { life = l; }, disarm: () => { gunAt = 'leaned'; }, gunAt: () => gunAt, each: (fn) => { extra.add(fn); return () => extra.delete(fn); }, exposure: () => exposure,
-    dispose() { extra.clear(); scene.traverse((o) => { o.geometry?.dispose?.(); }); renderer.dispose(); } };
+    dispose() { extra.clear(); clean(); } };
 }
 export { LOCAL };

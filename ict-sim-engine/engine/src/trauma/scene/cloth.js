@@ -5,11 +5,17 @@
 // Mud, grime and blood are placed by where a point was when he lay flat (`refp`), so they stay put when he is moved.
 import { THREE } from '../../engine/render.js';
 import * as TX from './textures.js';
+import { stored, putAway } from './texture-store.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const T = {};
 const KINDS = ['mud', 'earth', 'wood', 'burlap', 'weave', 'nylon', 'camo'];
-export async function makeTextures(each) { for (const [i, k] of KINDS.entries()) { T[k] ||= TX[k](); await each((i + 1) / KINDS.length); } }
+export async function makeTextures(each) { for (const [i, k] of KINDS.entries()) {
+  if (!T[k]) { const kept = await stored(k); if (!T[k]) { T[k] = kept || TX[k](); if (!kept) putAway(k, T[k]); } }
+  await each((i + 1) / KINDS.length); } }
+// The patterns outlive a visit to the lane, and each one remembers every 3D view that drew it. Without this, a closed view (about 285 MB
+// of graphics memory) could never be freed. The patterns themselves stay and go to the next view as they are.
+export const releaseTextures = () => { for (const t of Object.values(T)) for (const m of t.isTexture ? [t] : Object.values(t)) m.dispose(); };
 
 const four = () => [V3(), V3(), V3(), V3()];
 // Light where a thing is now: two samples, a at x = ax.x and b at ax.x + 1/ax.y, each a color plus how it changes with facing. ax.z = floor height.
