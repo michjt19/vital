@@ -621,6 +621,80 @@ Covers the questions still open in D29 and all of D30. Same rule as D33. Sam sti
 - **The Instructor page is deleted.** It listed packages, tolerances and question banks. The in-run instructor/debug panel of the hands-on tasks is separate and stays.
 - **Later:** the confidence question before and after a run, for the sick-call tasks.
 
+## D37 — Practice lanes page: layout and content (2026-12-24; Sam, approved the mockup)
+- **One job:** choose between two cards, **Trauma lane** (DA 7742, 30 min) and **Medical lanes** (DA 7741, 15 min). Set-up, patient choice and grading details belong to the pages behind them.
+- **The Quick lane form is removed.** Lanes already run stay in the account and still open for review.
+- **Order on the page:** a two-line intro (a task practices one skill; a lane gives you one patient, from first contact to handoff, with the clock running), the two cards, one quiet
+  training-aid line in place of the yellow box, "How a lane works" in three steps, then "New to VITAL?" for a medic with no lanes yet or "Recent lanes" (last three, with a link to all) for one who has.
+- **Each card:** photo, the situation in one sentence, time limit, grade sheet, one Open button and the sections worked through. The whole card opens the lane. No scores or progress on the cards.
+  Both cards change layout at the same width, so the buttons always line up. On a phone they stack, trauma first.
+- **Photos are real training photos from DVIDS** (public domain, copies kept on our own site): trauma 9964480 (Cpl. Jesus Menchaca, 24 Sep 2026), medical 9827604 (Staff Sgt. Emily Held, 21 Jul 2026).
+  About carries the photographer credits and the non-endorsement notice. Never a real casualty or a real patient visit (9827604 is captioned a sick call exercise). Name tapes are blurred.
+- **Two promises the lanes must keep:** the clock starts only when the medic presses Begin, and every run ends in a practice GO or NO-GO that shows each missed step and why it matters.
+- **Nothing ships early:** this page and both kinds of lane go live together. Until then the old page stays up.
+
+## D38 — Trauma lane 1: scenario, look and rulings (2026-12-24; Sam set the scenario and delegated the open calls: "Your decisions all the way through")
+Draft: `content/trauma-lane-01.md`. Nothing here sets `verified`. Sam still plays the finished lane and approves it before it goes live.
+**Sam decided directly**
+- **Scenario:** trench warfare in large-scale combat. One Soldier, two gunshot wounds to the torso, minor wounds found on the head-to-toe exam. Breathing gets faster at each check, the seals are
+  burped, then the needle. Current doctrine replaces outdated grade-sheet steps.
+- **Realism:** as close to the real thing as we can make it, in movement, actions and surroundings. Physical skills are performed by hand, in the style of the first tourniquet task.
+- **View:** through the medic's own eyes, moving from spot to spot (not free roaming).
+- **No tourniquet in this scenario.** The medic still checks for limb bleeding. The tourniquet gets a main role in the next one.
+- **The Soldier's gear is built by us** on the existing patient model, not bought.
+**Delegated rulings**
+- **The Soldier in the test pictures is good enough to build on.** Speed comes first: the scene must run smoothly on an ordinary laptop before movement or more scenery is added.
+- **Either chest seal may be burped.** The review teaches both. NEED SOURCE: TCCC and Module 8 speak of one seal.
+- **Line 4 accepts "None" or whole blood**, because he is not in shock. The review explains why blood may still be needed. In shock, D2 applies and "None" is wrong.
+- **The 3 minute needle limit (Module 8) is graded in this lane.** It starts at the medic's first completed check that shows a sign of tension, not at fast breathing from an open wound, and is never shown on screen (D17). Adds to D14 for lanes.
+  Missing it is a NO-GO under 12a, and so is reaching the shock stage, or handing off once tension has started, without finding it. Going on to circulation first breaks 12c.
+- **The 7 minute limit (12a) stops at the radial pulse check made after the chest is treated** (both wounds sealed; 9f(2)). The early shock check does not stop it. It pauses from the first sign of tension until the needle is out, and
+  tension is judged on its own 3 minutes. Narrows D1 for 12a. A back wound still open at 7 minutes fails 12a.
+- **Early warming is never marked out of order**, the same rule as early antibiotics (D16).
+- **The breathing trend and vital signs in the draft are adopted as design values** ([SDV]/[MA]). State values match the chest task (D21) except "Early change";
+  the times are the lane's own. Never shown as doctrine.
+- **Allergies are asked before TXA**, not at 9j (CMC trauma assessment: before any medication).
+- **A needle with no sign found is an error.** A needle for fast breathing while a second wound is still open is noted, not failed.
+
+## D39 — Trauma lane 1: casualty response and scoring rulings (2026-12-24; delegated by Sam, see D38)
+Settles the open points in `content/trauma-lane-01-physiology.md` (A1 to A18) and `content/trauma-lane-01-scoring.md` (G1 to G15). All are VITAL rules or design values, never shown as doctrine.
+- **What fails a run (G1).** Only the sheet's critical criteria, 12a to 12h, and three harmful errors: IV fluid, a needle with no sign of tension, and a needle in the right side or medial to the nipple line (G13; a right side needle is only noted if a left one gave no relief and a later check still shows a sign, TCCC §5a(4)(2)). Other missed steps do not
+  change the result, but the result line always says how many there were, for example "Practice GO, 9 steps missed". Stricter single tasks (D17 L2(a)) are unchanged.
+- **The 85% line and rating bands are not used in this lane.** TC 8-800 2-49 and 2-51 set them for Table scenarios; this is practice. The review says so in one line. Replaces the
+  85% pass line in the README section 8 row 1 lane entry for trauma-01.
+- **12c needs the whole sequence.** A blood sweep never started or an airway check never done is a 12c NO-GO, so skipping never beats doing it late.
+- **Care starts when he is set down in the dugout, or at the first hands-on care if that comes sooner** (A1). Nothing worsens before that.
+- **One needle clock and one pause of the 7 minutes per run.** A second needle is not timed (B5, G7). NEED SOURCE for a second-needle time.
+- **The needle clock stops when the needle reaches the hub.** The chest task stops it when the needle is out; that task is unchanged and is reviewed before it returns.
+- **Speech counts as a reason, not as the clock.** Short phrases or fewer clear the "no sign found" error (TCCC §5a(1)) but do not start the 3 minutes (B2, G14).
+- **Handoff is not offered until 3 minutes after tension starts** (G11), which is 8 minutes after sealing if the seals stay on. A check in those 3 minutes always shows it. The lane
+  then jumps ahead to dark and the litter team. Both seals must be working at handoff, or 12a is NO-GO.
+- **After a needle that hissed, either site works.** Only a needle with no hiss rules out its own site (TCCC §5a(3)(2), §5a(4)(1), §5a(5)(1)).
+- **A real sign always excuses a needle.** If the latest result of any check is a TCCC §5a(1) finding, a needle is noted at most, even with a wound still open.
+- **A lane saves only `lane.` events.** No `run.completed`, so badges, minutes, attempt lists and exports never count it as a task.
+- **If step 8b is skipped, the clocks start at first touch** (G9).
+- **No blood pressure number**, because the aid bag has no cuff (A18). The values stay in the model but are never shown.
+- **Everything else in A1 to A18 and G1 to G15 is adopted as written.**
+- **Known fault in the chest task:** in `src/ict/ci/model.js` a second burp cancels the first pause. Fix before 081-000-0037 returns; not copied here.
+
+## D40 — Trauma lane 1: choices made while building it (2026-12-24; delegated by Sam, see D38)
+How the simulator stands in for the real skill. None is doctrine; Sam reviews them by playing the finished lane.
+- **Line in the near arm.** The saline lock goes in at the inside of his left elbow, above the forearm cut. The IO needle goes in the right shin.
+- **Slow push.** Holding a push for 10 seconds or more counts as slow [SIM]. The real push takes about 1 minute (M10 step 23; TCCC §11b); the lane shortens it so the medic is not left waiting, and the review says so.
+- **Needle.** Within 25 degrees of straight counts as straight [SIM], the same as the needle skill. The medic can feel for the ribs first; nobody makes them. The buttons offer two right and two wrong places on each side. The medic trainer's review asked for 15 degrees; no source gives a number, so both the needle skill and the lane stay at 25 until Sam decides (NEED SOURCE).
+- **Movement and feeling are one check** for each hand and foot. The exam is done over the uniform where it covers him, and the review says that is not how it is done for real. Chest and back are reported as they are at that moment: sealed, open, or wet with blood under his clothes [SDV].
+- **The blanket, heat pad and shirt open by themselves** for work under them and close again after. The back plate comes out the first time he is rolled or sat up.
+- **The handoff report is put together from what the medic did and found.** The medic chooses each part; the words are written for them. A wound that was never uncovered is not in the report, and the report says so.
+- **The casualty card lists treatments he may not have had** (tourniquet, IV fluid, seals in other places), so it is not an answer key. It goes on his left upper sleeve (M23 step 16).
+- **The medic says where the pressure dressing goes**, and picks the gauze or the seal without being told which comes first.
+- **Watching his breathing without counting is not offered**, because it would show a rate nobody counted.
+- **Not in the bag, so not offered:** esketamine and cephalexin.
+- **Normal findings are said in words** ("Strong", "Normal"), because "nothing found" after a pulse check could be read as no pulse.
+- **Other Soldiers are in the scene** [SDV]: one kneels at the corner with a second stacked behind, muzzle down; the leader kneels with the radio; two lift the litter. Faces are covered. They are
+  part of the picture only: nothing they do is graded, and nothing in the run waits for them.
+- **No step depends on sound.** Anything the medic must hear is also shown in words or in the picture; the rest (distant shells, wind, a drone) is background.
+- **The armor stays off** once it is opened. The lane does not ask the medic to put it back on; the review adds what TCCC §7b wants.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

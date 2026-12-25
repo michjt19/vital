@@ -85,6 +85,37 @@ test('laneHistory: newest first; GO / NO-GO / abandoned / incomplete', () => {
   assert.deepEqual(L.laneHistory(ev).map((h) => `${h.session}:${h.status}`), ['d:nogo', 'c:incomplete', 'b:abandoned', 'a:go']);
 });
 
+const trauma = { type: 'lane.started', ts: 1, session: 'T', lane: 'trauma-01', kind: 'trauma', v: 1, title: 'Trauma', order: ['lane-trauma-01'], limit: null, source: 'self' };
+const done = { type: 'lane.completed', ts: 2, session: 'T', lane: 'trauma-01', kind: 'trauma', v: 1, tasks: [], go: true, time: 1420, errors: 1, limit: null,
+  errorLog: [{ step: '8e', code: 'TL1-8E', critical: false }], measures: { '8e': 'NO-GO' }, timers: { lane30: { active: 1400 } }, exam: { pts: 20 }, marks: { handoff: 1420 }, guidePausedSec: 30 };
+test('laneResult: a trauma lane is read from its lane.completed', () => {
+  const r = L.laneResult([trauma, done], 'T');
+  assert.deepEqual([r.go, r.time, r.errors, r.paused, r.guidePausedSec, r.complete, r.kind], [true, 1420, 1, 30, 30, true, 'trauma']);
+  for (const k of ['errorLog', 'measures', 'timers', 'exam', 'marks']) assert.deepEqual(r[k], done[k], k);
+  assert.deepEqual(r.tasks, []);
+  assert.deepEqual(L.laneHistory([trauma, done]).map((h) => `${h.session}:${h.status}:${h.time}`), ['T:go:1420']);
+});
+test('laneResult: a trauma lane with no lane.completed is not a GO; junk numbers coerce to 0', () => {
+  const open = L.laneResult([trauma, { type: 'lane.abandoned', session: 'T', ts: 3 }], 'T');
+  assert.deepEqual([open.go, open.complete, open.time, open.errors], [false, false, 0, 0]);
+  assert.equal(L.laneHistory([trauma, { type: 'lane.abandoned', session: 'T', ts: 3 }])[0].status, 'abandoned');
+  assert.equal(L.laneResult([trauma, { ...done, time: '<b>' }], 'T').time, 0);
+});
+test('laneResult: a lane without kind is read as before, whatever its lane.completed says', () => {
+  const r = L.laneResult([started(), { type: 'lane.completed', session: 'S', go: true, time: 5, ts: 3 }], 'S');
+  assert.deepEqual([r.go, r.complete, r.time, 'kind' in r], [false, false, 0, false]);
+});
+
+test('xAPI export: a trauma lane has its own address, says practice, and is never "passed"', async () => {
+  const { createStore } = await import('../engine/src/engine/store.js');
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+  const s = createStore({ emit() {} }), { ts: _a, type: _b, ...begin } = trauma, { ts: _c, type: _d, ...end } = done;
+  s.append('lane.started', begin); s.append('lane.completed', end); s.append('lane.started', { session: 'OLD', lane: 'x', title: 'Old lane' }); s.append('lane.completed', { session: 'OLD', go: true });
+  const x = s.toXapi({}); assert.deepEqual(x.map((q) => q.verb.display['en-US']), ['initialized', 'completed']);
+  assert.ok(x.every((q) => q.object.id === `urn:vital:lane:${trauma.lane}` && /practice lane/.test(q.object.definition.name['en-US'])));
+  assert.equal(x[1].result.extensions['urn:vital:practice-result'], 'Practice GO'); assert.ok(!('success' in x[1].result)); assert.ok(!/passed|failed/.test(JSON.stringify(x)));
+});
+
 let failed = 0;
 for (const [n, f] of tests) { try { await f(); console.log('PASS ' + n); } catch (e) { failed++; console.log('FAIL ' + n + '\n  ' + (e.message || e)); } }
 console.log(failed ? `${failed} of ${tests.length} failed` : `all ${tests.length} passed`); process.exit(failed ? 1 : 0);

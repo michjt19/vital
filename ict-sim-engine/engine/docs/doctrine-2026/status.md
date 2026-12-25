@@ -2,6 +2,15 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-24: Practice lanes page and trauma lane 1 built, waiting for Sam to play it (NOT live)
+
+- Built behind a switch (`VITAL_LANES=1`), off in the live build: the new Practice lanes page (D37) and trauma lane 1, a trench assault casualty from first shot
+  to handoff and review (D38 to D40). `verified: false`. Sam has not played it.
+- Reviewed by the medic trainer, compliance and consistency reviewers; their fixes are in. What Sam still rules on is marked in D40 (needle angle: NEED SOURCE).
+- The local preview starts from `.claude/launch.json` (`vital-lanes`, port 3401).
+- Tests: `tests/trauma_lane_ui.py` (whole lane, by hand, keyboard only, leaving early), `tests/lanes_page_ui.py`, and the `trauma_*` and `motions` unit tests.
+- Not started: the medical lanes (DA 7741). Both kinds of lane go live together (D37).
+
 ## 2026-12-23: codebase cleanup, Instructor page removed
 
 - The Instructor page is gone (Sam). An old `#instructor` link opens Home. The "Quick start: running a session" card stays on Help.

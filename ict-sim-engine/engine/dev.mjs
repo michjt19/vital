@@ -18,7 +18,7 @@ const FONT_CSS = FACES.map(({ file, family, weight, style }) => {
   return `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};font-display:swap;src:url('data:font/woff2;base64,${b64}') format('woff2');}`;
 }).join('\n');
 
-const PORT = 3400;
+const PORT = Number(process.env.VITAL_PORT) || 3400;
 
 // Same build-time values as build.mjs, so sign-in and local previews work here too.
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
@@ -28,6 +28,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   process.exit(1);
 }
 const ALL_TASKS = process.env.VITAL_ALL_TASKS === '1';
+const LANES_V2 = process.env.VITAL_LANES === '1'; // the new Practice lanes (see build.mjs)
 const PREVIEW = (process.env.VITAL_PREVIEW || '').split(',').filter(Boolean);
 
 // Live-reload snippet injected just before </body>
@@ -70,6 +71,7 @@ const ctx = await context({
   define: {
     '__ALL_TASKS__': JSON.stringify(ALL_TASKS),
     '__PREVIEW__': JSON.stringify(PREVIEW),
+    '__LANES_V2__': JSON.stringify(LANES_V2),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
   },
@@ -121,6 +123,12 @@ http.createServer((req, res) => {
   if (page && fs.existsSync(`src/assets/${page[1]}`)) {
     res.writeHead(200, { 'Content-Type': 'image/webp' });
     res.end(fs.readFileSync(`src/assets/${page[1]}`));
+    return;
+  }
+  const lane = /^\/assets\/(lanes?\/[a-z0-9-]+\.(webp|json|jpg))$/.exec(req.url); // Practice lanes: scene files and page photos
+  if (lane && fs.existsSync(`src/assets/${lane[1]}`)) {
+    res.writeHead(200, { 'Content-Type': { webp: 'image/webp', json: 'application/json; charset=utf-8', jpg: 'image/jpeg' }[lane[2]] });
+    res.end(fs.readFileSync(`src/assets/${lane[1]}`));
     return;
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

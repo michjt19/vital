@@ -1,7 +1,7 @@
 {
   "editor.formatOnSave": false,
   "files.eol": "\n",
-  "git.autofetch": true,
+  "git.autofetch": false,
   "git.enableSmartCommit": true,
   "supabase.projectRef": "sebunpcvjeccozxsxgbq",
   "supabase.region": "us-east-2"

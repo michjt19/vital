@@ -86,9 +86,22 @@ export function createStore(bus, { cycleDays = () => null } = {}) {
 
   // ---------- xAPI export (ADL verbs) ----------
   const VERB = { 'run.started': 'initialized', 'run.abandoned': 'terminated', 'practice.completed': 'completed', 'ict.completed': 'completed', 'orientation.completed': 'completed' };
+  // A scenario lane (lane.started with a kind) has its own address and is only ever started, completed or left early: a practice
+  // GO is an extension, never "passed" and never `success`, so no reader can take it for a task result. Older lanes have no kind;
+  // their tasks are in the list as runs already.
+  const LANE_VERB = { 'lane.started': 'initialized', 'lane.completed': 'completed', 'lane.abandoned': 'terminated' };
+  function laneStatement(e, st, actor) {
+    const verb = LANE_VERB[e.type], ext = { 'urn:ictse:event': e.type, 'urn:ictse:schema': SCHEMA, 'urn:ictse:notice': RECORD_NOTICE };
+    const result = e.type === 'lane.completed' ? { completion: true, duration: isoDuration(e.time || 0), extensions: { 'urn:vital:practice-result': e.go ? 'Practice GO' : 'Practice NO-GO', 'urn:ictse:errors': e.errors } } : null;
+    return { actor, verb: { id: `http://adlnet.gov/expapi/verbs/${verb}`, display: { 'en-US': verb } },
+      object: { objectType: 'Activity', id: `urn:vital:lane:${st.lane}`, definition: { name: { 'en-US': `${st.title || st.lane} (practice lane)` } } },
+      ...(result ? { result } : {}), timestamp: new Date(e.ts).toISOString(), context: { extensions: ext } };
+  }
   function toXapi(titles) {
     const actor = { objectType: 'Agent', name: mem.learner.name || mem.learner.id, account: { homePage: 'urn:vital', name: mem.learner.id } };
-    return view().filter((e) => e.ict && e.type !== 'run.confidence').map((e) => { // confidence answers are survey data, not xAPI statements
+    const lanes = new Map(view().filter((e) => e.type === 'lane.started' && e.kind).map((e) => [e.session, e]));
+    return view().filter((e) => (e.ict && e.type !== 'run.confidence') || (LANE_VERB[e.type] && lanes.has(e.session))).map((e) => { // confidence answers are survey data, not xAPI statements
+      if (!e.ict) return laneStatement(e, lanes.get(e.session), actor);
       let verb = VERB[e.type] || 'experienced', result;
       if (e.type === 'run.completed') { verb = e.go ? 'passed' : e.mode === 'evaluation' ? 'failed' : 'completed'; result = { success: !!e.go, duration: isoDuration(e.time || 0), extensions: { 'urn:ictse:mode': e.mode, 'urn:ictse:errors': e.errors, 'urn:ictse:reason': e.reason || null } }; }
       if (e.type === 'test.submitted') { verb = e.pass ? 'passed' : 'failed'; result = { success: e.pass, score: { raw: e.correct, max: e.total, scaled: +(e.correct / e.total).toFixed(2) } }; }

@@ -8,6 +8,6 @@
   "settings": {
     "editor.formatOnSave": false,
     "files.eol": "\n",
-    "git.autofetch": true
+    "git.autofetch": false
   }
 }

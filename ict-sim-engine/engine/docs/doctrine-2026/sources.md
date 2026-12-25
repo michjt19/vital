@@ -10,7 +10,7 @@ the librarian updates it (search + date checked) before the content proceeds.
 
 | Source | Edition in hand | Currency checked | Distribution / licence | Local folder |
 |---|---|---|---|---|
-| TCCC Guidelines (CoTCCC/JTS) | 01 May 2026 | 2026-12-14 (Deployed Medicine lists it as current) | CC BY-NC-ND 4.0 | `tccc/` |
+| TCCC Guidelines (CoTCCC/JTS) | 01 May 2026 | 2026-12-14 (Deployed Medicine lists it as current); 2026-12-24 web search found nothing newer, official site not re-checked | CC BY-NC-ND 4.0 | `tccc/` |
 | TCCC-CMC Modules 3–24: skill instructions, skill assessment checklists, skill cards (96 PDFs) | As posted on Deployed Medicine; modules republished 2 Sep – 14 Dec 2026. Footer dates vary 2021–2026 per card | 2026-12-14 | CC BY-NC-ND (Deployed Medicine); login required | `tccc-cmc-skill-sheets/` (index: `_index_module_label_pdfid.txt`) |
 | TCCC-CPP Module 8 (Respiration): skill instructions, skill assessment checklist, Finger Thoracostomy and Tube Thoracostomy cards | As posted 14 Dec 2026; cards and instructions footer 30 May 2026 | 2026-12-14 | CC BY-NC-ND (Deployed Medicine); login required | `tccc-cpp-skill-sheets/` |
 | ICTL 68W SL1–SL4 | 08 Apr 2026 | 2026-12-14 | Distribution unlimited | `army/` |
@@ -53,6 +53,16 @@ the librarian updates it (search + date checked) before the content proceeds.
 | K9TCCC Card DD 3073; DHA-PI 6040.47 Vol 5; K9C4 First Aid Kit annex | Card + PI as posted; annex Apr 2025 | 2026-12-14 | Public | `k9/` |
 | JTS CPG index | as of 10 Dec 2026 | 2026-12-14 | Public | `jts-cpg/CPG_Index.pdf` |
 
+## Setting only: news and commentary
+Used for the look and circumstances of a scenario. Never support a clinical statement, a step, a dose or a time. Copyrighted: cite only, nothing copied.
+
+| Item | Used in | Read |
+|---|---|---|
+| War on the Rocks, warontherocks.com/?p=44306 (casualty care and drones in Ukraine) | `content/trauma-lane-01.md` §4 | 2026-12-24 |
+| Breaking Defense, "Lessons for combat medicine from the Ukraine conflict", Nov 2025, breakingdefense.com/2025/11/lessons-for-combat-medicine-from-the-ukraine-conflict/ | same | 2026-12-24 |
+| CEPA, "Combat Medicine: A New Era in Ukraine", cepa.org/article/combat-medicine-a-new-era-in-ukraine/ | same | 2026-12-24 |
+| Kyiv Independent, "Under Russian drone onslaught, Ukraine's critically wounded face slim survival chance", kyivindependent.com/under-russian-drone-onslaught-ukraines-critically-wounded-face-slim-survival-chance | same | 2026-12-24 |
+
 ## Not yet in hand
 - **TCCC-CMC EZ-IO (Humerus) card.** On Deployed Medicine (CMC Module 10, checked 2026-12-14) the "EZ-IO (Humerus) Intraosseous (IO) Device" link serves a file byte-identical to the FAST1 Sternal card; no humerus card is reachable. Humerus technique currently rests on the CMC Module 10 Skill Instructions (`#TCCC-CMC-09-01 09 FEB 22`) and Skills Assessment Checklist (`#TCCC-CMC-12-01 MAR 2022`), humerus sections. Re-checked 2026-12-14: books.allogy.com root returns 404 and no public CPP Module 10 book URL was found; no copy on JTS/TCCC official sites. **Unofficial mirror copies** found on tccc.org.ua (third party; page says originals are on deployedmedicine.com): CMC `#TCCC-CMC-SC-38 14 MAY 2021` and CPP `#TCCC-CPP-SC-38 14 MAY 2023` (listed there as "CPP Skill Card 34", 23 Jul 2024), saved to `tccc-cpp-skill-sheets/mirror-tccc-org-ua/`, text in `text/cpp/`. They match the CMC instructions/checklist but carry editing artefacts and are not "as currently posted" — **cross-check only, not a D0 row 2 source**. Still to do: report the Deployed Medicine mislink (Sam, signed-in browser).
 - ~~**EZ-IO / FAST1 manufacturer Instructions for Use.**~~ **Closed** (D14 0238-5: IFU-only content removed; no IFU is registered or needed for Phase 1). Re-open only if Sam wants needle-length or dwell-time content back.
@@ -67,3 +77,4 @@ the librarian updates it (search + date checked) before the content proceeds.
 - **Tibia and sternal IO site rationale** ("why" text). Humerus rationale is in the M10 Skill Instructions 04 note; tibia/sternal have none in hand.
 - **NDC anatomic rationale** (why over the top of the lower rib; why not medial to the nipple line). TCCC §5a and the CMC M8 card give the rule only. JTS CPG ID 74 (Wartime) Thoracic Injury (26 Dec 2018) was downloaded 2026-12-15; its Role 1 section defers chest care to TCCC, so it does not close this gap.
 - ~~**TC 8-800 text extract**~~ **Done 2026-12-14:** `pdftotext -enc UTF-8 -layout` on the local PDF (`army/ARN48176-TC_8-800-000-WEB-1.pdf`) → `text/tc8-800-2026-12.txt`. Pack locators (1-29, 2-33b, 2-34, 2-44 + Note, 2-44a/b, 2-45b/c, 2-48, 2-49, 2-50, 2-51) verified. 2-50 (retest after debrief) added 2026-12-15.
+- **Army doctrine for care in large-scale combat.** ATP 4-02.11, ATP 4-02.13 and FM 4-02 are candidates; none is in hand. Trauma lane 1 rests its setting on news reports only.

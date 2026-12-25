@@ -24,6 +24,7 @@ export const TOUR_STOPS = [
 // kind 'modal' = centered card over a scrim. Otherwise the step routes to `route` (string or ctx => string), spotlights
 // `target` (first match; `up` = widen to the closest matching ancestor) and shows the card beside it.
 // `interactive` lets the user use the spotlit element; `gate` names a check that must pass before Next.
+const NEW_LANES = typeof __LANES_V2__ !== 'undefined' && __LANES_V2__; // new Practice lanes page (build.mjs, D37)
 export const TOUR_STEPS = [
   { id: 'welcome', kind: 'modal' },
   { id: 'overview', kind: 'modal' },
@@ -43,8 +44,8 @@ export const TOUR_STEPS = [
     body: () => 'Every run, test and completion is saved to your VITAL account automatically, so it follows you to any device. Print a transcript when your trainer asks for one.' },
   { id: 'validation', stop: 3, route: '#records', target: '#recValCard', title: 'Track your validation dates',
     body: () => 'Log when you were validated hands-on and when it expires; VITAL reminds you 30 days out. These are your own reference notes, not official validation records.' },
-  { id: 'lanes', stop: 4, route: '#lanes', target: '#lnQuick', title: 'Practice lanes',
-    body: () => 'Chain several tasks back to back in evaluation mode on one clock, then review one combined after-action review. Practice only: lanes do not award Medic Tables credit.' },
+  { id: 'lanes', stop: 4, route: '#lanes', target: NEW_LANES ? '#lnPick' : '#lnQuick', title: 'Practice lanes',
+    body: () => NEW_LANES ? 'A lane gives you one patient, from first contact to handoff, with the clock running. Pick the trauma lane or a medical lane. Practice only: lanes do not award Medic Tables credit.' : 'Chain several tasks back to back in evaluation mode on one clock, then review one combined after-action review. Practice only: lanes do not award Medic Tables credit.' },
   { id: 'help', stop: 5, route: '#help', target: '#helpTour', title: 'Help & tutorials',
     body: () => 'How grading works and every simulator control. Come back here any time to read them or take this tour again. Each run opens with a short brief before it starts.' },
   { id: 'settings', stop: 6, route: '#settings', target: '#setProfile', interactive: true, gate: 'profile', next: 'Save and finish', title: 'Last stop: your profile',

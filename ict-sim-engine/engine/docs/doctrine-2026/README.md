@@ -211,6 +211,7 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 57 | Listening to the belly: 081-68W-0239 Notes vs Fieldcraft II p. 39 | TE&O: absent bowel sounds are a red flag at sick call. Fieldcraft: not worth the time in combat trauma | **D32**: listened to at sick call |
 | 58 | Ranitidine: MEDCOM Pam 40-7-21 C-7 (pp. 63-64) and p. 204 vs FDA notices, 1 April 2020 and 24 November 2025 | Pam (2019) lists it. FDA asked for all of it to be taken off the market, then approved a reformulated tablet | **D32**: not offered; a line above the C-7 pages says both |
 | 59 | Severe belly pain: MEDCOM Pam 40-7-21 C-2 text (p. 53) vs p. 13 | C-2: 8 or more of 10, or in obvious distress. Page 13: 7 to 10 is severe and goes to the provider | **D32**: 7 or more; no patient is in between |
+| 60 | Urgent evacuation time | ATP 4-02.2, the CMC Module 21 DD 1380 card and the Module 23 instructions say within 1 hour; CMC Module 4 says within 2 hours | Logged only. Trauma lane 1 cannot meet either; the medic still reports the true category |
 
 ## 7. What we still don't have
 
@@ -226,7 +227,7 @@ to be obtained:
 
 | # | What | Why |
 |---|---|---|
-| 1 | **Trauma lane mode** on the DA 7742 structure: CUF → TFC → detailed exam → TACEVAC, with the 7- and 30-minute timers, critical-criteria auto-fail, and an 85% pass line with rating bands. Built from the standalone ICT scenarios only (D12, D4 addendum); Additional skills are not used in lanes | The trauma sheet is the Table IV event E1–E5 medics are tested on. The 3D skills already exist |
+| 1 | **Trauma lane mode** on the DA 7742 structure: CUF → TFC → detailed exam → TACEVAC, with the 7- and 30-minute timers, critical-criteria auto-fail, and an 85% pass line with rating bands (**not used in practice lane trauma-01, D39**). Built from the standalone ICT scenarios only (D12, D4 addendum; trauma-01 is its own patient, D38); Additional skills are not used in lanes | The trauma sheet is the Table IV event E1–E5 medics are tested on. The 3D skills already exist |
 | 2 | **Hemorrhage set** (0125): windlass and ratchet TQ, conversion, wound packing and pressure bandage, junctional (neck, axilla, inguinal, junctional TQ) | Oct calendar slot; the most JTS skills in one task |
 | 3 | **Chest** (0037): chest seal with an exit-wound check, NCD at the current site; then 0120 finger thoracostomy | Oct calendar slot; ND package exists |
 | 4 | **Medical lane mode** on the DA 7741 structure, driven by original sick-call cases, with OPQRST/SAMPLE choices and vitals that follow the 2-45c consistency rule | Required DNBI scenario for every skill level |
