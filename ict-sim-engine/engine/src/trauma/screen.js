@@ -4,6 +4,7 @@ import { esc } from '../engine/util.js';
 import { controlsHtml } from '../engine/guide.js';
 import { createCoachView } from './coach-view.js';
 import { STAGES } from './coach-steps.js';
+import { PHASES } from './content.js';
 
 export const TABS = [['hands', 'Hands'], ['kit', 'Aid bag'], ['meds', 'Medicine'], ['talk', 'Talk'], ['move', 'Move'], ['card', 'Card']];
 const WHO = { him: 'Casualty', me: 'You', leader: 'Platoon leader', team: 'Security', find: '' };
@@ -47,7 +48,7 @@ export function createScreen(on) {
       <div class="tl-modes"><section aria-labelledby="tlTeachT"><h2 id="tlTeachT">Instruction</h2><p>A coach walks you through every step, shows you the movement, and tells you why it matters. No clock, no score.</p><div class="tl-at"></div><button type="button" class="primary" data-tl="teach" disabled>Start Instruction</button></section>
         <section aria-labelledby="tlTestT"><h2 id="tlTestT">Evaluation</h2><p>The same casualty with the clock on and nobody to tell you what comes next. You get a practice GO or NO-GO, with every missed step explained.</p><button type="button" class="tl-b" data-tl="test" disabled>Start Evaluation</button></section></div>
       <div class="tl-load" role="status"><span></span><i><b></b></i></div><p class="tl-msg" role="alert"></p><button type="button" class="tl-b" data-tl="retry" hidden>Try again</button>
-      <h2 class="tl-prac">What you practice</h2><ol class="tl-nine">${STAGES.map((n) => `<li>${esc(n)}</li>`).join('')}</ol>
+      <h2 class="tl-prac">What you practice</h2><ol class="tl-phases">${PHASES.map(([n, what]) => `<li><b>${esc(n)}</b><span>${esc(what)}</span></li>`).join('')}</ol>
       <footer><p>Gunfire and explosions: turn the sound off at the top right. Muzzle flashes at the start: turn on Reduce motion in Settings first to remove them.</p><p>Training aid. Supplements hands-on training. Not a Table result.</p><button type="button" class="tl-link" data-tl="exit">Back to Practice lanes</button></footer></div>`;
     const pick = brief.querySelector('.tl-at'); if (got && pick.dataset.got !== String(got)) { pick.dataset.got = got; pick.innerHTML = `<label for="tlFrom">Start at</label><select id="tlFrom">${STAGES.map((n, i) => (i <= got ? `<option value="${i + 1}"${i === got ? ' selected' : ''}>${i + 1}. ${esc(n)}</option>` : '')).join('')}</select>`; } // the stages already reached, on any device
     const ready = state === 'ready'; for (const k of ['teach', 'test']) brief.querySelector(`[data-tl="${k}"]`).disabled = !ready; brief.querySelector('.tl-load').hidden = state !== 'loading'; brief.querySelector('[data-tl="retry"]').hidden = state !== 'failed';

@@ -8,6 +8,15 @@
 // Saved ids (SCORE 7): `run` is the lane's one entry in lane.started `order`. `title` is fixed, never typed.
 export const IDS = { run: 'lane-trauma-01', lane: 'trauma-01', scenario: 'trauma-01', kind: 'trauma', v: 1, ver: 1, title: 'Trauma lane 1: trench assault' };
 
+// ---------- the four parts of the lane, for the start page: [name, what the medic does in it] ----------
+// Names as on DA 7742 (steps 8 to 11), the Practice lanes card and the review. Nothing here says what is wrong with him, because Evaluation starts from the same page.
+export const PHASES = [
+  ['Care under fire', 'Return fire, look for life-threatening bleeding on his arms and legs, and move him to cover.'],
+  ['Tactical field care', 'Treat what can kill him first, in order: bleeding, airway, breathing, circulation. Then tell the leader, recheck him and treat his pain.'],
+  ['Detailed physical exam', 'Examine him from head to toe for anything you missed.'],
+  ['Tactical evacuation care', 'Keep him warm, check him again, fill in the casualty card, secure him to the litter and hand him over.'],
+];
+
 // ---------- vital signs (LANE §2 table, MODEL 2.1) [SDV] ----------
 const v = (rr, spo2, hr, strength, sys, dia) => ({ rr, spo2, hr, strength, sys, dia });
 export const VITALS = {
