@@ -704,7 +704,7 @@ Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes liv
 - **His body waits in Instruction.** His condition holds still while the medic reads, and moves ahead only at the two film cuts in stage 6 [SIM].
 - **A medic who does what Instruction teaches misses no step in Evaluation.** `tests/trauma_coach_ui.py` scores the coached run by Evaluation's rules, leaving out the codes that only measure time.
 - **Saved record:** one new synced event, `lane.coached`, for each finished stage (`session, lane, kind, v, stage, finished`). A medic can start Instruction again at any stage reached.
-- **"What you practice" on the start page lists the four parts of the lane** (2026-12-25; Sam asked for the TCCC phases): Care under fire, Tactical field care, Detailed physical exam, Tactical evacuation care, each with one line on what the medic does.
+- **"What you practice" on the start page lists the four parts of the lane** (2026-12-25; Sam asked for the TCCC phases and approved the wording): Care under fire, Tactical field care, Detailed physical exam, Tactical evacuation care, each with one line on what the medic does.
   Names match DA 7742 steps 8 to 11, the Practice lanes card and the review. The exam is a part of the grade sheet, not a TCCC phase. The nine Instruction stages keep their names and numbers.
 - **Evaluation's controls changed, not its rules:** press any part of him to see what can be done there, or use the six menus, which now start closed.
 - **For Sam to decide:** (1) heat and wrap come in the last stage here, though TCCC §7a says early; the coach says so in stage 2. (2) Urgent Surgical for line 3 is the lane's own category; no source in hand names one for this casualty (NEED SOURCE).
