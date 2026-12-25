@@ -14,6 +14,7 @@
 //   Evacuation   notify{line3, line4, line5}, update, warm{step: insulate|heat|enclose, overCloth}, litter,
 //                secure{what: straps|looseEnds}, card{rr:[{at, value}], seals, needle, txa, meds}, attachCard, mist
 //   Run          guide{sec} (Simulation Guide time), override, handoff, abandon
+//   Instruction  coach{still} (his clocks stand still or run; never in an Evaluation log, never scored)
 import * as P from './physiology.js';
 import { deadline7 } from './clocks.js';
 import { LIMITS, TIMES, DOSES, PACK, KETAMINES, ANTIBIOTICS, PILL_ANTIBIOTICS, FLUIDS, FLUSHES, SPEECH, SPEECH_REASON, COUNT_SECONDS,

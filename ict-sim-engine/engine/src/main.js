@@ -63,7 +63,7 @@ const renderSyncStatus = () => { const el = $('#syncStatus'); if (el) el.textCon
 bus.on('sync:status', renderSyncStatus);
 // Every action is saved to the account: completions push at once; in-run events (run.started, ict.opened, ...) are
 // batched by a 1 s debounce so a run does not send one request per event. push() already coalesces concurrent calls.
-const PUSH_NOW = ['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed', ONBOARD_EVENT, 'lane.completed', 'lane.abandoned'];
+const PUSH_NOW = ['run.completed', 'run.confidence', 'test.submitted', 'ict.completed', 'practice.completed', 'orientation.completed', ONBOARD_EVENT, 'lane.completed', 'lane.abandoned', 'lane.coached'];
 let pushTimer = 0;
 bus.on('store:append', (e) => { clearTimeout(pushTimer); if (PUSH_NOW.includes(e.type)) sync.push().then(() => sync.push()); else pushTimer = setTimeout(() => sync.push(), 1000); });
 // Phase 3.3 badges: checked only when this device records training (never on a sync pull), so a badge announces once,
