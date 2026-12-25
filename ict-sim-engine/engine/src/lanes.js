@@ -48,6 +48,7 @@ export const laneOrder = (tasks, randomize, seed) => { const t = tasks.map(canon
 export function laneResult(events0, session) {
   const events = canonEvents(events0); // D4: pre-D4 ids map to current packages
   const st = events.find((e) => e.type === 'lane.started' && e.session === session); if (!st) return null;
+  if (st.kind === 'trauma') return traumaResult(events, st);
   const runs = new Map();
   for (const e of events) if (e.type === 'run.completed' && e.lane === session && e.mode === 'evaluation') runs.set(e.ict, e); // last run per task
   const order = Array.isArray(st.order) ? st.order : [];
@@ -57,6 +58,15 @@ export function laneResult(events0, session) {
   const paused = tasks.reduce((a, t) => a + t.paused, 0);
   const overLimit = limit != null && time > limit, complete = tasks.every((t) => !t.missing);
   return { session, lane: st.lane, title: st.title, source: st.source || 'unit', startedAt: st.ts, order, tasks, time, paused, limit, overLimit, complete, go: complete && tasks.every((t) => t.go) && !overLimit };
+}
+
+// A trauma lane writes no run.* events: its whole result is in its lane.completed. `complete` is false until that exists.
+function traumaResult(events, st) {
+  const done = events.find((e) => e.type === 'lane.completed' && e.session === st.session);
+  const num = (v) => (Number.isFinite(+v) && v !== null ? +v : 0);
+  return { session: st.session, lane: st.lane, title: st.title, source: st.source || 'self', startedAt: st.ts, order: Array.isArray(st.order) ? st.order : [], tasks: [],
+    kind: st.kind, time: num(done?.time), paused: num(done?.guidePausedSec), guidePausedSec: num(done?.guidePausedSec), limit: null, overLimit: false, complete: !!done, go: !!done?.go,
+    errors: num(done?.errors), errorLog: Array.isArray(done?.errorLog) ? done.errorLog : [], measures: done?.measures || {}, timers: done?.timers || {}, exam: done?.exam || null, marks: done?.marks || {} };
 }
 
 // Compact record for the lane.completed event (no error logs: those stay on the run events).

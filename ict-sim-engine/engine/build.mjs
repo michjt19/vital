@@ -16,7 +16,9 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 const ALL_TASKS = process.env.VITAL_ALL_TASKS === '1';
 // Local preview of tasks not yet live, e.g. VITAL_PREVIEW=derm-0125 (comma separated). Never deployed.
 const PREVIEW = (process.env.VITAL_PREVIEW || '').split(',').filter(Boolean);
-const OUT = ALL_TASKS || PREVIEW.length ? 'dist-test' : 'dist';
+// The new Practice lanes page and the lanes behind it (D37: nothing ships until both kinds of lane are ready). Never deployed.
+const LANES_V2 = process.env.VITAL_LANES === '1';
+const OUT = ALL_TASKS || PREVIEW.length || LANES_V2 ? 'dist-test' : 'dist';
 
 // --- font embedding ---
 const FONT_DIR = 'assets/fonts';
@@ -53,6 +55,7 @@ const r = await build({
     // Sign-in footer: one version (package.json).
     '__APP_VERSION__': JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version),
     '__PREVIEW__': JSON.stringify(PREVIEW),
+    '__LANES_V2__': JSON.stringify(LANES_V2),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
   },
@@ -96,6 +99,7 @@ fs.writeFileSync(`${OUT}/ict_sim_engine.html`, out);
 fs.mkdirSync(`${OUT}/assets`, { recursive: true });
 for (const f of ['patient.json', 'patient-f.json', 'human-f.json']) fs.copyFileSync(`src/assets/${f}`, `${OUT}/assets/${f}`); // 3D patients (patientskin.js, bodies.js)
 fs.copyFileSync('src/assets/patient-cutout.webp', `${OUT}/assets/patient-cutout.webp`); // landing and About banners: a still of our own 3D patient
+if (LANES_V2) for (const d of ['lanes', 'lane']) fs.cpSync(`src/assets/${d}`, `${OUT}/assets/${d}`, { recursive: true }); // Practice lanes page photos (lanes-page.js); trauma lane scene (trauma/scene/assets.js)
 fs.cpSync('src/assets/adtmc', `${OUT}/assets/adtmc`, { recursive: true }); // ADTMC page images (algoview.js)
 fs.cpSync('src/assets/jts', `${OUT}/assets/jts`, { recursive: true }); // pages of the public JTS telemedicine guideline (algoview.js)
 console.log('bytes', out.length, `(${(out.length / 1024 / 1024).toFixed(2)} MB)`, `· CSP ${scriptHashes.length} script hash(es)`);

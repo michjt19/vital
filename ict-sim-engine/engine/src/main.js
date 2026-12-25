@@ -8,6 +8,7 @@ import { passwordProblem, authErrorText, RESET_SENT } from './authmsg.js';
 import { wipeLocal, signOutText, deleteConfirmed, deleteAccountText, deleteAccount } from './signout.js';
 import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
 import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, limitFromMinutes, QUICK_LANE_ID, LANE_SKILL_MSG } from './lanes.js';
+import { lanesPage, lanesRecent } from './lanes-page.js';
 import { nudge } from './nudge.js';
 import { valStatus, upcomingExpiries, taskOptions, taskLabel, validateEntry, VAL_NOTE_MAX, valTaskGroups, valLabels, keptOption, isSkillEntry } from './validation.js';
 import { ICTL_SL1 } from './ictl-sl1.js';
@@ -42,6 +43,8 @@ import tele from './ict/tele/index.js';
 import dental from './ict/dental/index.js';
 import gi from './ict/gi/index.js';
 import { createCasePlayer } from './engine/caseplayer.js';
+import { createTraumaLane } from './trauma/player.js';
+import { traumaReview, keep } from './trauma/review.js';
 
 // One version for the whole app (package.json, injected by build.mjs). The dev server does not inject it: it shows 'dev'.
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
@@ -104,6 +107,7 @@ try { R = createRenderer($('#gl')); }
 catch (err) { $('#fatal').hidden = false; $('#fatal').textContent = 'WebGL failed to start — the 3D simulator needs a WebGL-capable browser. Catalog and records still work. ' + err.message; }
 const runner = R ? createRunner({ R, store, bus }) : null;
 const casePlayer = R ? createCasePlayer({ R, store, bus }) : null;
+const traumaLane = __LANES_V2__ && R ? createTraumaLane({ store, sound: () => prefs.sound !== 'off', reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches, review: { keep } }) : null;
 const isCase = (p) => p?.player === 'case';
 
 // Inject favicon as inline data URI (no network call)
@@ -277,7 +281,7 @@ function route() {
   if (!session) { location.hash = '#landing'; return; }
   // Pending or not-approved account: only the approval screen (the server already refuses all data).
   const gate = acctGate();
-  if (gate !== 'allow') { if (runner?.active) runner.close(); casePlayer?.close(); setAuthMode('pending'); renderPending(gate); return; }
+  if (gate !== 'allow') { if (runner?.active) runner.close(); casePlayer?.close(); traumaLane?.close(); setAuthMode('pending'); renderPending(gate); return; }
 
   setAuthMode(false);
 
@@ -295,6 +299,12 @@ function route() {
     runner.open(orient, { mode: 'instructional' }); pendingMode = null; pendingLane = null;
     return;
   }
+
+  if (h === 'lane-trauma' && traumaLane) {
+    if (runner?.active) runner.close(false); casePlayer?.close(); if (lane) abandonLane();
+    traumaLane.open(); return;
+  }
+  traumaLane?.close();
 
   if (h.startsWith('ict-')) {
     const id = h.slice(4), r = registry.get(id);
@@ -739,6 +749,7 @@ function renderLanes(arg) {
   crumbs(aar ? ['<a href="#lanes" class="lnk">Practice lanes</a>', 'Lane review'] : ['Practice lanes']);
   $('#lnAar').hidden = !aar; $('#lnMain').hidden = !!aar;
   if (aar) { renderLaneAar(aar); return; }
+  if (__LANES_V2__) { renderLanesRecent(); return; }
   const ids = playable();
   const had = new Set($$('#lqTasks [data-lq]').filter((c) => c.checked).map((c) => c.dataset.lq));
   const box = (id) => `<label><input type="checkbox" data-lq="${id}"${had.has(id) ? ' checked' : ''}><span>${esc(ictName(id))}</span></label>`;
@@ -747,7 +758,13 @@ function renderLanes(arg) {
   const h = laneHistory(store.view).slice(0, 15);
   $('#lnHist').innerHTML = h.length ? `<ul class="vlist">${h.map((x) => `<li><div><b>${esc(x.title)}</b><small>${fmtDate(x.ts)}${x.time != null ? ' · ' + mmss(x.time) : ''}${x.limit ? ' of ' + mmss(x.limit) + ' limit' : ''}</small></div><span>${laneChip(x.status)}${x.status === 'go' || x.status === 'nogo' ? ` <a class="btn sm" href="#lanes-${esc(x.session)}">Review</a>` : ''}</span></li>`).join('')}</ul>` : '<p class="empty">No lanes run yet.</p>';
 }
+// New Practice lanes page (D37): the last few lanes, or where to start. Every lane ever run stays listed and opens for review.
+const LANE_WORD = { go: ['ok', 'Practice GO'], nogo: ['bad', 'Practice NO-GO'], abandoned: ['', 'Left early'], incomplete: ['', 'Not finished'] };
+function renderLanesRecent(all = false) {
+  $('#lnHist').innerHTML = lanesRecent(laneHistory(store.view).map((x) => ({ title: esc(x.title), when: fmtDate(x.ts) + (x.time != null ? ', ' + mmss(x.time) : ''), cls: LANE_WORD[x.status][0], label: LANE_WORD[x.status][1], href: x.status === 'go' || x.status === 'nogo' ? '#lanes-' + esc(x.session) : null })), all);
+}
 function renderLaneAar(r) {
+  if (r.kind === 'trauma') { $('#lnAar').innerHTML = traumaReview(r, { date: fmtDate(r.startedAt) }); return; }
   const pkgOf = (id) => registry.get(id)?.pkg, n = (v) => (Number.isFinite(+v) ? +v : 0);
   const rows = r.tasks.map((t, i) => `<tr><td data-l="#">${i + 1}</td><td data-l="Task">${esc(ictName(t.ict))}${kindOf(pkgOf(t.ict)) === 'skill' ? ' <small class="muted">(Additional skill)</small>' : ''}</td><td data-l="Result" class="${t.missing ? '' : t.go ? 'ok' : 'bad'}">${t.missing ? 'Not run' : t.go ? 'GO' : 'NO-GO'}${t.reason && pkgOf(t.ict)?.ERRORS[t.reason] ? `<br><small>${esc(errorTitle(pkgOf(t.ict), t.reason))}</small>` : ''}</td><td data-l="Time" class="num">${t.missing ? '—' : mmss(t.time)}${t.paused > 0 ? `<br><small class="muted">guide ${mmss(t.paused)}</small>` : ''}</td><td data-l="Errors" class="num">${t.missing ? '—' : n(t.errors)}</td></tr>`).join('');
   const errs = r.tasks.filter((t) => t.errorLog.length).map((t) => { const pk = pkgOf(t.ict);
@@ -759,7 +776,7 @@ function renderLaneAar(r) {
     ${r.paused > 0 ? `<p class="small" id="lnGuidePaused">Simulation Guide open: <b class="mono">${mmss(r.paused)}</b> (clock paused — not counted in time on task or the time limit).</p>` : ''}
     <div class="tablewrap" style="margin-top:14px"><table class="stack"><thead><tr><th>#</th><th>Task</th><th>Result</th><th class="num">Time</th><th class="num">Errors</th></tr></thead><tbody>${rows}</tbody></table></div>
     <h3 style="margin-top:16px">Errors by task</h3>${errs ? `<ul class="small">${errs}</ul>` : '<p class="small">No errors logged.</p>'}
-    <div class="row" style="margin-top:12px">${weak.map((t) => `<button class="btn sm primary" data-launch="${esc(t.ict)}" data-mode="instructional">Practice ${esc(ictName(t.ict))}</button>`).join('')}${r.order.some((id) => isSkill(pkgOf(id))) ? `<span class="small muted" id="lnNoAgain">${esc(LANE_SKILL_MSG)} This older lane includes one, so it cannot be run again.</span>` : `<button class="btn sm" data-lane-again="${esc(r.session)}">Run this lane again</button>`}</div>
+    <div class="row" style="margin-top:12px">${weak.map((t) => `<button class="btn sm primary" data-launch="${esc(t.ict)}" data-mode="instructional">Practice ${esc(ictName(t.ict))}</button>`).join('')}${__LANES_V2__ ? '' : r.order.some((id) => isSkill(pkgOf(id))) ? `<span class="small muted" id="lnNoAgain">${esc(LANE_SKILL_MSG)} This older lane includes one, so it cannot be run again.</span>` : `<button class="btn sm" data-lane-again="${esc(r.session)}">Run this lane again</button>`}</div>
     <p class="small muted" style="margin-top:12px">Lane time = time on task across the lane's runs (reading and review screens are not counted). Practice lane result — not an official Medic Table and not Table credit. Training aid; supplements hands-on training.</p></div>`;
 }
 $('#v-lanes').addEventListener('click', (e) => {
@@ -768,7 +785,11 @@ $('#v-lanes').addEventListener('click', (e) => {
   const bad = startLane({ title: String(s0.title || 'Quick lane'), tasks: Array.isArray(s0.order) ? s0.order : [], timeLimitSec: s0.limit ?? null, randomize: !!s0.randomize, source: 'self' });
   if (bad) announce(bad);
 });
-$('#lnQuick').addEventListener('submit', (e) => {
+if (__LANES_V2__) {
+  $('#v-lanes').innerHTML = lanesPage();
+  $('#v-lanes').addEventListener('click', (e) => { if (e.target.closest('[data-ln-all]')) { renderLanesRecent(true); $('#lnHist li:nth-child(4) a')?.focus(); } });
+  $('#v-about .vp-cred').insertAdjacentHTML('beforeend', ' Practice lanes photos: Cpl. Jesus Menchaca (trauma) and Staff Sgt. Emily Held (medical), via DVIDS. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.');
+} else $('#lnQuick').addEventListener('submit', (e) => {
   e.preventDefault();
   const tasks = $$('#lqTasks [data-lq]').filter((c) => c.checked).map((c) => c.dataset.lq);
   const bad = startLane({ title: 'Quick lane', tasks, timeLimitSec: limitFromMinutes($('#lqLimit').value), randomize: $('#lqRandom').checked, source: 'self' });
@@ -1058,4 +1079,4 @@ $('#resetSubmit').addEventListener('click', async () => {
     if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
   });
 })();
-window.__ICT = { bus, store, registry, orient, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; }, casePlayer };
+window.__ICT = { bus, store, registry, orient, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; }, casePlayer, traumaLane };

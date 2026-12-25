@@ -1,5 +1,7 @@
 import math
 import os, pathlib, re, json, time
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 # Points at ../engine/dist/ict_sim_engine.html relative to this file (override with ICT_URL env var)
 URL=os.environ.get('ICT_URL', (pathlib.Path(__file__).resolve().parent.parent/'engine'/'dist'/'ict_sim_engine.html').as_uri())
 # Software GL (SwiftShader) runs the 3D scene at ~4 fps; a real GPU runs it at 60. Use the GPU on a Windows desktop, software on CI/Linux
@@ -56,7 +58,8 @@ os.makedirs(OUT_DIR, exist_ok=True)
 def login_stub(target):
     """Boot past the auth gate offline: inject a fake Supabase session into localStorage
     (same key derivation as auth_reset.py) and abort Supabase network. target = page or context."""
-    html=pathlib.Path(__file__).resolve().parent.parent.joinpath('engine','dist','ict_sim_engine.html').read_text(encoding='utf-8')
+    page=pathlib.Path(url2pathname(urlparse(URL).path)) if URL.startswith('file:') else pathlib.Path(__file__).resolve().parent.parent/'engine'/'dist'/'ict_sim_engine.html' # the build under test
+    html=page.read_text(encoding='utf-8')
     m=re.search(r'https://([a-z0-9]+)\.supabase\.co', html)
     if not m: raise RuntimeError('no supabase ref found in built HTML (build with .env.local first)')
     key='sb-'+m.group(1)+'-auth-token'
