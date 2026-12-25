@@ -695,6 +695,18 @@ How the simulator stands in for the real skill. None is doctrine; Sam reviews th
 - **No step depends on sound.** Anything the medic must hear is also shown in words or in the picture; the rest (distant shells, wind, a drone) is background.
 - **The armor stays off** once it is opened. The lane does not ask the medic to put it back on; the review adds what TCCC §7b wants.
 
+## D41 — Trauma lane 1: Instruction and Evaluation (2026-12-25; Sam asked for the two modes and chose the look question by question, then delegated the rest: "Use your recommendations for everything moving forward")
+Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes live before then (D37 stands).
+- **The lane has two modes, like the ICTs.** Instruction coaches the medic through nine stages. Evaluation is the lane as D37 to D40 describe it: same casualty, rules, scoring and records.
+- **For Instruction only, this replaces** "the clock starts at Begin" and "every run ends in a practice GO or NO-GO" (D37), and "nobody tells the medic what comes next" (D38).
+- **Instruction is not timed or graded.** Mistakes are stopped before they happen, explained, and done again. Nothing is counted. The 7 and 30 minute limits are named in Instruction because they are on the grade sheet; the 3 minute needle limit still is not (D38).
+- **Coaching.** Hands-on steps are told and shown (a ring and an arrow; Show me plays the movement once). Real decisions are asked as questions. The reason and its source come after the step is right.
+- **His body waits in Instruction.** His condition holds still while the medic reads, and moves ahead only at the two film cuts in stage 6 [SIM].
+- **A medic who does what Instruction teaches misses no step in Evaluation.** `tests/trauma_coach_ui.py` scores the coached run by Evaluation's rules, leaving out the codes that only measure time.
+- **Saved record:** one new synced event, `lane.coached`, for each finished stage (`session, lane, kind, v, stage, finished`). A medic can start Instruction again at any stage reached.
+- **Evaluation's controls changed, not its rules:** press any part of him to see what can be done there, or use the six menus, which now start closed.
+- **For Sam to decide:** (1) heat and wrap come in the last stage here, though TCCC §7a says early; the coach says so in stage 2. (2) Urgent Surgical for line 3 is the lane's own category; no source in hand names one for this casualty (NEED SOURCE).
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

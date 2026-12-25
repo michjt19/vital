@@ -3,10 +3,15 @@
 # leaves the casualty and the run exactly as they were, and every later stage can be started once it is reached.
 # Needs the same test build as trauma_lane_ui.py. Run from repo root:
 #   python ict-sim-engine/tests/trauma_coach_ui.py [run|hands|hands:<stage>|show|fix|phone|keys|stages]   (no word = all). LANE_SHOTS=<dir> also saves pictures.
-import math
+import math, subprocess
 from lane_common import *
 
 COACH = LANE + '.lane.coach'
+# The coached run, scored by Evaluation's own rules: doing exactly what Instruction teaches has to leave no step missed there. Instruction has no
+# time limit (reading the cards and the film cuts count in its clock), so the codes that only measure time are left out here. Whether both seals and the needle were done at all is lines 9e(2) and 9e(5).
+TIMED = {'TL1-12A-7MIN', 'TL1-12A-SEAL', 'TL1-12A-NDC', 'TL1-12G', 'TL1-9E5-HOLD'}
+SCORE = """import {finalize} from './ict-sim-engine/engine/src/trauma/score.js';let s='';for await(const c of process.stdin)s+=c;const r=finalize(JSON.parse(s));console.log(JSON.stringify({go:r.record?.result??r.result,missed:(r.lines||[]).filter(l=>l.verdict==='NO-GO').map(l=>[l.id,...l.reasons]),errors:(r.errorLog||r.record?.errorLog||[]).map(e=>e.code)}))"""
+def graded(state): return json.loads(subprocess.run(['node', '--input-type=module', '-e', SCORE], input=state, capture_output=True, text=True, encoding='utf-8', check=True).stdout)
 class Coach(Run):
     rows = []
     def ph(s): return s.pg.evaluate(f"()=>{{const c={COACH};return [c.phase,c.step?.id||'',c.part]}}")
@@ -93,6 +98,7 @@ def whole(b, hands=False, first=1):
     if hands: print('  tries:', r.tries); print('  ring off the screen:', r.off); check('the ring is always on the screen', not r.off, r.off)
     r.pg.wait_for_selector('#coEnd:not([hidden])'); r.pg.wait_for_timeout(400); r.shot('c999-end')
     ev = [e for e in r.events() if e['type'].startswith('lane.') and e.get('session') != 'old']; check('nine stages saved, the last one finished', [(e['type'], e['stage'], e['finished']) for e in ev] == [('lane.coached', n, n == 9) for n in range(first, 10)], ev)
+    if first == 1: g = graded(r.pg.evaluate(f"()=>JSON.stringify({LANE}.lane.state)")); check('doing what Instruction teaches misses no step in Evaluation', set(c for m in g['missed'] for c in m[1:]) | set(g['errors']) <= TIMED, g)
     check('no errors on the page', not r.errs, r.errs); return r
 
 # Everything Show me could leave behind: the run log, what has been done to him, how he lies, his clothes, the saved records.

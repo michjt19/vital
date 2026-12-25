@@ -34,7 +34,7 @@ export function createCoach(L, H, view) {
   // Plays a part with its own button movements. `done` ends it early; `patient` keeps waiting for things that finish by themselves.
   async function play(a, p, { limit = Infinity, done = () => false, wait, patient = false }) {
     const ran = new Set(); let idle = 0, n = 0;
-    if (p.go) { a.chip(p.go[0]); while (!done()) { await wait(0.25); a.form?.({ n: String(S.last('countBreaths')?.result.counted ?? '') }); } return; }
+    if (p.go) { a.chip(p.go[0]); while (!done()) { await wait(0.25); a.form?.({ n: String([...S.all('countBreaths'), ...S.all('countPulse')].sort((x, y) => x.t - y.t).at(-1)?.result.counted ?? '') }); } return; }
     if (p.sheet) { a.form(rightCard()); return; }
     for (const id of p.only || []) { for (let j = 0; j < 40 && !(a.chips?.() || []).some((c) => c.id === id && !c.off); j++) await wait(0.1); a.chip?.(id); await wait(0.9); }
     if (p.hold) await wait(p.hold + 0.5); // held still first
@@ -42,6 +42,7 @@ export function createCoach(L, H, view) {
       const free = (a.spots?.() || []).filter((s) => wanted(p, s.label) && !a.done?.has?.(s.id) && (p.repeat || !ran.has(s.label)));
       const s = p.pick ? p.pick.map((x) => free.find((q) => q.label.startsWith(x))).find(Boolean) : free[0];
       if (!s) { if (++idle > (patient ? 900 : 9)) { if (patient) throw new Error(`coach: ${STEPS[at].id}, part ${k + 1} does not finish by its buttons`); return; } await wait(0.1); continue; }
+      for (let j = 0; j < 80 && (L.stage.moving() || L.him.moving()); j++) await wait(0.05); // not while he or the view still moves
       idle = 0; ran.add(s.label); n++; await s.run(); await wait(0.12);
     }
   }
@@ -58,7 +59,7 @@ export function createCoach(L, H, view) {
         from = L.state.log.length; await step(st);
         if (STEPS[at + 1]?.stage !== stage) { furthest = Math.max(furthest, stage); H.saved(stage, stage === STAGES.length); }
       }
-      phase = 'end'; view.mark(null); view.card(null); view.bar(null); await H.wait(1.6); view.end({ stages: STAGES, rows: summary() });
+      phase = 'end'; view.mark(null); view.card(null); view.bar(null); await H.wait(1.6); view.end({ stages: STAGES, rows: summary(), first });
     } catch (e) { if (!H.stopped(e)) throw e; }
   }
   async function step(st) {
@@ -100,7 +101,7 @@ export function createCoach(L, H, view) {
   function draw(focus) {
     if (phase !== 'do' && phase !== 'settle' && phase !== 'demo') return; const st = STEPS[at], p = part, a = L.act;
     const chips = p.only ? (a?.chips?.() || []).filter((c) => p.only.includes(c.id)).map((c) => ({ id: c.id, label: c.label, off: c.off || S.has('ask', (e) => e.topic === c.id) })) : [];
-    const spots = (a?.spots?.() || []).filter((s) => wanted(p, s.label) && !a.done?.has?.(s.id)).map((s) => s.label), how = p.say || (typeof a?.how === 'function' ? a.how() : a?.how);
+    const spots = (a?.spots?.() || []).filter((s) => wanted(p, s.label) && !a.done?.has?.(s.id)).map((s) => s.label), how = p.say || (p.before && a?.chips?.().length ? p.before : null) || (typeof a?.how === 'function' ? a.how() : a?.how);
     told = how || told; const counting = p.go && a && !a.chips?.().length;
     view.card({ ...head(), kind: 'do', title: st.title, how: how || told, chips, go: p.go && !counting && a ? p.go : null, fix, count: a?.count?.((label) => wanted(p, label)) || null, show: !p.go && p.demo !== 0 && phase === 'do' && spots.length > 0, spots: phase === 'do' ? spots : [], buttons, busy: !!L.busy || phase !== 'do', showing: phase === 'demo' }, focus);
   }
@@ -146,7 +147,7 @@ export function createCoach(L, H, view) {
     const log = L.state.log, n = (type, test = () => true) => log.filter((e) => e.type === type && test(e)), rr = n('countBreaths').map((e) => e.result.value), ox = n('oxRead').map((e) => e.result.value).filter((v) => v != null), meds = n('med').length;
     return ['Returned fire, set security, looked for heavy bleeding, and got him to cover.', 'Swept him for blood, checked for shock and checked his airway.', `Found and sealed ${n('seal').length} chest wounds, and checked that each seal works.`,
       'Felt both wrists, put in a saline lock and gave TXA.', 'Gave the leader lines 3, 4 and 5.', `Caught the tension: breathing went from ${rr[0]} to ${Math.max(...rr)} a minute and SpO2 fell to ${Math.min(...ox)}%. Let the air out with a needle.`,
-      `Gave him pain medicine and an antibiotic, ${meds - 1} medicines in all.`, 'Examined him from head to toe, front and back, and dressed the cut on his arm.', 'Warmed him, wrapped him, strapped him in, filled in the card and handed him over.'];
+      `Gave him pain medicine and an antibiotic, ${meds - 1} medicines in all.`, 'Examined him from head to toe, front and back, and dressed the cut on his forearm.', 'Warmed him, wrapped him, strapped him in, filled in the card and handed him over.'];
   }
 
   // ---------- called by the player ----------

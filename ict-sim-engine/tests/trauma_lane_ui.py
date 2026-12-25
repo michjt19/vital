@@ -117,11 +117,11 @@ def by_hand(r):
     seal_by_hand(r, 2, 'wound2'); r.use('back', stay=True); still(r); pull(r, 0, 260); r.put_down()
     r.use('wrists', stay=True); still(r); drag(r, [pt(r, body('forearm', 'L', 0.93))] * 2, hold=1100); check('mouse: hold a wrist to feel the pulse', has(r, 'wrist', "e.side==='L'"))
     r.use('lock', stay=True); still(r); c = pt(r, body('forearm', 'L', 0.05)); drag(r, [(c[0] + 26 * (-1) ** i, c[1]) for i in range(16)]); still(r); s0 = pt(r, body('upperarm', 'L', 0.75)); d = ((s0[0] - c[0]), (s0[1] - c[1])); n = (d[0] ** 2 + d[1] ** 2) ** .5; drag(r, [c, (c[0] + d[0] / n * 230, c[1] + d[1] / n * 230)]); still(r); drag(r, [pt(r, body('forearm', 'L', 0.1))] * 2, hold=900); r.put_down() if r.js("LANE.flags.access==='IV'") else None; check('mouse: saline lock scrubbed, slid in, flushed', r.js("LANE.flags.access==='IV'"), r.js('LANE.act?.how?.()')); r.shot('33-lock')
-    r.at(640); r.use('burp', stay=True); still(r); c = pt(r, "W('wound1')"); e = px(r, 'wound1', 0.055); drag(r, [(c[0], c[1] - e), (c[0], c[1] - e - 120)], hold=600); check('mouse: seal edge lifted, held and pressed back', has(r, 'burp'))
+    r.at(720); r.use('burp', stay=True); still(r); c = pt(r, "W('wound1')"); e = px(r, 'wound1', 0.055); drag(r, [(c[0], c[1] - e), (c[0], c[1] - e - 120)], hold=600); check('mouse: seal edge lifted, held and pressed back', has(r, 'burp'))
     r.use('clean', '#side', stay=True); still(r); c = pt(r, "W('AAL5')"); drag(r, [(c[0] + 30 * (-1) ** i, c[1]) for i in range(16)]); r.put_down(); check('mouse: needle site scrubbed', has(r, 'cleanSite', "e.site==='AAL5'"), r.js("LANE.state.log.filter(e=>e.type==='cleanSite')"))
     r.use('needle', '#g14', '#side', stay=True); still(r); c = pt(r, "W('AAL5')"); drag(r, [(c[0] - 40, c[1]), c, (c[0] + 40, c[1])]); r.step('#needle'); drag(r, [c, c]); still(r)
     drag(r, [(640, 300), (533, 364)]); r.step('#push'); drag(r, [(640, 260), (640, 470)], steps=20); check('mouse: needle set, tilted straight, pushed to the hub', has(r, 'needleHub', 'e.straight&&e.result.placed'), r.js("LANE.state.log.filter(e=>e.type==='needleHub')")); r.shot('34-needle')
-    r.pg.wait_for_timeout(1700); g = r.js("(()=>{const L=LANE,g=L.props.needle(14),q=new L.stage.THREE.Vector3(0,0.055,0).applyQuaternion(g.quaternion).add(g.position),s=L.stage.onScreen(q),b=L.stage.canvasBox();return [s.x+b.left,s.y+b.top]})()"); drag(r, [g, (g[0], g[1] - 180)]); r.put_down(); check('mouse: needle pulled by its end, catheter stays', has(r, 'needleOut', 'e.catheterLeft&&e.result.worked'), r.js("LANE.state.log.filter(e=>e.type==='needleOut')"))
+    r.pg.wait_for_timeout(1700); g = r.js("(()=>{const L=LANE,g=L.props.needle(14),q=new L.stage.THREE.Vector3(0,0.055,0).applyQuaternion(g.quaternion).add(g.position),s=L.stage.onScreen(q),b=L.stage.canvasBox();return [s.x+b.left,s.y+b.top]})()"); drag(r, [g, (g[0], g[1] - 180)]); r.put_down(); check('mouse: needle pulled by its end, catheter stays', has(r, 'needleOut', 'e.catheterLeft&&e.result.worked'), r.js("LANE.state.log.filter(e=>e.type.startsWith('needle')||e.type==='burp')"))
     r.use('dress', '#armL', stay=True); still(r); c = pt(r, "L.him.joint('lowerarm_l').lerp(L.him.joint('hand_l'),0.42)"); drag(r, ring(c, 70) * 4, steps=3); check('mouse: dressing wrapped on by drawing circles', has(r, 'dress'))
 _step = Run.step
 Run.step = lambda s, x: every(s) if x == ['*'] else _step(s, x)
@@ -139,11 +139,15 @@ def by_keys(r):  # Tab, arrows, Enter and Escape only
     def settle(): r.pg.wait_for_timeout(200); r.idle(); r.pg.wait_for_timeout(150)
     def act(tab, label, chips=(), spots=(), put=False):
         for _ in range(16):
-            if js("()=>document.activeElement.getAttribute('role')==='tab'"): break
+            if js("()=>!!document.activeElement.dataset.tab"): break
             press('Shift+Tab')
         for _ in range(8):
             if here(tab): break
             press('ArrowRight')
+        if js("()=>document.activeElement.getAttribute('aria-expanded')") != 'true': press('Enter'); r.pg.wait_for_timeout(120) # the menu opens
+        for _ in range(40):
+            if here(label): break
+            press('Shift+Tab') # its things stand just before it
         go(label); press('Enter'); r.pg.wait_for_timeout(500)
         for c in chips: go(c); press('Enter'); settle()
         if spots and not r.pg.locator('[data-spot]').count(): go('Use buttons'); press('Enter'); r.pg.wait_for_timeout(150)
@@ -151,7 +155,7 @@ def by_keys(r):  # Tab, arrows, Enter and Escape only
         if put: press('Escape')
         r.put_down(); r.pg.wait_for_timeout(200)
         if js("()=>document.activeElement===document.body"): lost.append(label + ' (after)')
-    check('keys: Begin has the focus when the lane is ready', here('Begin')); press('Enter'); r.pg.wait_for_selector('#tlDock [data-use]'); r.pg.wait_for_timeout(200); check('keys: then the first thing to do has it', here('Return fire'))
+    check('keys: Start Instruction has the focus when the lane is ready', here('Start Instruction')); go('Start Evaluation'); press('Enter'); r.pg.wait_for_timeout(300); go('Begin'); press('Enter'); r.pg.wait_for_selector('#tlDock [data-tab]'); r.pg.wait_for_timeout(200); check('keys: then the first menu has it', here('Hands'))
     act('Hands', 'Return fire', spots=['Lean out'] * 5, put=True); act('Talk', 'Call to him', ['Shoot back']); act('Talk', 'Direct the security', ['You two']); act('Move', 'Move up'); r.pg.wait_for_timeout(600)
     n = r.js("LANE.flags.approached"); check('keys: shot back, called, set security, moved up', bool(n)); act('Hands', 'Look over his arms', spots=names_after(r), put=True)
     act('Move', 'Drag him', spots=['Pull'] * 8); check('keys: dragged to cover', bool(r.js("LANE.flags.cover")))

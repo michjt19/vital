@@ -2,6 +2,14 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-25: Trauma lane 1 has Instruction and Evaluation, waiting for Sam to play it (NOT live)
+
+- Instruction is new: a coach takes the medic through nine stages, first shot to handoff, with no score and no clock (D41, needs Sam's sign-off). Evaluation keeps its rules, scoring and records; its menus are simpler.
+- The look was redone: film colors, dust, smoke, near hits that shake the picture, new gloves, camera cuts.
+- Tests: `tests/trauma_coach_ui.py` (whole lane by buttons and by mouse, Show me, mistakes, phone, keyboard only, every starting stage), `tests/trauma_lane_ui.py`, and the `trauma_*` unit tests.
+- Reviewed by the compliance reviewer and the consistency auditor; their fixes are in.
+- On branch `trauma-lane-coach`, on this computer only. Still behind `VITAL_LANES`.
+
 ## 2026-12-24: Practice lanes page and trauma lane 1 built, waiting for Sam to play it (NOT live)
 
 - Built behind a switch (`VITAL_LANES=1`), off in the live build: the new Practice lanes page (D37) and trauma lane 1, a trench assault casualty from first shot

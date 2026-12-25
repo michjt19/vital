@@ -2,6 +2,7 @@
 // place to work, title cards and the closing screen. Markup and wiring only: coach.js decides what is on them.
 import { esc } from '../engine/util.js';
 import { KIT, STAGES } from './coach-steps.js';
+import { cite } from './review.js';
 
 const ARROW = 74, NS = 'http://www.w3.org/2000/svg';
 
@@ -28,12 +29,12 @@ export function createCoachView(el, on, place) {
   const BODY = {
     ask: (c) => `${where(c)}<h2 tabindex="-1">${esc(c.title)}</h2><div class="co-choices">${c.choices.map((x) => `<button type="button" class="co-choice${x.wrong ? ' wrong' : x.right ? ' right' : ''}" data-co="answer" data-v="${esc(x.id)}"${x.wrong || x.right ? ' disabled' : ''}>${esc(x.label)}</button>${x.wrong ? `<p class="co-no" role="status">${esc(x.wrong)}</p>` : ''}`).join('')}</div>`,
     tray: (c) => `${where(c)}<h2 tabindex="-1">${esc(c.title)}</h2><div class="co-tray">${c.items.map((x) => `<button type="button" class="co-item${x.wrong ? ' wrong' : ''}" data-co="kit" data-v="${esc(x.id)}"${x.wrong ? ' disabled' : ''}>${kit[x.id] ? `<img src="${kit[x.id]}" alt="" width="160" height="110">` : ''}<span>${esc(KIT[x.id][0])}</span></button>`).join('')}</div>${c.last ? `<p class="co-no" role="status">Not that one. ${esc(KIT[c.last][1])}</p>` : ''}`,
-    do: (c) => `${where(c)}<h2 tabindex="-1">${esc(c.title)}</h2><p class="co-how">${esc(c.how || '')}</p>${c.fix ? `<p class="co-no" role="status">${esc(c.fix.text)} <small>${esc(c.fix.src)}</small></p>` : ''}${c.count ? `<p class="co-count" id="coCount">${c.count[0]} of ${c.count[1]}</p>` : ''}
+    do: (c) => `${where(c)}<h2 tabindex="-1">${esc(c.title)}</h2><p class="co-how">${esc(c.how || '')}</p>${c.fix ? `<p class="co-no" role="status">${esc(c.fix.text)} <small>${esc(cite(c.fix.src).join(' · '))}</small></p>` : ''}${c.count ? `<p class="co-count" id="coCount">${c.count[0]} of ${c.count[1]}</p>` : ''}
       ${c.chips.length ? `<div class="co-choices">${c.chips.map((x) => `<button type="button" class="co-choice${x.off ? ' right' : ''}" data-co="chip" data-v="${esc(x.id)}"${x.off ? ' disabled' : ''}>${esc(x.label)}</button>`).join('')}</div>` : ''}
       ${c.go ? `<div class="co-row"><button type="button" class="primary" data-co="go">${esc(c.go[1])}</button></div>` : ''}
       ${c.showing ? '' : c.show || c.spots.length ? `<div class="co-row">${c.show ? `<button type="button" class="tl-b" data-co="show"${c.busy ? ' disabled' : ''}>Show me</button>` : ''}${c.spots.length ? `<button type="button" class="tl-link" data-co="buttons" aria-expanded="${c.buttons}">${c.buttons ? 'Hide buttons' : 'Use buttons'}</button>` : ''}</div>` : ''}
       ${c.buttons && c.spots.length ? `<div class="co-spots">${c.spots.map((s) => `<button type="button" class="tl-i" data-co="spot" data-v="${esc(s)}"${c.busy ? ' disabled' : ''}>${esc(s)}</button>`).join('')}</div>` : ''}`,
-    right: (c) => `${where(c)}<div class="co-good">${TICK}<h2 tabindex="-1">${esc(c.title)}</h2></div><p class="co-why">${esc(c.why)}</p><div class="co-row"><button type="button" class="primary" data-co="next">Next</button><cite>${esc(c.src)}</cite></div>`,
+    right: (c) => `${where(c)}<div class="co-good">${TICK}<h2 tabindex="-1">${esc(c.title)}</h2></div><p class="co-why">${esc(c.why)}</p><div class="co-row"><button type="button" class="primary" data-co="next">Next</button><cite>${esc(cite(c.src).join(' · '))}</cite></div>`,
   };
   function drawCard(c, focus) {
     if (!c) { card.hidden = true; last = null; return; } const key = JSON.stringify(c); if (key === last) return; const now = document.activeElement, had = card.contains(now) ? { ...now.dataset } : null, fresh = seen !== c.id + c.kind; last = key; seen = c.id + c.kind;
@@ -73,10 +74,10 @@ export function createCoachView(el, on, place) {
   function drawDark(text, kind = 'cut') { dark.className = `co-dark${text != null ? ' on ' + kind : ''}`; if (text != null) dark.innerHTML = kind === 'cut' ? `<p>${esc(text)}</p>` : text; }
   const setting = (k, loading) => { if (k != null && !loading && el.classList.contains('again')) k = 0.7 + 0.3 * k; if (k == null) { drawDark(null); return; } if (!dark.classList.contains('set')) drawDark('<p>Setting the scene</p><span class="co-load"><i></i></span>', 'set'); dark.querySelector('i').style.transform = `scaleX(${k})`; };
 
-  function drawEnd({ stages: names, rows }) {
-    end.hidden = false; end.innerHTML = `<div class="co-done"><header><h1 tabindex="-1">He is on his way to a surgeon.</h1><p>You worked through all nine stages, from the first shot to handoff. This was coached, so there is no score.</p><div><button type="button" class="primary" data-co="again" data-v="test">Start Evaluation</button><button type="button" class="tl-b" data-tl="exit">Back to Practice lanes</button></div></header>
-      <ol>${names.map((n, i) => `<li><h2>${esc(n)}</h2><p>${esc(rows[i])}</p><button type="button" class="tl-link" data-co="again" data-v="${i + 1}" aria-label="Do ${esc(n)} again">Do it again</button></li>`).join('')}</ol>
-      <footer><p>Evaluation runs the same casualty with the clock on and no coach. Training aid. Supplements hands-on training.</p></footer></div>`; end.querySelector('h1').focus({ preventScroll: true });
+  function drawEnd({ stages: names, rows, first = 1 }) {
+    end.hidden = false; end.innerHTML = `<div class="co-done"><header><h1 tabindex="-1">He is on his way to a surgeon.</h1><p>${first > 1 ? `You worked from stage ${first}, ${esc(names[first - 1])}, to handoff. The stages before it were done for you.` : 'You worked through all nine stages, from the first shot to handoff.'} This was coached, so there is no score and no time limit. Evaluation runs on the clock: 7 minutes to seal both wounds and feel both wrists, 30 minutes to handoff.</p><div><button type="button" class="primary" data-co="again" data-v="test">Start Evaluation</button><button type="button" class="tl-b" data-tl="exit">Back to Practice lanes</button></div></header>
+      <ol>${names.map((n, i) => `<li><h2>${esc(n)}</h2><p>${i + 1 < first ? 'Done for you this time.' : esc(rows[i])}</p><button type="button" class="tl-link" data-co="again" data-v="${i + 1}" aria-label="Do ${esc(n)} again">Do it again</button></li>`).join('')}</ol>
+      <footer><p>Evaluation runs the same casualty with the clock on and no coach. Training aid. Supplements hands-on training. Not a Table result.</p></footer></div>`; end.querySelector('h1').focus({ preventScroll: true });
   }
 
   box.addEventListener('click', (e) => {

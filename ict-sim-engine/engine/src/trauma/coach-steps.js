@@ -44,7 +44,7 @@ const both = (type) => (S) => ['L', 'R'].every((s) => S.has(type, (e) => e.side 
 const rate = (S) => S.last('countBreaths')?.result.value, spo2 = (S) => S.last('oxRead')?.result.value;
 const firstRate = (S) => S.L.state.log.find((e) => e.type === 'countBreaths')?.result.value;
 const med = (drug, dose, unit, route, more = {}) => ({ use: 'med-' + drug, form: { dose, unit, route }, done: (S) => S.has('med', (e) => e.drug === drug), ...more });
-const count = (sec) => ({ use: 'count', go: [String(sec), `Start the ${sec} seconds`], demo: 0, done: (S) => S.has('countBreaths') && !S.L.act });
+const count = (sec) => ({ use: 'count', go: [String(sec), `Start the ${sec} seconds`], demo: 0, before: 'Press start, then watch his chest and count each breath until the time is up.', done: (S) => S.has('countBreaths') && !S.L.act });
 
 export const STEPS = [
   // ---------- 1 Under fire ----------
@@ -80,12 +80,12 @@ export const STEPS = [
     right: 'He is awake and answers you. He cannot get his breath.', why: 'His answer gives you his mental state and his main problem at once.', src: 'DA 7742 9b; TCCC §3d' },
   { id: 'sweep', stage: 2, title: 'Sweep him for blood', parts: [{ use: 'sweep', demo: 3, done: (S) => new Set(S.all('sweep').map((e) => e.area)).size >= 10 }],
     right: 'Blood on his left side and his back. A cut on his left forearm that only oozes.', why: 'Bleeding you do not feel for can go unseen. Reach under him every time: his back is where the second bullet went in.', src: 'TTA; TCCC §3a' },
-  { id: 'shock', stage: 2, title: 'Feel a wrist: early check for shock', parts: [{ use: 'wrists', demo: 1, pick: ['Feel his left'], say: 'Press two fingers on his wrist and hold until you can feel the beat.', done: (S) => S.has('wrist') }],
-    right: 'Strong pulse, and his mind is clear. No sign of shock right now.', why: 'A weak or missing wrist pulse, or confusion without a head injury, tells you early that he may be losing too much blood.', src: 'TCCC §3d' },
+  { id: 'shock', stage: 2, title: 'Early check for shock: his mind and his wrist', parts: [{ use: 'avpu', demo: 0, say: 'Ask him his name and where he is, and watch how he answers.', done: (S) => S.has('avpu') }, { use: 'wrists', demo: 1, pick: ['Feel his left'], say: 'Press two fingers on his wrist and hold until you can feel the beat.', done: (S) => S.has('wrist') }],
+    right: 'His mind is clear and his pulse is strong. No sign of shock right now.', why: 'A weak or missing wrist pulse, or confusion without a head injury, tells you early that he may be losing too much blood.', src: 'TCCC §3d' },
   { id: 'airway', stage: 2, title: 'Check his airway', parts: [{ use: 'airway', done: (S) => S.has('airway') }],
     right: 'Mouth clear, and he is talking.', why: 'Talking is a good sign, but look and listen too. Awake, he may take whatever position protects his airway best.', src: 'TCCC §4a, §4c' },
   { id: 'insulate', stage: 2, title: 'Get a blanket under him', parts: [{ use: 'insulate', done: (S) => S.has('warm', (e) => e.step === 'insulate') }],
-    right: 'He is off the bare ground.', why: 'Cold ground, wind and wet all take heat from him. Start early and keep at it.', src: 'TCCC §7a, §7b' },
+    right: 'He is off the bare ground.', why: 'Cold ground, wind and wet all take heat from him, so start early. For real, add heat and cover him as soon as his chest and circulation are done.', src: 'TCCC §7a, §7b' },
 
   // ---------- 3 Chest ----------
   { id: 'openFront', stage: 3, title: 'Open his armor and shirt', parts: [{ use: 'open', done: (S) => S.has('expose', (e) => e.side === 'front') }],
@@ -95,7 +95,7 @@ export const STEPS = [
     { set: ['seal'], kit: { need: 'seal', by: ['dressing', 'gauze', 'needle'], q: 'Now cover the wound. What goes on it?' }, pick: ['Peel', 'Press on: left ribs, as he breathes out'], done: (S) => S.has('seal', (e) => e.wound === 1) }],
     right: 'The seal is stuck, and it vents.', why: 'Every open chest wound gets a vented seal right away. Wipe so it sticks, reach 2 inches past the wound, and place it as he breathes out.', src: 'TCCC §5b; M8 chest seal 5 to 7' },
   { id: 'check1', stage: 3, title: 'Check that the seal works', wound: 1, parts: [{ use: 'check', pick: ['Touch: seal, left ribs', 'Feel round the edge: left ribs'], done: (S) => S.has('checkSeal', (e) => e.how === 'feel') && S.has('checkSeal', (e) => e.how === 'watch') }],
-    right: 'It holds all the way round, and it moves with his breath.', why: 'A loose seal does nothing. As he breathes in it should pull tight to the wound. As he breathes out, trapped air should escape.', src: 'M8 chest seal 8, 9' },
+    right: 'It holds all the way round, and it moves with his breath.', why: 'A loose seal does nothing. Watch it work: each breath in draws it flat over the hole, and each breath out lets air leave by the vent.', src: 'M8 chest seal 8, 9' },
   { id: 'askMore', stage: 3, title: 'What next?', ask: { q: 'One wound is sealed. What do you do now?', a: [
     ['needle', 'Put a needle in his chest', 'He shows no sign of tension. A needle is for suspected tension, after your checks point to it.'],
     ['lock', 'Start a saline lock', 'Breathing comes before circulation, and he may have another open wound you have not seen.'],
@@ -106,7 +106,7 @@ export const STEPS = [
   { id: 'openBack', stage: 3, title: 'Roll him and look at his back', parts: [{ use: 'roll', done: (S) => !!S.L.flags.rolled }, { use: 'open', done: (S) => S.has('expose', (e) => e.side === 'back') }],
     right: 'A second entry wound, left side of his back at shoulder-blade level.', why: 'Every open chest wound needs its own seal, so every side of him has to be seen.', src: 'TCCC §5b; TTA' },
   { id: 'seal2', stage: 3, title: 'Seal the wound on his back', wound: 2, parts: [
-    { use: 'seal', set: ['wipe'], kit: { need: 'gauze', by: ['needle', 'seal', 'ox'], q: 'Same wound, same order. What comes first?' }, pick: ['Wipe'], done: (S) => S.L.act?.phase?.() === 'wiped' },
+    { use: 'seal', set: ['wipe'], kit: { need: 'gauze', by: ['needle', 'seal', 'ox'], q: 'A second wound, same order. What comes first?' }, pick: ['Wipe'], done: (S) => S.L.act?.phase?.() === 'wiped' },
     { set: ['seal'], kit: { need: 'seal', by: ['gauze', 'dressing', 'steth'], q: 'The skin is clean. What goes on it?' }, pick: ['Peel', 'Press on: left side of the back, as he breathes out'], done: (S) => S.has('seal', (e) => e.wound === 2) }],
     right: 'Both wounds are covered.', why: 'From now on, watch for tension. It can build even after a good seal.', src: 'TCCC §5b' },
   { id: 'check2', stage: 3, title: 'Check the seal on his back', wound: 2, parts: [{ use: 'check', pick: ['Touch: seal, left side of the back', 'Feel round the edge: left side of the back'], done: (S) => S.has('checkSeal', (e) => e.how === 'feel' && e.wound === 2) && S.has('checkSeal', (e) => e.how === 'watch' && e.wound === 2) }],
@@ -127,7 +127,9 @@ export const STEPS = [
 
   // ---------- 4 Circulation ----------
   { id: 'wrists', stage: 4, title: 'Feel both wrists', parts: [{ use: 'wrists', done: both('wrist') }],
-    right: 'Strong on both sides.', why: 'The grade sheet wants both wrists felt after his chest is treated. Weak or missing would be a sign of shock.', src: 'DA 7742 9f(2), 12b; TCCC §6b' },
+    right: 'Strong on both sides.', why: 'The grade sheet wants both wrists felt after his chest is treated. Weak or missing would be a sign of shock. In Evaluation, both seals and this check have to be done within 7 minutes.', src: 'DA 7742 9f(2), 12a, 12b; TCCC §6b' },
+  { id: 'pulse4', stage: 4, title: 'Count his pulse', parts: [{ use: 'pulse', go: ['15', 'Start the 15 seconds'], demo: 0, before: 'Press start, then count each beat until the time is up.', done: (S) => S.has('countPulse') && !S.L.act }],
+    right: (S) => `${S.last('countPulse')?.result.value} beats a minute.`, why: 'The next medic needs a full set of numbers to see a change: breathing, pulse, oxygen, how he responds, and pain.', src: 'DA 7742 11c; TCCC §19' },
   { id: 'lock', stage: 4, title: 'Put in a saline lock', parts: [{ use: 'lock', kit: { need: 'cath', by: ['needle', 'io', 'pills'], q: 'He needs a way in for medicine. What do you use?' }, done: (S) => S.has('access', (e) => e.kind === 'lock') }],
     right: 'The lock is in, and it flushes.', why: 'With a chest wound he may need blood or IV medicine soon. Try a vein first. If you cannot get one quickly, go to the bone.', src: 'TCCC §6c' },
   { id: 'askFluid', stage: 4, title: 'Does he need IV fluid?', ask: { q: 'Both pulses are strong and his mind is clear. Does he need IV fluid?', a: [
@@ -145,7 +147,7 @@ export const STEPS = [
   // ---------- 5 Tell the leader ----------
   { id: 'line3', stage: 5, look: 'leader', title: 'Line 3: how urgent?', ask: { q: 'Line 3. How urgent is he?', a: [
     ['priority', 'Priority', 'He has two chest wounds and needs a surgeon. That is more urgent than Priority.'], ['urgentSurgical', 'Urgent Surgical', true], ['routine', 'Routine', 'Routine is for a casualty who can wait. His breathing can change at any time.']] }, parts: [],
-    why: 'Two bullet wounds to the chest need a surgeon. Give the true category, even when the way out is hours away.', src: 'TTA; DA 7742 9h' },
+    why: 'Two bullet wounds to the chest need a surgeon. Give the true category, even when the way out is hours away.', src: 'TTA; DA 7742 9h; Lane §1' },
   { id: 'line4', stage: 5, title: 'Line 4: special equipment?', ask: { q: 'Line 4. What special equipment does he need?', a: [
     ['none', 'None', true], ['hoist', 'Hoist', 'No aircraft is coming. He leaves on the ground.'], ['wholeBlood', 'Whole blood', true]] }, parts: [],
     why: 'None and whole blood are both right here. A chest wound like this can lead to a need for blood, so asking early is sound. If he were in shock, only whole blood would be right.', src: 'TCCC §6d(1); VITAL D38' },
@@ -158,7 +160,7 @@ export const STEPS = [
   { id: 'talk6', stage: 6, cut: { sec: 400, text: 'Almost seven minutes later' }, title: 'Talk to him', parts: [{ use: 'reassure', demo: 0, done: (S) => S.has('talk') && !S.L.act }],
     right: 'He runs out of air sooner than before.', why: 'Listen to how he talks every time you check on him. Breathing trouble that gets worse is a sign of tension.', src: 'TCCC §5a(1), §18a' },
   { id: 'count6', stage: 6, title: 'Count his breathing again', parts: [count(15)],
-    right: (S) => `${rate(S)} breaths a minute. It was ${firstRate(S)}.`, why: 'Fast breathing that keeps climbing is a sign of tension. You see it because you have a number to compare with.', src: 'TCCC §5a(1); TTA' },
+    right: (S) => `${rate(S)} breaths a minute. It was ${firstRate(S)}.`, why: 'Over 20 breaths a minute, or breathing that keeps getting faster, is a sign of tension. You see it because you have a number to compare with.', src: 'TCCC §5a(1); M8; TTA' },
   { id: 'listen6', stage: 6, title: 'Listen to both sides again', parts: [{ use: 'listen', done: both('listen') }],
     right: 'Much quieter on the left, the side he was hit.', why: 'Sounds that are gone or much quieter on one side point to tension on that side.', src: 'TCCC §5a(1)' },
   { id: 'ox6', stage: 6, title: 'Read the oximeter', parts: [{ use: 'oxRead', demo: 0, done: (S) => S.has('oxRead') }],
@@ -167,22 +169,22 @@ export const STEPS = [
     ['shock', 'Shock from blood loss', 'His mind is clear and his wrist pulses were strong. What changed is in his chest.'], ['pain', 'Pain', 'Pain can make him breathe fast. It does not take the sound out of one lung.'], ['tension', 'Tension pneumothorax', true]] }, parts: [],
     why: 'Air is trapped in his chest and pressing on the lung. Untreated, it can lead to shock and a stopped heart.', src: 'TCCC §5a(1)' },
   { id: 'burp', stage: 6, title: 'Burp a seal', parts: [{ use: 'burp', pick: ['Lift an edge: left ribs'], done: (S) => S.has('burp') }],
-    right: 'No rush of air, and he is no better.', why: 'With a seal on, lifting an edge to let air out comes before the needle. It often helps. This casualty is built not to respond, so the needle is next.', src: 'TCCC §5a(2)(1); M8 chest seal 13; VITAL D38' },
+    right: 'No rush of air, and he is no better.', why: 'With a seal on, lift an edge to let air out before you use the needle. This casualty is built not to respond, so the needle is next. He stays on his back for it, unless he must sit up to keep his airway clear.', src: 'TCCC §5a(2)(1), §5a(2)(3); M8 chest seal 13; VITAL D38' },
   { id: 'askSite', stage: 6, title: 'Where does the needle go?', ask: { q: 'He needs a needle. Where does it go?', a: [
     ['ps', 'Left side, 2nd space, beside the breastbone', 'Never go closer to the breastbone than the nipple line. In the 2nd space, the spot is at the middle of the collarbone.'],
     ['aal', 'Left side, 5th space, front armpit line', true], ['right', 'Right side, 5th space, front armpit line', 'Both bullets went into his left side. The needle goes on the injured side.']] }, parts: [],
     why: 'Two spots are right, both on the injured side: the 5th space at the front armpit line, and the 2nd space at the middle of the collarbone. You will use the 5th.', src: 'TCCC §5a(2)(4)' },
   { id: 'clean', stage: 6, title: 'Clean the skin', parts: [{ use: 'clean', set: ['side'], kit: { need: 'wipe', by: ['needle', 'syringe', 'gauze'], q: 'Before the needle, what do you need?' }, pick: ['Scrub: left 5th space, front armpit line'], done: (S) => S.has('cleanSite', (e) => e.site === 'AAL5' && e.side === 'L') }],
-    right: 'The spot is clean.', why: 'When antiseptic is on hand, clean the skin before the needle.', src: 'M8 needle 6' },
+    right: 'The spot is clean.', why: 'When antiseptic is on hand, clean the skin before the needle.', src: 'M8 needle 5' },
   { id: 'needle', stage: 6, title: 'Let the air out', parts: [
     { use: 'needle', set: ['g14', 'side', 'feel'], kit: { need: 'needle', by: ['cath', 'syringe', 'io'], q: 'Which one reaches the trapped air?' }, pick: ['Set the needle: left 5th space, front armpit line'], demo: 0, say: 'Find the space: slide a finger along his ribs until you feel the gap just above the lower rib.', done: (S) => { const n = S.L.act?.look?.(); return !!n && (n.overSpace || n.state === 'set'); } },
     { set: ['needle'], pick: ['Set the needle: left 5th space, front armpit line'], say: 'Press on the marked spot to set the needle.', done: (S) => S.L.act?.look?.().state === 'set' },
     { set: ['tilt'], pick: ['Tilt'], say: 'Drag to tilt the needle until it stands straight out from his chest.', done: (S) => S.L.act?.look?.().off <= 12 },
     { set: ['push'], pick: ['Push'], say: 'Drag down to push it in, all the way to the hub.', done: (S) => S.has('needleHub') },
     { pick: ['Pull the needle, leave'], hold: 5, demo: 0, say: 'Hold it still for 5 to 10 seconds. Then pull the needle out by its end. The catheter stays in.', done: (S) => S.has('needleOut') && !S.L.act }],
-    right: 'A hiss of air. The catheter stays in.', why: 'Straight in, just over the top of the lower rib, all the way to the hub, then hold 5 to 10 seconds so the air can escape.', src: 'TCCC §5a(2)(4)' },
+    right: (S) => { const held = S.last('needleOut')?.result.held; return `A hiss of air. The catheter stays in.${held > 10 ? ` You held for ${Math.round(held)} seconds. Aim for 5 to 10.` : ''}`; }, why: 'A 14 or 10 gauge, 3.25 inch needle. Straight in, just over the top of the lower rib, all the way to the hub. Then hold 5 to 10 seconds so the air can escape.', src: 'TCCC §5a(2)(4)' },
   { id: 'recheck6', stage: 6, cut: { sec: 125, text: 'Two minutes later' }, title: 'Did it work?', parts: [{ use: 'listen', demo: 0, done: both('listen') }, count(15), { use: 'oxRead', demo: 0, done: (S) => S.has('oxRead') }],
-    right: (S) => `${rate(S)} breaths a minute, air on both sides, SpO2 ${spo2(S)}%.`, why: 'Easier breathing, a hiss, or SpO2 back at 90% or more tells you it worked. SpO2 can take several minutes to come back.', src: 'TCCC §5a(3)' },
+    right: (S) => `${rate(S)} breaths a minute, air on both sides, SpO2 ${spo2(S)}%.`, why: 'Easier breathing, a hiss, or SpO2 back at 90% or more tells you it worked. SpO2 can take several minutes to come back. If it did not work, use a new needle on the same side, at the other spot.', src: 'TCCC §5a(3), §5a(4)' },
   { id: 'askAfter', stage: 6, look: 'face', title: 'What now?', ask: { q: 'He is breathing easier. What now?', a: [
     ['cath', 'Take the catheter out', 'The needle comes out. The catheter stays in.'], ['check', 'Keep checking him', true], ['done', 'His chest is fixed. Move on for good', 'Relief from a needle may not last. If the signs come back, use a new needle at the same spot.']] }, parts: [],
     why: 'It can build up again. If it does, use a new needle at the same spot, and keep checking.', src: 'TCCC §5a(5)' },
@@ -203,7 +205,7 @@ export const STEPS = [
   { id: 'ketamine', stage: 7, title: 'Give ketamine up the nose', ask: { q: 'How much ketamine goes up the nose?', a: [
     ['k25', '25 mg', 'That is the dose for a vein or bone, given over 1 minute.'], ['k50', '50 mg', true], ['k100', '100 mg', 'That is the dose for a shot into the muscle.']] },
     parts: [med('ketamine', 50, 'mg', 'IN')],
-    right: 'Ketamine 50 mg is in.', why: 'Watch his airway, breathing and circulation closely after it. The goal is pain he can bear, not no pain at all.', src: 'TCCC §11b, §11c(2), §11c(4)' },
+    right: 'Ketamine 50 mg is in.', why: 'Watch his airway, breathing and circulation closely after it. The goal is pain he can bear, not no pain at all. A repeat dose is at least 30 minutes later, and only if he needs it.', src: 'TCCC §11b, §11c(2), §11c(4)' },
   { id: 'antibiotic', stage: 7, title: 'Give an antibiotic', ask: { q: 'He can swallow. Which antibiotic?', a: [
     ['none', 'None. He is being evacuated', 'Every open combat wound gets an antibiotic, however soon he leaves.'], ['ceft', 'Ceftriaxone 2 g through the lock', 'That is for a casualty who cannot take pills. He is awake and can swallow.'], ['cef', 'Cefadroxil 1 g by mouth', true]] },
     parts: [med('cefadroxil', 1, 'g', 'PO')],
@@ -219,7 +221,7 @@ export const STEPS = [
     { use: 'exam', set: ['mid', 'feel'], pick: ['Feel: chest', 'Feel: belly', 'Feel: pelvis', 'Feel: groin', 'Feel: left arm', 'Feel: right arm'], demo: 1, say: 'Run your hand over his chest, belly, pelvis and groin, then along each arm.', done: exam('chest', 'abdomen', 'pelvis', 'genitals', 'armFeelL', 'armFeelR') },
     { set: ['look'], pick: ['Look at his left arm', 'Look at his right arm'], demo: 0, say: 'Look at each arm: press on it and hold.', done: exam('armLookL', 'armLookR') },
     { set: ['move'], pick: ['Test his left hand', 'Test his right hand'], demo: 0, say: 'Press on each hand. Ask him to squeeze, and whether he feels you.', done: exam('armMoveL', 'armMoveR', 'armSenseL', 'armSenseR') }],
-    right: 'The cut on his left forearm still oozes. Nothing else new.', why: 'Work the same way every time, so nothing gets skipped.', src: 'TCCC §14; DA 7742 10c, 10d, 10f' },
+    right: 'The cut on his left forearm still oozes. Nothing else new.', why: 'Work the same way every time, so nothing gets skipped. Here you examine over his uniform. For real, uncover each part and look at the skin.', src: 'TCCC §14; M17; VITAL D40' },
   { id: 'examLegs', stage: 8, title: 'Examine his legs and feet', parts: [
     { use: 'exam', set: ['legs', 'look'], pick: ['Look at his left leg', 'Look at his right leg'], demo: 1, say: 'Look at each leg: press on it and hold.', done: exam('legLookL', 'legLookR') },
     { set: ['feel'], pick: ['Feel: left leg', 'Feel: right leg'], demo: 0, say: 'Run your hand along each leg.', done: exam('legFeelL', 'legFeelR') },
@@ -230,8 +232,8 @@ export const STEPS = [
     right: 'The seal on his back is still on. No other wounds.', why: 'The back is the easiest place to forget. Look at your seal while you are there.', src: 'TCCC §14; DA 7742 10g' },
   { id: 'dress', stage: 8, title: 'Dress the cut on his forearm', parts: [{ use: 'dress', set: ['armL'], kit: { need: 'dressing', by: ['seal', 'gauze', 'shears'], q: 'The cut only oozes. What goes on it?' }, repeat: true, demo: 1, done: (S) => S.has('dress') }],
     right: 'The cut is covered.', why: 'Known wounds are dressed once the life threats are handled. It only oozes, so it needs no tourniquet.', src: 'TCCC §13; CUF §6' },
-  { id: 'history', stage: 8, title: 'Finish his history', parts: [{ use: 'ask', only: ['meds', 'history', 'lastIntake', 'events'], demo: 0, say: 'Ask him the rest.', done: (S) => ['meds', 'history', 'lastIntake', 'events'].every((k) => S.has('ask', (e) => e.topic === k)) }],
-    right: 'No medicine, no medical history, ate six hours ago, shot twice while firing round the corner.', why: 'With his allergies, this is the full AMPLE history for the next medic.', src: 'DA 7742 11c' },
+  { id: 'history', stage: 8, title: 'Finish his history', parts: [{ use: 'ask', only: ['meds', 'history', 'lastIntake', 'events', 'painScore'], demo: 0, say: 'Ask him the rest, and how bad the pain is.', done: (S) => ['meds', 'history', 'lastIntake', 'events', 'painScore'].every((k) => S.has('ask', (e) => e.topic === k)) }],
+    right: (S) => `No medicine, no medical history, ate six hours ago, shot twice while firing round the corner. Pain ${S.all('ask').find((e) => e.topic === 'painScore')?.result.value} out of 10.`, why: 'With his allergies, this is the full AMPLE history for the next medic.', src: 'DA 7742 11c' },
 
   // ---------- 9 Package him ----------
   { id: 'litter', stage: 9, title: 'Lift him onto the litter', parts: [{ use: 'litter', demo: 0, done: (S) => S.has('litter') }],
@@ -241,7 +243,7 @@ export const STEPS = [
     parts: [{ use: 'heat', set: ['cloth'], say: 'Lay it across his chest and up under both arms. Press and hold.', done: (S) => S.has('warm', (e) => e.step === 'heat') }],
     right: 'Heat on, over his shirt.', why: 'Blankets keep heat in. He also needs heat put back.', src: 'TCCC §7' },
   { id: 'enclose', stage: 9, title: 'Wrap him up', parts: [{ use: 'enclose', demo: 0, done: (S) => S.has('warm', (e) => e.step === 'enclose') }],
-    right: 'Wrapped, head to feet.', why: 'Wind and wet take heat from him fast. Open only the part you need, then close it again.', src: 'TCCC §7' },
+    right: 'Wrapped, head to feet.', why: 'Wind and wet take heat from him fast. Open only the part you need, then close it again.', src: 'TCCC §7; Lane §1' },
   { id: 'secure', stage: 9, title: 'Strap him in', parts: [{ use: 'straps', demo: 1, done: (S) => S.has('secure', (e) => e.what === 'straps') }, { use: 'ends', demo: 0, done: (S) => S.has('secure', (e) => e.what === 'looseEnds') }],
     right: 'Three straps on, loose ends tucked in.', why: 'Everything on him has to be secure before he moves.', src: 'TCCC §20' },
   { id: 'recheck9', stage: 9, title: 'Check him again after the move', parts: [
