@@ -48,7 +48,7 @@ with sync_playwright() as p:
     check('overview: lists the seven stops', pg.locator('.tc-route li').count() == 7 and 'Settings' in pg.inner_text('.tc-route'))
     check('overview: stops use the sidebar icons', pg.locator('.tc-route .tc-node svg').count() == 7)
     pg.screenshot(path=OUT_DIR + 'tour_1overview.png')
-    walk = [('#dashboard', '#dNext', 'Your next task'), ('#dashboard', '.readiness', 'Readiness'), ('#catalog', '#catList', 'Individual Critical Tasks'),
+    walk = [('#dashboard', '#dNext', 'Your next task'), ('#dashboard', '#dMore', 'Where each task stands'), ('#catalog', '#catList', 'Individual Critical Tasks'),
             ('#task-', '#taskBody .launch', 'Practice, then evaluate'), ('#records', '#recTable', 'training record'), ('#records', '#recValCard', 'validation dates'),
             ('#lanes', '#lnQuick', 'Practice lanes'), ('#help', '#helpTour', 'Help'), ('#settings', '#setProfile', 'your profile')]
     nxt(pg, 1400)

@@ -14,6 +14,7 @@ import { valStatus, upcomingExpiries, taskOptions, taskLabel, validateEntry, VAL
 import { ICTL_SL1 } from './ictl-sl1.js';
 import { ISSUE_NOTE_MAX, ISSUE_STATUS, newReport, reportRow, issueWhere, partitionQueue } from './issues.js';
 import { isoDate } from './dates.js';
+import { homeState, homeOrder, homeCard, homeNote, longDate, HOME_TAG } from './home.js';
 import { confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH, sustainDaysFor } from './engine/progress.js';
 import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAULT } from './gamify.js';
 import { rolesState, navVisibility } from './roles.js';
@@ -355,10 +356,8 @@ let catQuery = '';
 $('#topSearch').addEventListener('input', (e) => { catQuery = e.target.value; if (lastView !== 'catalog') location.hash = '#catalog'; else renderCatalog(); });
 
 // ---------- HOME ----------
-function recommend() { // ICTs only: Additional skills are never "your next task" or due for ICT sustainment (D4)
-  const ps = ictIds().map((id) => ({ id, p: store.progress(id) }));
-  return ps.find((x) => x.p.status === 'overdue') || ps.find((x) => x.p.status === 'in-progress') || ps.find((x) => x.p.status === 'due') || ps.find((x) => x.p.status === 'not-started') || null;
-}
+// The soldier's ICTs, neediest first (rules in home.js). ICTs only: Additional skills are never "your next task" or due for ICT sustainment (D4)
+const homeRows = () => homeOrder(ictIds().map((id) => ({ id, p: store.progress(id) })), today());
 // ---------- Phase 3.3: streak, weekly goal, badges ----------
 const ids68W = () => (MOS.find((m) => m.code === '68W')?.items || []).map((i) => i.pkg).filter((id) => id && registry.get(id)?.validation.ok && isActive(id));
 const badgeCtx = () => ({ ids68W: [...new Set(ids68W())], ictIds: ictIds(), now: Date.now(), cycleDays: sustainCycle }); // ictIds: ICT-named badges count ICTs only (D4 addendum)
@@ -366,44 +365,50 @@ let announceTimer = 0;
 function announce(text) { const t = $('#toast'); t.className = 'toast ok'; t.style.left = t.style.top = t.style.width = ''; t.textContent = text; t.hidden = false; clearTimeout(announceTimer); announceTimer = setTimeout(() => (t.hidden = true), 4200); }
 function renderGame() {
   const ev = store.view, s = streak(ev, today()), w = weekProgress(ev, today(), clampGoal(prefs.goal)), list = badges(ev, badgeCtx()).filter((b) => b.id !== 'orientation' || b.earned), got = list.filter((b) => b.earned).length; // Orientation badge: shown only to accounts that earned it (D4 addendum)
-  const C = 2 * Math.PI * 34, f = Math.min(1, w.done / w.goal);
-  $('#dGame').innerHTML = `<div class="cardhead"><h2>Training habits</h2><a href="#settings" class="lnk">Weekly goal</a></div>
-    <div class="gamerow"><div class="streak" aria-label="Streak: ${s} day${s === 1 ? '' : 's'} in a row"><span class="flame" aria-hidden="true">🔥</span><b>${s}</b><small>day streak</small></div>
-    <div class="week"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="trk"/>${w.done ? `<circle cx="40" cy="40" r="34" class="val" stroke-dasharray="${C * f} ${C}" transform="rotate(-90 40 40)"/>` : ''}</svg>
-      <div><b>${w.done} of ${w.goal}</b><small>sims this week (Mon–Sun)${w.done >= w.goal ? ' · goal met' : ''}</small></div></div></div>
-    <h3>Badges <small class="muted">${got} of ${list.length}</small></h3><ul class="badgeshelf">${list.map((b) => `<li class="${b.earned ? 'got' : ''}" title="${esc(b.desc)}"><span aria-hidden="true">${b.earned ? '★' : '☆'}</span><b>${esc(b.label)}</b><small>${b.earned ? (b.earnedAt ? 'Earned ' + fmtDate(b.earnedAt) : 'Earned') : esc(b.desc)}</small></li>`).join('')}</ul>
-    <p class="small muted">Streaks and badges track your practice habit only. They are not a measure of clinical competence.</p>`;
+  const open = !!$('#dGame details')?.open; // a redraw keeps the badge list as the soldier left it
+  $('#dGame').innerHTML = `<h2>This week</h2><span class="hbars" aria-hidden="true">${Array.from({ length: w.goal }, (_, k) => `<i class="${k < w.done ? 'f' : ''}"></i>`).join('')}</span>
+    <p class="week">${w.done > w.goal ? `<b>${w.done}</b> runs, goal of ${w.goal} met` : `<b>${w.done} of ${w.goal}</b> runs`}</p><p class="streak"><b>${s}</b> ${s === 1 ? 'day' : 'days'} in a row</p>
+    <details${open ? ' open' : ''}><summary><b>${got} of ${list.length}</b> badges</summary><ul class="badgeshelf">${list.map((b) => `<li class="${b.earned ? 'got' : ''}" title="${esc(b.desc)}"><span aria-hidden="true">${b.earned ? '★' : '☆'}</span><b>${esc(b.label)}</b><small>${b.earned ? (b.earnedAt ? 'Earned ' + longDate(b.earnedAt) : 'Earned') : esc(b.desc)}</small></li>`).join('')}</ul></details>
+    <p class="hnote">This tracks your practice habit only. It is not a measure of clinical competence.</p>`;
 }
+const TAG_ICO = { nogo: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>', go: '<path d="M2.5 8.5l3.7 3.7 7.3-8"/>', warn: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/>', info: '<circle cx="8" cy="8" r="6.2"/><path d="M8 8V1.8A6.2 6.2 0 0 1 8 14.2z" fill="currentColor"/>', none: '<circle cx="8" cy="8" r="5.6"/>' };
+const homeTag = (text, tone) => `<span class="htag ${tone}"><svg viewBox="0 0 16 16" aria-hidden="true">${TAG_ICO[tone]}</svg>${esc(text)}</span>`;
 function renderDashboard() {
-  crumbs(['Home']);
-  const L = store.learner, ids = ictIds(), k = store.kpis(ids), cf = confidencePairs(store.view.filter((e) => ids.includes(e.ict))); // ICTs only (D4)
-  const pct = k.available ? Math.round((k.complete / k.available) * 100) : 0, hr = new Date().getHours();
-  $('#dDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#dGreeting').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
-  $('#dSub').textContent = L.unit ? `${L.unit}${prefs.mos ? ' · ' + prefs.mos : ''}` : 'Your training readiness at a glance.';
+  const L = store.learner, hr = new Date().getHours();
+  const hello = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
+  crumbs([hello]); $('#dGreeting').textContent = hello; // the top bar shows it; the page heading is the same words for screen readers
   renderSetupPrompts();
-  const C = 2 * Math.PI * 52;
+  const [top, ...rest] = homeRows(), host = $('#dMore'); host.hidden = !top;
+  if (!top) $('#dNext').innerHTML = `<div class="hn-t"><h2>${SOON}</h2><p>${SOON_MORE}</p></div>`;
+  else {
+    const pk = registry.get(top.id).pkg, c = homeCard(top.p);
+    $('#dNext').innerHTML = `<div class="hn-i">${heroImg(pk, 400) || ICON_PLANNED}</div><div class="hn-t">${homeTag(c.tag, c.tone)}<h2>${esc(pk.TASK.title)}</h2><p>${esc(c.text)}</p>
+      <div class="row">${c.buttons.map(([mode, label], k) => (mode === 'open' ? `<a class="btn${k ? '' : ' primary'}" href="#task-${pk.id}">${label}</a>` : `<button${k ? '' : ' class="primary"'} data-launch="${pk.id}" data-mode="${mode}">${label}</button>`)).join('')}</div></div>`;
+    host.innerHTML = `<div class="hhead"><h2>More tasks</h2><a class="hlnk" href="#catalog">All tasks</a></div>${rest.length ? `<ul class="hcards">${rest.slice(0, 4).map(({ id, p }) => { const t = registry.get(id).pkg;
+      return `<li><a href="#task-${t.id}"><span class="hc-i">${heroImg(t, 220) || ICON_PLANNED}</span><span class="hc-t"><b>${esc(t.TASK.short)}</b>${homeTag(...HOME_TAG[homeState(p)])}<small>${esc(homeNote(p))}</small></span></a></li>`; }).join('')}</ul>` : ''}`;
+  }
+  const acts = store.activity(12).filter((e) => e.type !== 'ict.completed').slice(0, 3); // a pass is already listed as its GO run; My training lists every entry
+  $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2></div>${acts.length ? `<ol class="hacts">${acts.map(homeAct).join('')}</ol>` : '<p class="empty">No training yet. Start your first task with guided practice.</p>'}`;
+  renderNudge(); renderGame(); renderValHome();
+}
+// One line of Recent activity on Home: result, task, date. My training has the times and errors (actRow).
+function homeAct(e) {
+  const graded = e.type === 'run.completed' && e.mode === 'evaluation' && e.result !== 'decision-only';
+  const what = graded ? homeTag(...HOME_TAG[e.go ? 'current' : 'missed']) : `<span class="hwhat">${e.type === 'test.submitted' ? (e.pass ? 'Check passed' : 'Check not passed') : e.type === 'run.abandoned' ? 'Left early' : 'Practice'}</span>`;
+  return `<li>${what}<b>${esc(ictName(e.ict))}</b><time datetime="${isoDate(new Date(e.ts))}">${longDate(e.ts)}</time></li>`;
+}
+// Readiness figures (My training): the ring and the number tiles. ICTs only (D4).
+function renderReadiness() {
+  const ids = ictIds(), k = store.kpis(ids), cf = confidencePairs(store.view.filter((e) => ids.includes(e.ict)));
+  const pct = k.available ? Math.round((k.complete / k.available) * 100) : 0, C = 2 * Math.PI * 52;
   $('#dRing').innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/>${pct ? `<circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 60 60)"/>` : ''}</svg><div class="ringtxt"><b>${pct}%</b><span>ready</span></div>`;
-  $('#dReadyTxt').innerHTML = `<b>${k.complete} of ${k.available}</b> available ICTs are GO and current.${k.due ? ` <span class="warn">${k.due} need sustainment within 30 days.</span>` : ''}`;
+  $('#dReadyTxt').innerHTML = `You have an up-to-date GO on <b>${k.complete} of ${k.available}</b> tasks in VITAL.${k.due ? ` <span class="warn">${k.due} need sustainment within 30 days.</span>` : ''}`;
   const quiz = ids.some(hasQuiz) || k.testPassRate != null, conf = cf.n >= CONF_MIN_DASH;
   const tile = (label, val, sub, cls = '') => `<div class="card kpi ${cls}"><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
   $('#dKpis').innerHTML = tile('ICTs GO', `${k.complete}<i>/ ${k.available}</i>`, 'available in engine') + tile('Eval GO rate', k.goRate == null ? '—' : `${k.goRate}<i>%</i>`, `ICTs only · ${k.evalRuns} evaluation run${k.evalRuns === 1 ? '' : 's'}`)
     + (quiz ? tile('Knowledge pass', k.testPassRate == null ? '—' : `${k.testPassRate}<i>%</i>`, 'ICTs only · 100% required per attempt') : '') + tile('Sustainment', k.due, 'due ≤ 30 days', k.due ? 'alert' : '') + tile('Hands-on time', `${k.minutes}<i>min</i>`, 'ICTs only · in 3D simulation')
     + (conf ? tile('Confidence gain', fmtDelta(cf.avg), `avg after − before · ${cf.n} evaluation runs`) : '');
   $('#dKpis').classList.toggle('six', quiz && conf); $('#dKpis').classList.toggle('four', !quiz && !conf); // five tiles is the default width
-  const r = recommend();
-  if (!playable().length) $('#dNext').innerHTML = `<div><p class="kicker">Task catalog</p><h2>${SOON}</h2><p class="meta">${SOON_MORE}</p></div>`;
-  else if (r) {
-    const p = r.p, pk = registry.get(r.id).pkg, fresh = p.status === 'not-started';
-    const verb = { overdue: 'Overdue — sustain now', 'in-progress': 'Continue training', due: 'Sustain soon', 'not-started': 'Recommended next' }[p.status];
-    $('#dNext').innerHTML = `<div><p class="kicker">${verb}</p><h2>${esc(pk.TASK.title)}</h2><p class="meta"><span class="mono">${esc(taskNumberLabel(pk))}</span></p>
-      <div class="nextstats">${chip(p.status)}</div>
-      <div class="row">${fresh ? `<button class="primary" data-launch="${pk.id}" data-mode="instructional">Practice (guided)</button><button data-launch="${pk.id}" data-mode="evaluation">Evaluate</button>` : `<button class="primary" data-launch="${pk.id}" data-mode="evaluation">Evaluate</button><button data-launch="${pk.id}" data-mode="instructional">Practice</button>`}<a class="btn quiet" href="#task-${pk.id}">Details</a></div></div>
-      ${heroImg(pk, 240).replace('<img', '<img class="heroimg"')}`;
-  } else $('#dNext').innerHTML = '<div><p class="kicker">All current</p><h2>Every available ICT is GO and current.</h2><div class="row"><a class="btn" href="#catalog">Browse catalog</a></div></div>';
-  const acts = store.activity(6);
-  $('#dAct').innerHTML = `<div class="cardhead"><h2>Recent activity</h2><a href="#records" class="lnk">All records</a></div>${acts.length ? `<ol class="timeline">${acts.map(actRow).join('')}</ol>` : '<p class="empty">No training yet. Start your first task with guided practice.</p>'}`;
-  renderNudge(); renderGame(); renderValHome();
 }
 function actRow(e) {
   const t = ictName(e.ict);
@@ -522,7 +527,7 @@ const VAL_LABEL = { expired: 'Expired', soon: 'Expires ≤30 days', ok: 'Current
 const valChip = (st) => `<span class="badge${st === 'expired' ? ' bad' : st === 'soon' ? ' warn' : st === 'ok' ? ' ok' : ''}">${VAL_LABEL[st]}</span>`;
 function renderValHome() {
   const host = $('#dVal'), list = upcomingExpiries(myVals, today()); host.hidden = !list.length; if (!list.length) { host.innerHTML = ''; return; }
-  host.innerHTML = `<div class="cardhead"><h2>Validation expirations</h2><a href="#records" class="lnk">Manage</a></div><ul class="vlist">${list.map((e) => `<li><b>${esc(taskLabel(VAL_LABELS, e.ict_id))}</b><span>${valChip(valStatus(e, today()))} <span class="mono">${esc(e.expiration_date)}</span></span></li>`).join('')}</ul><p class="small muted">Self-reported reference only. Not official validation status.</p>`;
+  host.innerHTML = `<div class="cardhead"><h2>Validation expirations</h2></div><ul class="vlist">${list.map((e) => `<li><b>${esc(taskLabel(VAL_LABELS, e.ict_id))}</b><span>${valChip(valStatus(e, today()))} ${longDate(e.expiration_date)}</span></li>`).join('')}</ul><p class="small muted">Self-reported reference only. Not official validation status.</p>`;
 }
 function renderVals() {
   const host = $('#recVal'); if (!host) return;
@@ -563,6 +568,7 @@ function renderRecords() {
   crumbs(['My training']);
   const L = store.learner;
   $('#recLearner').innerHTML = `<div><small>Learner ID (pseudonymous)</small><b class="mono">${esc(L.id)}</b></div><div><small>Name</small><b>${esc(L.name || '—')}</b></div><div><small>Unit</small><b>${esc(L.unit || '—')}</b></div><a class="btn" href="#settings" style="justify-self:start">Edit profile</a>`;
+  renderReadiness();
   $('#recTable').innerHTML = transcriptTable(recordIds('ict'), (id) => store.progress(id)); // ICTs only
   const sk = recordIds('skill'); $('#recSkillsCard').hidden = !sk.length; $('#recSkills').innerHTML = transcriptTable(sk, (id) => store.progress(id), 'Skill', true); // Additional skills (Non-ICTs), D4
   renderVals();
@@ -628,7 +634,8 @@ const ictName = (id) => registry.get(id)?.pkg.TASK.short || (id === orient.id ? 
 let lane = null;
 function renderNudge() {
   const host = $('#dNudge'); if (!host) return;
-  const n = session ? nudge({ events: store.view, today: today(), status: (id) => store.progress(id).status, name: ictName, ids: ictIds(), goal: clampGoal(prefs.goal), dismissed: prefs.nudgeX || {} }) : null;
+  const n = session ? nudge({ events: store.view, today: today(), status: (id) => store.progress(id).status, name: ictName, ids: homeRows().map((r) => r.id), goal: clampGoal(prefs.goal), dismissed: { ...(prefs.nudgeX || {}), overdue: today() } }) // overdue is the top card's job now; here only "one more run meets your goal"
+    : null;
   host.hidden = !n; if (!n) { host.innerHTML = ''; return; }
   host.innerHTML = `<p>${esc(n.text)}</p><div class="row"><button class="btn sm primary" data-launch="${esc(n.ict)}" data-mode="${n.mode}">${esc(n.cta)}: ${esc(ictName(n.ict))}</button><button class="btn sm quiet" data-nudge-x="${esc(n.kind)}">Not today</button></div>`;
 }

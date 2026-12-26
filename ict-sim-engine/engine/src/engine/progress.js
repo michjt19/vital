@@ -32,9 +32,12 @@ export function progressFrom(events, ictId, now = Date.now(), cycleDays = null) 
   const since = evs.slice(li + 1);
   const evalRuns = evs.filter((e) => e.type === 'run.completed' && e.mode === 'evaluation');
   const tests = evs.filter((e) => e.type === 'test.submitted');
+  const graded = evalRuns.filter((e) => e.result !== 'decision-only'); // a decision-only run is practice: never GO or NO-GO
+  const drills = evs.filter((e) => e.type === 'practice.completed' || (e.type === 'run.completed' && !graded.includes(e)));
   const p = {
     ict: ictId, touched: evs.length > 0, lastPlayed: evs.length ? evs[evs.length - 1].ts : null,
     evalRuns: evalRuns.length, evalGo: evalRuns.filter((e) => e.go).length, lastEval: evalRuns[evalRuns.length - 1] || null,
+    lastGraded: graded[graded.length - 1] || null, lastPractice: drills.length ? drills[drills.length - 1].ts : null, // Home (home.js)
     bestTime: evalRuns.filter((e) => e.go).reduce((m, e) => Math.min(m, e.time), Infinity),
     tests: tests.length, testsPassed: tests.filter((e) => e.pass).length,
     instrRuns: evs.filter((e) => e.type === 'run.completed' && e.mode === 'instructional').length,
