@@ -329,7 +329,9 @@ function route() {
   $('#navCount').textContent = catalogEntries(myMos()).length; // sidebar badge follows the profile MOS
   ({ dashboard: renderDashboard, catalog: () => renderCatalog(), task: () => renderTask(arg), records: renderRecords, lanes: () => renderLanes(arg), admin: renderAdmin, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
   $('#shellMain').scrollTop = 0;
-  if (routedOnce) $(`#v-${v} h1`)?.focus({ preventScroll: true }); routedOnce = true;
+  // Focus goes to the new page's heading, except when typing in the search box is what opened Tasks: the cursor stays there.
+  const searching = v === 'catalog' && document.activeElement === $('#topSearch');
+  if (routedOnce && !searching) $(`#v-${v} h1`)?.focus({ preventScroll: true }); routedOnce = true;
   tour?.refocus(); // a tour step navigates here: keep focus on its coach card, not the page heading
 }
 let routedOnce = false;
@@ -960,12 +962,16 @@ document.addEventListener('keydown', (e) => {
 // The message sits above the form, so bring it into view when the form is scrolled down to its button.
 function showAuthError(id, msg) { const el = $(id); el.textContent = msg; el.hidden = !msg; if (msg) el.scrollIntoView({ block: 'nearest' }); }
 
+// Real forms, so Enter in a field does what the button does. A disabled button also blocks Enter (no double sends).
+// The fields have no name attributes on purpose: nothing typed can ever end up in the page address.
+const onSubmit = (id, fn) => $(id).addEventListener('submit', (e) => { e.preventDefault(); fn(); });
+
 $('#authToLogin').addEventListener('click', () => { location.hash = '#login'; });
 $('#authToRegister').addEventListener('click', () => { location.hash = '#register'; });
 $('#loginToRegister').addEventListener('click', () => { location.hash = '#register'; });
 $('#registerToLogin').addEventListener('click', () => { location.hash = '#login'; });
 
-$('#authSubmit').addEventListener('click', async () => {
+onSubmit('#loginForm', async () => {
   showAuthError('#authError', '');
   const email = $('#authEmail').value.trim();
   const password = $('#authPassword').value;
@@ -979,7 +985,7 @@ $('#authSubmit').addEventListener('click', async () => {
   location.hash = '#dashboard';
 });
 
-$('#regSubmit').addEventListener('click', async () => {
+onSubmit('#regForm', async () => {
   showAuthError('#regError', '');
   const name = $('#regName').value.trim();
   const rank = $('#regRank').value;
@@ -1017,7 +1023,7 @@ $('#forgotLink').addEventListener('click', () => {
 $('#forgotBack').addEventListener('click', () => { $('#v-forgot').hidden = true; $('#forgotLink').hidden = false; });
 window.addEventListener('online', forgotNet);
 window.addEventListener('offline', forgotNet);
-$('#forgotSubmit').addEventListener('click', async () => {
+onSubmit('#forgotForm', async () => {
   const m = $('#forgotMsg'), email = $('#forgotEmail').value.trim();
   if (!navigator.onLine) { forgotNet(); return; }
   if (!email) { m.textContent = 'Email is required.'; m.hidden = false; return; }
@@ -1026,7 +1032,7 @@ $('#forgotSubmit').addEventListener('click', async () => {
   $('#forgotSubmit').disabled = !navigator.onLine;
   m.textContent = error && /reach the server|Too many/.test(authErrorText('reset-request-net', error)) ? authErrorText('reset-request-net', error) : RESET_SENT; m.hidden = false; // never says whether the email has an account
 });
-$('#resetSubmit').addEventListener('click', async () => {
+onSubmit('#resetForm', async () => {
   showAuthError('#resetMsg', '');
   const pw = $('#resetPw').value, pc = $('#resetPwConfirm').value;
   if (pw !== pc) { showAuthError('#resetMsg', 'Passwords do not match.'); return; }
