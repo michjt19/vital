@@ -114,7 +114,13 @@ http.createServer((req, res) => {
     res.end(fs.readFileSync(`src/assets/${model[1]}`));
     return;
   }
-  if (req.url === '/assets/patient-cutout.webp') { // landing and About banners
+  const shot = /^\/assets\/(landing\/(?:run|learn|test|missed)\.webp)$/.exec(req.url); // landing page pictures
+  if (shot) {
+    res.writeHead(200, { 'Content-Type': 'image/webp' });
+    res.end(fs.readFileSync(`src/assets/${shot[1]}`));
+    return;
+  }
+  if (req.url === '/assets/patient-cutout.webp') { // About banner
     res.writeHead(200, { 'Content-Type': 'image/webp' });
     res.end(fs.readFileSync('src/assets/patient-cutout.webp'));
     return;
