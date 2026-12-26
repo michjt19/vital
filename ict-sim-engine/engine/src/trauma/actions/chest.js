@@ -1,6 +1,7 @@
 // chest.js — airway, armor and shirt, rolling him, chest seals (wipe, peel, press, check, burp), feeling for more wounds, counting,
 // listening, the oximeter, and how he sits or lies.
 import { dragPath, pullDistance, coverage } from '../../engine/motions.js';
+import { counter } from '../../lane/moves.js';
 import { shown } from '../physiology.js';
 import { seat, rub, hold, lay, aim, chin, atChin, faceView, TOL, PLACES, NAMES, V3, UP, FAR, ease, tween, flat, onBack, onSide, armClear, sideView, bareFront, bareBack, reachable, ringOf, breathingOut, lower } from './common.js';
 
@@ -144,16 +145,7 @@ const rake = (L) => ({ view: L.flags.rolled ? 'back' : 'chest', how: 'Rake your 
   ...rub(L, { places: { front: PLACES.front, armpitL: PLACES.armpitL, armpitR: PLACES.armpitR, back: PLACES.back }, how: 'rake', found: (area) => { L.act({ type: 'rake', area }); L.note(`${NAMES[area]}: ${area === 'back' && !L.seals[2] ? 'wet, left side' : 'no more wounds felt'}`); } }) });
 
 // ---------- breathing checks ----------
-// Counting is the medic's own: watch his chest against the clock, then say how many. The lane then gives the true count.
-function counter(L, { type, unit, word, view, hand, prep }) {
-  let sec = null, t0 = null, res = null; const SECS = [15, 30, 60];
-  const begin = async (n) => { sec = n; t0 = L.t; L.refresh(); await L.wait(n); res = L.act({ type, sec: n }); t0 = null; L.refresh(); L.sheet(`<form><p class="tl-q">${word} in ${n} seconds?</p><div class="tl-row"><input type="number" inputmode="numeric" min="0" max="250" data-f="n" aria-label="How many did you count" required><button class="primary" data-send="ok">Enter</button></div></form>`, { name: 'Your count' }); };
-  return { view: typeof view === 'function' ? view() : view, how: () => (t0 != null ? `Counting… ${Math.min(sec, Math.floor(L.t - t0))} of ${sec} seconds` : res ? 'Enter what you counted.' : `Pick how long to count, then watch and count each ${unit}.`), async start() { await prep?.(); },
-    chips: () => (res || t0 != null ? [] : SECS.map((s) => ({ id: String(s), label: `${s} seconds` }))), chip(id) { if (SECS.includes(+id) && t0 == null && !res) begin(+id).catch(() => {}); }, frame() { hand?.(); if (t0 != null) L.refresh(); }, end: 'Stop',
-    form(d) { if (!res || d.n === '') return; const mine = +d.n, r = res; if (mine !== r.counted) L.tell('find', `You counted ${mine}. It was ${r.counted}.`); L.note(`${type === 'countBreaths' ? 'Breathing' : 'Pulse'}: ${r.value} a minute (${r.counted} in ${sec} seconds)`); L.done(); }, down: () => false };
-}
 const count = (L) => counter(L, { type: 'countBreaths', unit: 'breath', word: 'How many breaths', view: () => (L.flags.sitting ? 'sat' : L.flags.rolled ? 'back' : 'chest'), hand: () => { const q = L.parts.spot(L.flags.rolled ? ['torso', 'L', 0.55, 100] : ['torso', 'R', 0.42, 14]); lay(L, { ...q, turn: 0 }, 'flat', { quick: 14 }); } });
-export { counter };
 
 function listen(L) {
   const head = L.props.stethHead(), heard = new Set(L.kept?.heard); let side = null;
@@ -164,7 +156,7 @@ function listen(L) {
   const spotFor = (s) => ({ key: s, ...L.him.where(L.him.pins['listen' + s]) });
   return { ...h, keep: () => ({ heard: [...heard] }), mark: () => { const s = ['L', 'R'].find((x) => !heard.has(x)); return s ? { at: spotFor(s).point, hold: true } : null; }, how: 'Press the stethoscope on one side of his chest through a full breath, then the other side, and compare.', view: L.flags.rolled ? 'back' : L.flags.sitting ? 'sat' : 'chest',
     async start() { if (!bareFront(L)) { L.tell('find', 'His armor and shirt are in the way. You need bare skin.'); L.done(); return; } if (L.flags.rolled) { await onBack(L); L.stage.goView('chest'); } L.med.hold('r', head, [0, 0.016, 0]); },
-    frame() { h.frame(); if (!side) { const c = L.stage.camera, f = c.getWorldDirection(V3()); L.med.to('r', c.position.clone().addScaledVector(f, 0.50).addScaledVector(V3(1, 0, 0).applyQuaternion(c.quaternion), 0.19).addScaledVector(V3(0, 1, 0).applyQuaternion(c.quaternion), -0.12), UP, f.setY(0).normalize(), { how: 'pinch', quick: 10 }); } const p = head.getWorldPosition(V3()); L.props.stethTube(p, UP, L.stage.camera); },
+    frame() { h.frame(); if (!side) { const c = L.stage.camera, f = c.getWorldDirection(V3()); L.med.to('r', c.position.clone().addScaledVector(f, 0.50).addScaledVector(V3(1, 0, 0).applyQuaternion(c.quaternion), 0.19).addScaledVector(V3(0, 1, 0).applyQuaternion(c.quaternion), -0.12), UP, f.setY(0).normalize(), { how: 'pinch', quick: 10 }); } const p = head.getWorldPosition(V3()); if (head.parent) L.props.stethTube(p, UP, L.stage.camera); },
     spots: () => [['L', 'Listen on his left'], ['R', 'Listen on his right']].map(([s, label]) => ({ label, run: () => h.press(spotFor(s)) })) };
 }
 

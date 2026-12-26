@@ -6,13 +6,13 @@ import { turn } from './rigpose.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 const linear = (hex) => new THREE.Color(hex).toArray();
-const HINGE = [0.885, 0.07], SLIDE = [-0.002, 0.007], WIDE = THREE.MathUtils.degToRad(21); // the jaw joint, near the ears (y, z); how far the jaw slides and turns at its widest
+export const HINGE = [0.885, 0.07], SLIDE = [-0.002, 0.007], WIDE = THREE.MathUtils.degToRad(21); // the jaw joint, near the ears (y, z); how far the jaw slides and turns at its widest
 const LIPS = { upper: [0, 0.8521, 0.1625], lower: [0, 0.851, 0.1626], corners: [[0.0233, 0.8502, 0.1519], [-0.0233, 0.8502, 0.1519]], inside: [0, 0.89, 0.09] };
 const OPEN = { lost: 1, infection: 0.62, trauma: 0.62 }; // two of them can only open partway
 
 // ---------- the jaw ----------
 // How much each point of the face follows the jaw (0 = stays with the skull, 1 = moves with the jaw), and which points are inside the mouth.
-function jawWeights(geo, lift) {
+export function jawWeights(geo, lift) {
   const P = geo.getAttribute('position'), idx = geo.index.array, ids = new Map(), at = [], weld = new Int32Array(P.count).fill(-1);
   for (let i = 0; i < P.count; i++) { // points on a texture seam are stored twice: join them again
     const p = [P.getX(i), P.getY(i), P.getZ(i)]; if (p[1] < 0.73 || p[1] > 0.96 || p[2] < 0) continue;

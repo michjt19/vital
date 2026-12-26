@@ -1,17 +1,16 @@
-// coach.js — trauma lane 1, Instruction: walks the medic through coach-steps.js, one step at a time. Training aid; supplements hands-on training.
+// coach.js — a practice lane, Instruction: walks the medic through the lane's coach-steps.js, one step at a time. Training aid; supplements hands-on training.
 // It holds no rules of its own. Whether a step is done is read from the lane's run log (state.js); what counts as a mistake is in FIXES.
 // It never changes him while the medic reads: his clocks stand still (physiology.js, `coach`) except when the film cuts ahead.
 //
 // Everything a step needs is played through the same button movements the medic can press, so one description drives three things:
 //   Show me      plays the movement once in a copy of the lane, then puts everything back
 //   later stage  a run that starts at a later stage plays the earlier steps at once, behind a dark screen
-//   the test     tests/trauma_coach_ui.py plays the whole lane
-import { STAGES, STEPS, FIXES, CARD, CARD_EXTRA } from './coach-steps.js';
-import * as P from './physiology.js';
+//   the test     tests/trauma_coach_ui.py and tests/medical_coach_ui.py play the whole lane
+// lesson: { STAGES, STEPS, FIXES, P, summary(log), sheet: { type, right(log), wrong(action, log) } }: sheet is the one form the medic fills in (card or note).
 
 const LOST_SEC = 0.6, TITLE_SEC = 2.8, CUT_SEC = 3.0, SETTLE_SEC = 0.55; // [SIM] pacing of the screen only
 
-export function createCoach(L, H, view) {
+export function createCoach(L, H, view, { STAGES, STEPS, FIXES, P, sheet: SHEET, summary }) {
   let at = 0, k = 0, from = 0, stage = 0, phase = 'off', part = null, fix = null, told = null, lost = 0, waiting = [], pressed = {}, buttons = false, stopShow = null, furthest = 0, gone = false;
   const answers = {};
   const since = (type, test = () => true) => L.state.log.slice(from).filter((e) => e.type === type && test(e));
@@ -35,7 +34,7 @@ export function createCoach(L, H, view) {
   async function play(a, p, { limit = Infinity, done = () => false, wait, patient = false }) {
     const ran = new Set(); let idle = 0, n = 0;
     if (p.go) { a.chip(p.go[0]); while (!done()) { await wait(0.25); a.form?.({ n: String([...S.all('countBreaths'), ...S.all('countPulse')].sort((x, y) => x.t - y.t).at(-1)?.result.counted ?? '') }); } return; }
-    if (p.sheet) { a.form(rightCard()); return; }
+    if (p.sheet) { a.form(SHEET.right(L.state.log)); return; }
     for (const id of p.only || []) { for (let j = 0; j < 40 && !(a.chips?.() || []).some((c) => c.id === id && !c.off); j++) await wait(0.1); a.chip?.(id); await wait(0.9); }
     if (p.hold) await wait(p.hold + 0.5); // held still first
     while (n < limit && !done()) {
@@ -46,7 +45,6 @@ export function createCoach(L, H, view) {
       idle = 0; ran.add(s.label); n++; await s.run(); await wait(0.12);
     }
   }
-  const rightCard = () => ({ rr: L.state.log.filter((e) => e.type === 'countBreaths').map((_, i) => String(i)), done: ['seal1', 'seal2', 'needle', 'dressing', 'lock'], meds: ['txa', 'ketamine', 'acetaminophen', 'meloxicam', 'suzetrigine', 'cefadroxil'] });
 
   // ---------- the lane, step by step ----------
   async function run(first) {
@@ -59,7 +57,7 @@ export function createCoach(L, H, view) {
         from = L.state.log.length; await step(st);
         if (STEPS[at + 1]?.stage !== stage) { furthest = Math.max(furthest, stage); H.saved(stage, stage === STAGES.length); }
       }
-      phase = 'end'; view.mark(null); view.card(null); view.bar(null); await H.wait(1.6); view.end({ stages: STAGES, rows: summary(), first });
+      phase = 'end'; view.mark(null); view.card(null); view.bar(null); await H.wait(1.6); view.end({ stages: STAGES, rows: summary(L.state.log), first });
     } catch (e) { if (!H.stopped(e)) throw e; }
   }
   async function step(st) {
@@ -96,7 +94,7 @@ export function createCoach(L, H, view) {
   }
   async function right(st) {
     phase = 'right'; const picked = st.ask?.a.find((a) => a[0] === answers[st.id])?.[1], text = typeof st.right === 'function' ? st.right(S) : st.right || `Right. ${picked}${/[.!?]$/.test(picked) ? '' : '.'}`;
-    view.card({ ...head(), kind: 'right', title: text, why: st.why, src: st.src }, true); await press('next');
+    view.card({ ...head(), kind: 'right', title: text, why: typeof st.why === 'function' ? st.why(S) : st.why, src: st.src }, true); await press('next');
   }
   function draw(focus) {
     if (phase !== 'do' && phase !== 'settle' && phase !== 'demo') return; const st = STEPS[at], p = part, a = L.act;
@@ -142,14 +140,6 @@ export function createCoach(L, H, view) {
     part = null; k = 0; stage = 0; furthest = first - 1; view.setting(null);
   }
 
-  // What was done, for the closing screen: only what the run log holds.
-  function summary() {
-    const log = L.state.log, n = (type, test = () => true) => log.filter((e) => e.type === type && test(e)), rr = n('countBreaths').map((e) => e.result.value), ox = n('oxRead').map((e) => e.result.value).filter((v) => v != null), meds = n('med').length;
-    return ['Returned fire, set security, looked for heavy bleeding, and got him to cover.', 'Swept him for blood, checked for shock and checked his airway.', `Found and sealed ${n('seal').length} chest wounds, and checked that each seal works.`,
-      'Felt both wrists, put in a saline lock and gave TXA.', 'Gave the leader lines 3, 4 and 5.', `Caught the tension: breathing went from ${rr[0]} to ${Math.max(...rr)} a minute and SpO2 fell to ${Math.min(...ox)}%. Let the air out with a needle.`,
-      `Gave him pain medicine and an antibiotic, ${meds - 1} medicines in all.`, 'Examined him from head to toe, front and back, and dressed the cut on his forearm.', 'Warmed him, wrapped him, strapped him in, filled in the card and handed him over.'];
-  }
-
   // ---------- called by the player ----------
   function frame(dt) {
     for (const w of [...waiting]) if (w.test()) { waiting = waiting.filter((x) => x !== w); w.ok(); }
@@ -160,10 +150,10 @@ export function createCoach(L, H, view) {
   }
   // Called before an action takes effect. A mistake stops it there, says why, and the medic tries again. Nothing is counted against them.
   function check(a) {
-    let found = null;
-    if (a.type === 'card') { const missing = CARD.filter(([, ok]) => !ok(a)).map(([name]) => name), extra = a.other.filter((x) => CARD_EXTRA.includes(x)); if (missing.length) found = [`Not on the card yet: ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]}.`, 'DA 7742 11c']; else if (extra.length) found = ['The card lists something you did not do. Untick it.', 'TCCC §19']; }
-    else { const f = (FIXES[a.type] || []).find(([test]) => test(a, P, L.goal)); if (f) found = [f[1], f[2]]; }
-    if (!found) { fix = null; return false; } fix = { text: found[0], src: found[1] }; if (a.type === 'card') view.sheetFix(fix); draw(); return true;
+    const form = a.type === SHEET.type; let found = null;
+    if (form) found = SHEET.wrong(a, L.state.log);
+    else { const f = (FIXES[a.type] || []).find(([test]) => test(a, P, L.goal, L)); if (f) found = [f[1], f[2]]; }
+    if (!found) { fix = null; return false; } fix = { text: found[0], src: found[1] }; if (form) view.sheetFix(fix); draw(); return true;
   }
   return {
     start: (first = 1) => run(first), frame, check, refresh: () => draw(), show, stopShow: () => stopShow?.(), S,

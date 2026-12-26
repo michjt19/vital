@@ -2,6 +2,16 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-25: Medical lane 1 built, waiting for Sam to play it (NOT live)
+
+- New: a first-person lane in the battalion aid station on the DA 7741 structure. A Soldier with an itchy rash turns out to have a severe allergic reaction. Instruction has eight stages with a coach; Evaluation runs on the clock (D42, needs Sam's sign-off). Nothing in it is marked verified.
+- The player, screen and coach are now shared by both lanes (`src/lane/`). The trauma lane's rules, words and records did not change.
+- Tests: `tests/medical_coach_ui.py`, `tests/medical_lane_ui.py`, `tests/medical_unit.mjs`; `tests/lane_coach.py` and `tests/lane_common.py` are shared with the trauma tests.
+- Reviewed by the medic trainer, the compliance reviewer and the consistency auditor; their fixes are in.
+- For Sam to decide: the five points at the end of D42.
+- With the switch off nobody can open either lane, but some of their text is still packed in the page file. It matters only if this branch is merged before Sam approves.
+- On branch `trauma-lane-coach`, on this computer only. Still behind `VITAL_LANES`.
+
 ## 2026-12-25: Trauma lane 1 has Instruction and Evaluation, waiting for Sam to play it (NOT live)
 
 - Instruction is new: a coach takes the medic through nine stages, first shot to handoff, with no score and no clock (D41, needs Sam's sign-off). Evaluation keeps its rules, scoring and records; its menus are simpler.

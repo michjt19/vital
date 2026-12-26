@@ -21,21 +21,22 @@ export const TOUCH = {
   open: { f: 0.0, on: 'wrist', curl: all(12, 18, 12) },
 };
 
-export function makeMedic(R, D) {
-  const s = makeSoldier({ ...R, pad: null }, D, { medic: true }), c = s.cas, bones = Object.values(c.bones); c.applyPose('supine');
+// clean: no field dirt on hands or gloves (the medical lane).
+export function makeMedic(R, D, { clean = false } = {}) {
+  const s = makeSoldier({ ...R, pad: null }, D, { medic: true, clean }), c = s.cas, bones = Object.values(c.bones); c.applyPose('supine');
   const rest = bones.map((b) => b.quaternion.clone()), bare = s.meshes.body.material, glove = withLight(new THREE.MeshStandardMaterial({ map: bare.map, color: 0xffffff, roughness: 0.46, envMapIntensity: 0.55 }), { moves: true, whose: 'me' });
   // Thin blue gloves: the knuckles and nails of the hand show through, the film creases, dust sits in the creases.
   // Blood on the gloves after they touch it: it smears on in patches, so clean glove still shows between them.
   const SMEAR = { value: 0 }, made = glove.onBeforeCompile, named = glove.customProgramCacheKey.bind(glove);
   glove.onBeforeCompile = (sh, r) => { made(sh, r); sh.uniforms.uSmear = SMEAR; sh.uniforms.uCamo = { value: T.camo }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSmear; uniform sampler2D uCamo; varying vec3 vR;').replace('#include <map_fragment>', `#include <map_fragment>
-{ float s = dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)), c = texture2D(uCamo, vR.xy * vec2(60.0, 26.0) + vR.z * 13.0).a, g = texture2D(uCamo, vR.xy * vec2(15.0, 6.0) - vR.z * 4.0).a; diffuseColor.rgb = vec3(0.024, 0.055, 0.112) * (0.55 + 1.15 * smoothstep(0.08, 0.55, s)) * (0.84 + 0.32 * c); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.08, 0.06), smoothstep(0.62, 0.80, g) * 0.35); }`)
+{ float s = dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)), c = texture2D(uCamo, vR.xy * vec2(60.0, 26.0) + vR.z * 13.0).a, g = texture2D(uCamo, vR.xy * vec2(15.0, 6.0) - vR.z * 4.0).a; diffuseColor.rgb = vec3(0.024, 0.055, 0.112) * (0.55 + 1.15 * smoothstep(0.08, 0.55, s)) * (0.84 + 0.32 * c); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.08, 0.06), smoothstep(0.62, 0.80, g) * ${clean ? '0.0' : '0.35'}); }`)
   .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { float h = texture2D(uCamo, vec2(vR.x * 34.0 + vR.z * 9.0, vR.y * 16.0)).a * 0.0016, dx = dFdx(h), dy = dFdy(h); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det) * normal - sign(det) * (dx * r1 + dy * r2)); }`)
   .replace('#include <lights_physical_fragment>', `{ float n = texture2D(uCamo, vR.xy * vec2(13.0, 5.0) + vR.z * 4.0).a * 0.62 + texture2D(uCamo, vR.xy * vec2(44.0, 17.0) + vR.z * 11.0).a * 0.38, t = mix(0.95, 0.46, uSmear), m = smoothstep(t, t + 0.10, n) * step(0.001, uSmear);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.070, 0.005, 0.004), m * 0.92); roughnessFactor = mix(roughnessFactor, 0.34, m); }
 #include <lights_physical_fragment>`); };
-  glove.customProgramCacheKey = () => named() + '|smear';
+  glove.customProgramCacheKey = () => named() + '|smear' + (clean ? 'clean' : '');
   const state = {}, held = {}; for (const k of ['l', 'r']) state[k] = { on: false, at: V3(), f: V3(0, 0, 1), p: V3(0, -1, 0), curl: structuredClone(TOUCH.open.curl), touch: 'wrist', thumb: 0, off: {}, want: null, quick: 9 };
   const heading = V3(-1, 0, 0), right = V3(), lean = V3(); let first = true;
   // Hand `side` to `point` on a surface facing `normal`, fingers pointing along `along`. opt: how (see TOUCH), roll (degrees about the normal), quick (higher = faster), press (m into the surface).

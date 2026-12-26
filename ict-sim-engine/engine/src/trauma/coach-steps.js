@@ -283,3 +283,24 @@ export const FIXES = {
 export const CARD = [['at least two breathing rates', (c) => c.rr.length >= 2], ['the seal on his left side', (c) => c.seals.includes(1)], ['the seal on his back', (c) => c.seals.includes(2)], ['the needle', (c) => c.needle], ['the saline lock', (c) => c.other.includes('lock')], ['the dressing', (c) => c.other.includes('dressing')],
   ['TXA', (c) => c.txa], ['ketamine', (c) => c.meds.includes('ketamine')], ['the wound medication pack', (c) => ['acetaminophen', 'meloxicam', 'suzetrigine'].every((m) => c.meds.includes(m))], ['the antibiotic', (c) => c.meds.includes('cefadroxil')]];
 export const CARD_EXTRA = ['tourniquet', 'sealF', 'sealR', 'io', 'ns']; // never done in Instruction, so never on the card
+// The casualty card, for the coach: how it is filled in right, and what is wrong with one.
+export const SHEET = {
+  type: 'card',
+  right: (log) => ({ rr: log.filter((e) => e.type === 'countBreaths').map((_, i) => String(i)), done: ['seal1', 'seal2', 'needle', 'dressing', 'lock'], meds: ['txa', 'ketamine', 'acetaminophen', 'meloxicam', 'suzetrigine', 'cefadroxil'] }),
+  wrong(a) {
+    const missing = CARD.filter(([, ok]) => !ok(a)).map(([name]) => name), extra = a.other.filter((x) => CARD_EXTRA.includes(x));
+    if (missing.length) return [`Not on the card yet: ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]}.`, 'DA 7742 11c'];
+    return extra.length ? ['The card lists something you did not do. Untick it.', 'TCCC §19'] : null;
+  },
+};
+// What was done, for the closing screen: only what the run log holds. One line for each stage.
+export function summary(log) {
+  const n = (type, test = () => true) => log.filter((e) => e.type === type && test(e)), rr = n('countBreaths').map((e) => e.result.value), ox = n('oxRead').map((e) => e.result.value).filter((v) => v != null), meds = n('med').length;
+  return ['Returned fire, set security, looked for heavy bleeding, and got him to cover.', 'Swept him for blood, checked for shock and checked his airway.', `Found and sealed ${n('seal').length} chest wounds, and checked that each seal works.`,
+    'Felt both wrists, put in a saline lock and gave TXA.', 'Gave the leader lines 3, 4 and 5.', `Caught the tension: breathing went from ${rr[0]} to ${Math.max(...rr)} a minute and SpO2 fell to ${Math.min(...ox)}%. Let the air out with a needle.`,
+    `Gave him pain medicine and an antibiotic, ${meds - 1} medicines in all.`, 'Examined him from head to toe, front and back, and dressed the cut on his forearm.', 'Warmed him, wrapped him, strapped him in, filled in the card and handed him over.'];
+}
+export const END = {
+  title: 'He is on his way to a surgeon.', all: 'You worked through all nine stages, from the first shot to handoff.',
+  test: 'Evaluation runs on the clock: 7 minutes to seal both wounds and feel both wrists, 30 minutes to handoff.', foot: 'Evaluation runs the same casualty with the clock on and no coach.',
+};

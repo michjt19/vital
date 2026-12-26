@@ -127,39 +127,12 @@ _step = Run.step
 Run.step = lambda s, x: every(s) if x == ['*'] else _step(s, x)
 
 def by_keys(r):  # Tab, arrows, Enter and Escape only
-    press, js = r.pg.keyboard.press, r.pg.evaluate; lost = []; far = 0
-    here = lambda t: js("(t)=>{const a=document.activeElement;return a!==document.body&&a.innerText.trim().startsWith(t)}", t)
-    def go(t):
-        nonlocal far
-        if js("()=>document.activeElement===document.body"): lost.append(t)
-        for i in range(60):
-            if here(t): far = max(far, i); return
-            press('Tab')
-        raise RuntimeError(f'cannot reach "{t}" with Tab')
-    def settle(): r.pg.wait_for_timeout(200); r.idle(); r.pg.wait_for_timeout(150)
-    def act(tab, label, chips=(), spots=(), put=False):
-        for _ in range(16):
-            if js("()=>!!document.activeElement.dataset.tab"): break
-            press('Shift+Tab')
-        for _ in range(8):
-            if here(tab): break
-            press('ArrowRight')
-        if js("()=>document.activeElement.getAttribute('aria-expanded')") != 'true': press('Enter'); r.pg.wait_for_timeout(120) # the menu opens
-        for _ in range(40):
-            if here(label): break
-            press('Shift+Tab') # its things stand just before it
-        go(label); press('Enter'); r.pg.wait_for_timeout(500)
-        for c in chips: go(c); press('Enter'); settle()
-        if spots and not r.pg.locator('[data-spot]').count(): go('Use buttons'); press('Enter'); r.pg.wait_for_timeout(150)
-        for x in spots: go(x); press('Enter'); settle()
-        if put: press('Escape')
-        r.put_down(); r.pg.wait_for_timeout(200)
-        if js("()=>document.activeElement===document.body"): lost.append(label + ' (after)')
+    k = Keys(r); press, here, go, act = k.press, k.here, k.go, k.act
     check('keys: Start Instruction has the focus when the lane is ready', here('Start Instruction')); go('Start Evaluation'); press('Enter'); r.pg.wait_for_timeout(300); go('Begin'); press('Enter'); r.pg.wait_for_selector('#tlDock [data-tab]'); r.pg.wait_for_timeout(200); check('keys: then the first menu has it', here('Hands'))
     act('Hands', 'Return fire', spots=['Lean out'] * 5, put=True); act('Talk', 'Call to him', ['Shoot back']); act('Talk', 'Direct the security', ['You two']); act('Move', 'Move up'); r.pg.wait_for_timeout(600)
     n = r.js("LANE.flags.approached"); check('keys: shot back, called, set security, moved up', bool(n)); act('Hands', 'Look over his arms', spots=names_after(r), put=True)
     act('Move', 'Drag him', spots=['Pull'] * 8); check('keys: dragged to cover', bool(r.js("LANE.flags.cover")))
-    check('keys: the focus never drops off the page', not lost, lost); check('keys: nothing is more than 20 Tabs away', far <= 20, far)
+    check('keys: the focus never drops off the page', not k.lost, k.lost); check('keys: nothing is more than 20 Tabs away', k.far <= 20, k.far)
 def names_after(r): return ['Left arm', 'Right arm', 'Left leg', 'Right leg']
 
 with sync_playwright() as p:

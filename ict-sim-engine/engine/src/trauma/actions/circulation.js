@@ -2,12 +2,10 @@
 // a push through the line. The form takes what the medic decides; the hands decide how slowly it goes in.
 import { slowPush } from '../../engine/motions.js';
 import { DRUGS } from '../content.js';
-import { counter } from './chest.js';
+import { counter, beats } from '../../lane/moves.js';
 import { hold, lay, aim, FINE, TOL, V3, UP, tween, lower, armView, faceView, handsView } from './common.js';
 
 const SIDE = { L: 'left', R: 'right' };
-// Fingers on a wrist: each beat shows as a small ring under the fingertips, and is heard.
-function beats(L) { const ring = L.props.ring(); let last = null; return { at(point, normal, on) { ring.visible = on; if (!on) { last = null; return; } const v = L.vitals(), k = L.pulse % 1, strong = v.strength === 'strong'; if (last != null && k < last) L.sound.beat(strong); last = k; ring.position.copy(point).addScaledVector(normal, 0.004); ring.quaternion.setFromUnitVectors(V3(0, 0, 1), normal); ring.scale.setScalar(0.5 + k * 1.1); ring.material.opacity = (strong ? 0.75 : 0.22) * Math.max(0, 1 - k * 1.6); }, off() { ring.visible = false; } }; }
 export const wristSpot = (L, s) => { const q = L.parts.spot(['forearm', s, 0.93], L.stage.camera.position); return { ...q, key: s }; };
 const feelWrist = (L, q) => L.med.to('r', q.point, q.normal, aim(L, q.point, q.normal), { how: 'two', quick: 24 });
 function wrists(L) {

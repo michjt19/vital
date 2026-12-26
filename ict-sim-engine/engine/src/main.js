@@ -45,6 +45,8 @@ import gi from './ict/gi/index.js';
 import { createCasePlayer } from './engine/caseplayer.js';
 import { createTraumaLane } from './trauma/player.js';
 import { traumaReview, keep } from './trauma/review.js';
+import { createMedicalLane } from './medical/player.js';
+import { medicalReview, keep as keepMedical } from './medical/review.js';
 
 // One version for the whole app (package.json, injected by build.mjs). The dev server does not inject it: it shows 'dev'.
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
@@ -107,7 +109,9 @@ try { R = createRenderer($('#gl')); }
 catch (err) { $('#fatal').hidden = false; $('#fatal').textContent = 'WebGL failed to start — the 3D simulator needs a WebGL-capable browser. Catalog and records still work. ' + err.message; }
 const runner = R ? createRunner({ R, store, bus }) : null;
 const casePlayer = R ? createCasePlayer({ R, store, bus }) : null;
-const traumaLane = __LANES_V2__ && R ? createTraumaLane({ store, sound: () => prefs.sound !== 'off', reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches, review: { keep } }) : null;
+const laneDeps = { store, sound: () => prefs.sound !== 'off', reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches };
+const traumaLane = __LANES_V2__ && R ? createTraumaLane({ ...laneDeps, review: { keep } }) : null;
+const medicalLane = __LANES_V2__ && R ? createMedicalLane({ ...laneDeps, review: { keep: keepMedical } }) : null;
 const isCase = (p) => p?.player === 'case';
 
 // Inject favicon as inline data URI (no network call)
@@ -281,7 +285,7 @@ function route() {
   if (!session) { location.hash = '#landing'; return; }
   // Pending or not-approved account: only the approval screen (the server already refuses all data).
   const gate = acctGate();
-  if (gate !== 'allow') { if (runner?.active) runner.close(); casePlayer?.close(); traumaLane?.close(); setAuthMode('pending'); renderPending(gate); return; }
+  if (gate !== 'allow') { if (runner?.active) runner.close(); casePlayer?.close(); traumaLane?.close(); medicalLane?.close(); setAuthMode('pending'); renderPending(gate); return; }
 
   setAuthMode(false);
 
@@ -300,11 +304,11 @@ function route() {
     return;
   }
 
-  if (h === 'lane-trauma' && traumaLane) {
+  const practice = { 'lane-trauma': traumaLane, 'lane-medical': medicalLane }[h]; for (const l of [traumaLane, medicalLane]) if (l !== practice) l?.close();
+  if (practice) {
     if (runner?.active) runner.close(false); casePlayer?.close(); if (lane) abandonLane();
-    traumaLane.open(); return;
+    practice.open(); return;
   }
-  traumaLane?.close();
 
   if (h.startsWith('ict-')) {
     const id = h.slice(4), r = registry.get(id);
@@ -764,7 +768,7 @@ function renderLanesRecent(all = false) {
   $('#lnHist').innerHTML = lanesRecent(laneHistory(store.view).map((x) => ({ title: esc(x.title), when: fmtDate(x.ts) + (x.time != null ? ', ' + mmss(x.time) : ''), cls: LANE_WORD[x.status][0], label: LANE_WORD[x.status][1], href: x.status === 'go' || x.status === 'nogo' ? '#lanes-' + esc(x.session) : null })), all);
 }
 function renderLaneAar(r) {
-  if (r.kind === 'trauma') { $('#lnAar').innerHTML = traumaReview(r, { date: fmtDate(r.startedAt) }); return; }
+  if (r.kind === 'trauma' || r.kind === 'medical') { $('#lnAar').innerHTML = (r.kind === 'trauma' ? traumaReview : medicalReview)(r, { date: fmtDate(r.startedAt) }); return; }
   const pkgOf = (id) => registry.get(id)?.pkg, n = (v) => (Number.isFinite(+v) ? +v : 0);
   const rows = r.tasks.map((t, i) => `<tr><td data-l="#">${i + 1}</td><td data-l="Task">${esc(ictName(t.ict))}${kindOf(pkgOf(t.ict)) === 'skill' ? ' <small class="muted">(Additional skill)</small>' : ''}</td><td data-l="Result" class="${t.missing ? '' : t.go ? 'ok' : 'bad'}">${t.missing ? 'Not run' : t.go ? 'GO' : 'NO-GO'}${t.reason && pkgOf(t.ict)?.ERRORS[t.reason] ? `<br><small>${esc(errorTitle(pkgOf(t.ict), t.reason))}</small>` : ''}</td><td data-l="Time" class="num">${t.missing ? '—' : mmss(t.time)}${t.paused > 0 ? `<br><small class="muted">guide ${mmss(t.paused)}</small>` : ''}</td><td data-l="Errors" class="num">${t.missing ? '—' : n(t.errors)}</td></tr>`).join('');
   const errs = r.tasks.filter((t) => t.errorLog.length).map((t) => { const pk = pkgOf(t.ict);
@@ -1079,4 +1083,4 @@ $('#resetSubmit').addEventListener('click', async () => {
     if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
   });
 })();
-window.__ICT = { bus, store, registry, orient, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; }, casePlayer, traumaLane };
+window.__ICT = { bus, store, registry, orient, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; }, casePlayer, traumaLane, medicalLane };

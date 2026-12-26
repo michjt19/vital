@@ -3,6 +3,7 @@
 import { rifle } from '../scene/trench.js';
 import { HIT_AT } from '../scene/stage.js';
 import { THREE } from '../../engine/render.js';
+import { speak, reply } from '../../lane/moves.js';
 import { rub, PLACES, NAMES, V3, ease } from './common.js';
 
 const FAR_END = V3(8.9, 1.05, 0.02), START_X = 5.55, ROUNDS = 9; // where the enemy shoots from; where he is before he crawls; rounds before they pull back [SDV]
@@ -32,9 +33,6 @@ function fire(L) {
     stop() { if (out) lean(false); gun.visible = false; },
   };
 }
-// Something said, picked from a few lines. Every line is accepted; only the right one is the step.
-const speak = (L, how, lines) => ({ how, chips: () => lines.map(([id, label]) => ({ id, label })), chip(id) { const l = lines.find((x) => x[0] === id); if (!l) return; L.tell('me', l[1]); l[2]?.(); L.done(); } });
-const reply = (L, who, text, sec = 1.1) => setTimeout(() => !L.over() && L.tell(who, text), sec * 1000);
 const call = (L) => speak(L, 'Shout to him. Pick what you say.', [
   ['still', 'Lie still and wait for me!', () => reply(L, 'him', 'Hurry!')],
   ['fight', 'Shoot back if you can! Get to cover! Treat yourself!', () => { L.act({ type: 'order' }); if (!L.flags.crawled) { L.flags.crawled = true; let k = 0; const from = L.him.spot.position.x, stop = L.always((dt) => { k = Math.min(1, k + dt / 4); if (L.flags.approached || k >= 1) stop(); L.stage.place(from + (HIT_AT.x - from) * ease(k) + Math.sin(k * 19) * 0.012 * (1 - k), HIT_AT.z); }); } reply(L, 'him', "I can't... I can't get my breath...", 3.2); }],

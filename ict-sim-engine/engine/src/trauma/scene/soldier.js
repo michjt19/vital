@@ -33,7 +33,8 @@ function puff(p, f) { const g = new THREE.BufferGeometry(); g.setAttribute('posi
 // Marks on his skin, in the body's own rest space: two bullet holes, the forearm cut, the knee scrape. blood: how much is smeared round each (0 to 1).
 export const MARKS = { at: { value: Array.from({ length: 4 }, () => V3(9, 9, 9)) }, blood: { value: [1, 1, 1, 1] }, dir: { value: V3(0, 1, 0) } };
 export const TONE = { value: new THREE.Vector2(0, 0) }; // pale, blue (0 to 1)
-function skinMaterial(tex, rest, { torso = false, whose } = {}) {
+// clean: hands without field dirt on them (the medical lane's medic).
+function skinMaterial(tex, rest, { torso = false, whose, clean = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, color: 0xd2c6bd, roughness: 0.56, envMapIntensity: 0.35 }), o = { moves: true, breath: torso, whose }, n = (v) => v.toFixed(3);
   m.onBeforeCompile = (sh) => {
     lit(sh, o); Object.assign(sh.uniforms, { uCamo: { value: T.camo }, uM: MARKS.at, uMB: MARKS.blood, uMD: MARKS.dir, uTone: TONE, uTs: TEAR.sleeve, uTk: TEAR.knee, uTi: TEAR.shin });
@@ -55,12 +56,13 @@ ${torso ? ` for (int i = 0; i < 2; i++) { vec3 q = vR - uM[i]; float d = length(
  gS += (1.0 - g) * smoothstep(0.45, 0.65, b) * 0.20; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - gS, 0.24, 1.0);');
   };
-  m.customProgramCacheKey = () => 'skin' + torso + litKey(o); return m;
+  if (clean) { const made = m.onBeforeCompile; m.onBeforeCompile = (sh) => { made(sh); sh.fragmentShader = sh.fragmentShader.replace('g * 0.58', '0.0').replace('smoothstep(0.72, 0.84, b * 0.5 + c * 0.5) * 0.5', '0.0'); }; }
+  m.customProgramCacheKey = () => 'skin' + torso + (clean ? 'clean' : '') + litKey(o); return m;
 }
 
 export { TEAR };
 // D: the loaded files (assets.js). opts.medic: arms and hands only.
-export function makeSoldier(R, D, { medic = false } = {}) {
+export function makeSoldier(R, D, { medic = false, clean = false } = {}) {
   const cas = createCasualty(R, {}), whose = medic ? 'me' : 'him'; cas.mesh.material = new THREE.MeshBasicMaterial({ visible: false }); cas.mesh.castShadow = false; // not drawn, but what is fixed to his bones still is
  
   const names = cas.meta.bones.map((b) => b.name), rest = Object.fromEntries(cas.meta.bones.map((b) => [b.name, b.head])), bind = cas.mesh.bindMatrix, meshes = {};
@@ -92,7 +94,7 @@ export function makeSoldier(R, D, { medic = false } = {}) {
   const chestY = (rest.spine_03[1] + rest.spine_02[1]) / 2, midZ = rest.spine_02[2], breathes = (g) => { const P = g.attributes.position, N = g.attributes.normal, b = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const y = P.getY(i), x = Math.abs(P.getX(i)); b[i] = Math.exp(-(((y - chestY) / 0.155) ** 2)) * TX.ss(-0.35, 0.45, N.getZ(i)) * TX.ss(0.23, 0.15, x); } g.setAttribute('br', new THREE.BufferAttribute(b, 1)); return g; };
 
   const skinTex = tex('body', true);
-  hold('body', geometry({ ...body, idx: pick(bare) }), skinMaterial(skinTex, rest, { whose }));
+  hold('body', geometry({ ...body, idx: pick(bare) }), skinMaterial(skinTex, rest, { whose, clean }));
   if (!medic) {
     // Skin under the clothes: drawn only once they are opened, and drawn in 2 mm so it never shows through them.
     const under = puff({ ...D.soldier.skin, pos: [...D.soldier.skin.pos] }, () => -0.002);

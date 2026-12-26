@@ -1,18 +1,17 @@
-// coach-view.js — trauma lane 1, Instruction: what the coach shows. The card at the lower left, the bar of nine stages, the ring on the
+// coach-view.js — a practice lane, Instruction: what the coach shows. The card at the lower left, the bar of stages, the ring on the
 // place to work, title cards and the closing screen. Markup and wiring only: coach.js decides what is on them.
 import { esc } from '../engine/util.js';
-import { KIT, STAGES } from './coach-steps.js';
-import { cite } from './review.js';
 
-const ARROW = 74, NS = 'http://www.w3.org/2000/svg';
+const ARROW = 74, COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 // on(name, value): the medic pressed something. place(point): where a place in the scene is on the screen, or null.
-export function createCoachView(el, on, place) {
-  const box = document.createElement('div'); box.className = 'co'; box.hidden = true;
+// lesson: { STAGES, KIT, cite, end: { title, all, test, foot } }
+export function createCoachView(el, on, place, { STAGES, KIT, cite, end: CLOSING }) {
+  const many = COUNT[STAGES.length], box = document.createElement('div'); box.className = 'co'; box.hidden = true;
   box.innerHTML = `<svg class="co-mark" id="coMark" aria-hidden="true" hidden><defs><marker id="coHead" viewBox="0 0 12 12" refX="7" refY="6" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M1.5 1.5 9 6l-7.5 4.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
     <g class="co-ring"><circle class="co-soft" r="30"/><circle class="co-line" r="30"/><circle class="co-fill" r="30" pathLength="100" transform="rotate(-90)"/><path class="co-turn" d="M-40 8A41 41 0 1 1 8 40" marker-end="url(#coHead)"/></g><path class="co-arrow" marker-end="url(#coHead)"/></svg>
   <nav class="co-bar" id="coBar" aria-label="Stages" hidden></nav>
-  <div class="co-list" id="coList" role="region" aria-label="All nine stages" tabindex="-1" hidden></div>
+  <div class="co-list" id="coList" role="region" aria-label="All ${many} stages" tabindex="-1" hidden></div>
   <section class="co-card" id="coCard" aria-label="Coach" hidden></section>
   <div class="co-film" aria-hidden="true"><i></i><i></i></div>
   <div class="co-watch" id="coWatch" hidden><span>Watch the movement</span><button type="button" class="tl-b" data-co="stop">Stop</button></div>
@@ -41,7 +40,7 @@ export function createCoachView(el, on, place) {
     card.hidden = false; card.dataset.kind = c.kind; card.innerHTML = BODY[c.kind](c); if (fresh) { card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); card.scrollTop = 0; }
     // the keyboard goes to the one thing to press, or to the new words; while a card is only redrawn it stays where it was
     if (focus && (c.kind === 'right' || c.go)) card.querySelector('.primary').focus({ preventScroll: true }); else if (focus || fresh) card.querySelector('h2').focus({ preventScroll: true });
-    else if (had?.co) (card.querySelector(`[data-co="${had.co}"]${had.v ? `[data-v="${CSS.escape(had.v)}"]` : ''}:not([disabled])`) || card.querySelector('[data-co]:not([disabled])') || card.querySelector('h2')).focus({ preventScroll: true });
+    else if (had) ((had.co && card.querySelector(`[data-co="${had.co}"]${had.v ? `[data-v="${CSS.escape(had.v)}"]` : ''}:not([disabled])`)) || card.querySelector('[data-co]:not([disabled])') || card.querySelector('h2')).focus({ preventScroll: true });
   }
 
   // ---------- the ring ----------
@@ -58,13 +57,13 @@ export function createCoachView(el, on, place) {
     const way = m.path?.map(place).filter(Boolean); if (way?.length) { d = way; a.setAttribute('d', through([{ x, y }, ...way])); } else if (d) { const l = Math.hypot(...d) || 1, far = to ? Math.max(ARROW, Math.min(l, 260)) : ARROW + 26, s = 36 / l; a.setAttribute('d', curve(x + d[0] * s, y + d[1] * s, (d[0] / l) * (far - 30), (d[1] / l) * (far - 30))); } a.style.display = d ? '' : 'none'; if (m.both) a.setAttribute('marker-start', 'url(#coHead)'); else a.removeAttribute('marker-start');
   }
 
-  // ---------- the bar of nine stages and its list ----------
+  // ---------- the bar of stages and its list ----------
   function drawBar(s) {
     stages = s; bar.hidden = !s; if (!s) { openList(false); return; }
     bar.innerHTML = `<button type="button" data-co="list" aria-expanded="false" aria-controls="coList"><span class="co-now"><b>${s.now}</b> ${esc(s.stages[s.now - 1])}</span><span class="co-nine" aria-hidden="true">${s.stages.map((_, i) => `<i class="${i + 1 < s.now ? 'done' : i + 1 === s.now ? 'now' : ''}"></i>`).join('')}</span><span class="co-sr">Stage ${s.now} of ${s.stages.length}. Show all stages</span></button>`; if (!list.hidden) openList(true);
   }
   function openList(yes) {
-    if (yes && stages) list.innerHTML = `<h2>Nine stages</h2><ol>${stages.stages.map((n, i) => { const k = i + 1, can = k <= stages.furthest + 1; return `<li class="${k < stages.now ? 'done' : k === stages.now ? 'now' : ''}"><span>${esc(n)}</span>${k === stages.now ? '<em>You are here</em>' : can ? `<button type="button" class="tl-link" data-co="again" data-v="${k}" aria-label="Start at ${esc(n)}">Start here</button>` : ''}</li>`; }).join('')}</ol>`;
+    if (yes && stages) list.innerHTML = `<h2>${many[0].toUpperCase()}${many.slice(1)} stages</h2><ol>${stages.stages.map((n, i) => { const k = i + 1, can = k <= stages.furthest + 1; return `<li class="${k < stages.now ? 'done' : k === stages.now ? 'now' : ''}"><span>${esc(n)}</span>${k === stages.now ? '<em>You are here</em>' : can ? `<button type="button" class="tl-link" data-co="again" data-v="${k}" aria-label="Start at ${esc(n)}">Start here</button>` : ''}</li>`; }).join('')}</ol>`;
     list.hidden = !yes; bar.querySelector('button')?.setAttribute('aria-expanded', String(!!yes)); if (yes) list.focus({ preventScroll: true });
   }
 
@@ -75,9 +74,9 @@ export function createCoachView(el, on, place) {
   const setting = (k, loading) => { if (k != null && !loading && el.classList.contains('again')) k = 0.7 + 0.3 * k; if (k == null) { drawDark(null); return; } if (!dark.classList.contains('set')) drawDark('<p>Setting the scene</p><span class="co-load"><i></i></span>', 'set'); dark.querySelector('i').style.transform = `scaleX(${k})`; };
 
   function drawEnd({ stages: names, rows, first = 1 }) {
-    end.hidden = false; end.innerHTML = `<div class="co-done"><header><h1 tabindex="-1">He is on his way to a surgeon.</h1><p>${first > 1 ? `You worked from stage ${first}, ${esc(names[first - 1])}, to handoff. The stages before it were done for you.` : 'You worked through all nine stages, from the first shot to handoff.'} This was coached, so there is no score and no time limit. Evaluation runs on the clock: 7 minutes to seal both wounds and feel both wrists, 30 minutes to handoff.</p><div><button type="button" class="primary" data-co="again" data-v="test">Start Evaluation</button><button type="button" class="tl-b" data-tl="exit">Back to Practice lanes</button></div></header>
+    end.hidden = false; end.innerHTML = `<div class="co-done"><header><h1 tabindex="-1">${esc(CLOSING.title)}</h1><p>${first > 1 ? `You worked from stage ${first}, ${esc(names[first - 1])}, to handoff. The stages before it were done for you.` : CLOSING.all} This was coached, so there is no score and no time limit. ${CLOSING.test}</p><div><button type="button" class="primary" data-co="again" data-v="test">Start Evaluation</button><button type="button" class="tl-b" data-tl="exit">Back to Practice lanes</button></div></header>
       <ol>${names.map((n, i) => `<li><h2>${esc(n)}</h2><p>${i + 1 < first ? 'Done for you this time.' : esc(rows[i])}</p><button type="button" class="tl-link" data-co="again" data-v="${i + 1}" aria-label="Do ${esc(n)} again">Do it again</button></li>`).join('')}</ol>
-      <footer><p>Evaluation runs the same casualty with the clock on and no coach. Training aid. Supplements hands-on training. Not a Table result.</p></footer></div>`; end.querySelector('h1').focus({ preventScroll: true });
+      <footer><p>${esc(CLOSING.foot)} Training aid. Supplements hands-on training. Not a Table result.</p></footer></div>`; end.querySelector('h1').focus({ preventScroll: true });
   }
 
   box.addEventListener('click', (e) => {
