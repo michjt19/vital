@@ -1,5 +1,5 @@
-# landing_ui.py — the signed-out landing page and the public privacy/accessibility page: honest framing, both buttons, both
-# pages usable from the keyboard, the structure a screen reader follows, and layout from 1440 down to 320 px.
+# landing_ui.py — the signed-out landing page and the public privacy/accessibility page: honest framing, the ways in, real
+# pictures of the simulator, both pages usable from the keyboard, the structure a screen reader follows, and layout from 1440 down to 320 px.
 # No network. Run after a build: python ict-sim-engine/tests/landing_ui.py   (exit code = result)
 import os, sys
 sys.stdout.reconfigure(encoding='utf-8')
@@ -20,34 +20,40 @@ def visible(pg, v): return pg.is_visible(v)
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS)
-    pg = b.new_page(viewport={'width': 1440, 'height': 900}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg = b.new_page(viewport={'width': 1440, 'height': 900}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.set_default_timeout(8000)
     pg.route('**/*supabase*/**', lambda r: r.abort())
     pg.goto(URL); pg.wait_for_selector('#v-landing:not([hidden])', timeout=30000); pg.wait_for_timeout(400)
 
     # framing: a prototype must not read as a government site, a result must not read as a qualification
-    txt = pg.inner_text('#v-landing'); low = txt.lower()
+    low = pg.inner_text('#v-landing').replace('\u2011', '-').lower()  # non-breaking hyphens read as plain ones
     check('says prototype, not an official U.S. government website', 'prototype' in low and 'not an official u.s. government website' in low)
-    check('training-aid notice, once', low.count('training aid') == 1 and 'supplements hands-on training' in low and 'never replaces' in low, low.count('training aid'))
+    check('the opening line calls it a training aid that supplements hands-on training', all(x in pg.inner_text('#v-landing .vp-lead').replace('\u2011', '-').lower() for x in ('training aid', 'supplements your hands-on training')))
+    note = pg.inner_text('#landingNotice').lower(); check('training-aid notice', all(x in note for x in ('training aid only', 'supplements hands-on training', 'never replaces', 'not proof of task currency')), note)
+    check('says the vital signs in the picture are simulated', 'vital signs are simulated' in low)
+    check('no section about getting an account (Sam, 26 Dec 2026)', 'getting an account' not in low and 'short form' not in low)
     check('scores are called practice', 'practice go or no-go' in low)
     check('the account-deleted note stays hidden on a normal visit', not pg.is_visible('#landingMsg'))
-    check('fits one desktop screen', pg.evaluate("()=>{const e=document.querySelector('#v-landing');return e.scrollHeight<=e.clientHeight}"))
-    check('the patient picture loads and is described', pg.evaluate("()=>{const i=document.querySelector('#v-landing .vp-pt');return i.naturalWidth>0&&i.alt.length>10}"))
+    check('the banner, its button and its whole picture fit the first desktop screen', pg.evaluate("()=>['#authToRegister','#v-landing .vp-shot img'].every(s=>document.querySelector(s).getBoundingClientRect().bottom<=innerHeight)"))
+    check('the simulator picture loads and is described', pg.evaluate("()=>{const i=document.querySelector('#v-landing .vp-shot img');return !!i&&i.naturalWidth>0&&i.alt.length>10}"))
+    pg.evaluate("()=>document.querySelectorAll('#v-landing .vp-how img').forEach(i=>i.loading='eager')"); pg.wait_for_timeout(300)
+    check('the three step pictures load', pg.evaluate("()=>{const a=[...document.querySelectorAll('#v-landing .vp-how img')];return a.length===3&&a.every(i=>i.naturalWidth>0)}"))
+    check('every picture is one of our own files', pg.evaluate("()=>[...document.querySelectorAll('#v-landing img')].every(i=>i.getAttribute('src').startsWith('assets/landing/'))"))
 
     # what a screen reader is given
     tree = pg.locator('#v-landing').aria_snapshot()
-    for part in ('- banner', '- main', 'navigation "Site information"', 'heading "More practice between', 'img "VITAL Simulation Platform"', 'button "Log in"', 'button "Request access"', 'link "Privacy"', 'link "Accessibility"'):
+    for part in ('- banner', '- main', 'navigation "Site information"', 'heading "Practice medic tasks on a 3D patient"', 'heading "Learn it"', 'heading "Test yourself"', 'heading "Fix what you missed"', 'img "VITAL Simulation Platform"', 'button "Log in"', 'button "Request access"', 'link "Log in"', 'link "Privacy"', 'link "Accessibility"', '- contentinfo'):
         check(f'screen reader finds: {part.strip("- ")}', part in tree, tree[:400])
     check('landing: one main heading, no skipped levels', levels_ok(pg.evaluate(LEVELS, '#v-landing')), pg.evaluate(LEVELS, '#v-landing'))
 
     # keyboard: everything in reading order, always with a visible ring
-    order = []
-    for _ in range(8):
+    order = []; WANT = ['Privacy', 'Accessibility', 'Log in', 'Request access', 'Log in', 'Privacy', 'Accessibility']
+    for _ in range(10):
         pg.keyboard.press('Tab'); f = pg.evaluate(FOCUSED)
-        if f['name'] in ('Privacy', 'Accessibility', 'Log in', 'Request access'): order.append(f)
-        if f['name'] == 'Request access': break
-    check('Tab goes Privacy, Accessibility, Log in, Request access', [f['name'] for f in order] == ['Privacy', 'Accessibility', 'Log in', 'Request access'], order)
+        if f['name'] in WANT: order.append(f)
+        if len(order) == len(WANT): break
+    check('Tab goes top bar, Request access, Log in, then the footer links', [f['name'] for f in order] == WANT, order)
     check('each shows where the keyboard is', all(f['ring'] for f in order), order)
-    pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    pg.focus('#authToRegister'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     check('Enter on Request access opens the sign-up form', visible(pg, '#v-register'))
 
     # sign-up form -> privacy details -> back, without losing what was typed
@@ -64,7 +70,8 @@ with sync_playwright() as p:
     pg.goto(URL + '#landing'); pg.wait_for_selector('#v-landing:not([hidden])'); pg.click('#v-landing a[href="#accessibility"]'); pg.wait_for_timeout(200)
     check('Accessibility opens the page at that section', visible(pg, '#v-info') and pg.evaluate('document.activeElement.id') == 'infoAccessTitle')
     pg.go_back(); pg.wait_for_timeout(200); check('browser Back returns to the landing page', visible(pg, '#v-landing'))
-    pg.click('#authToLogin'); pg.wait_for_timeout(200); check('Log in opens sign-in', visible(pg, '#v-login'))
+    pg.click('#authToLogin'); pg.wait_for_timeout(200); check('Log in in the top bar opens sign-in', visible(pg, '#v-login'))
+    pg.go_back(); pg.wait_for_selector('#v-landing:not([hidden])'); pg.click('#v-landing .vp-who a'); pg.wait_for_timeout(200); check('Log in beside Request access opens sign-in', visible(pg, '#v-login'))
     pg.evaluate("location.hash='#catalog'"); pg.wait_for_timeout(300); check('signed out, app pages still lead to the landing page', visible(pg, '#v-landing'))
 
     # a link straight to the page works on a first visit
@@ -80,9 +87,12 @@ with sync_playwright() as p:
             pg.evaluate("h=>{location.hash='#'+h}", h); pg.wait_for_selector(v + ':not([hidden])'); pg.wait_for_timeout(150)
             check(f'{h} {w}px, large text: nothing runs off the side', pg.evaluate(SIDEWAYS, v) == 0, pg.evaluate(SIDEWAYS, v))
             if h == 'landing':
-                tops = pg.evaluate("()=>[...document.querySelectorAll('.vp-how li')].map(e=>Math.round(e.querySelector('p').getBoundingClientRect().top-e.getBoundingClientRect().top))")
-                check(f'{w}px: the three steps line up', max(tops) - min(tops) <= 1, tops)
-                if w < 700: check(f'{w}px: headline and buttons come before the picture', pg.evaluate("()=>document.querySelector('.vp-who').getBoundingClientRect().bottom<=document.querySelector('#v-landing .vp-pt').getBoundingClientRect().top"))
+                tops = pg.evaluate("()=>[...document.querySelectorAll('.vp-how li')].map(e=>Math.round(e.querySelector('h2').getBoundingClientRect().top-e.getBoundingClientRect().top))")
+                check(f'{w}px: the three steps line up', len(tops) == 3 and max(tops) - min(tops) <= 1, tops)
+                check(f'{w}px: Log in, Privacy and Accessibility can all be reached', pg.is_visible('#authToLogin') and pg.is_visible('.vp-foot a[href="#privacy"]') and pg.is_visible('.vp-foot a[href="#accessibility"]'))
+                small = pg.evaluate("()=>[...document.querySelectorAll('#v-landing button,.vp-foot a')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<24).map(e=>e.textContent)")
+                check(f'{w}px: buttons and footer links are big enough to tap', not small, small)
+                if w < 700: check(f'{w}px: headline and buttons come before the picture', pg.evaluate("()=>document.querySelector('.vp-who').getBoundingClientRect().bottom<=document.querySelector('#v-landing .vp-shot').getBoundingClientRect().top"))
     check('no page errors', not errs, '; '.join(errs))
     b.close()
 

@@ -344,14 +344,17 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .vp-bar nav{display:flex;gap:26px}.vp-bar nav a{padding:12px 0;color:var(--text);font-weight:500;text-decoration:none}.vp-bar nav a:hover{text-decoration:underline;text-underline-offset:4px}
 .vp-hero{position:relative;overflow:hidden;background:var(--sage)}.vp-hero .vp-t{position:relative;z-index:1}.vp-hero p{color:var(--sage-text)}
 .vp-pt{position:absolute;object-fit:cover;object-position:50% 0} /* always meets the bottom edge, whatever the banner's height */
-#v-landing .vp-hero>.vp-in{position:relative;display:flex;align-items:center;min-height:430px}
-#v-landing .vp-t{width:min(590px,54%);padding:44px 0}#v-landing h1{font-size:clamp(2.13em,5.4cqi,3.6em)}
-#v-landing .vp-lead{margin-top:20px;font-size:1.2em;line-height:1.55}#v-landing .vp-pt{right:0;top:26px;width:min(630px,54%);height:calc(100% - 26px)}
-.vp-act{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.vp-act button{min-height:48px;padding:0 26px;font-size:1.07em;white-space:nowrap}
-.vp-hero .vp-who{margin-top:16px;font-size:.93em}.vp-hero .vp-msg{margin-bottom:20px;padding:12px 16px;border-radius:var(--r);background:var(--surface);color:var(--text)}
-.vp-how{padding-block:40px 34px}.vp-how ol{margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3.4cqi,40px)}.vp-how li{display:grid;grid-template-columns:32px 1fr;column-gap:14px;align-content:start}
-.vp-how i{width:32px;height:32px;border-radius:50%;background:var(--sage);color:var(--sage-ink);font:700 15px/32px var(--font);text-align:center}.vp-how h3{line-height:32px}.vp-how li p{grid-column:2;color:var(--text-2)}
-.vp-end{margin-top:auto;padding-bottom:30px}.vp .vp-strip{padding:14px 20px;border-radius:var(--r);background:var(--accent-soft);font-size:.93em;line-height:1.5}
+#v-landing .vp-hero>.vp-in{display:grid;grid-template-columns:minmax(0,500fr) minmax(0,580fr);gap:clamp(28px,4.6cqi,56px);align-items:center;padding-block:clamp(36px,5.2cqi,64px)}
+#v-landing h1{font-size:clamp(2.13em,4.6cqi,3.6em)}#v-landing .vp-lead{margin-top:20px;font-size:1.2em;line-height:1.5}
+.vp-shot{margin:0}.vp-shot img{display:block;width:100%;height:auto;border:1px solid var(--border-2);border-radius:var(--r);box-shadow:0 18px 40px rgba(38,56,47,.18)}.vp-shot figcaption{margin-top:10px;color:var(--sage-text);font-size:.93em}
+.vp-act{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:28px}.vp-act button{min-height:48px;padding:0 26px;font-size:1.07em;white-space:nowrap}
+#v-landing .vp-bar nav{margin:0 10px 0 auto}#authToLogin{min-height:44px;padding:0 22px;font-size:1em;white-space:nowrap}
+.vp-who a{display:inline-block;padding:10px 0;color:var(--sage-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}.vp-hero .vp-msg{margin-bottom:20px;padding:12px 16px;border-radius:var(--r);background:var(--surface);color:var(--text)}
+.vp .vp-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,2.7cqi,32px);padding-block:44px 48px}.vp-how img{display:block;width:100%;height:auto;margin-bottom:16px;border:1px solid var(--border);border-radius:var(--r)}
+.vp-how p{margin-top:4px;color:var(--text-2)}#v-landing footer{margin-top:auto}
+.vp-foot{display:flex;gap:40px;justify-content:space-between;padding-block:20px 26px;border-top:1px solid var(--border);color:var(--text-2);font-size:.93em;line-height:1.5}.vp-foot p{max-width:100ch}.vp-foot b{color:var(--text)}
+.vp-foot nav{display:grid;flex:none;align-content:start;margin-top:-4px}.vp-foot nav a{padding:4px 0;color:var(--text);text-decoration:none}.vp-foot nav a:hover{text-decoration:underline;text-underline-offset:4px}
+.vp .vp-strip{padding:14px 20px;border-radius:var(--r);background:var(--accent-soft);font-size:.93em;line-height:1.5}
 .vp-facts dd{color:var(--text-2);font-size:.97em}.vp-facts dl{columns:2;column-gap:48px}.vp-facts dl>div{break-inside:avoid;padding-bottom:16px}.vp-facts dt{margin-bottom:2px}
 .vp-info{padding-block:28px 48px}.vp-info h1{margin:14px 0 30px;font-size:2.4em}.vp-info h2{margin-bottom:14px}.vp-info .vp-facts{margin-bottom:24px}.vp-info>p{max-width:70ch;color:var(--text-2)}
 #v-about .vp-hero{display:flex;align-items:center;min-height:228px;padding:30px 44px;border-radius:var(--r-xl)}#v-about .vp-t{width:min(600px,58%)}
@@ -366,9 +369,9 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 @container (max-width:899px){.vp-cols{grid-template-columns:1fr 1fr}.vp-cols>section:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--border)}.vp-cols dl{grid-template-columns:repeat(3,1fr);gap:24px}}
 @container (max-width:719px){
   .vp .vp-in{padding-inline:20px}.vp-bar{min-height:64px}.vp-wm{width:112px}.vp-bar nav{gap:18px}
-  #v-landing .vp-hero>.vp-in{display:block;min-height:0}#v-landing .vp-t{width:auto;padding:30px 0 0}#v-landing .vp-lead{font-size:1.1em}.vp-act button{flex:1 1 auto;padding:0 18px}
-  .vp .vp-pt{position:static;display:block;height:auto;margin:16px auto 0}#v-landing .vp-pt{width:min(330px,100%)}
-  .vp-how{padding-block:30px 32px}.vp-how ol{grid-template-columns:1fr;gap:20px}
+  #v-landing .vp-bar nav{display:none}#v-landing .vp-hero>.vp-in{grid-template-columns:minmax(0,1fr);gap:22px;padding-block:30px}#v-landing .vp-lead{margin-top:14px;font-size:1.1em}.vp-act{gap:4px 20px;margin-top:20px}.vp-act button{flex:1 0 100%;padding:0 18px}
+  .vp .vp-pt{position:static;display:block;height:auto;margin:16px auto 0}
+  .vp .vp-how{grid-template-columns:minmax(0,1fr);gap:28px;padding-block:28px 34px}.vp-foot{display:block}.vp-foot nav{display:flex;gap:24px;margin-top:8px}.vp-foot nav a{padding:10px 0}
   #v-about .vp-hero{display:block;padding:26px 22px 0}#v-about .vp-t{width:auto}#v-about h1,.vp-info h1{font-size:2.2em}#v-about .vp-pt{width:min(270px,100%)}
   .vp-cols,.vp-cols dl{grid-template-columns:1fr}.vp-cols dl{gap:12px}.vp-cols>section{padding:24px 22px}.vp-cols>section+section{border-left:0;border-top:1px solid var(--border)}
   .vp-facts dl{columns:1}.vp-panel>.vp-facts{padding:24px 22px 8px}.vp .vp-cred{padding:0 4px}
@@ -741,30 +744,34 @@ button.ln-all{border:0;background:none;padding:6px 0;min-height:0}
   <div class="vp vp-site">
     <header role="banner">
       <div class="vp-proto"><p class="vp-in"><b>Prototype.</b> This is not an official U.S. government website.</p></div>
-      <div class="vp-in vp-bar"><span class="vp-wm" role="img" aria-label="VITAL Simulation Platform"><svg aria-hidden="true" viewBox="0 0 728 158" xmlns="http://www.w3.org/2000/svg"><path id="wmPath" fill="currentColor" d="M0.35 3.79A2.5 2.5 0 0 1 2.5 0L28.66 0A2.5 2.5 0 0 1 30.81 1.21L71.08 68.33L111.35 1.21A2.5 2.5 0 0 1 113.5 0L139.66 0A2.5 2.5 0 0 1 141.81 3.79L84.81 98.79A2.5 2.5 0 0 1 82.66 100L59.5 100A2.5 2.5 0 0 1 57.35 98.79ZM200.08 2.5A2.5 2.5 0 0 1 202.58 0L223.58 0A2.5 2.5 0 0 1 226.08 2.5L226.08 97.5A2.5 2.5 0 0 1 223.58 100L202.58 100A2.5 2.5 0 0 1 200.08 97.5ZM285 2.5A2.5 2.5 0 0 1 287.5 0L390.5 0A2.5 2.5 0 0 1 393 2.5L393 23.5A2.5 2.5 0 0 1 390.5 26L352 26L352 97.5A2.5 2.5 0 0 1 349.5 100L328.5 100A2.5 2.5 0 0 1 326 97.5L326 26L287.5 26A2.5 2.5 0 0 1 285 23.5ZM570.73 96.21A2.5 2.5 0 0 1 568.58 100L542.42 100A2.5 2.5 0 0 1 540.27 98.79L500 31.67L459.73 98.79A2.5 2.5 0 0 1 457.58 100L431.42 100A2.5 2.5 0 0 1 429.27 96.21L486.27 1.21A2.5 2.5 0 0 1 488.42 0L511.58 0A2.5 2.5 0 0 1 513.73 1.21ZM630 2.5A2.5 2.5 0 0 1 632.5 0L653.5 0A2.5 2.5 0 0 1 656 2.5L656 74L725.5 74A2.5 2.5 0 0 1 728 76.5L728 97.5A2.5 2.5 0 0 1 725.5 100L632.5 100A2.5 2.5 0 0 1 630 97.5ZM28 124V129.6H6.6a1 1 0 0 0 -1 1V137.2a1 1 0 0 0 1 1H21.4a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H0V152.4H21.4a1 1 0 0 0 1 -1V144.8a1 1 0 0 0 -1 -1H6.6a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM42.81 124H48.41V158H42.81ZM63.22 158V124H69.66L80.22 136.67L90.78 124H97.22V158H91.62V131.74L80.22 145.42L68.82 131.74V158ZM112.04 124H117.64V151.4a1 1 0 0 0 1 1H134.44a1 1 0 0 0 1 -1V124H141.04V151.4a6.6 6.6 0 0 1 -6.6 6.6H118.64a6.6 6.6 0 0 1 -6.6 -6.6ZM155.85 124H161.45V152.4H180.85V158H155.85ZM192.66 158V130.6a6.6 6.6 0 0 1 6.6 -6.6H215.06a6.6 6.6 0 0 1 6.6 6.6V158H216.06V147.16H198.26V158ZM199.26 129.6a1 1 0 0 0 -1 1V141.56H216.06V130.6a1 1 0 0 0 -1 -1ZM234.47 124H262.47V129.6H251.27V158H245.67V129.6H234.47ZM275.28 124H280.88V158H275.28ZM302.29 124H318.09a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H302.29a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM302.29 129.6a1 1 0 0 0 -1 1V151.4a1 1 0 0 0 1 1H318.09a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM339.51 158V124H345.95L363.91 149.47V124H369.51V158H363.07L345.11 132.53V158ZM406.32 124H427.72a6.6 6.6 0 0 1 6.6 6.6V140.56a6.6 6.6 0 0 1 -6.6 6.6H411.92V158H406.32ZM411.92 129.6V141.56H427.72a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM449.13 124H454.73V152.4H474.13V158H449.13ZM485.94 158V130.6a6.6 6.6 0 0 1 6.6 -6.6H508.34a6.6 6.6 0 0 1 6.6 6.6V158H509.34V147.16H491.54V158ZM492.54 129.6a1 1 0 0 0 -1 1V141.56H509.34V130.6a1 1 0 0 0 -1 -1ZM527.75 124H555.75V129.6H544.55V158H538.95V129.6H527.75ZM568.56 124H593.56V129.6H574.16V138.2H590.56V143.8H574.16V158H568.56ZM612.98 124H628.78a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H612.98a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM612.98 129.6a1 1 0 0 0 -1 1V151.4a1 1 0 0 0 1 1H628.78a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM650.19 124H672.59a6.6 6.6 0 0 1 6.6 6.6V140.56a6.6 6.6 0 0 1 -6.6 6.6H670.52L679.19 158H672.02L663.34 147.16H655.79V158H650.19ZM655.79 129.6V141.56H672.59a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM694 158V124H700.44L711 136.67L721.56 124H728V158H722.4V131.74L711 145.42L699.6 131.74V158Z"/></svg></span><nav aria-label="Site information"><a href="#privacy">Privacy</a><a href="#accessibility">Accessibility</a></nav></div>
+      <div class="vp-in vp-bar"><span class="vp-wm" role="img" aria-label="VITAL Simulation Platform"><svg aria-hidden="true" viewBox="0 0 728 158" xmlns="http://www.w3.org/2000/svg"><path id="wmPath" fill="currentColor" d="M0.35 3.79A2.5 2.5 0 0 1 2.5 0L28.66 0A2.5 2.5 0 0 1 30.81 1.21L71.08 68.33L111.35 1.21A2.5 2.5 0 0 1 113.5 0L139.66 0A2.5 2.5 0 0 1 141.81 3.79L84.81 98.79A2.5 2.5 0 0 1 82.66 100L59.5 100A2.5 2.5 0 0 1 57.35 98.79ZM200.08 2.5A2.5 2.5 0 0 1 202.58 0L223.58 0A2.5 2.5 0 0 1 226.08 2.5L226.08 97.5A2.5 2.5 0 0 1 223.58 100L202.58 100A2.5 2.5 0 0 1 200.08 97.5ZM285 2.5A2.5 2.5 0 0 1 287.5 0L390.5 0A2.5 2.5 0 0 1 393 2.5L393 23.5A2.5 2.5 0 0 1 390.5 26L352 26L352 97.5A2.5 2.5 0 0 1 349.5 100L328.5 100A2.5 2.5 0 0 1 326 97.5L326 26L287.5 26A2.5 2.5 0 0 1 285 23.5ZM570.73 96.21A2.5 2.5 0 0 1 568.58 100L542.42 100A2.5 2.5 0 0 1 540.27 98.79L500 31.67L459.73 98.79A2.5 2.5 0 0 1 457.58 100L431.42 100A2.5 2.5 0 0 1 429.27 96.21L486.27 1.21A2.5 2.5 0 0 1 488.42 0L511.58 0A2.5 2.5 0 0 1 513.73 1.21ZM630 2.5A2.5 2.5 0 0 1 632.5 0L653.5 0A2.5 2.5 0 0 1 656 2.5L656 74L725.5 74A2.5 2.5 0 0 1 728 76.5L728 97.5A2.5 2.5 0 0 1 725.5 100L632.5 100A2.5 2.5 0 0 1 630 97.5ZM28 124V129.6H6.6a1 1 0 0 0 -1 1V137.2a1 1 0 0 0 1 1H21.4a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H0V152.4H21.4a1 1 0 0 0 1 -1V144.8a1 1 0 0 0 -1 -1H6.6a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM42.81 124H48.41V158H42.81ZM63.22 158V124H69.66L80.22 136.67L90.78 124H97.22V158H91.62V131.74L80.22 145.42L68.82 131.74V158ZM112.04 124H117.64V151.4a1 1 0 0 0 1 1H134.44a1 1 0 0 0 1 -1V124H141.04V151.4a6.6 6.6 0 0 1 -6.6 6.6H118.64a6.6 6.6 0 0 1 -6.6 -6.6ZM155.85 124H161.45V152.4H180.85V158H155.85ZM192.66 158V130.6a6.6 6.6 0 0 1 6.6 -6.6H215.06a6.6 6.6 0 0 1 6.6 6.6V158H216.06V147.16H198.26V158ZM199.26 129.6a1 1 0 0 0 -1 1V141.56H216.06V130.6a1 1 0 0 0 -1 -1ZM234.47 124H262.47V129.6H251.27V158H245.67V129.6H234.47ZM275.28 124H280.88V158H275.28ZM302.29 124H318.09a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H302.29a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM302.29 129.6a1 1 0 0 0 -1 1V151.4a1 1 0 0 0 1 1H318.09a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM339.51 158V124H345.95L363.91 149.47V124H369.51V158H363.07L345.11 132.53V158ZM406.32 124H427.72a6.6 6.6 0 0 1 6.6 6.6V140.56a6.6 6.6 0 0 1 -6.6 6.6H411.92V158H406.32ZM411.92 129.6V141.56H427.72a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM449.13 124H454.73V152.4H474.13V158H449.13ZM485.94 158V130.6a6.6 6.6 0 0 1 6.6 -6.6H508.34a6.6 6.6 0 0 1 6.6 6.6V158H509.34V147.16H491.54V158ZM492.54 129.6a1 1 0 0 0 -1 1V141.56H509.34V130.6a1 1 0 0 0 -1 -1ZM527.75 124H555.75V129.6H544.55V158H538.95V129.6H527.75ZM568.56 124H593.56V129.6H574.16V138.2H590.56V143.8H574.16V158H568.56ZM612.98 124H628.78a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H612.98a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM612.98 129.6a1 1 0 0 0 -1 1V151.4a1 1 0 0 0 1 1H628.78a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM650.19 124H672.59a6.6 6.6 0 0 1 6.6 6.6V140.56a6.6 6.6 0 0 1 -6.6 6.6H670.52L679.19 158H672.02L663.34 147.16H655.79V158H650.19ZM655.79 129.6V141.56H672.59a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM694 158V124H700.44L711 136.67L721.56 124H728V158H722.4V131.74L711 145.42L699.6 131.74V158Z"/></svg></span><nav aria-label="Site information"><a href="#privacy">Privacy</a><a href="#accessibility">Accessibility</a></nav><button id="authToLogin">Log in</button></div>
     </header>
     <main>
       <div class="vp-hero"><div class="vp-in">
         <div class="vp-t">
           <p class="vp-msg" id="landingMsg" role="status" hidden>Your VITAL account and its records have been deleted.</p>
-          <h1>More practice between hands&#8209;on sessions</h1>
-          <p class="vp-lead">VITAL is a 3D simulator for Army combat medics (68W). Work through an Individual Critical Task in your browser, then see how you did.</p>
+          <h1>Practice medic tasks on a 3D patient</h1>
+          <p class="vp-lead">A training aid for Army combat medics (68W). Get coached through a task, test yourself, then see exactly what you missed. It supplements your hands&#8209;on training.</p>
           <div class="vp-act">
-            <button class="primary" id="authToLogin">Log in</button>
-            <button id="authToRegister">Request access</button>
+            <button class="primary" id="authToRegister">Request access</button>
+            <p class="vp-who">Already approved? <a href="#login">Log in</a></p>
           </div>
-          <p class="vp-who">Free for Army personnel. An administrator approves each new account.</p>
         </div>
-        <img class="vp-pt" src="assets/patient-cutout.webp" width="1200" height="770" loading="lazy" decoding="async" alt="VITAL's 3D practice patient, seated and wearing a blood pressure cuff">
+        <figure class="vp-shot">
+          <img src="assets/landing/run.webp" width="1600" height="1000" decoding="async" alt="A practice run in VITAL: the current step on the left, the 3D patient seated on an exam table, and the medic's tools along the bottom.">
+          <figcaption>A real practice run. Vital signs are simulated.</figcaption>
+        </figure>
       </div></div>
-      <div class="vp-in vp-how"><h2>How it works</h2>
-        <ol>
-          <li><i aria-hidden="true">1</i><h3>Learn it</h3><p>Coaching walks you through each step and corrects mistakes right away.</p></li>
-          <li><i aria-hidden="true">2</i><h3>Test yourself</h3><p>Run it again with no hints for a practice GO or NO-GO.</p></li>
-          <li><i aria-hidden="true">3</i><h3>Fix what you missed</h3><p>See which measures you failed and why, then go again.</p></li>
-        </ol></div>
+      <ol class="vp-in vp-how">
+        <li><img src="assets/landing/learn.webp" width="748" height="376" loading="lazy" decoding="async" alt=""><h2>Learn it</h2><p>Coaching walks you through each step and corrects mistakes right away.</p></li>
+        <li><img src="assets/landing/test.webp" width="748" height="376" loading="lazy" decoding="async" alt=""><h2>Test yourself</h2><p>Run it again with no hints for a practice GO or NO&#8209;GO.</p></li>
+        <li><img src="assets/landing/missed.webp" width="748" height="376" loading="lazy" decoding="async" alt=""><h2>Fix what you missed</h2><p>See which measures you failed and why, then go again.</p></li>
+      </ol>
     </main>
-    <div class="vp-in vp-end"><p class="vp-strip" id="landingNotice"><b>Training aid only.</b> VITAL supplements hands-on training and never replaces it. Results are your own practice record, not proof of task currency, certification or qualification. Real patient care follows current guidelines and unit SOP.</p></div>
+    <footer class="vp-in" role="contentinfo"><div class="vp-foot">
+      <p id="landingNotice"><b>Training aid only.</b> VITAL supplements hands-on training and never replaces it. Results are your own practice record, not proof of task currency, certification or qualification. Real patient care follows current guidelines and unit SOP.</p>
+      <nav aria-label="Footer"><a href="#privacy">Privacy</a><a href="#accessibility">Accessibility</a></nav>
+    </div></footer>
   </div>
 </section>
 
