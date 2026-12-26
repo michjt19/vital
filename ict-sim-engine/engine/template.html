@@ -314,6 +314,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .auth-aside__foot{display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-3)}
 .auth-main{flex:1;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;padding:2rem;background:var(--bg)}
 .auth-card{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;gap:1.25rem}
+.auth-form{display:contents} /* groups fields so Enter submits; adds no box, so spacing stays the card's */
 .auth-card__kicker{font-size:.75rem;font-weight:600;letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase;margin:0}
 .auth-card h1{font-family:var(--font-display);font-size:1.75rem;margin:0;color:var(--text)}
 .auth-subtitle{color:var(--text-2);margin:0;font-size:.9375rem}
@@ -809,6 +810,7 @@ button.ln-all{border:0;background:none;padding:6px 0;min-height:0}
       <h1>Welcome back.</h1>
       <p class="auth-subtitle">Access your training dashboard.</p>
       <div id="authError" class="auth-error" hidden></div>
+      <form id="loginForm" class="auth-form" novalidate>
       <div class="form-group">
         <label for="authEmail">Email address</label>
         <input id="authEmail" type="email" autocomplete="username" placeholder="soldier@army.mil" required/>
@@ -817,15 +819,18 @@ button.ln-all{border:0;background:none;padding:6px 0;min-height:0}
         <label for="authPassword">Password</label>
         <input id="authPassword" type="password" autocomplete="current-password" required/>
       </div>
-      <button class="primary" id="authSubmit" type="button">Sign in</button>
+      <button class="primary" id="authSubmit" type="submit">Sign in</button>
+      </form>
       <button type="button" id="forgotLink" class="linkbtn">Forgot password?</button>
       <div id="v-forgot" hidden>
+        <form id="forgotForm" class="auth-form" novalidate>
         <div class="form-group">
           <label for="forgotEmail">Email address</label>
           <input id="forgotEmail" type="email" autocomplete="email" placeholder="soldier@army.mil"/>
         </div>
         <p id="forgotMsg" class="auth-ok" role="status" hidden></p>
-        <button class="primary" id="forgotSubmit" type="button">Send reset link</button>
+        <button class="primary" id="forgotSubmit" type="submit">Send reset link</button>
+        </form>
         <button type="button" id="forgotBack" class="linkbtn">Back to sign in</button>
       </div>
       <p class="auth-footer-link">Don't have an account? <button type="button" id="loginToRegister">Get access</button></p>
@@ -856,6 +861,7 @@ button.ln-all{border:0;background:none;padding:6px 0;min-height:0}
       <h1>Choose a new password.</h1>
       <p class="auth-subtitle">Use at least 12 characters. A short phrase of three or four words works well.</p>
       <div id="resetMsg" class="auth-error" hidden></div>
+      <form id="resetForm" class="auth-form" novalidate>
       <div class="form-group">
         <label for="resetPw">New password</label>
         <input id="resetPw" type="password" autocomplete="new-password" required/>
@@ -864,7 +870,8 @@ button.ln-all{border:0;background:none;padding:6px 0;min-height:0}
         <label for="resetPwConfirm">Confirm new password</label>
         <input id="resetPwConfirm" type="password" autocomplete="new-password" required/>
       </div>
-      <button class="primary" id="resetSubmit" type="button">Update password</button>
+      <button class="primary" id="resetSubmit" type="submit">Update password</button>
+      </form>
     </div>
   </main>
 </section>
@@ -892,6 +899,7 @@ button.ln-all{border:0;background:none;padding:6px 0;min-height:0}
       <h1>Request an account.</h1>
       <p class="auth-subtitle">An administrator reviews each request before the account can be used. Free for Army personnel.</p>
       <div id="regError" class="auth-error" hidden></div>
+      <form id="regForm" class="auth-form" novalidate>
       <div class="form-group">
         <label for="regName">Full name</label>
         <input id="regName" type="text" placeholder="John Smith" required/>
@@ -932,7 +940,8 @@ button.ln-all{border:0;background:none;padding:6px 0;min-height:0}
         </div>
       </div>
       <p class="small muted" id="regPrivacy">VITAL stores your name, rank, MOS, unit, email and training results, in VITAL's database. In VITAL, only you see your training results; an administrator sees your registration details to approve the account. <a href="#privacy">Read full privacy details</a></p>
-      <button class="primary" id="regSubmit" type="button">Request access</button>
+      <button class="primary" id="regSubmit" type="submit">Request access</button>
+      </form>
       <p class="auth-footer-link">Already have an account? <button type="button" id="registerToLogin">Sign in</button></p>
     </div>
   </main>

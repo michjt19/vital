@@ -55,6 +55,16 @@ with sync_playwright() as p:
     check('68W: old #catalog-<mos> links still show your tasks', pg.locator('#catList .tcard').count() == 8)
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dAct .cardhead', timeout=60000)
     check('dashboard: no task map, no Progress by MOS', pg.locator('#bodyMap, #dMos').count() == 0 and 'Progress by MOS' not in pg.inner_text('#v-dashboard'))
+    # Typing in the search box from another page opens Tasks and keeps every letter (key by key, the way a person types).
+    for start, ready in (('#dashboard', '#dAct .cardhead'), ('#records', '#v-records h1')):
+        pg.goto(URL + start); pg.wait_for_selector(ready, timeout=60000); pg.wait_for_timeout(200)
+        pg.click('#topSearch'); pg.keyboard.type('needle', delay=60); pg.wait_for_timeout(300)
+        got = pg.evaluate("()=>[document.getElementById('topSearch').value, document.activeElement.id, location.hash]")
+        check(f'search from {start}: every letter kept, cursor stays in the box', got == ['needle', 'topSearch', '#catalog'], got)
+        check(f'search from {start}: list is narrowed', pg.locator('#v-catalog .tcard').count() == 1 and '1 matching' in pg.inner_text('#catSummary'), pg.inner_text('#catSummary'))
+        pg.fill('#topSearch', '')
+    pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dAct .cardhead', timeout=60000); pg.click('#side a[data-nav="catalog"]'); pg.wait_for_timeout(200)
+    check('opening Tasks from the menu still moves focus to the page heading', pg.evaluate('document.activeElement.id') == 'catTitle')
     check('no page errors (68W)', not errs, '; '.join(errs)); ctx.close()
 
     ctx, pg, errs = page(b, '68C')
