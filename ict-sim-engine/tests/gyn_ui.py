@@ -6,7 +6,7 @@ from urllib.request import url2pathname
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
-from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR
+from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR, graded
 
 # Parts, so they can run side by side: load = getting her body from the site, scene = the 3D patient on her own, a / b / c = coached
 # run of each patient, evalA-C = a correct Evaluation of each, early / ibuprofen / nobelly = Evaluations that differ, edge = taps and items that must not count,
@@ -157,7 +157,7 @@ def evaluate_(pg, case, name, give=None, skip=(), early=False):
     if not early: do('treat', treat)
     do('recheck', lambda: (vitals(pg), pick(pg, 'now')))
     if not early: do('disposition', dispo)
-    do('note', lambda: note(pg, case)); pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]'); shot(pg, f'eval_{name}'); ev = last(pg); ev = ev.get('payload', ev)
+    do('note', lambda: note(pg, case)); pg.click('#cpPanel [data-cp="end"]'); graded(pg); shot(pg, f'eval_{name}'); ev = last(pg); ev = ev.get('payload', ev)
     return ev, {k for k, v in ev['measures'].items() if v != 'GO'}, [e['code'] for e in ev['errorLog']]
 
 SITE = serve()
@@ -262,7 +262,7 @@ with sync_playwright() as p:
         act(pg, 'treat'); drag(pg, 'compress', 'belly'); drag(pg, 'ibuprofen', 'head'); check('compress, then ibuprofen: ibuprofen is the treatment', ans(pg)['treatment'] == 'ibuprofen' and ans(pg)['given'] == ['compress', 'ibuprofen']); back(pg); exit_(pg)
         start(pg, 'evaluation', 'A'); act(pg, 'treat'); drag(pg, 'ibuprofen', 'head'); drag(pg, 'compress', 'belly'); check('ibuprofen, then compress: still ibuprofen', ans(pg)['treatment'] == 'ibuprofen' and ans(pg)['given'] == ['ibuprofen', 'compress']); back(pg)
         act(pg, 'test'); drag(pg, 'cup', 'hand'); check('Evaluation accepts the test without telling the provider', ans(pg)['tested'] and miss(pg) == ''); back(pg)
-        pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]'); ev = last(pg); ev = ev.get('payload', ev); codes = [e['code'] for e in ev['errorLog']]
+        pg.click('#cpPanel [data-cp="end"]'); graded(pg); ev = last(pg); ev = ev.get('payload', ev); codes = [e['code'] for e in ev['errorLog']]
         check('and it is noted once, not twice', codes.count('GYN_NO_ORDER') == 1, str(codes)); check('what was never done does not put another step out of order', 'Ran the pregnancy test step 1\n' in pg.inner_text('#cpPanel .cp-order') + '\n', pg.inner_text('#cpPanel .cp-order')); exit_(pg)
         start(pg, 'evaluation', 'B'); act(pg, 'treat'); drag(pg, 'compress', 'belly'); check('B: a compress is kept as given, not as the treatment', ans(pg)['given'] == ['compress'] and ans(pg)['treatment'] == '', str(ans(pg)['given'])); back(pg)
         # a release just beside her hand, over her shirt, still counts as her hand
@@ -271,7 +271,7 @@ with sync_playwright() as p:
             for(const q of [8,16])for(let j=0;j<12;j++)if(s.pick(px+q*Math.cos(j*Math.PI/6),py+q*Math.sin(j*Math.PI/6))?.part==='hand')return [px,py]}return null}''')
         box = pg.locator('#cpTray [data-tool="cup"]').bounding_box(); pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.mouse.down(); pg.mouse.move(*beside, steps=6); pg.mouse.up()
         check('the test released just beside her hand is in her hand', ans(pg)['tested'], str(beside)); back(pg)
-        pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]'); ev = last(pg); ev = ev.get('payload', ev); codes = [e['code'] for e in ev['errorLog']]
+        pg.click('#cpPanel [data-cp="end"]'); graded(pg); ev = last(pg); ev = ev.get('payload', ev); codes = [e['code'] for e in ev['errorLog']]
         check('B: the compress is noted once', codes.count('GYN_COMPRESS') == 1, str(codes)); exit_(pg)
 
     if want('pose'):

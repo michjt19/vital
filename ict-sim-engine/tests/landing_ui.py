@@ -30,7 +30,7 @@ with sync_playwright() as p:
     check('the opening line calls it a training aid that supplements hands-on training', all(x in pg.inner_text('#v-landing .vp-lead').replace('\u2011', '-').lower() for x in ('training aid', 'supplements your hands-on training')))
     note = pg.inner_text('#landingNotice').lower(); check('the notice says what VITAL is not', all(x in note for x in ('supplements hands-on training', 'never replaces', 'not proof of currency or qualification')), note)
     check('"Training aid only" is nowhere on the site (Sam, 2026-12-26)', not re.search(r'training[- ]aid[- ]only', pg.content(), re.I))
-    links = pg.evaluate("()=>['#v-landing','#v-info'].map(v=>[...document.querySelectorAll(v+' a[href=\"#privacy\"],'+v+' a[href=\"#accessibility\"]')].map(a=>a.closest('footer')?'bottom':'top'))"); check('Privacy and Accessibility links: once, at the bottom of the landing page', links == [['bottom', 'bottom'], []], links)
+    links = pg.evaluate("()=>['#v-landing','#v-info'].map(v=>[...document.querySelectorAll(v+' a[href=\"#privacy\"],'+v+' a[href=\"#accessibility\"]')].map(a=>a.closest('footer')?'bottom':'top'))"); check('Privacy and Accessibility links: once, at the bottom, on the landing page and the privacy page', links == [['bottom', 'bottom'], ['bottom', 'bottom']], links)
     check('says the vital signs in the picture are simulated', 'vital signs are simulated' in low)
     check('no section about getting an account (Sam, 26 Dec 2026)', 'getting an account' not in low and 'short form' not in low)
     check('scores are called practice', 'practice go or no-go' in low)
@@ -81,11 +81,24 @@ with sync_playwright() as p:
     pg2.goto(URL + '#privacy'); pg2.wait_for_selector('#v-info:not([hidden])', timeout=30000); pg2.wait_for_timeout(1500)
     check('a direct link to #privacy stays there', visible(pg2, '#v-info')); pg2.close()
 
+    # the same header and footer on every signed-out page (setAuthMode in main.js fills them from the start page)
+    notice = pg.evaluate("()=>document.querySelector('#landingNotice').textContent")
+    for h, v, go in (('privacy', '#v-info', 'Log in'), ('accessibility', '#v-info', 'Log in'), ('login', '#v-login', 'Request access'), ('register', '#v-register', 'Log in'), ('reset-password', '#v-reset-password', 'Log in')):
+        pg.evaluate("h=>{location.hash='#'+h}", h); pg.wait_for_selector(v + ':not([hidden])'); pg.wait_for_timeout(100)
+        got = pg.evaluate("v=>{const q=s=>[...document.querySelectorAll(v+' '+s)];return [q('[role=banner]').length,q('[role=banner] .vp-proto').map(e=>e.textContent.trim()),q('[role=banner] a').map(e=>[(e.textContent.trim()||e.getAttribute('aria-label')),e.getAttribute('href')]),q('[role=contentinfo]').length,q('[role=contentinfo] p').map(e=>e.textContent),q('[role=contentinfo] a').map(e=>e.getAttribute('href')),q('h1').length]}", v)
+        check(f'{h}: header with the logo, the prototype line and one way on', got[0] == 1 and got[1] == ['Prototype. This is not an official U.S. government website.'] and got[2] == [['VITAL Simulation Platform home', '#landing'], [go, '#register' if go == 'Request access' else '#login']], got)
+        check(f'{h}: footer with the notice, Privacy and Accessibility; one main heading', got[3:] == [1, [notice], ['#privacy', '#accessibility'], 1], got[3:])
+    check('no id is used twice', pg.evaluate("()=>{const a=[...document.querySelectorAll('[id]')].map(e=>e.id);return a.filter((x,i)=>a.indexOf(x)!==i)}") == [])
+    for h, label in (('login', 'Back to sign in'), ('reset-password', 'Back to your new password')):
+        pg.evaluate("h=>{location.hash='#'+h}", h); pg.wait_for_timeout(100); pg.click(f'#v-{h} .vp-foot a[href="#privacy"]'); pg.wait_for_timeout(150); pg.click('#v-info .vp-foot a[href="#accessibility"]'); pg.wait_for_timeout(150)
+        check(f'from {h}: the footer opens the page, and its back link returns', pg.inner_text('#infoBack') == label and (pg.click('#infoBack'), pg.wait_for_timeout(150), visible(pg, f'#v-{h}'))[2], pg.inner_text('#infoBack'))
+    pg.evaluate("()=>{location.hash='#privacy'}"); pg.wait_for_timeout(150); pg.click('#v-info .vp-bar a.vp-go'); pg.wait_for_timeout(150); check('Log in works from the privacy page', visible(pg, '#v-login'))
+
     # layout, with Text size: Large
     pg.evaluate("document.documentElement.dataset.text='lg'")
     for w in (1024, 768, 390, 320):
         pg.set_viewport_size({'width': w, 'height': 800})
-        for h, v in (('landing', '#v-landing'), ('privacy', '#v-info')):
+        for h, v in (('landing', '#v-landing'), ('privacy', '#v-info'), ('login', '#v-login'), ('register', '#v-register')):
             pg.evaluate("h=>{location.hash='#'+h}", h); pg.wait_for_selector(v + ':not([hidden])'); pg.wait_for_timeout(150)
             check(f'{h} {w}px, large text: nothing runs off the side', pg.evaluate(SIDEWAYS, v) == 0, pg.evaluate(SIDEWAYS, v))
             if h == 'landing':

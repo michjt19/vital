@@ -19,12 +19,13 @@ export function homeState(p) {
 // Neediest first. Ties: latest NO-GO, earliest sustain-by date, most recently practiced; tasks with no runs take turns, moving
 // up one place each day, so a soldier with no record gets a different task on top each day and every task gets its turn.
 export const HOME_ORDER = ['missed', 'overdue', 'started', 'due', 'new', 'current'];
+// today = null (Tasks page): no turns, tasks with no runs keep the list order.
 const dayNumber = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
 export function homeOrder(rows, today) {
   const by = Object.fromEntries(HOME_ORDER.map((s) => [s, rows.filter((r) => homeState(r.p) === s)])), soonest = (a, b) => (a.p.dueAt ?? Infinity) - (b.p.dueAt ?? Infinity) || 0;
   by.missed.sort((a, b) => b.p.lastGraded.ts - a.p.lastGraded.ts); by.started.sort((a, b) => b.p.lastPlayed - a.p.lastPlayed);
   by.overdue.sort(soonest); by.due.sort(soonest); by.current.sort(soonest);
-  const k = by.new.length ? dayNumber(today) % by.new.length : 0; by.new = [...by.new.slice(k), ...by.new.slice(0, k)];
+  const k = today && by.new.length ? dayNumber(today) % by.new.length : 0; by.new = [...by.new.slice(k), ...by.new.slice(0, k)];
   return HOME_ORDER.flatMap((s) => by[s]);
 }
 
@@ -57,4 +58,16 @@ export function homeNote(p) {
   if (state === 'new') return 'No runs yet';
   if (state === 'started') return p.lastGraded ? 'Knowledge check to do' : p.lastPractice ? `Practiced ${longDate(p.lastPractice)}` : 'No finished runs yet';
   return p.dueAt ? `Sustain by ${longDate(p.dueAt)}` : `Passed ${longDate(p.completedAt)}`;
+}
+
+// ---- Tasks page ----
+// Tabs over the cards. Every state sits under exactly one tab; the first tab has no states and shows everything.
+export const TASK_TABS = [
+  { id: 'all', label: 'All' }, { id: 'work', label: 'Needs work', states: ['missed', 'overdue', 'started'] }, { id: 'due', label: 'Due soon', states: ['due'] },
+  { id: 'new', label: 'Not started', states: ['new'] }, { id: 'go', label: 'GO', states: ['current'] }];
+// The line under a card's title.
+export function taskNote(p) {
+  const state = homeState(p), v = state === 'missed' ? Object.values(p.lastGraded.measures || {}).filter((x) => x === 'GO' || x === 'NO-GO') : [], miss = v.filter((x) => x === 'NO-GO').length;
+  if (miss && v.length > 1) return `${homeNote(p)}. Missed ${miss} of ${v.length} measures.`;
+  return state === 'due' ? `Still GO. ${homeNote(p)}.` : state === 'overdue' ? `The sustain-by date was ${longDate(p.dueAt)}` : homeNote(p);
 }

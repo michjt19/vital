@@ -54,6 +54,7 @@ with sync_playwright() as p:
     kp = pg.inner_text('#dKpis')
     check('my training: GO-rate, knowledge and hands-on tiles say ICTs only', kp.count('ICTs only') >= 3, kp)
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dNext h2', timeout=20000); pg.click('#dGame summary')
+    pg.goto(URL + '#task-skill-tourniquet'); pg.wait_for_selector('#taskBody .factrow .htag', timeout=20000); check('skill task page: a passed skill reads Complete · GO', pg.inner_text('#taskBody .factrow .htag').strip() == 'Complete · GO'); pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dAct .cardhead', timeout=20000)
     check('dashboard: activity feed has no orientation row', 'Orientation' not in pg.inner_text('#dAct'), pg.inner_text('#dAct')[:300])
     check('dashboard: no orientation card', pg.locator('#dOrient').count() == 0 and 'orientation' not in pg.inner_text('#v-dashboard').lower().replace('orientation complete', ''))
     check('dashboard: Orientation Complete badge still earned from the old record', 'Orientation Complete' in pg.inner_text('#dGame') and pg.locator('#dGame li.got:has-text("Orientation Complete")').count() == 1)
@@ -140,7 +141,7 @@ with sync_playwright() as p:
     check('Instructor page is gone: no menu item, and an old link opens Home', pg.locator('[data-nav="instructor"], #v-instructor').count() == 0 and pg.is_visible('#v-dashboard'))
     # ---------- Additional skill: practice record (D4 addendum) ----------
     pg.goto(URL + '#task-skill-tourniquet'); pg.wait_for_selector('#taskBody .tdhead', timeout=20000)
-    check('skill task page: no "Sustain by", status Complete · GO', 'Sustain' not in pg.inner_text('#taskBody') and 'Complete · GO' in pg.inner_text('#taskBody'))
+    check('skill task page: no "Sustain by", and the NO-GO just run is the status (the latest test counts, as on Home)', 'Sustain' not in pg.inner_text('#taskBody') and pg.inner_text('#taskBody .factrow .htag').strip() == 'NO-GO', pg.inner_text('#taskBody .factrow .htag'))
     check('procedure heading says "N steps" (not "validated")', 'validated steps' not in pg.inner_text('#taskBody') and 'Procedure · 8 steps' in pg.inner_text('#taskBody'))
     pg.goto(URL + '#ict-skill-tourniquet'); pg.wait_for_selector('#iStart', timeout=60000)
     check('skill intro: no Sustain by', 'Sustain' not in pg.inner_text('#introBody'))

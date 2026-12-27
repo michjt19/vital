@@ -68,3 +68,7 @@ def login_stub(target):
     target.add_init_script('localStorage.setItem(%s, %s)'%(json.dumps(key),json.dumps(json.dumps(sess))))
     target.route('**/*supabase*/**', lambda r: r.abort())
     target.route('**/auth/**', lambda r: r.abort())
+
+def graded(pg):
+    """End a sick-call Evaluation run, then open every folded part of the results so tests can read them."""
+    pg.click('#cpPanel [data-cp="go"]'); pg.evaluate("()=>document.querySelectorAll('#cpPanel details').forEach(d=>{d.open=true})")

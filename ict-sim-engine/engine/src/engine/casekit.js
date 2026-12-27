@@ -42,3 +42,11 @@ export function orderReview(list, order, errors, codes) {
   const broke = new Set(errors.map((e) => (codes[e.code]?.late ? e.detail && codes[e.code].late : codes[e.code])).filter(Boolean));
   return list.filter((x) => order[x.key]).sort((x, y) => order[x.key] - order[y.key]).map((x) => ({ label: x.label, step: x.step, broke: broke.has(x.key) }));
 }
+
+// The Evaluation results' heading, one sentence a line: how many measures were missed, then how many things to fix. v = the measure
+// verdicts (measureVerdicts), fixes = how many different mistakes failed a measure.
+const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export function resultHead(v, fixes) {
+  const missed = v.filter((m) => m.verdict !== 'GO').length; if (!missed) return [`You got all ${v.length} measures.`];
+  return [`You missed ${missed === v.length ? 'all' : `${missed} of`} ${v.length} measures.`, fixes === 1 ? 'Fix this one thing.' : `Fix these ${COUNT[fixes] || fixes} things.`];
+}
