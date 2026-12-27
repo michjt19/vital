@@ -72,7 +72,8 @@ export function createStore(bus, { cycleDays = () => null } = {}) {
     const tests = ev.filter((e) => e.type === 'test.submitted');
     return {
       available: ictIds.length,
-      complete: ps.filter((p) => ['complete', 'due'].includes(p.status)).length,
+      // Ready = a GO that is still in date and is the latest graded result: a task missed since its GO does not count (as on Home).
+      complete: ps.filter((p) => ['complete', 'due'].includes(p.status) && p.lastGraded?.go !== false).length,
       due: ps.filter((p) => p.status === 'due' || p.status === 'overdue').length,
       inProgress: ps.filter((p) => p.status === 'in-progress').length,
       goRate: runs.length ? Math.round((runs.filter((e) => e.go).length / runs.length) * 100) : null,

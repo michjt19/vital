@@ -79,6 +79,14 @@ test('store: ICT KPIs exclude Additional skills (D4)', () => {
   const k = s.kpis(['io-0238']);
   assert.equal(k.available, 1); assert.equal(k.evalRuns, 1); assert.equal(k.goRate, 0); assert.equal(k.minutes, 2);
 });
+test('store: a task missed after a GO is not counted as ready; the next GO counts again', () => {
+  const ev = (n, go) => ({ ...evt(n, 'run.completed', 'io-0238', { mode: 'evaluation', go, time: 60, errors: go ? 0 : 1 }), ts: Date.now() - (10 - n) * 60000 });
+  const done = { ...evt(2, 'ict.completed', 'io-0238', { version: '1.0.0' }), ts: Date.now() - 8 * 60000 }, ready = (...l) => fresh(l).kpis(['io-0238']).complete;
+  assert.equal(ready(ev(1, true), done), 1);
+  assert.equal(ready(ev(1, true), done, ev(3, false)), 0);
+  assert.equal(ready(ev(1, true), done, ev(3, false), ev(4, true)), 1);
+  assert.ok(fresh([ev(1, true), done, ev(3, false)]).progress('io-0238').completedAt, 'the earlier GO stays on the record');
+});
 test('store: new events use the ids they are given (the runner writes pkg.id), view refreshes after append', () => {
   const s = fresh([evt(1, 'run.completed', 'nd-ncd', { mode: 'instructional', go: false, time: 10, errors: 0 })]);
   assert.equal(s.view.length, 1);
