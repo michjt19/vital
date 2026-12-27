@@ -20,7 +20,7 @@ import { loadBody } from './bodies.js';
 import { loadLooks } from './patientskin.js';
 import { entryHtml, collectEntry } from './docentry.js';
 import { measureVerdicts, runGo, errorTitle } from './scoring.js';
-import { orderReview } from './casekit.js';
+import { orderReview, resultHead } from './casekit.js';
 import { createAlgoView } from './algoview.js';
 import { CASE_CONTROLS, controlsHtml, createPauseClock, pausedRec, pausedText } from './guide.js';
 
@@ -133,7 +133,7 @@ export function createCasePlayer({ R, store, bus }) {
 
   // No run exists yet: nothing is timed or recorded until Start is pressed.
   function welcome(mode) {
-    run = null; algo.reset(); algoBtn.hidden = true; tray.hidden = true; ghost.hidden = true; panel.classList.remove('wide', 'cols'); R.flyTo('full');
+    run = null; algo.reset(); algoBtn.hidden = true; tray.hidden = true; ghost.hidden = true; panel.classList.remove('wide', 'cols', 'res'); R.flyTo('full');
     const evalRun = mode === 'evaluation', copy = C().COPY;
     const brief = evalRun ? copy.evalBrief
       || `A Soldier comes to sick call with ${copy.evalComplaint}. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts, and anything you give the patient cannot be taken back. Press End encounter when you are finished. No hints or corrections. Scored GO or NO-GO for practice.`
@@ -151,7 +151,7 @@ export function createCasePlayer({ R, store, bus }) {
   function close(silent) {
     if (!pkg) return;
     if (run && !run.done && !silent) store.append('run.abandoned', { ict: pkg.id, mode: run.mode, time: elapsed(), step: `P${stage() + 1}` });
-    closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; body = null; loading = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true; tray.hidden = true; panel.classList.remove('wide', 'more', 'cols');
+    closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; body = null; loading = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true; tray.hidden = true; panel.classList.remove('wide', 'more', 'cols', 'res');
     R.setActive(false); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
   }
   const elapsed = () => Math.round((performance.now() - run.t0 - guideClock.total * 1000) / 100) / 10; // guide time is not counted
@@ -349,7 +349,7 @@ export function createCasePlayer({ R, store, bus }) {
     if (onBelly()) { scene.mark(run.a.belly); scene.curtain(!!run.a.privacy?.includes('curtain')); }
     const writing = at('note'); // the note opens as a wide form over the scene
     const wide = writing || !!C().WIDE?.includes(here()); // WIDE = a task's own screens that need the same room
-    panel.classList.toggle('wide', wide); panel.classList.toggle('cols', wide && !!C().WIDE); panel.classList.toggle('more', writing && !!C().NOTE_EXTRA); tray.hidden = wide;
+    panel.classList.remove('res'); panel.classList.toggle('wide', wide); panel.classList.toggle('cols', wide && !!C().WIDE); panel.classList.toggle('more', writing && !!C().NOTE_EXTRA); tray.hidden = wide;
     // A placed vital-sign item is shown as in use (greyed, with a check) and does nothing until the next set of readings.
     tray.innerHTML = C().TOOLS.map((t) => { const on = placed(t.id);
       return `<button type="button" class="cp-tool${held === t.id ? ' held' : ''}${on ? ' placed' : ''}" data-tool="${t.id}"${on ? ` aria-disabled="true" title="${t.id === 'gloves' ? esc((C().COPY.gloves || 'Gloves are on.').slice(0, -1)) : `${esc(t.label)} ${t.self || t.test ? 'already used' : 'is on the patient'}`}"` : ''}>${ICONS[t.id]}<span>${esc(t.label)}</span></button>`; }).join('');
@@ -553,22 +553,34 @@ export function createCasePlayer({ R, store, bus }) {
     const items = (list) => `<ul>${list.map((e) => `<li><b>${esc(errorTitle(pkg, e.code))}</b>${e.detail ? ` (${esc(e.detail)})` : ''}<br><span class="small">${esc(pkg.coachText(e.code, run.c))}</span></li>`).join('')}</ul>`;
     // Evaluation keeps what failed a measure apart from what was only noted, so a GO never sits next to an unexplained miss.
     const failedList = missed.filter((e) => e.critical), notedList = missed.filter((e) => !e.critical);
-    const review = !evalRun
-      ? `<h3>What needed a second try</h3>${missed.length ? items(missed) : '<p>Nothing. Clean run.</p>'}`
-      : !missed.length ? '<h3>What you missed</h3><p>Nothing. Clean run.</p>'
-        : `${failedList.length ? `<h3>Failed a measure</h3>${items(failedList)}` : ''}${notedList.length ? `<h3>Noted (does not change GO / NO-GO)</h3>${items(notedList)}` : ''}`;
     // Evaluation: what they did, in their order, beside the order the task calls for. Nothing here is graded or stored.
     const mineOrder = evalRun ? orderReview(C().ORDER, run.a.order, missed, C().ORDER_CODES) : [];
-    const orderHtml = evalRun ? `<h3>Your order</h3>${mineOrder.length ? `<ol class="cp-order">${mineOrder.map((x) => `<li class="${x.broke ? 'bad' : ''}">${esc(x.label)} <small>step ${x.step}${x.broke ? ', out of order' : ''}</small></li>`).join('')}</ol>` : '<p>No actions were recorded.</p>'}<p class="cp-correct"><b>Correct order.</b> ${esc(care().order)}</p><p class="small muted">Step numbers are the TE&amp;O performance steps: ${pkg.STEPS.map((s, i) => `${i + 1} ${esc(s.title)}`).join(', ')}.</p>` : '';
+    const orderHtml = evalRun ? `${mineOrder.length ? `<ol class="cp-order">${mineOrder.map((x) => `<li class="${x.broke ? 'bad' : ''}">${esc(x.label)} <small>step ${x.step}${x.broke ? ', out of order' : ''}</small></li>`).join('')}</ol>` : '<p>No actions were recorded.</p>'}<p class="cp-correct"><b>Correct order.</b> ${esc(care().order)}</p><p class="small muted">Step numbers are the TE&amp;O performance steps: ${pkg.STEPS.map((s, i) => `${i + 1} ${esc(s.title)}`).join(', ')}.</p>` : '';
     tray.hidden = true; algoBtn.hidden = true; panel.classList.remove('wide', 'cols');
+    if (evalRun) return showResult({ v, go, failedList, notedList, orderHtml });
     panel.innerHTML = `${header('')}
-      <div class="cp-body"><p class="cp-stepn">${esc(run.c.label)}</p><h2 class="${evalRun ? (go ? 'ok' : 'bad') : ''}">${evalRun ? (go ? 'Practice GO' : 'Practice NO-GO') : 'Practice complete'}</h2>
-      ${evalRun ? `<ul class="casemeasures">${v.map((m) => `<li class="${m.verdict === 'GO' ? 'ok' : 'bad'}"><b>${m.verdict}</b> ${esc(m.title)}</li>`).join('')}</ul>` : ''}
-      ${evalRun ? '' : `<ol class="cp-recap">${flow().map((f, i) => { const again = run.log.some((e) => e.at === i); return `<li class="${again ? 'again' : ''}"><span aria-hidden="true">${again ? '!' : '✓'}</span> ${esc(f.title)}${again ? ' <small>second try</small>' : ''}</li>`; }).join('')}</ol>`}
-      ${review}${orderHtml}
-      ${evalRun ? `<p class="small muted" id="cpPaused">${esc(pausedText(guideClock.total, mmss))}</p>` : ''}
+      <div class="cp-body"><p class="cp-stepn">${esc(run.c.label)}</p><h2>Practice complete</h2>
+      <ol class="cp-recap">${flow().map((f, i) => { const again = run.log.some((e) => e.at === i); return `<li class="${again ? 'again' : ''}"><span aria-hidden="true">${again ? '!' : '✓'}</span> ${esc(f.title)}${again ? ' <small>second try</small>' : ''}</li>`; }).join('')}</ol>
+      <h3>What needed a second try</h3>${missed.length ? items(missed) : '<p>Nothing. Clean run.</p>'}
       <p class="small muted">VITAL supplements hands-on training. This is not a hands-on validation.</p></div>
       <footer><button type="button" data-cp="exit">Done</button><button type="button" class="primary" data-cp="again">Go again</button></footer>`;
+  }
+
+  // Evaluation results: what to fix comes first; everything else is one press away. Nothing is graded here.
+  function showResult({ v, go, failedList, notedList, orderHtml }) {
+    const right = v.filter((m) => m.verdict === 'GO'), wrong = v.filter((m) => m.verdict !== 'GO'), say = (n) => `${n} measure${n === 1 ? '' : 's'}`;
+    const ico = (ok) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ok ? 'M2.5 8.5l3.7 3.7 7.3-8' : 'M3.5 3.5l9 9M12.5 3.5l-9 9'}"/></svg>`;
+    const fixes = (list) => list.map((e) => `<li><b>${esc(errorTitle(pkg, e.code))}</b>${e.detail ? ` (${esc(e.detail)})` : ''}<p>${esc(pkg.coachText(e.code, run.c))}</p></li>`).join('');
+    const more = (cls, title, body, open) => (body ? `<details class="cp-more ${cls}"${open ? ' open' : ''}><summary><span>${title}</span></summary><div>${body}</div></details>` : '');
+    const titles = (list) => (list.length ? `<ul class="casemeasures">${list.map((m) => `<li>${esc(m.title)}</li>`).join('')}</ul>` : '');
+    panel.classList.add('res');
+    panel.innerHTML = `<div class="cp-body"><p class="cp-verdict"><b class="${go ? 'ok' : 'bad'}">${ico(go)}${go ? 'Practice GO' : 'Practice NO-GO'}</b> ${esc(run.c.label)}</p>
+      <h2 tabindex="-1">${resultHead(v, failedList.length).map(esc).join('<br>')}</h2>
+      ${failedList.length ? `<ol class="cp-fixes">${fixes(failedList)}</ol>` : ''}
+      ${more('bad', `${ico(false)}${say(wrong.length)} you missed`, titles(wrong))}${more('ok', `${ico(true)}${say(right.length)} you got right`, titles(right))}${more('', `Noted, does not change your ${go ? 'GO' : 'NO-GO'}`, notedList.length ? `<ul class="cp-noted">${fixes(notedList)}</ul>` : '', go)}${more('', 'Every step, in order', orderHtml)}
+      <p class="small muted cp-foot"><span id="cpPaused">${esc(pausedText(guideClock.total, mmss))}</span> VITAL supplements hands-on training. This is not a hands-on validation.</p></div>
+      <footer>${go ? '<button type="button" class="primary" data-cp="exit">Done</button><button type="button" data-cp="again">Test again</button>' : '<button type="button" class="primary" data-cp="coach">Practice again</button><button type="button" data-cp="again">Test again</button><button type="button" class="cp-quiet" data-cp="exit">Done</button>'}</footer>`;
+    panel.scrollTop = 0; panel.querySelector('h2').focus({ preventScroll: true });
   }
 
   wrap.addEventListener('click', (e) => {
@@ -582,6 +594,7 @@ export function createCasePlayer({ R, store, bus }) {
     if (act === 'algo' && !run.done) return algo.open({ pages: book().pages, from: book().source, protocol: C().REFERENCE ? '' : run.a.protocol, words: C().REFERENCE });
     if (act === 'leave' || (act === 'exit' && run.done)) return bus.emit('runner:exit');
     if (act === 'exit' || act === 'stay') { run.leaving = act === 'exit'; run.confirming = false; render(); if (run.leaving) panel.querySelector('[data-cp="stay"]').focus(); return; }
+    if (act === 'coach' && run.done) { newRoom(); return welcome('instructional'); }
     if (act === 'again') { newRoom(); return run.mode === 'evaluation' ? start('evaluation') : welcome('instructional'); }
     if (run.done) return;
     run.miss = ''; run.ok = '';

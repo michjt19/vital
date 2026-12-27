@@ -6,7 +6,7 @@ from urllib.request import url2pathname
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
-from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR
+from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR, graded
 
 # Parts, so they can run side by side: scene = the 3D patients on their own, a / b / c = coached run of each patient, evalA-C = a correct
 # Evaluation of each, misses = Evaluations that go wrong, edge = things that must not count or cannot be done yet, app = guideline, keyboard, phone.
@@ -133,7 +133,7 @@ def coached(pg, case):
 
 def act(pg, view): pg.click(f'#cpPanel [data-cp="open"][data-view="{view}"]'); settle(pg)
 def back(pg): pg.click('#cpPanel [data-cp="menu"]'); settle(pg)
-def finish(pg): pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]'); ev = last(pg); return ev, {k for k, v in ev['measures'].items() if v != 'GO'}, sorted(e['code'] for e in ev['errorLog'])
+def finish(pg): pg.click('#cpPanel [data-cp="end"]'); graded(pg); ev = last(pg); return ev, {k for k, v in ev['measures'].items() if v != 'GO'}, sorted(e['code'] for e in ev['errorLog'])
 def evaluate_(pg, case, **swap): # a whole Evaluation; swap = { action: what to do there instead, or None to leave it out }
     x = P[case]; start(pg, 'evaluation', case)
     def pace():

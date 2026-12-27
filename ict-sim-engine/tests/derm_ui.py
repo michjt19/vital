@@ -6,7 +6,7 @@ from urllib.request import url2pathname
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
-from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR
+from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR, graded
 
 # Parts, so they can run side by side: a / b = coached run of each patient, eval = Evaluation, fast = Evaluation with an
 # early referral and one with no vital signs, adtmc = the pamphlet pop-up, app = exits, phone, web server.
@@ -53,7 +53,7 @@ def ask(pg, *ids, avoid=()): # avoid = questions to leave unasked
             pick(pg, next(v for v in now if v not in OFF and v not in avoid))
 def nxt(pg):
     pg.click('#cpPanel [data-cp="next"]')
-    if pg.locator('#cpPanel [data-cp="go"]').count(): pg.click('#cpPanel [data-cp="go"]')
+    if pg.locator('#cpPanel [data-cp="go"]').count(): graded(pg)
     settle(pg)
 def locked(pg): return pg.locator('#cpPanel [data-cp="next"]').is_disabled()
 def fix(pg): return pg.inner_text('#cpPanel .cp-fix') if pg.locator('#cpPanel .cp-fix').count() else ''
@@ -133,7 +133,7 @@ def finish_eval(pg, treatment, dispo, findings, note_first=False):
     if not note_first: write()
     pg.click('#cpPanel [data-cp="end"]')
     check('ending the encounter asks first', pg.locator('#cpPanel .cp-leave').is_visible() and run_(pg)['done'] is False)
-    pg.click('#cpPanel [data-cp="go"]')
+    graded(pg)
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS)
@@ -301,7 +301,7 @@ with sync_playwright() as p:
         check('evaluation: medicine without asking about allergies is listed as a failure', any(e['code'] == 'DERM_NO_ALLERGY' and e['critical'] for e in r['errorLog']), str(r['errorLog']))
         check('the wrong question is listed in the review', any(e['code'] == 'DERM_IRRELEVANT' for e in r['errorLog'])); shot(pg, 'result_nogo')
         res = pg.inner_text('#cpPanel .cp-body')
-        check('results keep failures apart from noted items', 'Failed a measure' in res and 'Noted (does not change GO / NO-GO)' in res and res.index('Wrong treatment') < res.index('Noted'), res)
+        check('results keep failures apart from noted items', 'You missed 2 of 4 measures.' in res and 'Noted, does not change your NO-GO' in res and res.index('Wrong treatment') < res.index('Noted'), res)
 
         order = pg.locator('#cpPanel .cp-order li').all_inner_texts()
         check('results show the learner\'s own order with the step that was out of order; allergies never asked is a miss, not an order mistake', [x for x in order if 'out of order' in x] == ['Started the note step 4, out of order'] and order.index('Started the note step 4, out of order') < order.index('Decided the disposition step 3'), str(order))
@@ -317,7 +317,7 @@ with sync_playwright() as p:
         r = last(pg); check('evaluation: GO even with one irrelevant question', r['go'] is True and r['info'] == {'case': 'A'}, str(r))
         res = pg.inner_text('#cpPanel .cp-body')
         check('a GO shows an order with nothing marked', pg.locator('#cpPanel .cp-order li').count() == 9 and pg.locator('#cpPanel .cp-order .bad').count() == 0, str(pg.locator('#cpPanel .cp-order li').all_inner_texts()))
-        check('a GO lists noted items only under Noted', 'Failed a measure' not in res and 'Noted' in res, res)
+        check('a GO lists noted items only under Noted', 'You missed' not in res and 'Noted' in res, res)
         check('one GO checks off the task', pg.evaluate("()=>__ICT.store.events.some(e=>e.type==='ict.completed'&&e.ict==='derm-0125')"))
         pg.click('#cpPanel footer [data-cp="exit"]'); pg.wait_for_selector('#case', state='hidden', timeout=10000)
         check('exit returns to the app', pg.locator('#shell').is_visible())
@@ -325,7 +325,7 @@ with sync_playwright() as p:
     if want('higher'): # D34: a self-care patient sent higher is noted, never NO-GO
         evaluate_run(pg, 'A', 'antifungal'); finish_eval(pg, 'antifungal', 'provider', FOUND['A'])
         r = last(pg); res = pg.inner_text('#cpPanel .cp-body'); shot(pg, 'higher')
-        check('sent to the provider with no red flag: GO, and noted', r['go'] is True and [e['code'] for e in r['errorLog'] if 'HIGHER' in e['code']] == ['DERM_SENT_HIGHER'] and 'Sent higher than the protocol calls for' in res and 'Failed a measure' not in res, res)
+        check('sent to the provider with no red flag: GO, and noted', r['go'] is True and [e['code'] for e in r['errorLog'] if 'HIGHER' in e['code']] == ['DERM_SENT_HIGHER'] and 'Sent higher than the protocol calls for' in res and 'You missed' not in res, res)
         pg.click('#cpPanel footer [data-cp="exit"]'); pg.wait_for_selector('#case', state='hidden', timeout=10000)
         evaluate_run(pg, 'A', 'antifungal'); finish_eval(pg, 'antifungal', 'evac', FOUND['A'])
         r = last(pg); check('evacuated without telling a provider: NO-GO on the disposition only', r['go'] is False and r['measures'] == {'M1': 'GO', 'M2': 'GO', 'M3': 'NO-GO', 'M4': 'GO'}, str(r))
@@ -341,15 +341,15 @@ with sync_playwright() as p:
         act(pg, 'talk'); ask(pg, 'pain', 'fever', 'meds', *FLAGS['B'], avoid=('allergies',)); back(pg)
         act(pg, 'recheck'); vitals(pg); pick(pg, 'now'); pg.select_option('#cpPanel [data-kind="interval"]', '5'); back(pg)
         act(pg, 'note'); note(pg, 'refer', 'provider', [f for f in FOUND['B'] if f != 'allergy' or 'allergies' in ans(pg)['asked']]); back(pg)
-        pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]')
+        pg.click('#cpPanel [data-cp="end"]'); graded(pg)
         r = last(pg); res = pg.inner_text('#cpPanel .cp-body'); codes = {e['code'] for e in r['errorLog']}; shot(pg, 'fast_go')
         check('fast referral: sent to the provider before anything else is a GO', r['go'] is True, str(r))
-        check('fast referral: 5-minute recheck and unasked allergies are noted, not failed', codes == {'DERM_INTERVAL_5', 'DERM_ALLERGY_NOTED'} and 'Noted' in res and 'Failed a measure' not in res, res)
+        check('fast referral: 5-minute recheck and unasked allergies are noted, not failed', codes == {'DERM_INTERVAL_5', 'DERM_ALLERGY_NOTED'} and 'Noted' in res and 'You missed' not in res, res)
         launch(pg, 'evaluation', 'B')
         act(pg, 'treat'); drag(pg, 'antibiotic', 'head'); pick(pg, 'refer')
         check('evaluation: pills already given stay on the screen after Hold treatment', ans(pg)['given'] == ['antibiotic'] and ans(pg)['treatment'] == 'refer' and pg.inner_text('#cpPanel .cp-slot') == 'Antibiotic by mouth' and 'optional' not in pg.inner_text('#cpPanel .cp-body'), pg.inner_text('#cpPanel .cp-body'))
         shot(pg, 'fast_given'); pg.click('#cpPanel [data-cp="end"]') if pg.locator('#cpPanel [data-cp="end"]').count() else (back(pg), pg.click('#cpPanel [data-cp="end"]'))
-        pg.click('#cpPanel [data-cp="go"]'); res = pg.inner_text('#cpPanel .cp-body')
+        graded(pg); res = pg.inner_text('#cpPanel .cp-body')
         check('evaluation: the review names the pills given first', 'Antibiotic by mouth was also given' in res and last(pg)['go'] is False, res)
         launch(pg, 'evaluation', 'B'); pg.click('#cpTray [data-tool="gloves"]')
         act(pg, 'disposition'); pg.check('#cpPanel input[value="provider"]'); back(pg)
@@ -359,7 +359,7 @@ with sync_playwright() as p:
         act(pg, 'examine'); look(pg); back(pg)
         act(pg, 'recheck'); vitals(pg); pick(pg, 'now'); pg.select_option('#cpPanel [data-kind="interval"]', '15'); back(pg)
         act(pg, 'note'); note(pg, 'refer', 'provider', FOUND['B'], vit='none'); back(pg)
-        pg.click('#cpPanel [data-cp="end"]'); pg.click('#cpPanel [data-cp="go"]')
+        pg.click('#cpPanel [data-cp="end"]'); graded(pg)
         r = last(pg); res = pg.inner_text('#cpPanel .cp-body'); shot(pg, 'fast_nogo')
         check('a blind referral with no vital signs is NO-GO', r['go'] is False and {e['code'] for e in r['errorLog'] if e['critical']} == {'DERM_NO_VITALS', 'DERM_ORDER_TREAT', 'DERM_ORDER_DISPO'}, str(r))
         check('the review says why in this patient\'s words', 'Find the red flag first' in res and 'fever' in res, res)
@@ -399,7 +399,7 @@ with sync_playwright() as p:
         wp.select_option('#algoPick', 'J-6'); shown(); check('J-6: the chart points to the cream instructions', 'For cream, see Instructions' in wp.inner_text('#algoNote')); shot(wp, 'adtmc_j6')
         wp.click('#algoDlg [data-algo="instructions"]'); shown(); shot(wp, 'adtmc_j6_text'); wp.click('#algoClose')
         check('evaluation: looking elsewhere leaves the pick and the notes alone', ans(wp)['protocol'] == 'J-9' and run_(wp)['log'] == [])
-        back(wp); wp.click('#cpPanel [data-cp="end"]'); wp.click('#cpPanel [data-cp="go"]'); check('no ADTMC button on the results', wp.locator('#cpAlgo').is_hidden())
+        back(wp); wp.click('#cpPanel [data-cp="end"]'); graded(wp); check('no ADTMC button on the results', wp.locator('#cpAlgo').is_hidden())
         begin('evaluation', 'B'); wp.click('#cpAlgo'); check('a new patient starts with the book at its list', wp.input_value('#algoPick') == ''); wp.click('#algoClose')
         wp.set_viewport_size({'width': 375, 'height': 812}); begin('evaluation', 'B'); wp.wait_for_timeout(900); shot(wp, 'adtmc_phone_button'); wp.click('#cpAlgo'); shot(wp, 'adtmc_phone_list'); wp.select_option('#algoPick', 'J-9'); shown(); shot(wp, 'adtmc_phone')
         box = wp.locator('#algoDlg .box').bounding_box(); check('phone: the pop-up fits and the page can be scrolled sideways to read', box['x'] >= 0 and box['x'] + box['width'] <= 376 and box['y'] + box['height'] <= 813 and wp.evaluate("()=>{const e=document.querySelector('#algoPage');return e.scrollWidth>e.clientWidth}"), str(box))

@@ -100,3 +100,11 @@ test('decided: a red-flag patient sent to the provider with nothing given had tr
   assert.equal(K.decided(c, { treatment: '', given: ['x'], disposition: 'provider' }), '');
   assert.equal(K.decided(c, { treatment: 'x', given: ['x'], disposition: 'provider' }), 'x');
 });
+
+test('the results heading counts what was missed and says how much to fix', () => {
+  const v = (...x) => x.map((verdict, i) => ({ id: `M${i + 1}`, verdict }));
+  assert.deepEqual(K.resultHead(v('GO', 'NO-GO', 'GO', 'NO-GO'), 3), ['You missed 2 of 4 measures.', 'Fix these three things.']);
+  assert.deepEqual(K.resultHead(v('GO', 'NO-GO', 'GO', 'GO'), 1), ['You missed 1 of 4 measures.', 'Fix this one thing.']);
+  assert.deepEqual(K.resultHead(v('NO-GO', 'NO-GO', 'NO-GO', 'NO-GO'), 12), ['You missed all 4 measures.', 'Fix these 12 things.']);
+  assert.deepEqual(K.resultHead(v('GO', 'GO', 'GO', 'GO'), 0), ['You got all 4 measures.']);
+});
