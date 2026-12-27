@@ -98,7 +98,8 @@ fs.writeFileSync(`${OUT}/ict_sim_engine.html`, out);
 // files the app fetches from its own site
 fs.mkdirSync(`${OUT}/assets`, { recursive: true });
 for (const f of ['patient.json', 'patient-f.json', 'human-f.json']) fs.copyFileSync(`src/assets/${f}`, `${OUT}/assets/${f}`); // 3D patients (patientskin.js, bodies.js)
-fs.copyFileSync('src/assets/patient-cutout.webp', `${OUT}/assets/patient-cutout.webp`); // landing and About banners: a still of our own 3D patient
+fs.copyFileSync('src/assets/patient-cutout.webp', `${OUT}/assets/patient-cutout.webp`); // About banner: a still of our own 3D patient
+fs.cpSync('src/assets/landing', `${OUT}/assets/landing`, { recursive: true }); // landing page: four pictures of real practice runs
 if (LANES_V2) for (const d of ['lanes', 'lane']) fs.cpSync(`src/assets/${d}`, `${OUT}/assets/${d}`, { recursive: true }); // Practice lanes page photos (lanes-page.js); trauma lane scene (trauma/scene/assets.js)
 fs.cpSync('src/assets/adtmc', `${OUT}/assets/adtmc`, { recursive: true }); // ADTMC page images (algoview.js)
 fs.cpSync('src/assets/jts', `${OUT}/assets/jts`, { recursive: true }); // pages of the public JTS telemedicine guideline (algoview.js)

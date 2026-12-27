@@ -54,10 +54,10 @@ with sync_playwright() as p:
     got2 = pg.evaluate("()=>__ICT.store.events.filter(e=>e.type==='achievement.earned').map(e=>e.badge)")
     check('no repeat on the next run', got2 == got, got2)
     # D4 addendum: the Orientation Complete badge is shown only to accounts that earned it
-    check('orientation badge hidden when not earned', 'Orientation Complete' not in pg.inner_text('#dGame'))
+    check('orientation badge hidden when not earned', 'Orientation Complete' not in pg.text_content('#dGame'))
     check('achievements stay out of Recent activity', 'achievement' not in pg.inner_text('#dAct').lower())
     # phone layout: card fits
-    pg.set_viewport_size({'width': 390, 'height': 844}); pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dGame .badgeshelf')
+    pg.set_viewport_size({'width': 390, 'height': 844}); pg.goto(URL + '#dashboard'); pg.click('#dGame summary'); pg.wait_for_selector('#dGame .badgeshelf')
     check('phone: no horizontal overflow', pg.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"))
     pg.locator('#dGame').screenshot(path=os.path.join(os.path.dirname(__file__), 'out', 'gamify_phone.png'))
     check('no page errors', not errs, errs)
