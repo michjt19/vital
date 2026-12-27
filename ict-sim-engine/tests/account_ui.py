@@ -1,6 +1,6 @@
 # account_ui.py — account-approval gate + admin account queue (SECURITY_AUDIT.md VITAL-01/04) against a mocked
 # Supabase REST API. Run from repo root after a build: python ict-sim-engine/tests/account_ui.py  (exit code = result)
-import json, sys, urllib.parse
+import pathlib, re, json, sys, urllib.parse
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from eng_common import URL, login_stub, skip_onb, ONBOARDED_ROWS
@@ -55,15 +55,31 @@ with sync_playwright() as p:
     pg.click('#v-pending .vp-foot a[href="#privacy"]'); pg.wait_for_timeout(300); check('pending: the privacy page can be read, and it still offers Sign out', pg.is_visible('#v-info') and bar('#v-info') == [['', '#dashboard'], ['Sign out', 'signout']], bar('#v-info'))
     pg.click('#v-info .vp-wm'); pg.wait_for_timeout(300); check('pending: the logo returns to the approval screen', pg.is_visible('#v-pending')); pg.evaluate("()=>{location.hash='#privacy'}"); pg.wait_for_timeout(300)
     pg.click('#infoBack'); pg.wait_for_timeout(400); check('pending: its back link returns to the approval screen', pg.is_visible('#v-pending') and not pg.is_visible('#v-landing'))
+    words = lambda: ' '.join(pg.inner_text('#v-pending main').split())
+    check('pending: when the request came in (month first), that no email is sent, and nothing about who is checking', re.search(r'We received your request on December (10|11), 2026\. Your first patient will be here as soon as your account is approved\. VITAL does not email you about approval yet, so come back and check\.', words()) and 'administrator' not in words().lower(), words())
+    pg.click('#pendCheck'); pg.wait_for_function("()=>/^Checked at/.test(document.querySelector('#pendResult').textContent)", timeout=8000)
+    check('Check again gives an answer, read out by a screen reader', re.search(r'^Checked at \d{1,2}:\d\d [AP]M\. Not approved yet\.$', pg.inner_text('#pendResult').strip()) and pg.get_attribute('#pendResult', 'role') == 'status', pg.inner_text('#pendResult'))
+    st['status'] = None; pg.click('#pendCheck'); pg.wait_for_function("()=>/could not/i.test(document.querySelector('#pendResult').textContent)", timeout=15000)
+    check('a check that did not go through never says "not approved"', 'Not approved' not in pg.inner_text('#pendResult') and pg.is_enabled('#pendCheck'), pg.inner_text('#pendResult'))
+    for w, h in ((1440, 900), (1024, 700), (768, 1024), (390, 844), (320, 640)):
+        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(80)
+        check(f'waiting page {w}x{h}: fits, words clear of the bed, button at least 44px tall', pg.evaluate("()=>{const v=document.querySelector('#v-pending'),t=document.querySelector('.pend-t').getBoundingClientRect(),m=document.querySelector('#v-pending main').getBoundingClientRect();return v.scrollWidth<=v.clientWidth&&t.right<=innerWidth&&(innerWidth<=900?m.bottom-t.bottom>=200:t.right<=m.left+m.width*.49)&&document.querySelector('#pendCheck').offsetHeight>=44}"), pg.evaluate("()=>{const r=document.querySelector('.pend-t').getBoundingClientRect();return [r.left,r.right,r.bottom]}"))
+    pg.set_viewport_size({'width': 1280, 'height': 860})
+    check('the room picture is one of our own files, one for light and one for dark', all((pathlib.Path(__file__).resolve().parent.parent / 'engine/dist/assets/landing' / n).exists() for n in ('room.webp', 'room-dark.webp')) and [pg.evaluate("t=>{document.documentElement.dataset.theme=t;return getComputedStyle(document.querySelector('#v-pending main')).backgroundImage.split('/').pop().slice(0,-2)}", t) for t in ('dark', 'light')] == ['room-dark.webp', 'room.webp'])
     st['status'] = 'approved'; pg.click('#pendCheck'); pg.wait_for_timeout(800)
     check('approved after check: dashboard shown', pg.is_visible('#shell') and not pg.is_visible('#v-pending'))
     check('no page errors (pending)', not errs, '; '.join(errs)); ctx.close()
+
+    # 1b) Turned down while waiting: Check again shows the new screen and never says "No change".
+    st = {'status': 'pending', 'roles': [], 'accounts': [], 'log': []}
+    ctx, pg, errs = page(b, st); pg.goto(URL + '#dashboard'); pg.wait_for_selector('#pendCheck', timeout=20000); pg.wait_for_timeout(800); st['status'] = 'denied'; pg.click('#pendCheck'); pg.wait_for_function("()=>/not approved/.test(document.querySelector('#pendTitle').textContent)", timeout=8000); pg.wait_for_timeout(200)
+    check('turned down while waiting: the page says so, without "No change"', pg.inner_text('#pendResult').strip() == '', pg.inner_text('#pendResult')); ctx.close()
 
     # 2) Denied: different copy, still gated.
     st = {'status': 'denied', 'roles': [], 'accounts': [], 'log': []}
     ctx, pg, errs = page(b, st); pg.goto(URL + '#dashboard'); pg.wait_for_timeout(1500)
     check('denied: approval screen shown', pg.is_visible('#v-pending'))
-    check('denied: says not approved', 'not approved' in pg.inner_text('#pendTitle').lower()); ctx.close()
+    check('denied: says not approved', 'not approved' in pg.inner_text('#pendTitle').lower()); check('denied: no promise of a patient', 'first patient' not in pg.inner_text('#v-pending main') and not pg.is_visible('#pendMail')); pg.click('#pendCheck'); pg.wait_for_function("()=>/^Checked at .* No change\\.$/.test(document.querySelector('#pendResult').textContent)", timeout=8000); check('denied: Check again gives an answer too', True); ctx.close()
 
     # 3) Unknown (offline / not deployed): never locks the offline app.
     st = {'status': None, 'roles': [], 'accounts': [], 'log': []}

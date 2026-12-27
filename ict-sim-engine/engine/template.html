@@ -321,7 +321,14 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .auth-aside__headline em{font-style:normal;color:var(--accent-text)}
 .auth-aside__body{color:var(--text-2);font-size:.9375rem;line-height:1.6;margin:0}
 .auth-main{flex:1 0 auto;width:100%;max-width:1200px;margin-inline:auto;padding:24px 32px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:56px;align-content:center;align-items:start;background:var(--bg)}
-.auth-main.solo{grid-template-columns:minmax(0,460px);justify-content:center}
+/* Waiting for approval: the simulator's own room before the first patient (tests: account_ui.py). Beside the words on a wide window, under them on a narrow one. */
+.pend{flex:1 0 auto;display:flex;align-items:center;background:var(--room) var(--room-pic) 50% 64%/cover no-repeat;--room:#E7E4DC;--room-pic:url(assets/landing/room.webp)}html[data-theme=dark] .pend{--room:#161A20;--room-pic:url(assets/landing/room-dark.webp)}
+.pend-in{width:100%;max-width:1200px;margin-inline:auto;padding:56px 32px 72px}.pend-t{width:min(440px,45%)}
+.pend h1{margin:0 0 16px;font-family:var(--font-display);font-size:clamp(2rem,3.4vw,2.75rem);font-weight:700;letter-spacing:-.028em;line-height:1.08;text-wrap:balance;outline:none}
+.pend p{margin:0 0 12px;color:var(--text);font-size:1.0625rem;line-height:1.55;text-wrap:pretty}.pend-act{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-top:24px}.pend-act button{min-height:48px;padding:0 26px}.pend-act p{margin:0;font-size:.9375rem}
+#v-pending .vp-foot{border-top:0}
+@media(max-width:900px){.pend{flex-direction:column;align-items:stretch;background-image:none}.pend::after{content:'';flex:1 0 320px;background:var(--room-pic) 60% 72%/cover no-repeat}.pend-in{padding:32px 32px 8px}.pend-t{width:min(520px,100%)}}
+@media(max-width:640px){.pend::after{flex-basis:270px;background-size:auto 370px;background-position:71% 82%}.pend-in{padding:24px 20px 8px}.pend-act button{width:100%}}
 .auth-card{min-width:0;padding:32px;display:flex;flex-direction:column;gap:1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl)}
 .auth-form{display:contents} /* groups fields so Enter submits; adds no box, so spacing stays the card's */
 .auth-card__kicker{font-size:.75rem;font-weight:600;letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase;margin:0}
@@ -388,7 +395,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 @container (max-width:339px){.vp-wm{width:92px}}
 @media(max-width:860px){.auth-main{grid-template-columns:minmax(0,460px);justify-content:center}.auth-aside{display:none}}
 @media(max-width:640px){
-  .auth-main,.auth-main.solo{padding:20px 20px 36px;align-content:start}.auth-card{padding:0;background:none;border:0;border-radius:0}
+  .auth-main{padding:20px 20px 36px;align-content:start}.auth-card{padding:0;background:none;border:0;border-radius:0}
   .form-row{grid-template-columns:1fr}
 }
 </style>
@@ -1051,14 +1058,13 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
 <!-- ===== ACCOUNT AWAITING APPROVAL (SECURITY_AUDIT.md VITAL-01) ===== -->
 <section id="v-pending" class="auth-view" hidden>
   <header class="vp" role="banner" data-site="head"></header>
-  <main class="auth-main solo">
-    <div class="auth-card" role="status" aria-live="polite">
-      <p class="auth-card__kicker" id="pendKicker">Account request</p>
-      <h1 id="pendTitle" tabindex="-1">Waiting for approval.</h1>
-      <p class="auth-subtitle" id="pendBody">Your request to use VITAL was received. An administrator reviews every new account before it can be used. Check back after it has been approved.</p>
-      <p class="small muted" id="pendWho"></p>
-      <button class="primary" id="pendCheck" type="button">Check again</button>
-    </div>
+  <main class="pend">
+    <div class="pend-in"><div class="pend-t">
+      <h1 id="pendTitle" tabindex="-1">Waiting for approval</h1>
+      <p id="pendBody"></p>
+      <p id="pendMail">VITAL does not email you about approval yet, so come back and check.</p>
+      <div class="pend-act"><button class="primary" id="pendCheck" type="button">Check again</button><p id="pendResult" role="status"></p></div>
+    </div></div>
   </main>
   <footer class="vp" role="contentinfo" data-site="foot"></footer>
 </section>

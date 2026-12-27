@@ -198,17 +198,24 @@ function checkAccount() {
     const now = acctGate();
     if (now !== before) { if (now === 'allow') { location.hash = '#dashboard'; hydrateProfile(); syncSoon(); } route(); }
     else if (now !== 'allow') renderPending(now);
+    return st; // the server's answer; null = no answer
   });
 }
 function renderPending(g) {
   const denied = g === 'denied';
-  $('#pendKicker').textContent = denied ? 'Account not approved' : 'Account request';
-  $('#pendTitle').textContent = denied ? 'This account was not approved.' : 'Waiting for approval.';
+  const asked = Date.parse(session?.user?.created_at || ''); // signing up is the request
+  $('#pendTitle').textContent = denied ? 'This account was not approved.' : 'Waiting for approval';
   $('#pendBody').textContent = denied ? 'An administrator did not approve this account for VITAL. If you think this is a mistake, contact your VITAL administrator.'
-    : 'Your request to use VITAL was received. An administrator reviews every new account before it can be used. Check back after it has been approved.';
-  $('#pendWho').textContent = session?.user?.email ? `Signed in as ${session.user.email}` : '';
+    : `We received your request${asked ? ` on ${longDate(asked)}` : ''}. Your first patient will be here as soon as your account is approved.`;
+  $('#pendMail').hidden = denied; // true while account approval sends no email (supabase migration account_approval)
 }
-$('#pendCheck').addEventListener('click', async () => { $('#pendCheck').disabled = true; await checkAccount(); $('#pendCheck').disabled = false; });
+$('#pendCheck').addEventListener('click', async () => {
+  const say = (t) => { $('#pendResult').textContent = t; };
+  const before = acctGate(); $('#pendCheck').disabled = true; say('Checking…'); const st = await checkAccount(); $('#pendCheck').disabled = false;
+  const at = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  say(st === null ? 'VITAL could not check just now. Look at your connection, then try again.' // no answer from the server
+    : st !== before ? '' : `Checked at ${at}. ${st === 'pending' ? 'Not approved yet.' : 'No change.'}`); // changed: the page itself now says so
+});
 
 function hydrateProfile() {
   if (!session) return;
