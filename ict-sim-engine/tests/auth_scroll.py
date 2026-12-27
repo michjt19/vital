@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 URL = os.environ.get('ICT_URL', (pathlib.Path(__file__).resolve().parent.parent / 'engine' / 'dist' / 'ict_sim_engine.html').as_uri())
 SIZES = ((1366, 650), (1280, 480), (375, 667), (1440, 1000))
-SCREENS = {'landing': ('.vp-wm', '#landingNotice'), 'privacy': ('.vp-wm', '#infoAccess'), 'login': ('.auth-card__kicker', '#loginToRegister'), 'register': ('.auth-card__kicker', 'main button >> nth=-1')}
+SCREENS = {'landing': ('.vp-wm', '#landingNotice'), 'privacy': ('.vp-wm', '.vp-foot a >> nth=-1'), 'login': ('.vp-wm', '.vp-foot a >> nth=-1'), 'register': ('.vp-wm', '.vp-foot a >> nth=-1')}
 fails = []
 def check(name, cond, extra=''):
     print(('PASS ' if cond else 'FAIL ') + name + (f'  [{extra}]' if extra and not cond else ''))
@@ -25,7 +25,7 @@ with sync_playwright() as p:
             check(f'{v} {w}x{h}: opens at its top', seen(f'{box} {first}'))
             pg.mouse.move(w * 0.7, h * 0.6); pg.mouse.wheel(0, 4000); pg.wait_for_timeout(200)
             check(f'{v} {w}x{h}: the wheel reaches the last control', seen(f'{box} {last}'), str(pg.locator(f'{box} {last}').first.bounding_box()))
-            check(f'{v} {w}x{h}: no sideways scroll', pg.evaluate('()=>[...document.querySelectorAll("html,.auth-main,.auth-aside,#v-landing,#v-info")].every(e=>e.scrollWidth<=e.clientWidth)'))
+            check(f'{v} {w}x{h}: no sideways scroll', pg.evaluate('()=>[...document.querySelectorAll("html,.auth-view,.auth-main,#v-landing,#v-info")].every(e=>e.scrollWidth<=e.clientWidth)'))
         pg.click('#regSubmit'); pg.wait_for_timeout(150)
         check(f'register {w}x{h}: a missing field is said where it can be seen', pg.inner_text('#regError') == 'All fields are required.' and seen('#regError'))
         pg.close()

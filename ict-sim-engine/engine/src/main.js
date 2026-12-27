@@ -233,12 +233,22 @@ let recoveryFailed = false, recoveryActive = false, recoveryTokensOk = false; //
 const LINK_ERROR_MSG = 'That link is invalid or has expired. Sign in or request a new link.';
 const AUTH_VIEWS = ['landing', 'login', 'register', 'reset-password'];
 const PUBLIC_PAGES = ['privacy', 'accessibility']; // readable before anyone has an account; both open #v-info
-let publicBack = 'landing'; // where a public page's back link goes: the sign-up form if it was opened from there
+let publicBack = 'landing'; // where a public page's back link goes: the page it was opened from
+const PUBLIC_BACK = { landing: 'Back to the start page', login: 'Back to sign in', register: 'Back to your request', 'reset-password': 'Back to your new password' };
+// The start page's header and footer on every other signed-out page, so each is written once (template.html, #v-landing).
+// The header has one way on: Request access on the sign-in page, Sign out for someone waiting for approval, Log in elsewhere.
+document.querySelectorAll('[data-site="foot"]').forEach((el) => { const f = $('#v-landing .vp-foot').cloneNode(true); f.querySelector('[id]').removeAttribute('id'); const box = document.createElement('div'); box.className = 'vp-in'; box.append(f); el.replaceChildren(box); });
+function siteHeader(view) {
+  const el = $(`#v-${view} [data-site="head"]`), waiting = view === 'pending' || (view === 'info' && !!session); if (!el) return;
+  const go = waiting ? '<button type="button" class="vp-go" data-act="signout">Sign out</button>' : view === 'login' ? '<a class="btn vp-go" href="#register">Request access</a>' : '<a class="btn vp-go" href="#login">Log in</a>';
+  const html = `${$('#v-landing .vp-proto').outerHTML}<div class="vp-in vp-bar"><a class="vp-wm" href="${waiting ? '#dashboard' : '#landing'}" aria-label="VITAL Simulation Platform home"><svg viewBox="0 0 728 158" aria-hidden="true"><use href="#wmPath"/></svg></a>${go}</div>`;
+  if (el.dataset.shown !== html) { el.innerHTML = html; el.dataset.shown = html; } // unchanged: leave it, so the keyboard stays where it is
+}
 
 function setAuthMode(authView) {
   // authView: 'landing'|'login'|'register'|'reset-password'|'pending'|'info'|false
   const inAuth = !!authView;
-  $('#shell').hidden = inAuth;
+  $('#shell').hidden = inAuth; if (inAuth) siteHeader(authView);
   [...AUTH_VIEWS, 'pending', 'info'].forEach((id) => {
     const el = $(`#v-${id}`);
     if (el) el.hidden = authView !== id;
@@ -261,7 +271,7 @@ function route() {
 
   // Auth views — no session required
   if (AUTH_VIEWS.includes(h)) {
-    setAuthMode(h); publicBack = h === 'register' ? h : 'landing';
+    setAuthMode(h); publicBack = h;
     if (h === 'reset-password') {
       const f = resetFormState({ session: !!session, recoveryActive, recoveryFailed });
       $('#resetSubmit').disabled = !f.enabled;
@@ -275,7 +285,7 @@ function route() {
     if (session && acctGate() === 'allow') { location.replace('#about'); return; }
     setAuthMode('info');
     // Signed in but not approved yet: back leads to the approval screen (route() shows it for any app page).
-    const [to, label] = session ? ['dashboard', 'Back'] : publicBack === 'register' ? ['register', 'Back to your request'] : ['landing', 'Back to the start page'];
+    const [to, label] = session ? ['dashboard', 'Back'] : [publicBack, PUBLIC_BACK[publicBack]];
     $('#infoBack').href = '#' + to; $('#infoBack').textContent = label;
     $('#v-info').scrollTop = 0; $(h === 'privacy' ? '#infoTitle' : '#infoAccessTitle').focus();
     return;
