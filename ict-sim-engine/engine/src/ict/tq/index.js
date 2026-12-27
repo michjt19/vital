@@ -16,7 +16,7 @@ const TASK = {
   scopeIn: ['Two-handed windlass TQ, thigh, TFC', 'Distal pulse reassessment', 'Time documentation'], scopeOut: ['Care Under Fire application', 'Second-TQ application, conversion, removal', 'Wound packing, DD 1380, analgesia'],
   refs: CONFIG.TASK.refs.map((r) => r.text),
   summary: 'Controlling life-threatening extremity hemorrhage with a two-handed windlass tourniquet in Tactical Field Care: identify the bleed, place on skin 2–3 in proximal to the wound, remove all slack, twist until bleeding stops and the distal pulse is gone, lock and strap the windlass, record the time.',
-  safety: ['Never place a TQ distal to the wound or over a joint.', 'Endpoint is no bleeding AND no distal pulse. Pain is expected.', 'Do not periodically loosen a TQ. If bleeding continues, tighten further and/or add a 2nd TQ side-by-side with the first (TCCC 2026).', 'Leave the TQ visible; record time on the TQ and DD Form 1380.', 'Training aid only — follow current TCCC guidelines and unit SOP.'],
+  safety: ['Never place a TQ distal to the wound or over a joint.', 'Endpoint is no bleeding AND no distal pulse. Pain is expected.', 'Do not periodically loosen a TQ. If bleeding continues, tighten further and/or add a 2nd TQ side-by-side with the first (TCCC 2026).', 'Leave the TQ visible; record time on the TQ and DD Form 1380.', 'VITAL supplements hands-on training; follow current TCCC guidelines and unit SOP.'],
   modelNote: `Blood-loss rate and the ${CONFIG.MODES.evaluation.bloodLossFailMl} mL evaluation limit are a teaching model, not a publication standard.`,
 };
 

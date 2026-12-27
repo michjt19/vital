@@ -144,7 +144,7 @@ export function createCasePlayer({ R, store, bus }) {
       <p class="cp-note">Equipment and medicine are in the tray. Drag an item onto the patient, or tap it and then the patient. ${esc(copy.toolSteps)} Tap the patient to examine. ${esc(copy.toolNote || 'View ADTMC Algorithm, top right, opens the pamphlet whenever you need it.')}</p>
       ${evalRun ? `<details class="cp-brief"><summary>Conditions and standards</summary><p><b>Conditions.</b> ${esc(t.conditions)}</p><p><b>Standards.</b> ${esc(t.standards)}</p></details>` : `<label class="cp-sel">Patient<select id="cpCase"><option value="random">Random</option>${pkg.CASES.map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('')}</select></label>
       <p class="cp-note">${esc(copy.patientsNote)}</p>`}
-      <p class="small muted">Training aid only. Supplements hands-on training.</p></div>
+      <p class="small muted">VITAL supplements hands-on training.</p></div>
       <footer><span></span><button type="button" class="primary" data-cp="begin" data-mode="${mode}">Start</button></footer>`;
     panel.scrollTop = 0; panel.querySelector(evalRun ? '[data-cp="begin"]' : '#cpCase').focus();
   }
@@ -567,7 +567,7 @@ export function createCasePlayer({ R, store, bus }) {
       ${evalRun ? '' : `<ol class="cp-recap">${flow().map((f, i) => { const again = run.log.some((e) => e.at === i); return `<li class="${again ? 'again' : ''}"><span aria-hidden="true">${again ? '!' : '✓'}</span> ${esc(f.title)}${again ? ' <small>second try</small>' : ''}</li>`; }).join('')}</ol>`}
       ${review}${orderHtml}
       ${evalRun ? `<p class="small muted" id="cpPaused">${esc(pausedText(guideClock.total, mmss))}</p>` : ''}
-      <p class="small muted">Training aid only. This is not a hands-on validation.</p></div>
+      <p class="small muted">VITAL supplements hands-on training. This is not a hands-on validation.</p></div>
       <footer><button type="button" data-cp="exit">Done</button><button type="button" class="primary" data-cp="again">Go again</button></footer>`;
   }
 

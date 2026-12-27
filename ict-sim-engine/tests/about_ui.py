@@ -50,8 +50,8 @@ with sync_playwright() as p:
 
     # framing, once each
     low = pg.inner_text('#v-about').lower(); notice = pg.inner_text('#abNotice').lower()
-    check('notice: training aid, supplements, never replaces', all(w in notice for w in ('training aid', 'supplements', 'never replaces')))
-    check('training-aid notice is not repeated', low.count('training aid') == 1, low.count('training aid'))
+    check('notice: supplements hands-on training, never replaces it', all(w in notice for w in ('supplements hands-on training', 'never replaces')))
+    check('the notice is not repeated', low.count('supplements hands-on training') == 1, low.count('supplements hands-on training'))
     check('results are not proof of currency, certification or qualification', 'not proof of task currency, certification or qualification' in notice)
     check('prototype, not official, not endorsed', all(w in low for w in ('prototype', 'not an official', 'not endorsed')))
     whole = pg.content().lower(); check('the fellowship is named nowhere in the site (Sam, 2026-12-21)', 'fellowship' not in whole and 'defense health' not in whole)

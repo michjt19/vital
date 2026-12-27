@@ -620,7 +620,7 @@ export function createRunner({ R, store, bus }) {
       ${laneCtx ? '' : (pkg.setupOptions || []).map((o) => `<label class="fld">${esc(o.label)}<select data-f="${esc(o.key)}" data-setup>${o.options.map((x) => `<option value="${esc(x.v)}">${esc(x.t)}</option>`).join('')}</select></label>`).join('')}
       ${laneCtx ? '' : confRow('confPre', 'Before you start: how confident are you performing this task right now?')}
       <div class="row"><button class="primary" id="iStart">Begin</button><button data-a="back">${laneCtx ? 'Leave lane' : 'Back'}</button></div>
-      <p class="note">Training aid only — supplements hands-on training. Real care follows current guidelines and unit SOP.</p></div>`;
+      <p class="note">VITAL supplements hands-on training. Real care follows current guidelines and unit SOP.</p></div>`;
     const sync = () => { const id = $('input[name=mode]:checked').value; $('#mBlurb').textContent = pkg.MODES[id].blurb; if ($('#confPre')) $('#confPre').hidden = id !== 'evaluation'; $('#iStart').textContent = id === 'evaluation' ? 'Begin evaluation' : 'Begin practice'; };
     $$('input[name=mode]').forEach((r) => r.addEventListener('change', sync)); sync();
   }

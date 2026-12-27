@@ -1,7 +1,7 @@
 # landing_ui.py — the signed-out landing page and the public privacy/accessibility page: honest framing, the ways in, real
 # pictures of the simulator, both pages usable from the keyboard, the structure a screen reader follows, and layout from 1440 down to 320 px.
 # No network. Run after a build: python ict-sim-engine/tests/landing_ui.py   (exit code = result)
-import os, sys
+import os, re, sys
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
@@ -28,7 +28,9 @@ with sync_playwright() as p:
     low = pg.inner_text('#v-landing').replace('\u2011', '-').lower()  # non-breaking hyphens read as plain ones
     check('says prototype, not an official U.S. government website', 'prototype' in low and 'not an official u.s. government website' in low)
     check('the opening line calls it a training aid that supplements hands-on training', all(x in pg.inner_text('#v-landing .vp-lead').replace('\u2011', '-').lower() for x in ('training aid', 'supplements your hands-on training')))
-    note = pg.inner_text('#landingNotice').lower(); check('training-aid notice', all(x in note for x in ('training aid only', 'supplements hands-on training', 'never replaces', 'not proof of task currency')), note)
+    note = pg.inner_text('#landingNotice').lower(); check('the notice says what VITAL is not', all(x in note for x in ('supplements hands-on training', 'never replaces', 'not proof of task currency')), note)
+    check('"Training aid only" is nowhere on the site (Sam, 2026-12-26)', not re.search(r'training[- ]aid[- ]only', pg.content(), re.I))
+    links = pg.evaluate("()=>['#v-landing','#v-info'].map(v=>[...document.querySelectorAll(v+' a[href=\"#privacy\"],'+v+' a[href=\"#accessibility\"]')].map(a=>a.closest('footer')?'bottom':'top'))"); check('Privacy and Accessibility links: once, at the bottom of the landing page', links == [['bottom', 'bottom'], []], links)
     check('says the vital signs in the picture are simulated', 'vital signs are simulated' in low)
     check('no section about getting an account (Sam, 26 Dec 2026)', 'getting an account' not in low and 'short form' not in low)
     check('scores are called practice', 'practice go or no-go' in low)
@@ -41,12 +43,12 @@ with sync_playwright() as p:
 
     # what a screen reader is given
     tree = pg.locator('#v-landing').aria_snapshot()
-    for part in ('- banner', '- main', 'navigation "Site information"', 'heading "Practice medic tasks on a 3D patient"', 'heading "Learn it"', 'heading "Test yourself"', 'heading "Fix what you missed"', 'img "VITAL Simulation Platform"', 'button "Log in"', 'button "Request access"', 'link "Log in"', 'link "Privacy"', 'link "Accessibility"', '- contentinfo'):
+    for part in ('- banner', '- main', 'navigation "Footer"', 'heading "Practice medic tasks on a 3D patient"', 'heading "Learn it"', 'heading "Test yourself"', 'heading "Fix what you missed"', 'img "VITAL Simulation Platform"', 'button "Log in"', 'button "Request access"', 'link "Log in"', 'link "Privacy"', 'link "Accessibility"', '- contentinfo'):
         check(f'screen reader finds: {part.strip("- ")}', part in tree, tree[:400])
     check('landing: one main heading, no skipped levels', levels_ok(pg.evaluate(LEVELS, '#v-landing')), pg.evaluate(LEVELS, '#v-landing'))
 
     # keyboard: everything in reading order, always with a visible ring
-    order = []; WANT = ['Privacy', 'Accessibility', 'Log in', 'Request access', 'Log in', 'Privacy', 'Accessibility']
+    order = []; WANT = ['Log in', 'Request access', 'Log in', 'Privacy', 'Accessibility']
     for _ in range(10):
         pg.keyboard.press('Tab'); f = pg.evaluate(FOCUSED)
         if f['name'] in WANT: order.append(f)

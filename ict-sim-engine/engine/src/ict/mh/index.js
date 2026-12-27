@@ -67,7 +67,7 @@ const TASK = {
   scopeOut: ['Junctional tourniquet devices (SAM, CRoC, JETT): not built yet', 'Repositioning a Care Under Fire tourniquet: not built yet', 'Low-light option: not built yet', 'Fluid or blood resuscitation (081-000-0231, 081-000-1025) and the 9-line'],
   refs: CONFIG.TASK.refs.map((r) => r.text),
   summary: 'Find a life-threatening bleed, expose it, hold pressure and control it with the method the wound calls for. Reassess what you did, decide whether a limb tourniquet is kept or converted, and document on a practice DD 1380.',
-  safety: ['Sweep every region, even when one bleed is obvious.', 'Pressure while you get the device ready.', 'Still bleeding, or a pulse beyond a limb tourniquet, means you are not done.', 'Hold gauze packing for 3 full minutes.', 'Training aid only: supplements hands-on training; follow current guidelines and unit SOP.'],
+  safety: ['Sweep every region, even when one bleed is obvious.', 'Pressure while you get the device ready.', 'Still bleeding, or a pulse beyond a limb tourniquet, means you are not done.', 'Hold gauze packing for 3 full minutes.', 'VITAL supplements hands-on training; follow current guidelines and unit SOP.'],
   modelNote: 'Vital signs, shock timing, device response (turns, clicks), gauze fill rates and placement margins are simulator design values, not publication standards.',
 };
 
