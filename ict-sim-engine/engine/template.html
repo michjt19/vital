@@ -315,12 +315,13 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 /* ── Auth views ── The page itself never scrolls (html,body above), so each screen here scrolls its own content. */
 .auth-view{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg)}
 .auth-view>header,.auth-view>footer{flex:none}
-.auth-aside{display:flex;flex-direction:column;gap:.75rem;max-width:420px;padding-top:2rem}
-.auth-aside__kicker{font-size:.75rem;font-weight:600;letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase;margin:0}
-.auth-aside__headline{font-family:var(--font-display);font-weight:700;letter-spacing:-.02em;font-size:2.5rem;line-height:1.1;text-wrap:balance;color:var(--text);margin:0}
-.auth-aside__headline em{font-style:normal;color:var(--accent-text)}
-.auth-aside__body{color:var(--text-2);font-size:.9375rem;line-height:1.6;margin:0}
-.auth-main{flex:1 0 auto;width:100%;max-width:1200px;margin-inline:auto;padding:24px 32px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:56px;align-content:center;align-items:start;background:var(--bg)}
+/* Sign in, Request access and the two password pages: one plain column (tests: auth_enter.py). Field outlines are dark enough to see (3:1). */
+.auth-main{flex:1 0 auto;display:grid;place-items:center;padding:28px 32px 64px}.auth-box{width:min(430px,100%);min-width:0}
+.auth-box h1{margin:0 0 22px;font-family:var(--font-display);font-size:clamp(2rem,3.4vw,2.75rem);font-weight:700;letter-spacing:-.028em;line-height:1.08;text-wrap:balance;color:var(--text)}
+.auth-lead{margin:-10px 0 22px;color:var(--text-2);font-size:1.0625rem;line-height:1.5;text-wrap:pretty}
+.auth-box>.auth-error,#v-signin>.auth-error{margin-bottom:16px}.auth-form{display:grid;gap:14px}.auth-form>.primary{min-height:50px;margin-top:4px;font-size:1rem}
+.auth-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:12px 0 0;color:var(--text-2);font-size:.9375rem;line-height:44px}.auth-box .linkbtn{min-height:44px;font-size:inherit;font-weight:600;text-underline-offset:3px}
+.auth-privacy{margin:0;font-size:.875rem;line-height:1.5;color:var(--text-2)}
 /* Waiting for approval: the simulator's own room before the first patient (tests: account_ui.py). Beside the words on a wide window, under them on a narrow one. */
 .pend{flex:1 0 auto;display:flex;align-items:center;background:var(--room) var(--room-pic) 50% 64%/cover no-repeat;--room:#E7E4DC;--room-pic:url(assets/landing/room.webp)}html[data-theme=dark] .pend{--room:#161A20;--room-pic:url(assets/landing/room-dark.webp)}
 .pend-in{width:100%;max-width:1200px;margin-inline:auto;padding:56px 32px 72px}.pend-t{width:min(440px,45%)}
@@ -329,20 +330,13 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 #v-pending .vp-foot{border-top:0}
 @media(max-width:900px){.pend{flex-direction:column;align-items:stretch;background-image:none}.pend::after{content:'';flex:1 0 320px;background:var(--room-pic) 60% 72%/cover no-repeat}.pend-in{padding:32px 32px 8px}.pend-t{width:min(520px,100%)}}
 @media(max-width:640px){.pend::after{flex-basis:270px;background-size:auto 370px;background-position:71% 82%}.pend-in{padding:24px 20px 8px}.pend-act button{width:100%}}
-.auth-card{min-width:0;padding:32px;display:flex;flex-direction:column;gap:1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl)}
-.auth-form{display:contents} /* groups fields so Enter submits; adds no box, so spacing stays the card's */
-.auth-card__kicker{font-size:.75rem;font-weight:600;letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase;margin:0}
-.auth-card h1{font-family:var(--font-display);font-size:1.75rem;margin:0;color:var(--text)}
-.auth-subtitle{color:var(--text-2);margin:0;font-size:.9375rem}
 .auth-error{scroll-margin:1.5rem;background:var(--nogo-soft);color:var(--nogo);border-radius:var(--r);padding:.75rem 1rem;font-size:.875rem;margin:0}
-.form-group{display:flex;flex-direction:column;gap:.375rem}
-.form-group label{font-size:.875rem;font-weight:500;color:var(--text-2)}
-.form-group input,.form-group select{border:1px solid var(--border-2);border-radius:var(--r);padding:.625rem .875rem;font:inherit;font-size:.9375rem;background:var(--surface);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+.form-group{display:grid;gap:6px;min-width:0;align-content:start}.form-group label{font-size:.9375rem;font-weight:600;color:var(--text)}.form-group small{font-size:.875rem;line-height:1.45;color:var(--text-2)}
+.form-group input,.form-group select{width:100%;min-height:48px;padding:0 14px;border:1px solid var(--text-3);border-radius:12px;font:inherit;font-size:1rem;background:var(--surface);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
 .form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:var(--focus)}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
-.auth-divider{border:none;border-top:1px solid var(--border);margin:.25rem 0}
-.auth-footer-link{font-size:.875rem;color:var(--text-2);text-align:center;margin:0}
-.auth-footer-link button{background:none;border:none;padding:0;color:var(--accent-text);font:inherit;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.form-group [aria-invalid=true]{border:2px solid var(--nogo);padding:0 13px}.form-group .form-bad{color:var(--nogo);font-weight:600}
+.form-pw{position:relative}.form-pw input{padding-right:76px}.form-pw [aria-invalid=true]{padding-right:75px}.form-pw button{position:absolute;right:4px;top:2px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--accent-text);font:600 .9375rem var(--font);text-decoration:underline;text-underline-offset:3px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .linkbtn{background:none;border:none;padding:0;color:var(--accent-text);font:inherit;font-size:.875rem;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px;align-self:center}
 .auth-ok{background:var(--surface);color:var(--text-2);border:1px solid var(--border-2);border-radius:var(--r);padding:.75rem 1rem;font-size:.875rem;margin:0}
 /* ── Landing, privacy/accessibility and About ── Shared pieces are .vp-*. Text sizes are em of --fs, so Settings > Text size
@@ -393,10 +387,8 @@ body.in-ict #shell,body.in-ict .skip{display:none}
   .vp-facts dl{columns:1}.vp-panel>.vp-facts{padding:24px 22px 8px}.vp .vp-cred{padding:0 4px}
 }
 @container (max-width:339px){.vp-wm{width:92px}}
-@media(max-width:860px){.auth-main{grid-template-columns:minmax(0,460px);justify-content:center}.auth-aside{display:none}}
 @media(max-width:640px){
-  .auth-main{padding:20px 20px 36px;align-content:start}.auth-card{padding:0;background:none;border:0;border-radius:0}
-  .form-row{grid-template-columns:1fr}
+  .auth-main{padding:26px 20px 40px;align-items:start}.auth-box h1{margin-bottom:16px}.auth-lead{margin-top:-6px}
 }
 </style>
 
@@ -874,7 +866,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
   <div class="vp vp-site">
     <header role="banner">
       <div class="vp-proto"><p class="vp-in"><b>Prototype.</b> This is not an official U.S. government website.</p></div>
-      <div class="vp-in vp-bar"><span class="vp-wm" role="img" aria-label="VITAL Simulation Platform"><svg aria-hidden="true" viewBox="0 0 728 158" xmlns="http://www.w3.org/2000/svg"><path id="wmPath" fill="currentColor" d="M0.35 3.79A2.5 2.5 0 0 1 2.5 0L28.66 0A2.5 2.5 0 0 1 30.81 1.21L71.08 68.33L111.35 1.21A2.5 2.5 0 0 1 113.5 0L139.66 0A2.5 2.5 0 0 1 141.81 3.79L84.81 98.79A2.5 2.5 0 0 1 82.66 100L59.5 100A2.5 2.5 0 0 1 57.35 98.79ZM200.08 2.5A2.5 2.5 0 0 1 202.58 0L223.58 0A2.5 2.5 0 0 1 226.08 2.5L226.08 97.5A2.5 2.5 0 0 1 223.58 100L202.58 100A2.5 2.5 0 0 1 200.08 97.5ZM285 2.5A2.5 2.5 0 0 1 287.5 0L390.5 0A2.5 2.5 0 0 1 393 2.5L393 23.5A2.5 2.5 0 0 1 390.5 26L352 26L352 97.5A2.5 2.5 0 0 1 349.5 100L328.5 100A2.5 2.5 0 0 1 326 97.5L326 26L287.5 26A2.5 2.5 0 0 1 285 23.5ZM570.73 96.21A2.5 2.5 0 0 1 568.58 100L542.42 100A2.5 2.5 0 0 1 540.27 98.79L500 31.67L459.73 98.79A2.5 2.5 0 0 1 457.58 100L431.42 100A2.5 2.5 0 0 1 429.27 96.21L486.27 1.21A2.5 2.5 0 0 1 488.42 0L511.58 0A2.5 2.5 0 0 1 513.73 1.21ZM630 2.5A2.5 2.5 0 0 1 632.5 0L653.5 0A2.5 2.5 0 0 1 656 2.5L656 74L725.5 74A2.5 2.5 0 0 1 728 76.5L728 97.5A2.5 2.5 0 0 1 725.5 100L632.5 100A2.5 2.5 0 0 1 630 97.5ZM28 124V129.6H6.6a1 1 0 0 0 -1 1V137.2a1 1 0 0 0 1 1H21.4a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H0V152.4H21.4a1 1 0 0 0 1 -1V144.8a1 1 0 0 0 -1 -1H6.6a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM42.81 124H48.41V158H42.81ZM63.22 158V124H69.66L80.22 136.67L90.78 124H97.22V158H91.62V131.74L80.22 145.42L68.82 131.74V158ZM112.04 124H117.64V151.4a1 1 0 0 0 1 1H134.44a1 1 0 0 0 1 -1V124H141.04V151.4a6.6 6.6 0 0 1 -6.6 6.6H118.64a6.6 6.6 0 0 1 -6.6 -6.6ZM155.85 124H161.45V152.4H180.85V158H155.85ZM192.66 158V130.6a6.6 6.6 0 0 1 6.6 -6.6H215.06a6.6 6.6 0 0 1 6.6 6.6V158H216.06V147.16H198.26V158ZM199.26 129.6a1 1 0 0 0 -1 1V141.56H216.06V130.6a1 1 0 0 0 -1 -1ZM234.47 124H262.47V129.6H251.27V158H245.67V129.6H234.47ZM275.28 124H280.88V158H275.28ZM302.29 124H318.09a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H302.29a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM302.29 129.6a1 1 0 0 0 -1 1V151.4a1 1 0 0 0 1 1H318.09a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM339.51 158V124H345.95L363.91 149.47V124H369.51V158H363.07L345.11 132.53V158ZM406.32 124H427.72a6.6 6.6 0 0 1 6.6 6.6V140.56a6.6 6.6 0 0 1 -6.6 6.6H411.92V158H406.32ZM411.92 129.6V141.56H427.72a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM449.13 124H454.73V152.4H474.13V158H449.13ZM485.94 158V130.6a6.6 6.6 0 0 1 6.6 -6.6H508.34a6.6 6.6 0 0 1 6.6 6.6V158H509.34V147.16H491.54V158ZM492.54 129.6a1 1 0 0 0 -1 1V141.56H509.34V130.6a1 1 0 0 0 -1 -1ZM527.75 124H555.75V129.6H544.55V158H538.95V129.6H527.75ZM568.56 124H593.56V129.6H574.16V138.2H590.56V143.8H574.16V158H568.56ZM612.98 124H628.78a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H612.98a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM612.98 129.6a1 1 0 0 0 -1 1V151.4a1 1 0 0 0 1 1H628.78a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM650.19 124H672.59a6.6 6.6 0 0 1 6.6 6.6V140.56a6.6 6.6 0 0 1 -6.6 6.6H670.52L679.19 158H672.02L663.34 147.16H655.79V158H650.19ZM655.79 129.6V141.56H672.59a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM694 158V124H700.44L711 136.67L721.56 124H728V158H722.4V131.74L711 145.42L699.6 131.74V158Z"/></svg></span><button class="vp-go" id="authToLogin">Log in</button></div>
+      <div class="vp-in vp-bar"><span class="vp-wm" role="img" aria-label="VITAL Simulation Platform"><svg aria-hidden="true" viewBox="0 0 728 158" xmlns="http://www.w3.org/2000/svg"><path id="wmPath" fill="currentColor" d="M0.35 3.79A2.5 2.5 0 0 1 2.5 0L28.66 0A2.5 2.5 0 0 1 30.81 1.21L71.08 68.33L111.35 1.21A2.5 2.5 0 0 1 113.5 0L139.66 0A2.5 2.5 0 0 1 141.81 3.79L84.81 98.79A2.5 2.5 0 0 1 82.66 100L59.5 100A2.5 2.5 0 0 1 57.35 98.79ZM200.08 2.5A2.5 2.5 0 0 1 202.58 0L223.58 0A2.5 2.5 0 0 1 226.08 2.5L226.08 97.5A2.5 2.5 0 0 1 223.58 100L202.58 100A2.5 2.5 0 0 1 200.08 97.5ZM285 2.5A2.5 2.5 0 0 1 287.5 0L390.5 0A2.5 2.5 0 0 1 393 2.5L393 23.5A2.5 2.5 0 0 1 390.5 26L352 26L352 97.5A2.5 2.5 0 0 1 349.5 100L328.5 100A2.5 2.5 0 0 1 326 97.5L326 26L287.5 26A2.5 2.5 0 0 1 285 23.5ZM570.73 96.21A2.5 2.5 0 0 1 568.58 100L542.42 100A2.5 2.5 0 0 1 540.27 98.79L500 31.67L459.73 98.79A2.5 2.5 0 0 1 457.58 100L431.42 100A2.5 2.5 0 0 1 429.27 96.21L486.27 1.21A2.5 2.5 0 0 1 488.42 0L511.58 0A2.5 2.5 0 0 1 513.73 1.21ZM630 2.5A2.5 2.5 0 0 1 632.5 0L653.5 0A2.5 2.5 0 0 1 656 2.5L656 74L725.5 74A2.5 2.5 0 0 1 728 76.5L728 97.5A2.5 2.5 0 0 1 725.5 100L632.5 100A2.5 2.5 0 0 1 630 97.5ZM28 124V129.6H6.6a1 1 0 0 0 -1 1V137.2a1 1 0 0 0 1 1H21.4a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H0V152.4H21.4a1 1 0 0 0 1 -1V144.8a1 1 0 0 0 -1 -1H6.6a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM42.81 124H48.41V158H42.81ZM63.22 158V124H69.66L80.22 136.67L90.78 124H97.22V158H91.62V131.74L80.22 145.42L68.82 131.74V158ZM112.04 124H117.64V151.4a1 1 0 0 0 1 1H134.44a1 1 0 0 0 1 -1V124H141.04V151.4a6.6 6.6 0 0 1 -6.6 6.6H118.64a6.6 6.6 0 0 1 -6.6 -6.6ZM155.85 124H161.45V152.4H180.85V158H155.85ZM192.66 158V130.6a6.6 6.6 0 0 1 6.6 -6.6H215.06a6.6 6.6 0 0 1 6.6 6.6V158H216.06V147.16H198.26V158ZM199.26 129.6a1 1 0 0 0 -1 1V141.56H216.06V130.6a1 1 0 0 0 -1 -1ZM234.47 124H262.47V129.6H251.27V158H245.67V129.6H234.47ZM275.28 124H280.88V158H275.28ZM302.29 124H318.09a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H302.29a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM302.29 129.6a1 1 0 0 0 -1 1V151.4a1 1 0 0 0 1 1H318.09a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM339.51 158V124H345.95L363.91 149.47V124H369.51V158H363.07L345.11 132.53V158ZM406.32 124H427.72a6.6 6.6 0 0 1 6.6 6.6V140.56a6.6 6.6 0 0 1 -6.6 6.6H411.92V158H406.32ZM411.92 129.6V141.56H427.72a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM449.13 124H454.73V152.4H474.13V158H449.13ZM485.94 158V130.6a6.6 6.6 0 0 1 6.6 -6.6H508.34a6.6 6.6 0 0 1 6.6 6.6V158H509.34V147.16H491.54V158ZM492.54 129.6a1 1 0 0 0 -1 1V141.56H509.34V130.6a1 1 0 0 0 -1 -1ZM527.75 124H555.75V129.6H544.55V158H538.95V129.6H527.75ZM568.56 124H593.56V129.6H574.16V138.2H590.56V143.8H574.16V158H568.56ZM612.98 124H628.78a6.6 6.6 0 0 1 6.6 6.6V151.4a6.6 6.6 0 0 1 -6.6 6.6H612.98a6.6 6.6 0 0 1 -6.6 -6.6V130.6a6.6 6.6 0 0 1 6.6 -6.6ZM612.98 129.6a1 1 0 0 0 -1 1V151.4a1 1 0 0 0 1 1H628.78a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM650.19 124H672.59a6.6 6.6 0 0 1 6.6 6.6V140.56a6.6 6.6 0 0 1 -6.6 6.6H670.52L679.19 158H672.02L663.34 147.16H655.79V158H650.19ZM655.79 129.6V141.56H672.59a1 1 0 0 0 1 -1V130.6a1 1 0 0 0 -1 -1ZM694 158V124H700.44L711 136.67L721.56 124H728V158H722.4V131.74L711 145.42L699.6 131.74V158Z"/></svg></span><button class="vp-go" id="authToLogin">Sign in</button></div>
     </header>
     <main>
       <div class="vp-hero"><div class="vp-in">
@@ -884,7 +876,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
           <p class="vp-lead">A training aid for Army combat medics (68W). Get coached through a task, test yourself, then see exactly what you missed. It supplements your hands&#8209;on training.</p>
           <div class="vp-act">
             <button class="primary" id="authToRegister">Request access</button>
-            <p class="vp-who">Already approved? <a href="#login">Log in</a></p>
+            <p class="vp-who">Already approved? <a href="#login">Sign in</a></p>
           </div>
         </div>
         <figure class="vp-shot">
@@ -925,40 +917,36 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
 <section id="v-login" class="auth-view" hidden>
   <header class="vp" role="banner" data-site="head"></header>
   <main class="auth-main">
-    <div class="auth-aside">
-      <p class="auth-aside__kicker">Train Anywhere</p>
-      <p class="auth-aside__headline">Stay <em>Ready.</em></p>
-      <p class="auth-aside__body">Browser-based simulation for the Army Individual Critical Task list. Practice to standard, get scored, keep a record.</p>
-    </div>
-    <div class="auth-card">
-      <p class="auth-card__kicker">Sign in</p>
-      <h1>Welcome back.</h1>
-      <p class="auth-subtitle">Access your training dashboard.</p>
-      <div id="authError" class="auth-error" hidden></div>
-      <form id="loginForm" class="auth-form" novalidate>
-      <div class="form-group">
-        <label for="authEmail">Email address</label>
-        <input id="authEmail" type="email" autocomplete="username" placeholder="soldier@army.mil" required/>
+    <div class="auth-box">
+      <div id="v-signin">
+        <h1>Sign in</h1>
+        <div id="authError" class="auth-error" role="alert" hidden></div>
+        <form id="loginForm" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="authEmail">Email address</label>
+          <input id="authEmail" type="email" autocomplete="username" placeholder="soldier@army.mil" required/>
+        </div>
+        <div class="form-group">
+          <label for="authPassword">Password</label>
+          <div class="form-pw"><input id="authPassword" type="password" autocomplete="current-password" required/><button type="button" data-show="authPassword" aria-label="Show password">Show</button></div>
+        </div>
+        <button class="primary" id="authSubmit" type="submit">Sign in</button>
+        </form>
+        <p class="auth-links"><button type="button" id="forgotLink" class="linkbtn">Forgot password?</button><button type="button" id="loginToRegister" class="linkbtn">Request access</button></p>
       </div>
-      <div class="form-group">
-        <label for="authPassword">Password</label>
-        <input id="authPassword" type="password" autocomplete="current-password" required/>
-      </div>
-      <button class="primary" id="authSubmit" type="submit">Sign in</button>
-      </form>
-      <button type="button" id="forgotLink" class="linkbtn">Forgot password?</button>
       <div id="v-forgot" hidden>
+        <h1>Reset your password</h1>
+        <p class="auth-lead">Enter your email address. If it has an account, VITAL sends a link to choose a new password.</p>
         <form id="forgotForm" class="auth-form" novalidate>
         <div class="form-group">
           <label for="forgotEmail">Email address</label>
-          <input id="forgotEmail" type="email" autocomplete="email" placeholder="soldier@army.mil"/>
+          <input id="forgotEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
         </div>
         <p id="forgotMsg" class="auth-ok" role="status" hidden></p>
         <button class="primary" id="forgotSubmit" type="submit">Send reset link</button>
         </form>
-        <button type="button" id="forgotBack" class="linkbtn">Back to sign in</button>
+        <p class="auth-links"><button type="button" id="forgotBack" class="linkbtn">Back to sign in</button></p>
       </div>
-      <p class="auth-footer-link">Don't have an account? <button type="button" id="loginToRegister">Get access</button></p>
     </div>
   </main>
   <footer class="vp" role="contentinfo" data-site="foot"></footer>
@@ -967,26 +955,16 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
 <section id="v-reset-password" class="auth-view" hidden>
   <header class="vp" role="banner" data-site="head"></header>
   <main class="auth-main">
-    <div class="auth-aside">
-      <p class="auth-aside__kicker">Account recovery</p>
-      <p class="auth-aside__headline">Back <em>on mission.</em></p>
-      <p class="auth-aside__body">Browser-based simulation for the Army Individual Critical Task list. Practice to standard, get scored, keep a record.</p>
-    </div>
-    <div class="auth-card">
-      <p class="auth-card__kicker">Reset password</p>
-      <h1>Choose a new password.</h1>
-      <p class="auth-subtitle">Use at least 12 characters. A short phrase of three or four words works well.</p>
-      <div id="resetMsg" class="auth-error" hidden></div>
+    <div class="auth-box">
+      <h1>Choose a new password</h1>
+      <div id="resetMsg" class="auth-error" role="alert" hidden></div>
       <form id="resetForm" class="auth-form" novalidate>
-      <div class="form-group">
-        <label for="resetPw">New password</label>
-        <input id="resetPw" type="password" autocomplete="new-password" required/>
-      </div>
-      <div class="form-group">
-        <label for="resetPwConfirm">Confirm new password</label>
-        <input id="resetPwConfirm" type="password" autocomplete="new-password" required/>
-      </div>
-      <button class="primary" id="resetSubmit" type="submit">Update password</button>
+        <div class="form-group">
+          <label for="resetPw">New password</label>
+          <div class="form-pw"><input id="resetPw" type="password" autocomplete="new-password" minlength="12" maxlength="72" aria-describedby="resetPwHint" required/><button type="button" data-show="resetPw" aria-label="Show password">Show</button></div>
+          <small id="resetPwHint">At least 12 characters. Three or four words work well.</small>
+        </div>
+        <button class="primary" id="resetSubmit" type="submit">Update password</button>
       </form>
     </div>
   </main>
@@ -996,60 +974,48 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
 <section id="v-register" class="auth-view" hidden>
   <header class="vp" role="banner" data-site="head"></header>
   <main class="auth-main">
-    <div class="auth-aside">
-      <p class="auth-aside__kicker">Free for Army Personnel</p>
-      <p class="auth-aside__headline">Your record, <em>yours to keep.</em></p>
-      <p class="auth-aside__body">Every new account is approved by a VITAL administrator before first use. Training history and sustainment windows then follow your account between units.</p>
-    </div>
-    <div class="auth-card">
-      <p class="auth-card__kicker">Get access</p>
-      <h1>Request an account.</h1>
-      <p class="auth-subtitle">An administrator reviews each request before the account can be used. Free for Army personnel.</p>
-      <div id="regError" class="auth-error" hidden></div>
+    <div class="auth-box">
+      <h1>Request access</h1>
+      <p class="auth-lead">The Site Administrator approves each request before you can train. Free for Army personnel.</p>
+      <div id="regError" class="auth-error" role="alert" hidden></div>
       <form id="regForm" class="auth-form" novalidate>
-      <div class="form-group">
-        <label for="regName">Full name</label>
-        <input id="regName" type="text" placeholder="John Smith" required/>
-      </div>
-      <div class="form-row">
         <div class="form-group">
-          <label for="regRank">Rank</label>
-          <select id="regRank" required>
-            <option value="">Select rank</option>
-            <option>PVT</option><option>PV2</option><option>PFC</option><option>SPC</option><option>CPL</option>
-            <option>SGT</option><option>SSG</option><option>SFC</option><option>MSG</option><option>1SG</option><option>SGM</option><option>CSM</option>
-            <option>2LT</option><option>1LT</option><option>CPT</option><option>MAJ</option><option>LTC</option><option>COL</option>
-            <option>WO1</option><option>CW2</option><option>CW3</option><option>CW4</option><option>CW5</option>
-          </select>
+          <label for="regName">Full name</label>
+          <input id="regName" type="text" autocomplete="name" required/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regRank">Rank</label>
+            <select id="regRank" required>
+              <option value="">Select rank</option>
+              <option>PVT</option><option>PV2</option><option>PFC</option><option>SPC</option><option>CPL</option>
+              <option>SGT</option><option>SSG</option><option>SFC</option><option>MSG</option><option>1SG</option><option>SGM</option><option>CSM</option>
+              <option>2LT</option><option>1LT</option><option>CPT</option><option>MAJ</option><option>LTC</option><option>COL</option>
+              <option>WO1</option><option>CW2</option><option>CW3</option><option>CW4</option><option>CW5</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="regMos">MOS</label>
+            <select id="regMos" required><option value="">Select MOS</option></select>
+          </div>
         </div>
         <div class="form-group">
-          <label for="regMos">MOS</label>
-          <select id="regMos" required><option value="">Select MOS</option></select>
+          <label for="regUnit">Unit</label>
+          <input id="regUnit" type="text" placeholder="e.g. HHC, 1st BN" required/>
         </div>
-      </div>
-      <div class="form-group">
-        <label for="regUnit">Unit</label>
-        <input id="regUnit" type="text" placeholder="e.g. HHC, 1st BN" required/>
-      </div>
-      <hr class="auth-divider"/>
-      <div class="form-group">
-        <label for="regEmail">Email address</label>
-        <input id="regEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
-      </div>
-      <div class="form-row">
+        <div class="form-group">
+          <label for="regEmail">Email address</label>
+          <input id="regEmail" type="email" autocomplete="email" placeholder="soldier@army.mil" required/>
+        </div>
         <div class="form-group">
           <label for="regPassword">Password</label>
-          <input id="regPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters" minlength="12" maxlength="72" required/>
+          <div class="form-pw"><input id="regPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" aria-describedby="regPasswordHint" required/><button type="button" data-show="regPassword" aria-label="Show password">Show</button></div>
+          <small id="regPasswordHint">At least 12 characters. Three or four words work well.</small>
         </div>
-        <div class="form-group">
-          <label for="regConfirm">Confirm</label>
-          <input id="regConfirm" type="password" autocomplete="new-password" required/>
-        </div>
-      </div>
-      <p class="small muted" id="regPrivacy">VITAL stores your name, rank, MOS, unit, email and training results, in VITAL's database. In VITAL, only you see your training results; an administrator sees your registration details to approve the account. <a href="#privacy">Read full privacy details</a></p>
-      <button class="primary" id="regSubmit" type="submit">Request access</button>
+        <p class="auth-privacy" id="regPrivacy">VITAL stores your name, rank, MOS, unit, email and training results, in VITAL's database. In VITAL, only you see your training results; an administrator sees your registration details to approve the account. <a href="#privacy">Read full privacy details</a></p>
+        <button class="primary" id="regSubmit" type="submit">Request access</button>
       </form>
-      <p class="auth-footer-link">Already have an account? <button type="button" id="registerToLogin">Sign in</button></p>
+      <p class="auth-links"><span>Already have an account? <button type="button" id="registerToLogin" class="linkbtn">Sign in</button></span></p>
     </div>
   </main>
   <footer class="vp" role="contentinfo" data-site="foot"></footer>

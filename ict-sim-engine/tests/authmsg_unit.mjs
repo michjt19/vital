@@ -1,6 +1,6 @@
 // authmsg_unit.mjs — password policy + generic auth messages (SECURITY_AUDIT.md VITAL-09/10).
 // Run from repo root: node ict-sim-engine/tests/authmsg_unit.mjs
-import { passwordProblem, authErrorText, PW_MIN, RESET_SENT } from '../engine/src/authmsg.js';
+import { passwordProblem, authErrorText, PW_MIN, RESET_SENT, resetRequestText } from '../engine/src/authmsg.js';
 
 let n = 0, fail = 0;
 const t = (name, cond) => { n++; if (!cond) { fail++; console.error('FAIL ' + name); } };
@@ -30,6 +30,10 @@ t('rate limit told apart', /Too many attempts/.test(authErrorText('signin', { st
 t('network told apart', /reach the server/.test(authErrorText('signin', { status: 0, name: 'AuthRetryableFetchError', message: 'Failed to fetch' })));
 t('no error -> empty', authErrorText('signin', null) === '');
 t('reset request neutral text', /If an account exists/.test(RESET_SENT));
+// The server refuses a second email too soon only when the address has an account, so that refusal must read like a success.
+t('reset request: sent, no such account, and asked again too soon all read the same', [null, { status: 400, code: 'user_not_found' }, { status: 429, code: 'over_email_send_rate_limit', message: 'For security purposes, you can only request this after 40 seconds.' }].every((e) => resetRequestText(e) === RESET_SENT));
+t('reset request: no connection says so', /reach the server/.test(resetRequestText({ status: 0, name: 'AuthRetryableFetchError', message: 'Failed to fetch' })));
+t('reset request: the limit every visitor shares says so', /Too many attempts/.test(resetRequestText({ status: 429, code: 'over_request_rate_limit', message: 'Request rate limit reached' })));
 for (const f of ['signin', 'signup', 'reset-update', 'other']) t(`${f}: never raw text`, !authErrorText(f, { status: 400, message: 'SECRET_SERVER_DETAIL' }).includes('SECRET'));
 
 console.log(fail ? `authmsg_unit: ${fail} of ${n} failed` : `authmsg_unit: all ${n} passed`);
