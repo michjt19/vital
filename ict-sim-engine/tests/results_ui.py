@@ -36,9 +36,9 @@ with sync_playwright() as p:
     check('the rest is folded', pg.locator('.cp-more[open]').count() == 0 and any('you missed' in r for r in rows) and any('Every step, in order' in r for r in rows), rows)
     pg.locator('.cp-more>summary', has_text='you missed').click(); check('Show opens the missed measures by name', pg.locator('.cp-more.bad .casemeasures li').count() == len(missed) and pg.locator('.cp-more.bad .casemeasures li').first.is_visible())
     check('the notice is there', 'VITAL supplements hands-on training. This is not a hands-on validation.' in text)
-    check('buttons: Practice again, Test again, Done', pg.locator('#cpPanel footer button').all_inner_texts() == ['Practice again', 'Test again', 'Done'])
+    check('buttons: Practice what you missed, Test again, Done', pg.locator('#cpPanel footer button').all_inner_texts() == ['Practice what you missed', 'Test again', 'Done'])
     pg.click('#cpPanel [data-cp="again"]'); pg.wait_for_selector('#cpPanel [data-cp="end"]'); check('Test again starts a new Evaluation run at the normal size', pg.evaluate("()=>__ICT.casePlayer.run.mode==='evaluation'&&!__ICT.casePlayer.run.done") and pg.locator('.cp-panel.res').count() == 0)
-    end(pg); pg.click('#cpPanel [data-cp="coach"]'); pg.wait_for_selector('#cpPanel [data-cp="begin"][data-mode="instructional"]'); check('Practice again opens guided practice', pg.is_visible('#cpCase') and pg.locator('.cp-panel.res').count() == 0)
+    end(pg); pg.click('#cpPanel [data-cp="missed"]'); pg.wait_for_selector('#cpPanel [data-cp="begin"][data-mode="missed"]'); check('Practice what you missed opens the list of missed steps', pg.is_visible('#cpPanel .cp-plan') and pg.locator('.cp-panel.res').count() == 0)
     pg.click('#cpPanel [data-cp="begin"]'); pg.wait_for_selector('#cpPanel [data-cp="next"]'); check('and it runs coached', pg.evaluate("()=>__ICT.casePlayer.run.mode") == 'instructional')
     check('no page errors', not errs, '; '.join(errs)); ctx.close()
     for w, h, th in ((390, 844, 'light'), (320, 640, 'light'), (1024, 700, 'dark')):

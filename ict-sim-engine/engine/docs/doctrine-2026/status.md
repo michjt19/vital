@@ -2,6 +2,15 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-27: Practice what you missed (dev server only, NOT live)
+
+- Sam asked for a button that knows what each soldier missed. After a NO-GO on a sick-call task, Home, the task's page and the results offer it. It reruns only the steps missed on that soldier's last test, coached, with the same patient. Earlier steps they did not miss are done for them and can be read under "What you know so far".
+- **How it knows:** the test's own record (its `errorLog` and patient). Each task's `practice.js` says which coached step each error belongs to and which picks are right; `src/engine/missed.js` builds the list. A record that cannot say what was missed offers the whole coached task instead.
+- **Records:** stored as `practice.completed`, with `steps` and `run` (the test it came from). It is never a run and never changes a GO or NO-GO. No older record changes.
+- **For Sam to know:** a dental patient who needed no filling but got one practices that miss on the treatment step, because that patient has no filling step.
+- Tests: `tests/missed_unit.mjs`, `tests/missed_ui.py`. Reviewed by the compliance reviewer and the consistency auditor; their fixes are in.
+- Waiting for approval now says "Questions? Contact the Site Administrator."
+
 ## 2026-12-27: Page updates (live)
 
 - Results after a sick-call Evaluation, Task catalog, signed-out header and footer, Waiting for approval, and My training now share one look and one set of status words. The words are in `src/home.js` (`HOME_TAG`).
