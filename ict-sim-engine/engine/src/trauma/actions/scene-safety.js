@@ -3,14 +3,15 @@
 import { rifle } from '../scene/trench.js';
 import { HIT_AT } from '../scene/stage.js';
 import { THREE } from '../../engine/render.js';
+import { speak, reply } from '../../lane/moves.js';
 import { rub, PLACES, NAMES, V3, ease } from './common.js';
 
 const FAR_END = V3(8.9, 1.05, 0.02), START_X = 5.55, ROUNDS = 9; // where the enemy shoots from; where he is before he crawls; rounds before they pull back [SDV]
 // The enemy at the far bend: muzzle flashes and shots until the medic has fired back.
 export function arrive(L) {
-  const spot = new THREE.PointLight(0xffc27a, 0, 5, 1.6), sp = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffd79a, map: glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); sp.scale.setScalar(0.42); spot.position.copy(FAR_END); sp.position.copy(FAR_END); L.stage.scene.add(spot, sp);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffd79a, map: glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); sp.scale.setScalar(0.42); sp.position.copy(FAR_END); L.stage.scene.add(sp);
   L.stage.place(START_X, HIT_AT.z); L.flags.enemy = true; L.flags.fired = 0; let next = 0.8, left = 0;
-  const stop = L.always((dt) => { const f = Math.max(0, sp.material.opacity - dt * 14); sp.material.opacity = f; if (!L.flags.enemy) { if (f <= 0) { stop(); L.stage.scene.remove(spot, sp); } return; } if (L.t > next) { if (!left) left = 2 + Math.floor(Math.random() * 3); L.sound.shot(0.55); if (!L.reduced) { sp.material.opacity = 0.9; sp.material.rotation = Math.random() * 6; } left--; next = L.t + (left ? 0.12 : 1.6 + Math.random() * 2.4); } });
+  const stop = L.always((dt) => { const f = Math.max(0, sp.material.opacity - dt * 14); sp.material.opacity = f; if (!L.flags.enemy) { if (f <= 0) { stop(); L.stage.scene.remove(sp); } return; } if (L.t > next) { if (!left) left = 2 + Math.floor(Math.random() * 3); L.sound.shot(0.55); if (!L.reduced) { sp.material.opacity = 0.9; sp.material.rotation = Math.random() * 6; L.stage.flash(FAR_END, 9); } left--; next = L.t + (left ? 0.12 : 1.6 + Math.random() * 2.4); } });
   setTimeout(() => L.tell('him', "I'm hit! I'm hit!"), 900);
 }
 const glow = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,250,230,1)'); r.addColorStop(0.25, 'rgba(255,205,120,.8)'); r.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };
@@ -21,7 +22,7 @@ function fire(L) {
   const lean = (yes) => { out = yes; L.stage.goView(yes ? 'cover' : 'tucked', 0.35); if (!yes && shots) { L.act({ type: 'corner' }); shots = 0; if (L.flags.enemy && L.flags.fired >= ROUNDS) { L.flags.enemy = false; L.tell('team', "They've pulled back round the bend!"); } } };
   return {
     view: 'tucked', how: 'Press and hold to lean out and shoot. Let go to get back behind the corner.', end: 'Lower rifle',
-    down() { lean(true); return true; }, up() { lean(false); },
+    mark: () => ({ screen: [0.5, 0.40], hold: true }), down() { lean(true); return true; }, up() { lean(false); },
     spots: () => [{ label: 'Lean out, shoot, get back', run: async () => { lean(true); await L.wait(1.5); lean(false); await L.wait(0.4); } }],
     frame(dt) {
       up += ((out ? 1 : 0.35) - up) * Math.min(1, dt * 9); kick *= Math.exp(-dt * 16);
@@ -32,9 +33,6 @@ function fire(L) {
     stop() { if (out) lean(false); gun.visible = false; },
   };
 }
-// Something said, picked from a few lines. Every line is accepted; only the right one is the step.
-const speak = (L, how, lines) => ({ how, chips: () => lines.map(([id, label]) => ({ id, label })), chip(id) { const l = lines.find((x) => x[0] === id); if (!l) return; L.tell('me', l[1]); l[2]?.(); L.done(); } });
-const reply = (L, who, text, sec = 1.1) => setTimeout(() => !L.over() && L.tell(who, text), sec * 1000);
 const call = (L) => speak(L, 'Shout to him. Pick what you say.', [
   ['still', 'Lie still and wait for me!', () => reply(L, 'him', 'Hurry!')],
   ['fight', 'Shoot back if you can! Get to cover! Treat yourself!', () => { L.act({ type: 'order' }); if (!L.flags.crawled) { L.flags.crawled = true; let k = 0; const from = L.him.spot.position.x, stop = L.always((dt) => { k = Math.min(1, k + dt / 4); if (L.flags.approached || k >= 1) stop(); L.stage.place(from + (HIT_AT.x - from) * ease(k) + Math.sin(k * 19) * 0.012 * (1 - k), HIT_AT.z); }); } reply(L, 'him', "I can't... I can't get my breath...", 3.2); }],
@@ -57,7 +55,7 @@ function drag(L) {
   const there = async () => { if (busy || L.him.spot.position.x > 0.02) return; busy = true; L.stage.place(0, 0); L.sound.cover(1); L.med.away('l'); L.med.away('r'); L.him.go('lying', L.reduced ? 0 : 1.2); await L.stage.goView('beside', L.reduced ? 0 : 1.6); L.act({ type: 'setDown' }); L.flags.cover = true; L.done(); };
   return {
     view: 'pull', how: 'Grab the handle behind his neck. Pull down the screen, let go, and pull again until he is under the roof.',
-    async start() { await L.him.go('dragged', L.reduced ? 0 : 0.9); }, frame() { if (!busy) hands(); },
+    async start() { await L.him.go('dragged', L.reduced ? 0 : 0.9); }, frame() { if (!busy) hands(); }, mark: () => (busy ? null : { at: L.him.joint('neck_01'), dir: [0, 1] }),
     down(p) { if (busy) return true; from = L.him.spot.position.x; y0 = p.y; x0 = p.x; L.sound.drag(); return true; },
     move(p) { if (from == null || busy) return; const k = Math.min(1, Math.max(0, (p.y - y0) / PX, Math.hypot(p.x - x0, p.y - y0) / PX * (p.y > y0 ? 1 : 0))); put(from - REACH * k); there(); }, up() { from = null; there(); },
     spots: () => [{ label: 'Pull', run: async () => { if (busy) return; const x = L.him.spot.position.x; L.sound.drag(); for (let i = 1; i <= 14; i++) { put(x - REACH * ease(i / 14)); await L.wait(0.055); } there(); } }],

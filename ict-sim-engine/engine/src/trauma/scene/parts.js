@@ -11,6 +11,8 @@ function meet(o, d, a, b, r) {
   const q = rdoa, k = q * q - (oaoa - r * r); return k > 0 ? -q - Math.sqrt(k) : null;
 }
 
+// Low on his near side, this many degrees round from the front, the hand slides under his back. From the medic's eyes little beyond it can be seen.
+export const UNDER = 80;
 export function makeParts(him) {
   const J = him.joint; let now = null;
   // His own directions and the bars, worked out once per frame and only when asked for.
@@ -54,11 +56,12 @@ export function makeParts(him) {
       const t = Math.abs(h.turn), hi = h.high > 0.52;
       if (t < 62) out.push(h.high > 0.42 ? `chest${h.side}${h.high > 0.72 ? 1 : 0}` : h.high > 0.12 ? `belly${h.side}${h.high > 0.27 ? 1 : 0}` : `hip${h.side}`);
       else if (t < 106) out.push(`flank${h.side}`, ...(h.high < 0.14 ? [`hip${h.side}`] : []));
-      if (t >= 100) out.push(`back${hi ? 1 : 0}`, `back${h.side}${hi ? 1 : 0}`, ...(h.high < 0.12 ? ['seat'] : []));
+      if (t >= UNDER) out.push(`back${hi ? 1 : 0}`, `back${h.side}${hi ? 1 : 0}`, ...(h.high < 0.12 ? ['seat'] : []));
       if (h.high > 0.9 && t < 62) out.push('neck');
     }
-    for (const s of ['L', 'R']) if (near(F.pit[s], h.part === 'torso' ? 0.098 : 0.085) && !(h.part === 'torso' && h.side !== s)) out.push(`pit${s}`);
-    if (near(F.groin, 0.115)) out.push('groin');
+    // The armpit: close to its middle, or the upper outer chest beside it, which is all of the far one that shows from the medic's side.
+    for (const s of ['L', 'R']) if ((near(F.pit[s], h.part === 'torso' ? 0.098 : 0.112) || (h.part === 'torso' && h.high > 0.62 && h.high < 0.95 && Math.abs(h.turn) > 30 && Math.abs(h.turn) < 106)) && !(h.part === 'torso' && h.side !== s)) out.push(`pit${s}`);
+    if (near(F.groin, 0.115) || (h.part === 'thigh' && h.u < 0.14) || (h.part === 'torso' && h.high < 0.12 && Math.abs(h.turn) < 45)) out.push('groin'); // sitting up, his thighs hide the middle of it
     return out;
   }
   // The place on him a spec names: ['forearm', 'L', 0.9] is near the left wrist; ['torso', 'L', 0.6, 40] is 40 degrees round from the front at 0.6 of
@@ -81,7 +84,7 @@ export const PLACES = {
   armR: { of: limb('arm', 'R'), need: 3, go: [['upperarm', 'R', 0.25], ['upperarm', 'R', 0.75], ['forearm', 'R', 0.25], ['forearm', 'R', 0.8]] },
   legL: { of: limb('leg', 'L'), need: 3, go: [['thigh', 'L', 0.25], ['thigh', 'L', 0.75], ['shin', 'L', 0.25], ['shin', 'L', 0.8]] },
   legR: { of: limb('leg', 'R'), need: 3, go: [['thigh', 'R', 0.25], ['thigh', 'R', 0.75], ['shin', 'R', 0.25], ['shin', 'R', 0.8]] },
-  torsoFront: { of: ['chestL0', 'chestL1', 'chestR0', 'chestR1', 'bellyL0', 'bellyL1', 'bellyR0', 'bellyR1'], need: 4, go: [['torso', 'L', 0.8, 30], ['torso', 'R', 0.6, 30], ['torso', 'L', 0.35, 20], ['torso', 'R', 0.2, 20]] },
+  torsoFront: { of: ['chestL1', 'chestR1', 'chestR0', 'chestL0', 'bellyL1', 'bellyR1', 'bellyR0', 'bellyL0'], need: 4, go: [['torso', 'L', 0.8, 30], ['torso', 'R', 0.6, 30], ['torso', 'L', 0.35, 20], ['torso', 'R', 0.2, 20]] },
   torsoBack: { of: ['back0', 'back1'], need: 2, go: [['torso', 'L', 0.75, 112], ['torso', 'L', 0.3, 112]] },
   front: { of: ['chestL0', 'chestL1', 'chestR0', 'chestR1'], need: 3, go: [['torso', 'R', 0.8, 30], ['torso', 'L', 0.8, 30], ['torso', 'L', 0.55, 30]] },
   back: { of: ['backL0', 'backL1', 'backR0', 'backR1'], need: 2, go: [['torso', 'L', 0.8, 150], ['torso', 'L', 0.35, 150]] },

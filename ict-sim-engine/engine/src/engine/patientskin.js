@@ -62,7 +62,7 @@ function material(look, map) {
 
 // Close-cropped hair: instead of a hair mesh, the scalp under it is shaded. A head point is scalp when some part of the
 // hair is closest to it; the shading fades out between scalp and skin points, which gives a soft hairline.
-function cropped(body, hair) {
+export function cropped(body, hair) {
   const h = hair.getAttribute('position'), b = body.getAttribute('position'), key = (i) => `${b.getX(i).toFixed(5)},${b.getY(i).toFixed(5)},${b.getZ(i).toFixed(5)}`;
   let low = Infinity; for (let i = 0; i < h.count; i++) low = Math.min(low, h.getY(i));
   const near = [], scalp = new Set(); for (let i = 0; i < b.count; i++) if (b.getY(i) > low - 0.02) near.push(i); // the head only
@@ -77,7 +77,7 @@ function cropped(body, hair) {
   for (let pass = 0; pass < 3; pass++) w = new Map([...w].map(([k, v]) => { const n = [...next.get(k)]; return [k, n.length ? v * 0.4 + 0.6 * (n.reduce((a, q) => a + w.get(q), 0) / n.length) : v]; }));
   body.setAttribute('scalp', new THREE.Float32BufferAttribute(Array.from({ length: b.count }, (_, i) => w.get(key(i)) || 0), 1));
 }
-function stubble(m, color) {
+export function stubble(m, color) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uHair = { value: new THREE.Color(color) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float scalp; varying float vScalp; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvScalp = scalp; vRest = position;');

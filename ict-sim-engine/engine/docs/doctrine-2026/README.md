@@ -212,6 +212,10 @@ The two sheets map closely onto ICTs 0049, 0125, 0037, 0231 and 0283 (trauma) an
 | 58 | Ranitidine: MEDCOM Pam 40-7-21 C-7 (pp. 63-64) and p. 204 vs FDA notices, 1 April 2020 and 24 November 2025 | Pam (2019) lists it. FDA asked for all of it to be taken off the market, then approved a reformulated tablet | **D32**: not offered; a line above the C-7 pages says both |
 | 59 | Severe belly pain: MEDCOM Pam 40-7-21 C-2 text (p. 53) vs p. 13 | C-2: 8 or more of 10, or in obvious distress. Page 13: 7 to 10 is severe and goes to the provider | **D32**: 7 or more; no patient is in between |
 | 60 | Urgent evacuation time | ATP 4-02.2, the CMC Module 21 DD 1380 card and the Module 23 instructions say within 1 hour; CMC Module 4 says within 2 hours | Logged only. Trauma lane 1 cannot meet either; the medic still reports the true category |
+| 61 | Second epinephrine: EpiPen label (FDA, 3/2026) vs MEDCOM Pam 40-7-21 p. 216 | Label: from 5 minutes. Pam: may be repeated in 10 minutes; its extra information says every 5 to 15. JTS CPG 81 p. 11 (antivenom reactions): every 5 minutes | **D42**: 5 minutes or later is right; for Sam to confirm |
+| 62 | Taking the cap off an EpiPen: label 3/2026 vs label 8/2023 | 2026: twist. 2023: pull straight off, do not twist | **D42**: the lane shows the 2026 device and says to read yours first |
+| 63 | Hives: MEDCOM Pam 40-7-21 J-13 (pp. 136-137) vs K-7 (pp. 158-159) | J-13: diphenhydramine for simple hives. K-7: swollen lips, wheezing or trouble breathing is Provider Now with epinephrine | **D42**: K-7 governs this patient; J-13 is the trap |
+| 64 | Shock: 081-000-0231 | Covers blood loss, obstructive and neurogenic shock, not allergic shock | **D42**: 081-000-0003 step 2e and ADTMC K-7 govern |
 
 ## 7. What we still don't have
 

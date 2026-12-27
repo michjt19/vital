@@ -1,10 +1,11 @@
 // props.js — trauma lane scene: what comes out of the aid bag, and how it sits on him. Things that stay on him are tied to his bones,
 // so they follow every pose. Generic kit, no maker's marks. Looks only: no rules.
 import { THREE, canvasTex } from '../../engine/render.js';
-import { ndcUnit, syringeParts, luerPort, MAT, rbox, ioDriver, DEVICE_MODELS } from '../../engine/devices.js';
+import { ndcUnit, luerPort, MAT, rbox, ioDriver, DEVICE_MODELS } from '../../engine/devices.js';
 import { V3, fabric, withLight } from './cloth.js';
 import { openShade } from './light.js';
 import { grid } from './gear.js';
+import * as THINGS from '../../lane/things.js';
 import { floorY } from './trench.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * (3 - 2 * t), UP = V3(0, 1, 0);
@@ -17,18 +18,16 @@ export function makeProps(stage) {
   const { scene, him } = stage, made = {}, one = (k, f) => (made[k] ||= f());
   const P = {
     gauze: () => one('gauze', () => { const g = new THREE.Group(); [0, 1, 2].forEach((i) => { const m = new THREE.Mesh(rbox(0.074 - i * 0.004, 0.006, 0.062 - i * 0.003, 0.003, 3), new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 1 })); m.position.set(i * 0.002, i * 0.0055, i * 0.0015); m.rotation.y = i * 0.05; g.add(m); }); return litProp(g); }),
-    wipe: () => one('wipe', () => { const g = new THREE.Group(); const m = new THREE.Mesh(rbox(0.05, 0.004, 0.05, 0.002, 2), new THREE.MeshStandardMaterial({ color: 0xf0f0ec, roughness: 0.7 })); g.add(m); return litProp(g); }),
+    wipe: () => one('wipe', () => litProp(THINGS.wipe())),
     // A vented chest seal in the hand: clear film, printed ring, vent in the middle, backing with a pull tab.
     sealInHand: () => one('sealInHand', () => { const g = new THREE.Group(), film = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.0012, 48), sealFilm(0.72)), back = new THREE.Mesh(new THREE.CylinderGeometry(0.063, 0.063, 0.0012, 48), new THREE.MeshStandardMaterial({ color: 0xd8dccf, roughness: 0.75 })), tab = new THREE.Mesh(rbox(0.034, 0.0012, 0.022, 0.0005, 2), new THREE.MeshStandardMaterial({ color: 0xc23a2e, roughness: 0.7 })); back.position.y = -0.0018; tab.position.set(0.072, -0.0018, 0); g.add(film, back, tab); g.userData = { back, tab }; return litProp(g); }),
     shears: () => one('shears', () => { const g = new THREE.Group(), steel = MAT.steel(), grip = MAT.polymer(0x20221f, { roughness: 0.6 }); const half = (k) => { const h = new THREE.Group(), s = new THREE.Shape(); s.moveTo(0, -0.004); s.lineTo(0.062, -0.0035); s.lineTo(0.070, 0.001); s.lineTo(0, 0.006); s.closePath(); const b = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.0016, bevelEnabled: false }), steel); b.position.z = k * 0.001; const r = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.0048, 10, 26), grip); r.scale.set(1.25, 1, 1); r.position.set(-0.052, -0.020 * k, 0); const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.0042, 0.028, 4, 10), grip); a.rotation.z = Math.PI / 2 + 0.35 * k; a.position.set(-0.018, -0.006 * k, 0); h.add(b, r, a); return h; }; const a = half(1), b = half(-1); b.scale.y = -1; g.add(a, b); litProp(g); g.userData = { a, b }; return g; }),
     // needle/catheter unit: point (0,0,0) is where the hub meets the skin, needle down −y
     needle: (gauge = 14) => one('needle' + gauge, () => { const g = ndcUnit(gauge === 14 ? 0xe07a2a : 0x6b6f45, 0.0826, gauge === 14 ? 0.00105 : 0.0017); g.rotation.set(0, 0, 0); const [sheath, tip, hub, cap] = g.children, r = gauge === 14 ? 0.0008 : 0.0013, steel = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.0826, 12), MAT.steel()); steel.position.y = -0.0413; const inner = new THREE.Group(); inner.add(steel, tip, cap); const outer = new THREE.Group(); outer.add(sheath, hub); g.clear(); g.add(outer, inner); litProp(g); g.userData = { outer, inner, sheath, len: 0.0826 }; return g; }),
-    stethHead: () => one('stethHead', () => { const g = new THREE.Group(), metal = MAT.steel(), disc = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.0225, 0.007, 36), metal), rim = new THREE.Mesh(new THREE.TorusGeometry(0.0218, 0.0016, 10, 40), MAT.polymer(0x1b1d1f)), stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.013, 0.012, 24), metal); rim.rotation.x = Math.PI / 2; rim.position.y = -0.003; disc.position.y = 0.0035; stem.position.y = 0.012; g.add(disc, rim, stem); return litProp(g); }),
-    // clip-on oximeter; its little screen is drawn on
-    oximeter: () => one('oximeter', () => { const g = new THREE.Group(), body = MAT.polymer(0x2b4a66, { roughness: 0.5 }), a = new THREE.Mesh(rbox(0.060, 0.013, 0.034, 0.005, 3), body), b = new THREE.Mesh(rbox(0.058, 0.012, 0.033, 0.005, 3), MAT.polymer(0xdfe3e4)); a.position.set(0.004, 0.0125, 0); a.rotation.z = -0.07; b.position.set(0.004, -0.0125, 0); b.rotation.z = 0.07; const cv = document.createElement('canvas'); cv.width = 192; cv.height = 120; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; litProp(g.add(a, b)); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.024), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); s.rotation.x = -Math.PI / 2; s.rotation.z = Math.PI; s.position.set(0.004, 0.0068, 0); a.add(s);
-      let last; g.userData.show = (n) => { if (n === last) return; last = n; const c = cv.getContext('2d'); c.fillStyle = '#05080a'; c.fillRect(0, 0, 192, 120); c.fillStyle = '#6fd6ff'; c.font = '600 22px system-ui,sans-serif'; c.fillText('%SpO2', 14, 28); c.font = '700 78px system-ui,sans-serif'; c.fillText(n == null ? '--' : String(n), 46, 104); t.needsUpdate = true; }; g.userData.show(null); return g; }),
-    syringe: () => one('syringe', () => { const q = syringeParts(), g = new THREE.Group(), fluid = new THREE.Mesh(new THREE.CylinderGeometry(0.0078, 0.0078, 1, 20), new THREE.MeshPhysicalMaterial({ color: 0xdfeef2, transparent: true, opacity: 0.5, roughness: 0.1 })); q.barrel.position.y = q.scale.position.y = 0.0495; q.flange.position.y = 0.087; g.add(q.tip, q.barrel, q.scale, q.flange, q.rod, fluid); litProp(g); g.userData.set = (left) => { const y = 0.014 + 0.068 * clamp(left); q.rod.position.y = y; fluid.scale.y = Math.max(0.001, y - 0.013); fluid.position.y = 0.012 + (y - 0.013) / 2; }; g.userData.set(1); return g; }),
-    ivCath: () => one('ivCath', () => { const g = DEVICE_MODELS.iv18(); g.rotation.set(0, 0, 0); return litProp(g); }),
+    stethHead: () => one('stethHead', () => litProp(THINGS.stethHead())),
+    oximeter: () => one('oximeter', () => litProp(THINGS.oximeter())),
+    syringe: () => one('syringe', () => litProp(THINGS.syringe())),
+    ivCath: () => one('ivCath', () => litProp(THINGS.ivCath())),
     ioDriver: () => one('ioDriver', () => litProp(ioDriver())),
     penlight: () => one('penlight', () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.112, 20), MAT.polymer(0x17191b)), t = new THREE.Mesh(new THREE.SphereGeometry(0.0050, 14, 10), new THREE.MeshBasicMaterial({ color: 0xfff6dc })); b.position.y = 0.056; g.add(b, t); return litProp(g); }),
     pills: () => one('pills', () => { const g = new THREE.Group(); [[0xf2efe6, -0.012, 0], [0xf0d9a4, 0.006, 0.010], [0xd9e6ef, 0.010, -0.010], [0xf2efe6, -0.006, -0.013]].forEach(([c, x, z]) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.0036, 0.008, 6, 12), MAT.polymer(c)); m.rotation.z = Math.PI / 2; m.rotation.y = x * 60; m.position.set(x, 0, z); g.add(m); }); return litProp(g); }),
@@ -113,8 +112,7 @@ export function makeProps(stage) {
   const tube = one('tube', () => { const g = grid(26, 7, () => [0, 0, 0], false), o = mesh(g, cloth(0x24272a, { grime: -0.4, wscale: 3, side: THREE.DoubleSide }), 'tube'); o.visible = false; scene.add(o); return o; });
   function stethTube(from, normal, cam) { tube.visible = !!from; if (!from) return; const down = V3(0, -0.40, 0).add(cam.position).addScaledVector(cam.getWorldDirection(V3()).setY(0).normalize(), 0.10), c = new THREE.CatmullRomCurve3([from.clone().addScaledVector(normal, 0.018), from.clone().addScaledVector(normal, 0.075), from.clone().lerp(down, 0.55).add(V3(0, 0.02, 0)), down]), fr = c.computeFrenetFrames(26), p = tube.geometry.attributes.position; for (let i = 0; i <= 26; i++) { const q = c.getPoint(i / 26); for (let j = 0; j <= 7; j++) { const a = j / 7 * Math.PI * 2, r = 0.0042; p.setXYZ(i * 8 + j, q.x + (fr.normals[i].x * Math.cos(a) + fr.binormals[i].x * Math.sin(a)) * r, q.y + (fr.normals[i].y * Math.cos(a) + fr.binormals[i].y * Math.sin(a)) * r, q.z + (fr.normals[i].z * Math.cos(a) + fr.binormals[i].z * Math.sin(a)) * r); } } p.needsUpdate = true; tube.geometry.computeVertexNormals(); }
   const port = () => one('port', () => litProp(luerPort()));
-  // A soft ring under the fingertips that swells with each beat.
-  const ring = () => one('ring', () => { const o = new THREE.Mesh(new THREE.RingGeometry(0.010, 0.0135, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); o.renderOrder = 9; o.visible = false; scene.add(o); return o; });
+  const ring = () => one('ring', () => { const o = THINGS.ring(); scene.add(o); return o; });
   // A tourniquet high on a limb.
   // A strip pulled tight round a sleeve or a trouser leg: it follows the cloth as it is now, pressed in a little.
   function snug(bone, child, u, width) {
@@ -127,5 +125,14 @@ export function makeProps(stage) {
   // the elastic band above his elbow while a vein is found
   function ivBand() { const w = new THREE.Mesh(snug('upperarm_l', 'lowerarm_l', 0.66, 0.024).g, cloth(0x2f5f86, { whose: undefined, side: THREE.DoubleSide, wscale: 14 })); scene.add(w); return fix(w, 'upperarm_l'); }
   function band(bone, side) { const s = side.toLowerCase(), S = snug(`${bone}_${s}`, `${bone === 'thigh' ? 'calf' : 'lowerarm'}_${s}`, bone === 'thigh' ? 0.30 : 0.34, 0.038), G = new THREE.Group(), w = new THREE.Mesh(S.g, cloth(0x1d1f1e, { whose: undefined, side: THREE.DoubleSide, wscale: 10 })), rod = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.10, 4, 10), MAT.polymer(0x141516)); openShade(rod.geometry); rod.quaternion.setFromUnitVectors(UP, S.U.clone().cross(S.ax)); rod.position.copy(S.c).addScaledVector(S.U, S.top + 0.010); G.add(w, rod); scene.add(G); return fix(G, `${bone}_${s}`); }
-  return { ...P, seal, wrap, fix, pad, cover, heat, litter, strapOver, stethTube, port, ring, band, ivBand, LIFT };
+  // One of everything that can come out of the bag, to be drawn once while the lane loads (stage.js warm). undo takes the ones that sit on him off again.
+  function everything() {
+    const show = [P.gauze(), P.wipe(), P.sealInHand(), P.shears(), P.needle(14), P.needle(10), P.stethHead(), P.oximeter(), P.syringe(), P.ivCath(), P.ioDriver(), P.penlight(), P.pills(), P.dressing(), P.card(), port()], s = seal(him.pins.wound1), w = wrap('l'), b = [ivBand(), band('upperarm', 'L')], p = pad(), c = cover(), g = litter(), t = strapOver(0); w.on(1); ring();
+    return { show, undo() { s.remove(); w.mesh.removeFromParent(); delete him.meshes[w.mesh.name]; for (const o of [...b, p.mesh, c.mesh, g, t.mesh].filter(Boolean)) { fixed.delete(o); o.removeFromParent(); } over = null; } };
+  }
+  // Things taken off him again after Show me: they no longer hold the blanket up.
+  const forget = (o) => { fixed.delete(o); for (const [k, m] of Object.entries(him.meshes)) if (m === o) delete him.meshes[k]; };
+  // The aid bag's things as pictures for the coach's tray: [model, how it is turned (radians)].
+  const kit = () => ({ gauze: [P.gauze(), [0, 0.5, 0]], seal: [P.sealInHand(), [-0.55, 0, 0.18]], dressing: [P.dressing(), [0, 0.6, 0]], needle: [P.needle(14), [0.2, 0.5, 1.35]], cath: [P.ivCath(), [0.2, 0.5, 1.35]], io: [P.ioDriver(), [0.3, 0.6, 1.2]], wipe: [P.wipe(), [0, 0.6, 0]], syringe: [P.syringe(), [0.2, 0.4, 1.3]], pills: [P.pills(), [0, 0.5, 0]], steth: [P.stethHead(), [0.5, 0.4, 0]], ox: [P.oximeter(), [0.2, 0.7, 0]], shears: [P.shears(), [-0.6, 0.2, 0.4]], penlight: [P.penlight(), [0.2, 0.4, 1.3]] });
+  return { ...P, everything, forget, kit, seal, wrap, fix, pad, cover, heat, litter, strapOver, stethTube, port, ring, band, ivBand, LIFT };
 }

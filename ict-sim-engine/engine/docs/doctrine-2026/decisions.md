@@ -695,6 +695,42 @@ How the simulator stands in for the real skill. None is doctrine; Sam reviews th
 - **No step depends on sound.** Anything the medic must hear is also shown in words or in the picture; the rest (distant shells, wind, a drone) is background.
 - **The armor stays off** once it is opened. The lane does not ask the medic to put it back on; the review adds what TCCC §7b wants.
 
+## D41 — Trauma lane 1: Instruction and Evaluation (2026-12-25; Sam asked for the two modes and chose the look question by question, then delegated the rest: "Use your recommendations for everything moving forward")
+Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes live before then (D37 stands).
+- **The lane has two modes, like the ICTs.** Instruction coaches the medic through nine stages. Evaluation is the lane as D37 to D40 describe it: same casualty, rules, scoring and records.
+- **For Instruction only, this replaces** "the clock starts at Begin" and "every run ends in a practice GO or NO-GO" (D37), and "nobody tells the medic what comes next" (D38).
+- **Instruction is not timed or graded.** Mistakes are stopped before they happen, explained, and done again. Nothing is counted. The 7 and 30 minute limits are named in Instruction because they are on the grade sheet; the 3 minute needle limit still is not (D38).
+- **Coaching.** Hands-on steps are told and shown (a ring and an arrow; Show me plays the movement once). Real decisions are asked as questions. The reason and its source come after the step is right.
+- **His body waits in Instruction.** His condition holds still while the medic reads, and moves ahead only at the two film cuts in stage 6 [SIM].
+- **A medic who does what Instruction teaches misses no step in Evaluation.** `tests/trauma_coach_ui.py` scores the coached run by Evaluation's rules, leaving out the codes that only measure time.
+- **Saved record:** one new synced event, `lane.coached`, for each finished stage (`session, lane, kind, v, stage, finished`). A medic can start Instruction again at any stage reached.
+- **"What you practice" on the start page lists the four parts of the lane** (2026-12-25; Sam asked for the TCCC phases and approved the wording): Care under fire, Tactical field care, Detailed physical exam, Tactical evacuation care, each with one line on what the medic does.
+  Names match DA 7742 steps 8 to 11, the Practice lanes card and the review. The exam is a part of the grade sheet, not a TCCC phase. The nine Instruction stages keep their names and numbers.
+- **Evaluation's controls changed, not its rules:** press any part of him to see what can be done there, or use the six menus, which now start closed.
+- **For Sam to decide:** (1) heat and wrap come in the last stage here, though TCCC §7a says early; the coach says so in stage 2. (2) Urgent Surgical for line 3 is the lane's own category; no source in hand names one for this casualty (NEED SOURCE).
+
+## D42 — Medical lane 1: sick call after hours (2026-12-25; Sam asked for it "from start to finish", following the same principles as the trauma lane; choices delegated as in D38 and D41)
+Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes live before then; both kinds of lane go live together (D37). Content: `content/medical-lane-01.md`, `-physiology.md`, `-scoring.md`.
+- **The patient.** A Soldier walks into the aid station after hours with an itchy rash and asks for Benadryl. It is a severe allergic reaction to a bee sting. The trap is to treat it as simple hives. Picked because it uses every line of DA 7741 and every treatment is inside the medic's scope with a source in hand.
+- **Same frame as trauma lane 1** (D37 to D41): one start page, Instruction with a coach, Evaluation with the clock, one review, the same `lane.*` events with `kind: 'medical'`. The two lanes now share one player, screen and coach (`src/lane/`).
+- **What fails a run:** only the sheet's critical criteria, 11a to 11h. Every other miss is counted and explained. The 85% line and rating bands are not used (D39).
+- **Not one of the 32 stand-alone tasks.** It is an original practice scenario, like trauma lane 1 (D10, D38).
+- **How 11e, 11f, 11g and 11h are read here.** 11e: his breathing never checked at all, neither counted nor listened to; listening without a count is a missed step, not critical. 11f: epinephrine never given in the outer thigh, or given after he is already in shock. 11g: two or more history or exam steps before airway, breathing (a count, or listening to his chest) and circulation (a pulse, or his skin) were checked and epinephrine and oxygen were on board. 11h: sending him away, having him stand or walk, an injector into a hand, foot, buttock or neck, or diphenhydramine by mouth before any injector. The label names hands, feet, fingers, toes, buttocks and veins; the neck is our own reading of "not into a vein".
+- **Second dose at 5 minutes, by design.** He is better after the first dose, not well. The label (3/2026) allows a second from 5 minutes; ADTMC p. 216 says 10. The label is newer and more specific, but D0 gives a label no rank, so this is Sam's to confirm. Three injectors are on the tray. A third correct dose is noted, never counted: the label wants a provider there for more than two.
+- **The injector is the 3/2026 one:** twist the cap off, hold 3 seconds, rub 10 seconds. The coach and the review say that older EpiPens pull straight off and other brands are held longer: read yours first. It is drawn without a name or logo, but its colors resemble an EpiPen.
+- **Allergies are asked before any medicine** (D25). Epinephrine given without asking is counted, never critical.
+- **IV line and diphenhydramine after epinephrine are counted** as protocol lines (ADTMC D-1, pp. 202 and 216), on the provider's word. Diphenhydramine is not asked for once he is in shock. The 10 minute push is shortened to 10 seconds [SIM], and the lane says so.
+- **The sting is on his right forearm; the IV goes in the left.** No source in hand covers a line in a stung arm. The snakebite guideline uses a limb that was not bitten (JTS CPG 81 p. 16), so the lane shows a clean arm.
+- **Going flat only because he was put on the litter** does not count as treating for shock (7g). The medic has to lay him down.
+- **Blanket, stinger, cold pack and albuterol are noted, never counted.**
+- **Clocks:** 5 minutes to call the ambulance and 15 minutes to handoff are counted; only never calling within 15 minutes is critical (11a). The ambulance comes 6 minutes after the call [SDV]. At 20 minutes the on-call provider walks in, takes over, and the run ends there and is scored as it stands.
+- **He gets worse without epinephrine:** shock at 8 minutes, confused at 12 [MA]. After the right dose he improves; nothing wrong ever helps him. He does not stop breathing and does not die in this lane.
+- **Instruction holds his condition still while the medic reads** and moves ahead at two film cuts: five minutes after the shot, and three minutes after the second one [SIM].
+- **Voices** [SDV]: his friend, the ambulance desk, the on-call provider and the crew. The desk and the provider never say whether the call was right.
+- **ADTMC pages K-7 and D-1 are cited, not shown.** Showing them would publish two more pages (D28).
+- **Filling the mask's bag before it goes on him** is our own teaching choice; no source in hand says it (NEED SOURCE).
+- **For Sam to decide:** (1) second dose at 5 or 10 minutes. New evidence: JTS CPG 81 (Snakebite, 26 Apr 2026) p. 11 repeats epinephrine every 5 minutes for a severe reaction to antivenom. (2) How much IV fluid in shock: ADTMC says keep-open rate. The same CPG page gives 10 to 20 mL/kg (1 to 2 liters) after the first dose. Both are written for antivenom reactions, not stings, so the lane does not use the amount unless you say so. (3) Raising his legs is not asked for; no Army source in hand. (4) Flat, or leaning back if he cannot breathe lying down: the TE&O says supine "unless contraindicated" and does not say what counts. (5) The 8 minute mark for shock is our timing.
+
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +
   CMC Modules 10–11.

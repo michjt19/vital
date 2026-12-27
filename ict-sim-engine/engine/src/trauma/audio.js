@@ -26,6 +26,7 @@ export function createSound({ on = true } = {}) {
     shot(near = 1, at = 0) { puff([[0.002, 0.78 * near], [0.03, 0.35 * near], [0.16, 0.06 * near], [0.5, 0]], [F('lowpass', near > 0.6 ? 5200 : near > 0.2 ? 2600 : 900)], at); thump(150, 42, 0.16, 0.55 * near, at); puff([[0.05, 0], [0.12, 0.10 * near], [0.9, 0]], [F('lowpass', 700)], at + 0.05); },
     burst(n = 3, near = 1) { for (let i = 0; i < n; i++) S.shot(near, i * 0.105 + Math.random() * 0.012); },
     shell() { const v = 0.10 + Math.random() * 0.16; puff([[0.03, v], [0.25, v * 0.6], [1.9, 0]], [F('lowpass', 95 + Math.random() * 60)]); thump(58, 26, 0.9, v); puff([[0.02, v * 0.9], [0.18, v * 0.5], [1.3, 0]], [F('lowpass', 420), F('highpass', 160)]); }, // the last part is what a laptop or phone speaker can play
+    near() { puff([[0.012, 0.62], [0.10, 0.42], [0.55, 0.13], [2.6, 0]], [F('lowpass', 240)]); thump(74, 24, 1.1, 0.75); puff([[0.02, 0.26], [0.25, 0.12], [1.5, 0]], [F('lowpass', 900), F('highpass', 170)]); puff(Array.from({ length: 22 }, (_, i) => [0.35 + i * 0.06, i % 3 ? 0.012 : 0.05]).concat([[1.8, 0]]), [F('bandpass', 2300, 0.7)]); }, // one lands close: the last part is dirt trickling off the roof
     strap: () => puff(Array.from({ length: 16 }, (_, i) => [0.015 + i * 0.022, i % 2 ? 0.05 : 0.22]).concat([[0.42, 0]]), [F('bandpass', 2600, 0.6)]), // hook and loop
     cloth: (v = 0.10) => puff([[0.04, v], [0.16, v * 0.5], [0.30, 0]], [F('bandpass', 1700, 0.5)]),
     snip: () => { puff([[0.004, 0.20], [0.03, 0]], [F('highpass', 3200)]); puff([[0.02, 0.10], [0.07, 0]], [F('bandpass', 2100)], 0.05); },
@@ -35,6 +36,7 @@ export function createSound({ on = true } = {}) {
     hiss: (sec = 2.4) => puff([[0.05, 0.12], [sec * 0.4, 0.085], [sec, 0]], [F('highpass', 3600)]),
     blanket: () => puff(Array.from({ length: 9 }, (_, i) => [0.03 + i * 0.06, 0.05 + Math.random() * 0.10]).concat([[0.62, 0]]), [F('highpass', 2600)]),
     beat: (strong) => { const v = strong ? 0.42 : 0.11; thump(62, 40, 0.10, v); thump(330, 210, 0.07, v * 0.34); }, // the second part is for small speakers
+    radio: () => { puff([[0.004, 0.10], [0.05, 0.05], [0.11, 0]], [F('bandpass', 1900, 1.4)]); puff([[0.05, 0.022], [1.5, 0.016], [1.7, 0]], [F('bandpass', 1500, 0.9)], 0.10); }, // a radio keyed, and its hiss
     metal: () => { thump(1900, 1500, 0.10, 0.05); thump(2700, 2400, 0.07, 0.03); },
   };
   // Called every frame. breath = his place in the breath (0 to 1; breathing in up to 0.42); rate and effort shape what is heard.

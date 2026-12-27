@@ -5,6 +5,7 @@
 //   u open       a wound is open, he is not held and not in tension
 //   h hold       exactly one wound sealed, at most 120 s in the whole run
 //   x sealed     both sealed; from 300 (tension) it runs on except in a burp pause, a correct needle, or after relief
+// Instruction (D41) holds all three still while the medic reads and works: a { type: 'coach', still } entry in the log. An Evaluation log never has one.
 import { VITALS, WORDS, SPEECH, EASIER, EASED_SPEECH, TIMES, RELIEF, PAIN, GEOMETRY, KETAMINES, COUNT_EPS, CARE_STARTS } from './content.js';
 
 const EPS = 1e-9;
@@ -35,6 +36,7 @@ export function needleFaults(a) {
 const sealedCount = (s) => (s.seals[1] ? 1 : 0) + (s.seals[2] ? 1 : 0);
 function rates(s) {
   const n = sealedCount(s), relieved = !!s.relief, tension = s.x >= TIMES.tension - EPS && !relieved;
+  if (s.still) return { h: 0, u: 0, x: 0, tension };
   const holding = s.care && n === 1 && !tension && s.h < TIMES.hold - EPS;
   const u = s.care && n < 2 && !tension && !holding && s.u < TIMES.openO2 - EPS;
   const paused = s.t < s.burpUntil - EPS || !!s.needle?.good;
@@ -85,7 +87,7 @@ function row(s) {
 
 // ---------- walking the log ----------
 function start() {
-  return { t: 0, care: false, seals: { 1: false, 2: false }, u: 0, h: 0, x: 0, burpUntil: 0, burpUsed: false, set: null, bothSince: null,
+  return { t: 0, care: false, still: false, seals: { 1: false, 2: false }, u: 0, h: 0, x: 0, burpUntil: 0, burpUsed: false, set: null, bothSince: null,
     relief: null, revertAt: null, needle: null, lastFail: null, breath: 0, pulse: 0, tensionAt: null, shockAt: null };
 }
 function move(s, dt, r) { s.t = tidy(s.t + dt); s.u = tidy(s.u + r.u * dt); s.h = tidy(s.h + r.h * dt); s.x = tidy(s.x + r.x * dt); }
@@ -128,7 +130,8 @@ function setSeal(s, wound, working) {
 
 function event(s, e) {
   if (CARE_STARTS.includes(e.type)) s.care = true; // before the event acts on him
-  if (e.type === 'seal') setSeal(s, e.wound, sealWorking(e));
+  if (e.type === 'coach') s.still = !!e.still;
+  else if (e.type === 'seal') setSeal(s, e.wound, sealWorking(e));
   else if (e.type === 'sealOff') setSeal(s, e.wound, false);
   else if (e.type === 'burp') burpPause(s);
   else if (e.type === 'needleHub') {

@@ -5,67 +5,8 @@
 # Needs the test build with the lane switched on:  VITAL_LANES=1 VITAL_ALL_TASKS=1 npm run build   (writes dist-test/)
 # Run from repo root:  python ict-sim-engine/tests/trauma_lane_ui.py [run|early|hands|keys]   (no word = all). LANE_SHOTS=<dir> also saves pictures.
 # The page clock runs faster than real time, and at() moves the run clock forward between steps; the rules only ever see run time.
-import json, os, sys, time, pathlib, threading, http.server, functools
-HERE = pathlib.Path(__file__).resolve().parent; DIST = HERE.parent / 'engine/dist-test'
-os.environ.setdefault('ICT_URL', (DIST / 'ict_sim_engine.html').as_uri())
-from playwright.sync_api import sync_playwright
-sys.path.insert(0, str(HERE))
-from eng_common import login_stub, skip_onb, ARGS, ONBOARDED_ROWS
-
-SHOTS, SPEED, PART = os.environ.get('LANE_SHOTS'), 4, (sys.argv[1] if len(sys.argv) > 1 else '')
-class Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *a): pass
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(DIST))); threading.Thread(target=srv.serve_forever, daemon=True).start()
-HOST = f'http://127.0.0.1:{srv.server_address[1]}'
-FAST = '(()=>{const K=%s,p=performance.now.bind(performance),t0=p(),f=()=>t0+(p()-t0)*K;performance.now=f;const r=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=(c)=>r(()=>c(f()))})()' % SPEED
-LANE = 'window.__ICT.traumaLane'
-fails = []; T0 = time.time()
-def check(name, cond, extra=''):
-    print(('PASS ' if cond else 'FAIL ') + name + (f'  [{extra}]' if extra and not cond else ''), flush=True)
-    if not cond: fails.append(name)
-
-class Run:
-    def __init__(s, b, size=(1280, 720)):
-        s.ctx = b.new_context(viewport={'width': size[0], 'height': size[1]}, reduced_motion='reduce'); s.ctx.set_default_timeout(8000); login_stub(s.ctx)
-        s.ctx.route('**/rest/v1/**', lambda r: r.fulfill(status=204, body='') if r.request.method != 'GET' else r.fulfill(status=200, content_type='application/json', body=ONBOARDED_ROWS if 'training_events' in r.request.url else '[]'))
-        s.ctx.add_init_script(FAST); s.pg = s.ctx.new_page(); skip_onb(s.pg, 'light'); s.errs = []; s.seen = []
-        s.pg.on('pageerror', lambda e: s.errs.append(str(e))); s.pg.on('console', lambda m: s.errs.append(m.text) if m.type == 'error' else None); s.pg.on('request', lambda r: s.seen.append(r.url))
-        s.pg.goto(HOST + '/ict_sim_engine.html#lane-trauma'); s.pg.wait_for_selector('#lane', timeout=20000)
-        s.pg.wait_for_function("()=>{const b=document.querySelector('[data-tl=begin],[data-tl=retry]');return b&&!b.disabled}", timeout=90000)
-        if s.pg.locator('[data-tl=retry]').count(): raise SystemExit('the lane did not load: ' + ' | '.join(s.errs))
-    def js(s, x): return s.pg.evaluate(x.replace('LANE', LANE + '.lane'))
-    def begin(s): s.pg.click('[data-tl=begin]'); s.pg.wait_for_selector('#tlDock [data-use]')
-    def at(s, t): s.js(f'(()=>{{LANE.t=Math.max(LANE.t,{t});}})()')
-    def shot(s, n):
-        if SHOTS: s.pg.screenshot(path=os.path.join(SHOTS, n + '.png'))
-    def put_down(s): s.pg.wait_for_function(f"()=>!{LANE}.lane||{LANE}.lane.over||(!{LANE}.lane.act&&!{LANE}.lane.busy)", timeout=12000)
-    def idle(s): s.pg.wait_for_function(f"()=>!{LANE}.lane||{LANE}.lane.over||!{LANE}.lane.busy", timeout=40000)
-    # choose something from the row at the bottom, opening its tab first
-    def use(s, id, *steps, stay=False):
-        if os.environ.get('LANE_TRACE'): print(f'{time.time() - T0:6.1f} {id}', flush=True)
-        if s.pg.locator('#tlDock [data-tl=put]').count(): s.pg.click('#tlDock [data-tl=put]')
-        s.pg.wait_for_selector('#tlDock [data-use]')
-        for t in s.pg.locator('#tlDock [data-tab]').evaluate_all('l=>l.map(x=>x.dataset.tab)'):
-            if s.pg.locator(f'#tlDock [data-use="{id}"]').count(): break
-            s.pg.click(f'#tlDock [data-tab="{t}"]')
-        s.pg.click(f'#tlDock [data-use="{id}"]')
-        for x in steps: s.step(x)
-        if not stay: s.put_down()
-    # '#id' presses a choice; {..} fills in a form; anything else is the start of a button's name
-    def step(s, x):
-        if isinstance(x, dict):
-            s.pg.wait_for_selector('#tlSheet form', timeout=40000)
-            for k, v in x.items():
-                q = f'#tlSheet [data-f="{k}"]'
-                if isinstance(v, list): [s.pg.check(f'{q}[value="{i}"]') for i in v]
-                elif s.pg.locator(q).evaluate('e=>e.tagName') == 'SELECT': s.pg.select_option(q, v)
-                else: s.pg.fill(q, str(v))
-            s.pg.click('#tlSheet [data-send]')
-        elif x[0] == '#': s.pg.click(f'#tlDock [data-chip="{x[1:]}"]:not([disabled])')
-        else:
-            if not s.pg.locator('#tlDock [data-spot]').count(): s.pg.click('#tlDock [data-tl=buttons]')
-            q = f'#tlDock [data-spot][data-name="{x}"]:not([disabled])'; s.pg.click(q if s.pg.locator(q).count() else f'#tlDock [data-spot][data-name^="{x}"]:not([disabled])', timeout=20000); s.idle()
-    def events(s): return s.pg.evaluate("()=>JSON.parse(localStorage.getItem('ictse.events.v1')||'{}').events||[]")
+from lane_common import *
+from lane_common import Run, check, fails
 
 RIBS, BACK = 'left ribs', 'left side of the back'
 def count(r, sec=30, what='count'): r.use(what, f'#{sec}', stay=True); r.pg.wait_for_timeout(120); r.js(f'(()=>{{LANE.t+={sec}-1;}})()'); r.step({'n': 8}); r.put_down()
@@ -176,45 +117,22 @@ def by_hand(r):
     seal_by_hand(r, 2, 'wound2'); r.use('back', stay=True); still(r); pull(r, 0, 260); r.put_down()
     r.use('wrists', stay=True); still(r); drag(r, [pt(r, body('forearm', 'L', 0.93))] * 2, hold=1100); check('mouse: hold a wrist to feel the pulse', has(r, 'wrist', "e.side==='L'"))
     r.use('lock', stay=True); still(r); c = pt(r, body('forearm', 'L', 0.05)); drag(r, [(c[0] + 26 * (-1) ** i, c[1]) for i in range(16)]); still(r); s0 = pt(r, body('upperarm', 'L', 0.75)); d = ((s0[0] - c[0]), (s0[1] - c[1])); n = (d[0] ** 2 + d[1] ** 2) ** .5; drag(r, [c, (c[0] + d[0] / n * 230, c[1] + d[1] / n * 230)]); still(r); drag(r, [pt(r, body('forearm', 'L', 0.1))] * 2, hold=900); r.put_down() if r.js("LANE.flags.access==='IV'") else None; check('mouse: saline lock scrubbed, slid in, flushed', r.js("LANE.flags.access==='IV'"), r.js('LANE.act?.how?.()')); r.shot('33-lock')
-    r.at(640); r.use('burp', stay=True); still(r); c = pt(r, "W('wound1')"); e = px(r, 'wound1', 0.055); drag(r, [(c[0], c[1] - e), (c[0], c[1] - e - 120)], hold=600); check('mouse: seal edge lifted, held and pressed back', has(r, 'burp'))
+    r.at(720); r.use('burp', stay=True); still(r); c = pt(r, "W('wound1')"); e = px(r, 'wound1', 0.055); drag(r, [(c[0], c[1] - e), (c[0], c[1] - e - 120)], hold=600); check('mouse: seal edge lifted, held and pressed back', has(r, 'burp'))
     r.use('clean', '#side', stay=True); still(r); c = pt(r, "W('AAL5')"); drag(r, [(c[0] + 30 * (-1) ** i, c[1]) for i in range(16)]); r.put_down(); check('mouse: needle site scrubbed', has(r, 'cleanSite', "e.site==='AAL5'"), r.js("LANE.state.log.filter(e=>e.type==='cleanSite')"))
     r.use('needle', '#g14', '#side', stay=True); still(r); c = pt(r, "W('AAL5')"); drag(r, [(c[0] - 40, c[1]), c, (c[0] + 40, c[1])]); r.step('#needle'); drag(r, [c, c]); still(r)
     drag(r, [(640, 300), (533, 364)]); r.step('#push'); drag(r, [(640, 260), (640, 470)], steps=20); check('mouse: needle set, tilted straight, pushed to the hub', has(r, 'needleHub', 'e.straight&&e.result.placed'), r.js("LANE.state.log.filter(e=>e.type==='needleHub')")); r.shot('34-needle')
-    r.pg.wait_for_timeout(1700); g = r.js("(()=>{const L=LANE,g=L.props.needle(14),q=new L.stage.THREE.Vector3(0,0.055,0).applyQuaternion(g.quaternion).add(g.position),s=L.stage.onScreen(q),b=L.stage.canvasBox();return [s.x+b.left,s.y+b.top]})()"); drag(r, [g, (g[0], g[1] - 180)]); r.put_down(); check('mouse: needle pulled by its end, catheter stays', has(r, 'needleOut', 'e.catheterLeft&&e.result.worked'), r.js("LANE.state.log.filter(e=>e.type==='needleOut')"))
+    r.pg.wait_for_timeout(1700); g = r.js("(()=>{const L=LANE,g=L.props.needle(14),q=new L.stage.THREE.Vector3(0,0.055,0).applyQuaternion(g.quaternion).add(g.position),s=L.stage.onScreen(q),b=L.stage.canvasBox();return [s.x+b.left,s.y+b.top]})()"); drag(r, [g, (g[0], g[1] - 180)]); r.put_down(); check('mouse: needle pulled by its end, catheter stays', has(r, 'needleOut', 'e.catheterLeft&&e.result.worked'), r.js("LANE.state.log.filter(e=>e.type.startsWith('needle')||e.type==='burp')"))
     r.use('dress', '#armL', stay=True); still(r); c = pt(r, "L.him.joint('lowerarm_l').lerp(L.him.joint('hand_l'),0.42)"); drag(r, ring(c, 70) * 4, steps=3); check('mouse: dressing wrapped on by drawing circles', has(r, 'dress'))
 _step = Run.step
 Run.step = lambda s, x: every(s) if x == ['*'] else _step(s, x)
 
 def by_keys(r):  # Tab, arrows, Enter and Escape only
-    press, js = r.pg.keyboard.press, r.pg.evaluate; lost = []; far = 0
-    here = lambda t: js("(t)=>{const a=document.activeElement;return a!==document.body&&a.innerText.trim().startsWith(t)}", t)
-    def go(t):
-        nonlocal far
-        if js("()=>document.activeElement===document.body"): lost.append(t)
-        for i in range(60):
-            if here(t): far = max(far, i); return
-            press('Tab')
-        raise RuntimeError(f'cannot reach "{t}" with Tab')
-    def settle(): r.pg.wait_for_timeout(200); r.idle(); r.pg.wait_for_timeout(150)
-    def act(tab, label, chips=(), spots=(), put=False):
-        for _ in range(16):
-            if js("()=>document.activeElement.getAttribute('role')==='tab'"): break
-            press('Shift+Tab')
-        for _ in range(8):
-            if here(tab): break
-            press('ArrowRight')
-        go(label); press('Enter'); r.pg.wait_for_timeout(500)
-        for c in chips: go(c); press('Enter'); settle()
-        if spots and not r.pg.locator('[data-spot]').count(): go('Use buttons'); press('Enter'); r.pg.wait_for_timeout(150)
-        for x in spots: go(x); press('Enter'); settle()
-        if put: press('Escape')
-        r.put_down(); r.pg.wait_for_timeout(200)
-        if js("()=>document.activeElement===document.body"): lost.append(label + ' (after)')
-    check('keys: Begin has the focus when the lane is ready', here('Begin')); press('Enter'); r.pg.wait_for_selector('#tlDock [data-use]'); r.pg.wait_for_timeout(200); check('keys: then the first thing to do has it', here('Return fire'))
+    k = Keys(r); press, here, go, act = k.press, k.here, k.go, k.act
+    check('keys: Start Instruction has the focus when the lane is ready', here('Start Instruction')); go('Start Evaluation'); press('Enter'); r.pg.wait_for_timeout(300); go('Begin'); press('Enter'); r.pg.wait_for_selector('#tlDock [data-tab]'); r.pg.wait_for_timeout(200); check('keys: then the first menu has it', here('Hands'))
     act('Hands', 'Return fire', spots=['Lean out'] * 5, put=True); act('Talk', 'Call to him', ['Shoot back']); act('Talk', 'Direct the security', ['You two']); act('Move', 'Move up'); r.pg.wait_for_timeout(600)
     n = r.js("LANE.flags.approached"); check('keys: shot back, called, set security, moved up', bool(n)); act('Hands', 'Look over his arms', spots=names_after(r), put=True)
     act('Move', 'Drag him', spots=['Pull'] * 8); check('keys: dragged to cover', bool(r.js("LANE.flags.cover")))
-    check('keys: the focus never drops off the page', not lost, lost); check('keys: nothing is more than 20 Tabs away', far <= 20, far)
+    check('keys: the focus never drops off the page', not k.lost, k.lost); check('keys: nothing is more than 20 Tabs away', k.far <= 20, k.far)
 def names_after(r): return ['Left arm', 'Right arm', 'Left leg', 'Right leg']
 
 with sync_playwright() as p:

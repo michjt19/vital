@@ -20,7 +20,7 @@ const FONT_CSS = FACES.map(({ file, family, weight, style }) => {
 
 const PORT = Number(process.env.VITAL_PORT) || 3400;
 
-// Same build-time values as build.mjs, so sign-in and local previews work here too.
+// Same build-time values as build.mjs. With no VITAL_ switch set, this server shows what the live site shows.
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
@@ -70,6 +70,7 @@ const ctx = await context({
   legalComments: 'none',
   define: {
     '__ALL_TASKS__': JSON.stringify(ALL_TASKS),
+    '__APP_VERSION__': JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version),
     '__PREVIEW__': JSON.stringify(PREVIEW),
     '__LANES_V2__': JSON.stringify(LANES_V2),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),

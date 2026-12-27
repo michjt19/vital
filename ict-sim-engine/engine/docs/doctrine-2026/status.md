@@ -2,6 +2,31 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-26: Everything merged to `master`; both practice lanes still switched off (NOT live)
+
+- Sam asked for one copy: the trauma lane coach (D41) and medical lane 1 (D42) are now on `master` with the live pages. `trauma-lane-coach` is gone.
+- **The lanes stay behind `VITAL_LANES`.** Merging is not approval: D41 and D42 still wait for Sam to play them, and both kinds of lane go live together (D37).
+- **Public with this merge, although the lanes are off:** their code, notes and tests on GitHub, and some of their text inside the live page file. Nobody can open a lane on the live site.
+- `.claude/launch.json` now has `vital` (port 3400, no switches, shows what the live site shows) and `lanes-not-live` (port 3401, the lanes switched on, for playing them). These replace `vital-preview` and `vital-lanes`.
+
+## 2026-12-25: Medical lane 1 built, waiting for Sam to play it (NOT live)
+
+- New: a first-person lane in the battalion aid station on the DA 7741 structure. A Soldier with an itchy rash turns out to have a severe allergic reaction. Instruction has eight stages with a coach; Evaluation runs on the clock (D42, needs Sam's sign-off). Nothing in it is marked verified.
+- The player, screen and coach are now shared by both lanes (`src/lane/`). The trauma lane's rules, words and records did not change.
+- Tests: `tests/medical_coach_ui.py`, `tests/medical_lane_ui.py`, `tests/medical_unit.mjs`; `tests/lane_coach.py` and `tests/lane_common.py` are shared with the trauma tests.
+- Reviewed by the medic trainer, the compliance reviewer and the consistency auditor; their fixes are in.
+- For Sam to decide: the five points at the end of D42.
+- With the switch off nobody can open either lane, but some of their text is still packed in the page file. It matters only if this branch is merged before Sam approves.
+- On branch `trauma-lane-coach`, on this computer only. Still behind `VITAL_LANES`.
+
+## 2026-12-25: Trauma lane 1 has Instruction and Evaluation, waiting for Sam to play it (NOT live)
+
+- Instruction is new: a coach takes the medic through nine stages, first shot to handoff, with no score and no clock (D41, needs Sam's sign-off). Evaluation keeps its rules, scoring and records; its menus are simpler.
+- The look was redone: film colors, dust, smoke, near hits that shake the picture, new gloves, camera cuts.
+- Tests: `tests/trauma_coach_ui.py` (whole lane by buttons and by mouse, Show me, mistakes, phone, keyboard only, every starting stage), `tests/trauma_lane_ui.py`, and the `trauma_*` unit tests.
+- Reviewed by the compliance reviewer and the consistency auditor; their fixes are in.
+- On branch `trauma-lane-coach`, on this computer only. Still behind `VITAL_LANES`.
+
 ## 2026-12-24: Practice lanes page and trauma lane 1 built, waiting for Sam to play it (NOT live)
 
 - Built behind a switch (`VITAL_LANES=1`), off in the live build: the new Practice lanes page (D37) and trauma lane 1, a trench assault casualty from first shot

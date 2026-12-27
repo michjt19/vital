@@ -1,6 +1,6 @@
 // exam.js — head-to-toe by hand: look, feel, penlight, move and feeling, foot pulses. Each thing checked is passed on by its own id
 // (content.js EXAM_POINTS). Pressing and holding on a part checks what can be checked there in that way, one after another.
-import { rub, hold, lay, NAMES, V3, UP, aim, FINE, atChin, faceView } from './common.js';
+import { rub, hold, lay, NAMES, V3, UP, aim, FINE, atChin, faceView, legsView, handsView, reachable } from './common.js';
 import { wristSpot } from './circulation.js';
 
 const EACH = 0.9; // [SIM] seconds a look or a test takes
@@ -19,7 +19,7 @@ for (const s of ['L', 'R']) { FEEL[`armFeel${s}`] = limb('arm', s, [['upperarm',
 const BACK = { backFeel: { of: ['back0', 'back1', 'seat'], need: 3, go: [['torso', 'L', 0.75, 150], ['torso', 'L', 0.35, 150], ['torso', 'L', 0.03, 150]] } };
 
 function exam(L) {
-  const rolled = () => !!L.flags.rolled, doneAt = {}; let mode = 'look', area = 'top', busy = null; const pen = L.props.penlight();
+  const rolled = () => !!L.flags.rolled, doneAt = { ...L.kept?.doneAt }; let mode = L.kept?.mode || 'look', area = L.kept?.area || 'top', busy = null; const pen = L.props.penlight();
   const check = (id) => { if (doneAt[id]) return; doneAt[id] = L.t; const r = L.act({ type: 'exam', check: id }).finding; L.note(`${NAME[id]}: ${r.value[0].toLowerCase()}${r.value.slice(1)}`); };
   const run = async (list) => { for (const id of list) { await L.wait(EACH); check(id); } };
   const eyes = (s) => L.him.face('eye' + s);
@@ -36,17 +36,23 @@ function exam(L) {
   const show = (P) => { if (P.eye) { const e = eyes(P.eye), k = Math.sin(L.t * 3) * 0.03; pen.visible = true; if (!pen.parent) L.stage.scene.add(pen); const p = e.point.clone().addScaledVector(e.normal, 0.10).add(V3(k, 0, 0)); pen.position.copy(p); pen.quaternion.setFromUnitVectors(UP, e.normal.clone().addScaledVector(V3(0, 0, -1), 0.5).normalize()); L.med.to('r', p.clone().addScaledVector(e.normal, 0.06), e.normal, aim(L, p, e.normal, 'r', FINE), { how: 'fine', quick: 22 }); return; } if (mode === 'look' && P.h.part === 'head') { atChin(L); return; } if (mode === 'look') { L.med.to('r', P.h.point, P.h.normal, aim(L, P.h.point, P.h.normal), { how: 'tips', quick: 16 }); return; } lay(L, P.h, mode === 'pulse' ? 'two' : 'grip', { quick: 18 }); };
   const go = (P) => { busy = P.key; if (P.say && !doneAt[P.ids[0]]) L.tell('me', P.say); let i = 0, t = L.t; P.tick = () => { show(P); if (i < P.ids.length && L.t - t >= EACH) { check(P.ids[i++]); t = L.t; if (P.say && i === P.ids.length) L.tell('him', 'Yeah.'); } }; return P; };
   let now = null, sweep = null; const end = () => { now = null; busy = null; pen.visible = false; L.med.away('r'); };
-  const feeling = () => (sweep && sweep.back === rolled() ? sweep : (sweep = { back: rolled(), ...rub(L, { places: rolled() ? BACK : FEEL, how: 'flat', name: (id) => `Feel: ${NAME[id].replace(', feel', '').toLowerCase()}`, found: check }) }));
+  const feeling = () => (sweep && sweep.back === rolled() ? sweep : (sweep = { back: rolled(), ...rub(L, { kept: L.kept?.back === rolled() ? L.kept?.feel : null, places: rolled() ? BACK : FEEL, how: 'flat', name: (id) => `Feel: ${NAME[id].replace(', feel', '').toLowerCase()}`, found: check }) }));
   const HOW = { look: 'Press and hold on a part to look it over.', feel: 'Run your hand over a part, all the way along.', light: 'Press on an eye and hold to shine the light.', move: 'Press on a hand or a foot. Ask him to move it and whether he feels you.', pulse: 'Boot loosened. Slide two fingers in on top of a foot and hold.' };
   const PARTS = { look: rolled() ? [['torso', 'L', 0.6, 150]] : [['head', ''], ['neck', ''], ['forearm', 'L'], ['forearm', 'R'], ['thigh', 'L'], ['thigh', 'R']], light: [['L'], ['R']], move: [['hand', 'L'], ['hand', 'R'], ['foot', 'L'], ['foot', 'R']], pulse: [['foot', 'L'], ['foot', 'R']] };
   const WORD = { head: 'face and ears', neck: 'neck', torso: 'back and buttocks', forearm: 'arm', thigh: 'leg', hand: 'hand', foot: 'foot' };
+  const label = (q) => { const s = mode === 'light' ? q[0] : q[1]; return mode === 'light' ? `Light in his ${S[s].toLowerCase()} eye` : `${{ look: 'Look at', move: 'Test', pulse: 'Feel the pulse in' }[mode]} his ${s && q[0] !== 'torso' ? `${S[s].toLowerCase()} ` : ''}${WORD[q[0]]}`; };
+  const target = (q) => plan(mode === 'light' ? { part: 'head', point: eyes(q[0]).point, normal: UP } : { ...L.parts.spot(q[0] === 'torso' ? q : [q[0], q[1], 0.5], L.stage.camera.position), u: 0.5 }); // what a press on that place would check
+  const left = (ok) => (PARTS[mode] || []).filter((q) => ok(label(q)) && target(q).ids.some((id) => !doneAt[id]));
   const hold1 = async (P) => { go(P); show(P); await run(P.ids); if (P.say) L.tell('him', 'Yeah.'); end(); };
   return {
+    keep: () => ({ mode, area, doneAt: { ...doneAt }, back: rolled(), feel: sweep?.keep() }), filled: () => (now ? Math.min(1, now.ids.filter((id) => doneAt[id]).length / now.ids.length) : 0),
+    mark: (ok = () => true) => { if (mode === 'feel') return feeling().mark(ok); const q = left(ok)[0]; if (!q) return null; const P = target(q); return { at: P.eye ? eyes(P.eye).point : reachable(L, (h) => plan(h)?.key === P.key) || P.h.point, hold: true }; },
+    count: (ok = () => true) => { if (mode === 'feel') return feeling().count(ok); const all = (PARTS[mode] || []).filter((q) => ok(label(q))); return [all.length - left(ok).length, all.length]; },
     view: rolled() ? 'back' : faceView(L), how: () => HOW[mode], end: 'Stop exam',
     chips: () => [...MODES.filter(([k]) => !rolled() || k === 'look' || k === 'feel').map(([id, label]) => ({ id, label, on: mode === id })), ...(rolled() ? [] : AREAS.map(([id, label]) => ({ id, label, on: area === id })))],
-    chip(id) { if (MODES.some(([k]) => k === id)) { mode = id; end(); } const a = AREAS.find(([k]) => k === id); if (a) { area = id; L.flags.wrapped?.open(id === 'legs' || id === 'feet' ? 2 : 1); L.view(id === 'top' ? faceView(L) : L.flags.sitting && id === 'mid' ? 'sat' : a[2]); } },
+    chip(id) { if (MODES.some(([k]) => k === id)) { mode = id; end(); if (area === 'mid' && L.flags.sitting) L.view(id === 'move' ? handsView(L) : 'sat'); } const a = AREAS.find(([k]) => k === id); if (a) { area = id; L.flags.wrapped?.open(id === 'legs' || id === 'feet' ? 2 : 1); L.view(id === 'top' ? faceView(L) : !L.flags.sitting ? a[2] : id === 'mid' ? 'sat' : legsView(L, id === 'feet')); } },
     down(p) { if (mode === 'feel') return feeling().down(p); const P = plan(p.hit()); if (!P) return false; now = go(P); show(P); return true; }, move(p) { if (mode === 'feel') return feeling().move(p); if (!now) return; const P = plan(p.hit()); if (!P) return end(); if (P.key !== busy) now = go(P); }, up() { if (mode === 'feel') return feeling().up(); end(); }, frame() { now?.tick(); },
-    spots: () => (mode === 'feel' ? feeling().spots() : (PARTS[mode] || []).map((q) => { const s = mode === 'light' ? q[0] : q[1], label = mode === 'light' ? `Light in his ${S[s].toLowerCase()} eye` : `${{ look: 'Look at', move: 'Test', pulse: 'Feel the pulse in' }[mode]} his ${s && q[0] !== 'torso' ? `${S[s].toLowerCase()} ` : ''}${WORD[q[0]]}`; return { label, run: () => hold1(plan(mode === 'light' ? { part: 'head', point: eyes(s).point, normal: UP } : { ...L.parts.spot(q[0] === 'torso' ? q : [q[0], q[1], 0.5], L.stage.camera.position), u: 0.5 })) }; })),
+    spots: () => (mode === 'feel' ? feeling().spots() : (PARTS[mode] || []).map((q) => ({ label: label(q), run: () => hold1(target(q)) }))),
     stop() { pen.removeFromParent(); },
   };
 }

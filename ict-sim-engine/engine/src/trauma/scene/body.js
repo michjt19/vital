@@ -148,7 +148,7 @@ export function makeCasualty(R, D) {
     setDown('front', f); setDown('back', ease(clamp(armor.back)));
     setDown('sideL', d); setDown('sideR', d); openBands(d); show(/^armor_side/, armor.back < 1);
     OPEN.value.set(cloth.cut, ease(clamp(cloth.front)), ease(clamp(cloth.back))); folds(clamp(cloth.front), clamp(cloth.back));
-    TEAR.sleeve.value.w = 0.012 + 0.044 * ease(clamp(cloth.sleeve)); TEAR.knee.value.w = 0.016 + 0.034 * ease(clamp(cloth.knee)); TEAR.shin.value.w = 0.052 * ease(clamp(cloth.shin));
+    TEAR.sleeve.value.w = 0.012 + 0.044 * ease(clamp(cloth.sleeve)) + 0.112 * ease(clamp(cloth.sleeve - 1)); /* 2: cut away to above the elbow */ TEAR.knee.value.w = 0.016 + 0.034 * ease(clamp(cloth.knee)); TEAR.shin.value.w = 0.052 * ease(clamp(cloth.shin));
   }
   dress();
 

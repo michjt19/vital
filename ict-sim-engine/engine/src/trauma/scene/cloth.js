@@ -10,9 +10,9 @@ import { stored, putAway } from './texture-store.js';
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const T = {};
 const KINDS = ['mud', 'earth', 'wood', 'burlap', 'weave', 'nylon', 'camo'];
-export async function makeTextures(each) { for (const [i, k] of KINDS.entries()) {
+export async function makeTextures(each, kinds = KINDS) { for (const [i, k] of kinds.entries()) {
   if (!T[k]) { const kept = await stored(k); if (!T[k]) { T[k] = kept || TX[k](); if (!kept) putAway(k, T[k]); } }
-  await each((i + 1) / KINDS.length); } }
+  await each((i + 1) / kinds.length); } }
 // The patterns outlive a visit to the lane, and each one remembers every 3D view that drew it. Without this, a closed view (about 285 MB
 // of graphics memory) could never be freed. The patterns themselves stay and go to the next view as they are.
 export const releaseTextures = () => { for (const t of Object.values(T)) for (const m of t.isTexture ? [t] : Object.values(t)) m.dispose(); };
