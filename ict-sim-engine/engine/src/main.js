@@ -494,7 +494,7 @@ function renderTask(id) {
       <div class="card"><h2>Your record</h2>${facts.map(([a, b]) => `<div class="factrow"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
       <div class="card"><h2>Recent attempts</h2>${(() => { const ev = store.view.filter((e) => e.ict === pk.id && ['run.completed', 'test.submitted', 'run.abandoned', 'ict.completed', 'practice.completed'].includes(e.type)).slice(-6).reverse(); return ev.length ? `<ol class="timeline">${ev.map(actRow).join('')}</ol>` : '<p class="empty small">No attempts yet.</p>'; })()}</div>
       <div class="card"><h2>Scope</h2><h3>Included</h3><ul class="cautions small">${li(t.scopeIn)}</ul><h3 style="margin-top:10px">Not included</h3><ul class="cautions small">${li(t.scopeOut)}</ul></div>
-      <div class="callout"><b>Training aid only.</b> Supplements hands-on training. Real care follows current guidelines and unit SOP.</div>
+      <div class="callout">VITAL supplements hands-on training. Real care follows current guidelines and unit SOP.</div>
     </div></div>`;
   $('#tdTitle').focus({ preventScroll: true });
 }
@@ -510,7 +510,7 @@ function renderCaseTask(pk) {
         <button class="opt" data-launch="${pk.id}" data-mode="instructional"><b>Instruction</b><small>Coached step by step. Start here the first time.</small></button>
         <button class="opt primary" data-launch="${pk.id}" data-mode="evaluation"><b>Evaluation</b><small>No help, no hints. Test yourself as if it were the real thing.</small></button></div>
         <p class="small" style="margin-top:12px"><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></p></div>
-      <div class="callout"><b>Training aid only.</b> Supplements hands-on training. Real care follows current guidelines and unit SOP.</div></div></div>`;
+      <div class="callout">VITAL supplements hands-on training. Real care follows current guidelines and unit SOP.</div></div></div>`;
   $('#tdTitle').focus({ preventScroll: true });
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-launch]'); if (b && !b.disabled) launch(b.dataset.launch, b.dataset.mode); });

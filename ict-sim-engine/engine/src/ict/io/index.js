@@ -53,7 +53,7 @@ const TASK = {
   scopeOut: ['Sternal (FAST1) IO: not built yet', 'Blood product administration (081-000-1025)', 'Peripheral IV technique; burn fluid rates (081-000-0044)', 'Pediatrics; IO removal'],
   refs: CONFIG.TASK.refs.map((r) => r.text),
   summary: 'Recognise when emergency IO access is needed, prepare the line, check the sites for contraindications and choose one, place an EZ-IO at the humerus or tibia (aspirate, then a 10 mL flush), check the site, connect what the indication calls for, and document the procedure.',
-  safety: ['Check every site you might use for contraindications.', 'Humerus: 45° to the plane of the arm. Tibia: 90° to the bone.', 'Stop as soon as resistance gives way. Stylet straight into sharps.', 'Aspirate, then flush. In hemorrhagic shock, no crystalloid: prepare for blood products.', 'Training aid only — supplements hands-on training; follow current guidelines and unit SOP.'],
+  safety: ['Check every site you might use for contraindications.', 'Humerus: 45° to the plane of the arm. Tibia: 90° to the bone.', 'Stop as soon as resistance gives way. Stylet straight into sharps.', 'Aspirate, then flush. In hemorrhagic shock, no crystalloid: prepare for blood products.', 'VITAL supplements hands-on training; follow current guidelines and unit SOP.'],
   modelNote: 'Vital signs, the 10-minute decline, cortex thickness, drill rates, site distances and tolerances are simulator design values, not publication standards.',
 };
 

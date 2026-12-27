@@ -72,7 +72,7 @@ const TASK = {
   scopeOut: ['Other presentations (no seal tension, blast, failed decompression, back exit wound, bilateral tension): not built yet', 'A repeat or second decompression', 'Non-vented seals and low light: not built yet', 'Hemorrhagic shock and blood products (081-000-0231, 081-000-1025) and the 9-line'],
   refs: CONFIG.TASK.refs.map((r) => r.text),
   summary: 'Find and seal an open chest wound, recognize tension pneumothorax when it develops after the seal, burp the seal and decompress the injured side, then finish circulation care, keep reassessing and document on a practice DD 1380.',
-  safety: ['Expose and search front, armpits and back.', 'Seal on the out-breath, at least 2 inches beyond the wound, then check that it works.', 'Burp and reassess before the needle; either sourced site is correct.', 'Hold 5–10 seconds, needle out, catheter stays, then reassess.', 'Training aid only: supplements hands-on training; follow current guidelines and unit SOP.'],
+  safety: ['Expose and search front, armpits and back.', 'Seal on the out-breath, at least 2 inches beyond the wound, then check that it works.', 'Burp and reassess before the needle; either sourced site is correct.', 'Hold 5–10 seconds, needle out, catheter stays, then reassess.', 'VITAL supplements hands-on training; follow current guidelines and unit SOP.'],
   modelNote: 'Vital signs, the timing of tension and recovery, the TACEVAC arrival time, landmark positions, placement margins and the hold and wait increments are simulator design values, not publication standards.',
 };
 
