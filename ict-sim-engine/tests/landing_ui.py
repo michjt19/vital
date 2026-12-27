@@ -28,7 +28,7 @@ with sync_playwright() as p:
     low = pg.inner_text('#v-landing').replace('\u2011', '-').lower()  # non-breaking hyphens read as plain ones
     check('says prototype, not an official U.S. government website', 'prototype' in low and 'not an official u.s. government website' in low)
     check('the opening line calls it a training aid that supplements hands-on training', all(x in pg.inner_text('#v-landing .vp-lead').replace('\u2011', '-').lower() for x in ('training aid', 'supplements your hands-on training')))
-    note = pg.inner_text('#landingNotice').lower(); check('the notice says what VITAL is not', all(x in note for x in ('supplements hands-on training', 'never replaces', 'not proof of task currency')), note)
+    note = pg.inner_text('#landingNotice').lower(); check('the notice says what VITAL is not', all(x in note for x in ('supplements hands-on training', 'never replaces', 'not proof of currency or qualification')), note)
     check('"Training aid only" is nowhere on the site (Sam, 2026-12-26)', not re.search(r'training[- ]aid[- ]only', pg.content(), re.I))
     links = pg.evaluate("()=>['#v-landing','#v-info'].map(v=>[...document.querySelectorAll(v+' a[href=\"#privacy\"],'+v+' a[href=\"#accessibility\"]')].map(a=>a.closest('footer')?'bottom':'top'))"); check('Privacy and Accessibility links: once, at the bottom of the landing page', links == [['bottom', 'bottom'], []], links)
     check('says the vital signs in the picture are simulated', 'vital signs are simulated' in low)
