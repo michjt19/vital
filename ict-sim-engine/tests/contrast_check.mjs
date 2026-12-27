@@ -72,6 +72,14 @@ chk('dark --sage-text on --sage',    '#C2D1CA', '#1F2C27', 4.5);
 chk('dark --sage-ink on --sage',     '#DCE8E2', '#1F2C27', 4.5);
 chk('prototype strip',               '#EEF4F1', '#26382F', 4.5);
 
+// Status tags on Home (.htag) and the outline of a secondary button, light then dark theme
+chk('NO-GO tag',                     '#FFFFFF', '#B3261E', 4.5);
+chk('Due soon tag',                  '#6B4200', '#FFE9AE', 4.5);
+chk('dark NO-GO tag',                '#FFFFFF', '#C5362D', 4.5);
+chk('dark Due soon tag',             '#FFD97A', '#4A3608', 4.5);
+chk('--ctl outline on --surface',    '#8C877B', SURF, 3);
+chk('dark --ctl outline on --surface', '#6b7888', '#141920', 3);
+
 // Primary button: white on ink (#141413) ≥ 4.5:1
 chk('--primary-ink on --primary', '#FFFFFF', TEXT, 4.5);
 

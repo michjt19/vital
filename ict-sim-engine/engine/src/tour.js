@@ -12,7 +12,7 @@ export const finishCopy = (offer) => (offer
 // The route the overview maps out. `nav` = the sidebar link whose icon is shown (data-nav value); `icon` overrides it.
 const PLAY = '<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 export const TOUR_STOPS = [
-  { nav: 'dashboard', label: 'Home', blurb: 'Your next task and readiness' },
+  { nav: 'dashboard', label: 'Home', blurb: 'Your next task and where you stand' },
   { nav: 'catalog', label: 'Task catalog', blurb: 'Your Individual Critical Tasks' },
   { nav: 'catalog', icon: PLAY, label: 'Task page', blurb: 'Practice, then evaluate' },
   { nav: 'records', label: 'My training', blurb: 'Your record and validation dates' },
@@ -29,9 +29,9 @@ export const TOUR_STEPS = [
   { id: 'welcome', kind: 'modal' },
   { id: 'overview', kind: 'modal' },
   { id: 'home-next', stop: 0, route: '#dashboard', target: '#dNext', title: 'Your next task, picked for you',
-    body: () => 'VITAL recommends what to train next: overdue sustainment first, then unfinished work, then new tasks. Start in guided Practice, or go straight to Evaluate when you are ready.' },
-  { id: 'home-ready', stop: 0, route: '#dashboard', target: '.readiness', title: 'Readiness at a glance',
-    body: () => 'The ring shows how many of your ICTs are GO and current. The tiles below track your GO rate, sustainment due in the next 30 days, and time in the simulator.' },
+    body: () => 'VITAL picks it from your own record: a task you missed first, then anything past its sustain-by date, then unfinished work, anything due soon, and new tasks. Start with guided practice, or take the test when you are ready.' },
+  { id: 'home-ready', stop: 0, route: '#dashboard', target: '#dMore', emptyTarget: '#dNext', title: 'Where each task stands',
+    body: (c) => (c?.firstTask === null ? 'New tasks are coming soon. Each one will show here with your status.' : 'Each card shows one status, like NO-GO, Due soon, Not started or GO. Open a card to practice or test. Your readiness figures are on My training.') },
   { id: 'catalog', stop: 1, route: '#catalog', target: '#catList', title: 'Your Individual Critical Tasks',
     body: (c) => c.firstTask === null
       ? 'New tasks are coming soon. They will be listed here, with their task number and your status.'

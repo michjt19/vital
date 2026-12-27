@@ -8,7 +8,7 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     # nothing may be wider than the phone screen, on any page
     fits=lambda where: ok(f'{where}: fits the screen width', pg.evaluate("()=>{const m=document.querySelector('#shellMain');return document.documentElement.scrollWidth<=innerWidth&&m.scrollWidth<=m.clientWidth}"))
-    pg.goto(URL); pg.wait_for_timeout(2500); fits('Home'); ok('Home: figures shown', pg.locator('#dKpis .kpi').count()>=4); pg.screenshot(path=OUT_DIR+'engm_dash.png'); pg.screenshot(path=OUT_DIR+'engm_dash_full.png', full_page=False)
+    pg.goto(URL); pg.wait_for_timeout(2500); fits('Home'); ok('Home: next task and other tasks shown', pg.is_visible('#dNext [data-launch]') and pg.locator('#dMore li').count()==4); pg.screenshot(path=OUT_DIR+'engm_dash.png'); pg.screenshot(path=OUT_DIR+'engm_dash_full.png', full_page=False)
     pg.evaluate("()=>document.querySelector('#shellMain').scrollTo(0,900)"); pg.wait_for_timeout(400); pg.screenshot(path=OUT_DIR+'engm_dash2.png')
     pg.evaluate("()=>{location.hash='#catalog-68w'}"); pg.wait_for_timeout(600); fits('Tasks'); ok('Tasks: cards shown', pg.locator('.tcard:visible').count()>0); pg.screenshot(path=OUT_DIR+'engm_cat.png')
     pg.evaluate("()=>{location.hash='#ict-io-0238'}"); pg.wait_for_timeout(2500); ok('task intro opens', pg.is_visible('#iStart')); pg.screenshot(path=OUT_DIR+'engm_intro.png')

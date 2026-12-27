@@ -1,0 +1,60 @@
+// home.js — Home page: which task goes on top, the order of the rest, and the words on the top card. Pure (no DOM).
+// Everything comes from the soldier's own record (progress.js), so two soldiers with different records see different pages.
+import { isoDate } from './dates.js';
+
+// Dates on Home: month first with the full year, whatever the browser's own setting. Takes a time stamp or 'YYYY-MM-DD'
+// (a calendar date, read as that local day so it never moves by a time zone).
+export const longDate = (t) => { const [y, m, d] = (typeof t === 'string' ? t : isoDate(new Date(t))).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); };
+
+// One state per task, from progressFrom():
+//   missed   the latest graded test was a NO-GO (also when an older GO is on record)
+//   overdue  passed, sustain-by date is past          due      passed, sustain-by date within 30 days
+//   started  practiced or opened, never graded NO-GO   new      no runs
+//   current  passed, nothing due
+export function homeState(p) {
+  if (p.lastGraded && !p.lastGraded.go) return 'missed';
+  return { overdue: 'overdue', 'in-progress': 'started', due: 'due', 'not-started': 'new' }[p.status] || 'current';
+}
+
+// Neediest first. Ties: latest NO-GO, earliest sustain-by date, most recently practiced; tasks with no runs take turns, moving
+// up one place each day, so a soldier with no record gets a different task on top each day and every task gets its turn.
+export const HOME_ORDER = ['missed', 'overdue', 'started', 'due', 'new', 'current'];
+const dayNumber = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+export function homeOrder(rows, today) {
+  const by = Object.fromEntries(HOME_ORDER.map((s) => [s, rows.filter((r) => homeState(r.p) === s)])), soonest = (a, b) => (a.p.dueAt ?? Infinity) - (b.p.dueAt ?? Infinity) || 0;
+  by.missed.sort((a, b) => b.p.lastGraded.ts - a.p.lastGraded.ts); by.started.sort((a, b) => b.p.lastPlayed - a.p.lastPlayed);
+  by.overdue.sort(soonest); by.due.sort(soonest); by.current.sort(soonest);
+  const k = by.new.length ? dayNumber(today) % by.new.length : 0; by.new = [...by.new.slice(k), ...by.new.slice(0, k)];
+  return HOME_ORDER.flatMap((s) => by[s]);
+}
+
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], word = (n) => NUM[n] ?? String(n);
+function missedText(run) {
+  const v = Object.values(run.measures || {}).filter((x) => x === 'GO' || x === 'NO-GO'), miss = v.filter((x) => x === 'NO-GO').length, next = 'Practice it, then test again.';
+  if (!miss || v.length < 2) return next; // older records store no measures
+  return `You missed ${miss < v.length ? `${word(miss)} of the ${word(v.length)}` : miss === 2 ? 'both' : `all ${word(miss)}`} measures. ${next}`;
+}
+
+// tone: colour of the status tag. Tags on the small cards use the same words.
+export const HOME_TAG = { missed: ['NO-GO', 'nogo'], overdue: ['Overdue', 'nogo'], started: ['In progress', 'info'], due: ['Due soon', 'warn'], new: ['Not started', 'none'], current: ['GO', 'go'] };
+const AGAIN = [['instructional', 'Practice again'], ['evaluation', 'Test again']];
+// Top card: { state, tag, tone, text, buttons: [[mode, label], …] }. First button = the main one. mode 'open' = the task's own page.
+export function homeCard(p) {
+  const state = homeState(p), [tag, tone] = HOME_TAG[state], c = (text, buttons = AGAIN, t = tag) => ({ state, tag: t, tone, text, buttons });
+  if (state === 'missed') return c(missedText(p.lastGraded) + (p.completedAt ? ' Your earlier GO is still on your record.' : ''), AGAIN, `NO-GO on ${longDate(p.lastGraded.ts)}`);
+  if (state === 'overdue') return c(`The sustain-by date was ${longDate(p.dueAt)}. Practice it, then test again.`);
+  if (state === 'due') return c(`Sustain by ${longDate(p.dueAt)}. Practice it, then test again.`);
+  if (state === 'new') return c('Start with guided practice. It coaches you step by step.', [['instructional', 'Practice'], ['evaluation', 'Take the test']]);
+  if (state === 'current') return c(`You have a GO on every task in VITAL. ${p.dueAt ? `This one has the next sustain-by date, ${longDate(p.dueAt)}.` : 'Practice any time.'}`);
+  if (p.lastGraded) return c('Your last test was a GO. The knowledge check is still to do.', [['open', 'Open the task'], ['instructional', 'Practice again']]); // tasks with a knowledge check
+  if (p.lastPractice) return c(`You practiced this on ${longDate(p.lastPractice)}. Test yourself when you are ready.`, [['evaluation', 'Take the test'], ['instructional', 'Practice again']]);
+  return c('You started this one but have not finished a run.', [['instructional', 'Practice'], ['evaluation', 'Take the test']]);
+}
+// One line under a small card's status.
+export function homeNote(p) {
+  const state = homeState(p);
+  if (state === 'missed') return `Tested ${longDate(p.lastGraded.ts)}`;
+  if (state === 'new') return 'No runs yet';
+  if (state === 'started') return p.lastGraded ? 'Knowledge check to do' : p.lastPractice ? `Practiced ${longDate(p.lastPractice)}` : 'No finished runs yet';
+  return p.dueAt ? `Sustain by ${longDate(p.dueAt)}` : `Passed ${longDate(p.completedAt)}`;
+}
