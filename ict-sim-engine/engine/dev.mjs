@@ -115,8 +115,8 @@ http.createServer((req, res) => {
     res.end(fs.readFileSync(`src/assets/${model[1]}`));
     return;
   }
-  const shot = /^\/assets\/(landing\/(?:run|learn|test|missed)\.webp)$/.exec(req.url); // landing page pictures
-  if (shot) {
+  const shot = /^\/assets\/(landing\/[a-z0-9-]+\.webp)$/.exec(req.url); // pictures on the signed-out pages: every one in the folder, as build.mjs copies them
+  if (shot && fs.existsSync(`src/assets/${shot[1]}`)) {
     res.writeHead(200, { 'Content-Type': 'image/webp' });
     res.end(fs.readFileSync(`src/assets/${shot[1]}`));
     return;
@@ -138,6 +138,7 @@ http.createServer((req, res) => {
     res.end(fs.readFileSync(`src/assets/${lane[1]}`));
     return;
   }
+  if (req.url.startsWith('/assets/')) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); return; } // as on the live site; answering with the page hid a missing picture
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(currentHtml);
 }).listen(PORT, '127.0.0.1', () => {

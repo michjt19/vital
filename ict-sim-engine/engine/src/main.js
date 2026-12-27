@@ -201,9 +201,9 @@ function renderPending(g) {
   const denied = g === 'denied';
   const asked = Date.parse(session?.user?.created_at || ''); // signing up is the request
   $('#pendTitle').textContent = denied ? 'This account was not approved.' : 'Waiting for approval';
-  $('#pendBody').textContent = denied ? 'An administrator did not approve this account for VITAL. If you think this is a mistake, contact your VITAL administrator.'
+  $('#pendBody').textContent = denied ? 'An administrator did not approve this account for VITAL. If you think this is a mistake, contact the Site Administrator.'
     : `We received your request${asked ? ` on ${longDate(asked)}` : ''}. Your first patient will be here as soon as your account is approved.`;
-  $('#pendMail').hidden = denied; // true while account approval sends no email (supabase migration account_approval)
+  $('#pendHelp').hidden = denied; $('#pendMail').hidden = denied; // true while account approval sends no email (supabase migration account_approval)
 }
 $('#pendCheck').addEventListener('click', async () => {
   const say = (t) => { $('#pendResult').textContent = t; };

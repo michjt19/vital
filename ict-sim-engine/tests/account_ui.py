@@ -56,7 +56,8 @@ with sync_playwright() as p:
     pg.click('#v-info .vp-wm'); pg.wait_for_timeout(300); check('pending: the logo returns to the approval screen', pg.is_visible('#v-pending')); pg.evaluate("()=>{location.hash='#privacy'}"); pg.wait_for_timeout(300)
     pg.click('#infoBack'); pg.wait_for_timeout(400); check('pending: its back link returns to the approval screen', pg.is_visible('#v-pending') and not pg.is_visible('#v-landing'))
     words = lambda: ' '.join(pg.inner_text('#v-pending main').split())
-    check('pending: when the request came in (month first), that no email is sent, and nothing about who is checking', re.search(r'We received your request on December (10|11), 2026\. Your first patient will be here as soon as your account is approved\. VITAL does not email you about approval yet, so come back and check\.', words()) and 'administrator' not in words().lower(), words())
+    check('pending: when the request came in (month first), that no email is sent, and nothing about who is checking', re.search(r'We received your request on December (10|11), 2026\. Your first patient will be here as soon as your account is approved\. VITAL does not email you about approval yet, so come back and check\.', words()) and words().lower().count('administrator') == 1, words())  # once: the contact Sam asked for (December 27, 2026)
+    check('pending: who to ask', pg.inner_text('#pendHelp').strip() == 'Questions? Contact the Site Administrator.')
     pg.click('#pendCheck'); pg.wait_for_function("()=>/^Checked at/.test(document.querySelector('#pendResult').textContent)", timeout=8000)
     check('Check again gives an answer, read out by a screen reader', re.search(r'^Checked at \d{1,2}:\d\d [AP]M\. Not approved yet\.$', pg.inner_text('#pendResult').strip()) and pg.get_attribute('#pendResult', 'role') == 'status', pg.inner_text('#pendResult'))
     st['status'] = None; pg.click('#pendCheck'); pg.wait_for_function("()=>/could not/i.test(document.querySelector('#pendResult').textContent)", timeout=15000)
@@ -75,7 +76,7 @@ with sync_playwright() as p:
     ctx, pg, errs = page(b, st); pg.goto(URL + '#dashboard'); pg.wait_for_selector('#pendCheck', timeout=20000); pg.wait_for_timeout(800); st['status'] = 'denied'; pg.click('#pendCheck'); pg.wait_for_function("()=>/not approved/.test(document.querySelector('#pendTitle').textContent)", timeout=8000); pg.wait_for_timeout(200)
     check('turned down while waiting: the page says so, without "No change"', pg.inner_text('#pendResult').strip() == '', pg.inner_text('#pendResult')); ctx.close()
 
-    # 2) Denied: different copy, still gated.
+    # 2) Denied: different copy, still gated. The contact is in the sentence, so it is not said twice.
     st = {'status': 'denied', 'roles': [], 'accounts': [], 'log': []}
     ctx, pg, errs = page(b, st); pg.goto(URL + '#dashboard'); pg.wait_for_timeout(1500)
     check('denied: approval screen shown', pg.is_visible('#v-pending'))
