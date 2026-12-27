@@ -46,7 +46,7 @@ with sync_playwright() as p:
           and pg.evaluate("()=>!!(document.getElementById('catList').compareDocumentPosition(document.getElementById('catSkillsSec')) & Node.DOCUMENT_POSITION_FOLLOWING)") and '081-' not in pg.inner_text('#catSkills'))
     check('68W: no in-development cards or filters', pg.locator('.tcard.planned, #catFilters, #mosNav').count() == 0 and 'in development' not in pg.inner_text('#v-catalog').lower())
     check('68W: every card opens', pg.locator('#v-catalog .tcard a[href^="#task-"]').count() == 10)
-    check('68W: summary names the MOS', '68W · Combat Medic Specialist · 2 additional skills' in pg.inner_text('#catSummary'), pg.inner_text('#catSummary'))
+    pg.click('#catTabs [data-cattab="new"]'); check('68W: the tabs sort ICTs only, so the skills show under All', pg.locator('#catList .tcard').count() == 8 and not pg.is_visible('#catSkillsSec')); pg.click('#catTabs [data-cattab="all"]'); check('68W: All shows the skills again', pg.is_visible('#catSkillsSec'))
     check('68W: sidebar count is the ICT count (8)', pg.inner_text('#navCount').strip() == '8')
     pg.fill('#topSearch', 'needle'); pg.wait_for_timeout(200)
     check('68W: search narrows the list', pg.locator('#catList .tcard').count() == 0 and pg.locator('#catSkills .tcard').count() == 1 and '1 matching' in pg.inner_text('#catSummary'))

@@ -420,16 +420,22 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .tcard.live:hover{border-color:var(--border-2);transform:translateY(-2px);box-shadow:var(--shadow-lg)}
 .tcard .tim{height:140px;display:grid;place-items:center;background:var(--surface-2);border-bottom:1px solid var(--border)}
 .tcard .tim img{height:126px;width:auto;max-width:90%;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(20,20,19,.15))}
-.tcard .tim svg{width:46px;height:46px;stroke:var(--text-3);fill:none;stroke-width:1.5}
+.tcard .tim>svg{width:46px;height:46px;stroke:var(--text-3);fill:none;stroke-width:1.5}
 .tcard .tb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
 .tcard .num{margin:0;font:500 13px/1.4 var(--mono);color:var(--text-3)}
 .tcard .ttl{margin:0;font:700 15px/1.35 var(--font-display)}
 .tcard .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tcard{position:relative}.tcard .tim .htag{position:absolute;top:12px;left:12px}.tcard .tim:has(.htag){height:158px;align-items:end;padding-bottom:10px}.tcard .tim:has(.htag) img{height:102px}
+.tcard .tf .small:empty{display:none}.tcard .tf .btn{margin-left:auto}.tcard .tnote{margin:0;color:var(--text-2);font-size:15px;line-height:1.45}.tcard .tf .btn::after{content:'';position:absolute;inset:0;border-radius:var(--r-xl)} /* the whole card opens the task */
+@media(max-width:700px){#catList,.catgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}.tcard .tim:has(.htag){height:142px}.tcard .tim:has(.htag) img{height:84px}.tcard .tim .htag{top:10px;left:10px;font-size:13px;padding:5px 8px}.tcard .tb{padding:12px 14px 14px}.tcard .tnote{font-size:14px}.tcard .tf .btn{width:100%}}
+#catSummary:empty{margin:0}.cattabs{display:flex;gap:10px;margin:0 0 20px;padding:4px;margin-inline:-4px;overflow-x:auto;scrollbar-width:none}.cattabs::-webkit-scrollbar{display:none}
+.cattabs button{flex:none;min-height:44px;padding:8px 18px;border:1px solid var(--border-2);border-radius:var(--r-pill);background:var(--surface);color:var(--text);font:500 15px/1.2 var(--font)}.cattabs b{margin-left:4px;font-weight:500;color:var(--text-2);font-variant-numeric:tabular-nums}
+.cattabs button:hover{background:var(--hover)}.cattabs button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}.cattabs button[aria-pressed=true] b{color:inherit}
 .tcard .tf{margin-top:auto;display:flex;gap:8px;align-items:center;justify-content:space-between;padding-top:8px}
 </style>
     <section id="v-catalog" class="view" hidden aria-labelledby="catTitle">
-      <div class="pagehead"><div><p class="kicker">Catalog</p><h1 id="catTitle" tabindex="-1">Individual Critical Tasks</h1><p class="sub" id="catSummary"></p></div></div>
-      <div><ul id="catList"></ul>
+      <div class="pagehead"><div><h1 id="catTitle" tabindex="-1">Individual Critical Tasks</h1><p class="sub" id="catSummary" role="status"></p></div></div>
+      <div><div class="cattabs" id="catTabs" role="group" aria-label="Show tasks by status" hidden></div><ul id="catList"></ul>
         <section id="catSkillsSec" class="catsec" aria-labelledby="catSkillsT" hidden><h2 id="catSkillsT">Additional skills (Non-ICTs)</h2>
           <p class="small" id="catSkillsSub">Supporting skills that are not Individual Critical Tasks. They have no ICT task number and do not count toward ICT readiness.</p>
           <ul id="catSkills" class="catgrid"></ul></section>

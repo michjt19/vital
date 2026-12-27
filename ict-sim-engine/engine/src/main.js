@@ -14,7 +14,7 @@ import { valStatus, upcomingExpiries, taskOptions, taskLabel, validateEntry, VAL
 import { ICTL_SL1 } from './ictl-sl1.js';
 import { ISSUE_NOTE_MAX, ISSUE_STATUS, newReport, reportRow, issueWhere, partitionQueue } from './issues.js';
 import { isoDate } from './dates.js';
-import { homeState, homeOrder, homeCard, homeNote, longDate, HOME_TAG } from './home.js';
+import { homeState, homeOrder, homeCard, homeNote, taskNote, longDate, HOME_TAG, TASK_TABS } from './home.js';
 import { confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH, sustainDaysFor } from './engine/progress.js';
 import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAULT } from './gamify.js';
 import { rolesState, navVisibility } from './roles.js';
@@ -151,7 +151,6 @@ const fmtDelta = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFix
 // skill reads "Complete · GO" (no "current", which would imply a sustainment cycle).
 const chip = (s, skill = false) => `<span class="st st-${s}">${skill && s === 'complete' ? 'Complete · GO' : STATUS[s] || s}</span>`;
 const isSkill = (pk) => kindOf(pk) === 'skill';
-const entryStatus = (it) => (it.pkg && registry.get(it.pkg) ? shownStatus(registry.get(it.pkg).pkg, store.progress(it.pkg).status) : 'planned');
 const heroImg = (pkg, w = 240) => { const u = R && pkg.heroTool ? kitThumbBig(pkg, w) : null; return u ? `<img src="${u}" alt="">` : ''; };
 const BIG = new Map();
 function kitThumbBig(pkg, w) {
@@ -356,8 +355,8 @@ $('#scrim').addEventListener('click', closeDrawer);
 $('#side').addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) closeDrawer(); });
 
 // ---------- search (top bar → catalog) ----------
-let catQuery = '';
-$('#topSearch').addEventListener('input', (e) => { catQuery = e.target.value; if (lastView !== 'catalog') location.hash = '#catalog'; else renderCatalog(); });
+let catQuery = '', catTab = 'all'; // catTab: the pressed tab on Tasks (TASK_TABS), kept until the page is reloaded
+$('#topSearch').addEventListener('input', (e) => { catQuery = e.target.value; catTab = 'all'; if (lastView !== 'catalog') location.hash = '#catalog'; else renderCatalog(); });
 
 // ---------- HOME ----------
 // The soldier's ICTs, neediest first (rules in home.js). ICTs only: Additional skills are never "your next task" or due for ICT sustainment (D4)
@@ -377,6 +376,8 @@ function renderGame() {
 }
 const TAG_ICO = { nogo: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>', go: '<path d="M2.5 8.5l3.7 3.7 7.3-8"/>', warn: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/>', info: '<circle cx="8" cy="8" r="6.2"/><path d="M8 8V1.8A6.2 6.2 0 0 1 8 14.2z" fill="currentColor"/>', none: '<circle cx="8" cy="8" r="5.6"/>' };
 const homeTag = (text, tone) => `<span class="htag ${tone}"><svg viewBox="0 0 16 16" aria-hidden="true">${TAG_ICO[tone]}</svg>${esc(text)}</span>`;
+// One task's status tag, for the Tasks page and the task's own page. A completed skill reads "Complete · GO" (D4 addendum).
+const taskTag = (pk, p) => { const s = homeState(p), [text, tone] = HOME_TAG[s]; return homeTag(isSkill(pk) && s === 'current' ? 'Complete · GO' : text, tone); };
 function renderDashboard() {
   const L = store.learner, hr = new Date().getHours();
   const hello = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
@@ -432,18 +433,21 @@ function myMos() { return MOS.find((m) => m.code === prefs.mos) || null; }
 function catalogEntries(grp) {
   const seen = new Set();
   return (grp ? grp.items : []).filter((it) => it.pkg && registry.get(it.pkg) && isActive(it.pkg) && !seen.has(it.pkg) && seen.add(it.pkg))
-    .map((it) => ({ ...it, pk: registry.get(it.pkg), status: entryStatus(it) }));
+    .map((it) => { const pk = registry.get(it.pkg), p = store.progress(it.pkg); return { ...it, pk, p: isSkill(pk.pkg) ? { ...p, status: shownStatus(pk.pkg, p.status), dueAt: null } : p }; });
 }
 // One catalog card. tag = the group chip (MOS code for an ICT, "Additional skill" for a Non-ICT). The number line is the
 // ICT task number, or "Additional skill" (no number) for a skill (D4).
+// The status tag uses the same states and words as Home. A skill never shows a sustain-by date (D4 addendum).
 function catCard(it, tag) {
-  const pk = it.pk.pkg, v = it.pk.validation;
-  return `<li class="tcard live"><div class="tim">${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(taskNumberLabel(pk))}</p><p class="ttl">${esc(it.title)}</p>
-      <div class="tags">${chip(it.status, isSkill(pk))}${reviewBadge(pk.id)}${isSkill(pk) ? `<span class="tag">${esc(tag)}</span>` : ''}</div>
+  const pk = it.pk.pkg, v = it.pk.validation, sk = isSkill(pk), more = reviewBadge(pk.id) + (sk ? `<span class="tag">${esc(tag)}</span>` : '');
+  return `<li class="tcard live"><div class="tim">${taskTag(pk, it.p)}${heroImg(pk, 220) || ICON_PLANNED}</div><div class="tb"><p class="num">${esc(taskNumberLabel(pk))}</p><p class="ttl">${esc(it.title)}</p>
+      <p class="tnote">${esc(taskNote(it.p))}</p>${more ? `<div class="tags">${more}</div>` : ''}
       <div class="tf"><span class="small">${v.ok ? '' : '<b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`;
 }
+const CAT_EMPTY = { all: '', work: 'Nothing needs work right now.', due: 'Nothing is due in the next 30 days.', new: 'You have started every task.', go: 'No tasks here right now. Pass a test to add one.' };
+$('#catTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-cattab]'); if (!b) return; catTab = b.dataset.cattab; renderCatalog(); $(`#catTabs [data-cattab="${catTab}"]`).focus(); });
 function renderCatalog() {
-  crumbs(['Task catalog']);
+  crumbs(['Task catalog']); $('#catTabs').hidden = true;
   const grp = myMos(), all = catalogEntries(grp), q = catQuery.trim().toLowerCase();
   if (!grp) {
     $('#catSummary').textContent = ''; $('#catSkillsSec').hidden = true; $('#catSkills').innerHTML = '';
@@ -451,17 +455,19 @@ function renderCatalog() {
     return;
   }
   if (!playable().length) {
-    $('#catSummary').textContent = `${grp.code} · ${grp.name}`; $('#catSkillsSec').hidden = true; $('#catSkills').innerHTML = '';
+    $('#catSummary').textContent = ''; $('#catSkillsSec').hidden = true; $('#catSkills').innerHTML = '';
     $('#catList').innerHTML = `<li class="empty" id="catSoon"><b>${SOON}</b><br>${SOON_MORE}</li>`;
     return;
   }
   const hit = (code) => (i) => !q || `${code} ${i.title} ${i.region} ${taskNumberLabel(i.pk.pkg)}`.toLowerCase().includes(q);
-  const items = all.filter(hit(grp.code));
+  const items = homeOrder(all.filter(hit(grp.code)), null), inTab = (t) => items.filter((i) => !t.states || t.states.includes(homeState(i.p))), tab = TASK_TABS.find((t) => t.id === catTab), shown = inTab(tab);
+  $('#catTabs').hidden = !all.length;
+  $('#catTabs').innerHTML = TASK_TABS.map((t) => `<button type="button" data-cattab="${t.id}" aria-pressed="${t === tab}">${t.label} <b>${inTab(t).length}</b></button>`).join('');
   const sAll = catalogEntries(ADDITIONAL_SKILLS), skills = sAll.filter(hit('additional skill non-ict'));
-  $('#catSummary').textContent = `${grp.code} · ${grp.name}${sAll.length ? ` · ${sAll.length} additional skill${sAll.length === 1 ? '' : 's'}` : ''}${q ? ` · ${items.length + skills.length} matching “${catQuery.trim()}”` : ''}`;
-  $('#catList').innerHTML = items.length ? items.map((it) => catCard(it, grp.code)).join('') : `<li class="empty">${q ? 'No ICTs match.' : 'No ICTs delivered yet.'}</li>`;
+  $('#catSummary').textContent = q ? `${items.length + skills.length} matching “${catQuery.trim()}”` : '';
+  $('#catList').innerHTML = shown.length ? shown.map((it) => catCard(it, grp.code)).join('') : `<li class="empty">${q ? 'No ICTs match.' : all.length ? CAT_EMPTY[tab.id] : 'No ICTs delivered yet.'}</li>`;
   // Additional skills (Non-ICTs): own section after the ICTs, never mixed into the ICT list (D4).
-  $('#catSkillsSec').hidden = !sAll.length;
+  $('#catSkillsSec').hidden = !sAll.length || !!tab.states; // the tabs sort ICTs only, so the skills show under All
   $('#catSkills').innerHTML = skills.length ? skills.map((it) => catCard(it, 'Additional skill')).join('') : '<li class="empty">No additional skills match.</li>';
 }
 
@@ -473,7 +479,7 @@ function renderTask(id) {
   crumbs(['<a href="#catalog" class="lnk">Task catalog</a>', t.short]);
   if (isCase(pk)) { renderCaseTask(pk); return; }
   const sk = isSkill(pk); // Additional skill: no "Sustain by" / due status (D4 addendum)
-  const facts = [['Status', chip(shownStatus(pk, p.status), sk)], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ...(sk ? [] : [['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']]), ['Confidence gain', (() => { const c = confidencePairs(store.view, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
+  const facts = [['Status', taskTag(pk, { ...p, status: shownStatus(pk, p.status) })], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ...(sk ? [] : [['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']]), ['Confidence gain', (() => { const c = confidencePairs(store.view, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
   $('#taskBody').innerHTML = `
     <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
       <p class="badges">${t.verified ? '<span class="badge ok">Doctrine based</span>' : ''}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>

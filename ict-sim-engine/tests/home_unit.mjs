@@ -72,6 +72,23 @@ test('note under the other tasks', () => {
   assert.equal(H.homeNote(row(pass('x', NOW - DAY), 'x', null).p), `Passed ${H.longDate(NOW - DAY)}`); // no sustainment cycle
 });
 
+// ---- Tasks page: the same states as Home, grouped under tabs ----
+test('tabs: every state has exactly one tab, and Needs work holds NO-GO, overdue and in progress', () => {
+  assert.deepEqual(H.TASK_TABS.map((t) => t.label), ['All', 'Needs work', 'Due soon', 'Not started', 'GO']);
+  assert.deepEqual(H.HOME_ORDER.map((s) => H.TASK_TABS.filter((t) => t.states?.includes(s)).map((t) => t.label)), [['Needs work'], ['Needs work'], ['Needs work'], ['Due soon'], ['Not started'], ['GO']]);
+});
+test('tasks: neediest first, and tasks with no runs keep the list order every day', () => {
+  const ev = [...pass('cur', NOW - DAY), evalRun('mis', NOW - DAY, false)], ids = ['cur', 'n1', 'n2', 'n3', 'mis'];
+  assert.deepEqual(H.homeOrder(ids.map((id) => row(ev, id)), null).map((r) => r.id), ['mis', 'n1', 'n2', 'n3', 'cur']);
+});
+test('tasks: the line under each title', () => {
+  const note = (ev) => H.taskNote(row(ev, 'x').p), miss = (m) => note([evalRun('x', at(2026, 12, 23), false, { measures: m })]);
+  assert.equal(miss({ M1: 'GO', M2: 'NO-GO', M3: 'NO-GO', M4: 'GO' }), 'Tested December 23, 2026. Missed 2 of 4 measures.');
+  assert.equal(miss({ M1: 'NO-GO', M2: 'NO-GO' }), 'Tested December 23, 2026. Missed 2 of 2 measures.'); assert.equal(miss(undefined), 'Tested December 23, 2026'); assert.equal(miss({ M1: 'NO-GO' }), 'Tested December 23, 2026');
+  assert.match(note(pass('x', NOW - 345 * DAY)), /^Still GO\. Sustain by January \d+, 2027\.$/); assert.match(note(pass('x', NOW - 400 * DAY)), /^The sustain-by date was \w+ \d+, 2026$/);
+  assert.equal(note([]), 'No runs yet'); assert.equal(note([practice('x', at(2026, 12, 24))]), 'Practiced December 24, 2026'); assert.match(note(pass('x', NOW - DAY)), /^Sustain by December/);
+});
+
 let failed = 0;
 for (const [n, f] of tests) { try { await f(); console.log('PASS ' + n); } catch (e) { failed++; console.log('FAIL ' + n + '\n  ' + (e.message || e)); } }
 console.log(failed ? `${failed} of ${tests.length} failed` : `all ${tests.length} passed`); process.exit(failed ? 1 : 0);
