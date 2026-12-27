@@ -49,7 +49,7 @@ import { traumaReview, keep } from './trauma/review.js';
 import { createMedicalLane } from './medical/player.js';
 import { medicalReview, keep as keepMedical } from './medical/review.js';
 
-// One version for the whole app (package.json, injected by build.mjs). The dev server does not inject it: it shows 'dev'.
+// One version for the whole app (package.json, injected by build.mjs and dev.mjs).
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 const SHORT_VERSION = APP_VERSION.split('.').slice(0, 2).join('.'); // 2.4.0 -> 2.4
 document.querySelectorAll('.appVer').forEach((el) => { el.textContent = `v${SHORT_VERSION}`; });
