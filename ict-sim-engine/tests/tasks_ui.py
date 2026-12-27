@@ -59,6 +59,7 @@ with sync_playwright() as p:
     want = {'gi-0239': 'NO-GO', 'gyn-0165': 'In progress', 'tele-0167': 'Due soon', 'dental-0168': 'Not started', 'derm-0125': 'GO'}
     got = dict(pg.locator('#recTable tr:has(.htag)').evaluate_all("e=>e.map(r=>[r.querySelector('a').getAttribute('href').replace('#task-',''),r.querySelector('.htag').textContent.trim()])"))
     check('My training: the same status words as Tasks', got == want and 'GO · current' not in pg.inner_text('#v-records') and 'Sustain soon' not in pg.inner_text('#v-records'), got); pg.set_viewport_size({'width': 1440, 'height': 1180}); shot(pg, 'my-training')
+    rd = pg.inner_text('#dReadyTxt'); check('the ready number leaves out a task missed since its GO, so it matches the table', 'GO on 2 of 5 tasks' in rd and '1 needs sustainment' in rd and '40%' in pg.inner_text('#dRing') and '2/ 5' in pg.inner_text('#dKpis'), rd)
     LONG = re.compile(r'^(—|(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4})$')
     ds = pg.locator('#recTable td[data-l="Completed"],#recTable td[data-l="Sustain by"]').all_inner_texts(); check('My training: dates are month first, like December 23, 2026', len(ds) == 10 and all(LONG.match(d.strip()) for d in ds), ds)
     wide = {}

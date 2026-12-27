@@ -2,6 +2,13 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-27: Page updates (live)
+
+- Results after a sick-call Evaluation, Task catalog, signed-out header and footer, Waiting for approval, and My training now share one look and one set of status words. The words are in `src/home.js` (`HOME_TAG`).
+- **Ready number on My training:** a task missed since its GO no longer counts as ready, so the number matches the table (Sam left this one to Claude). The earlier GO stays on the record; nothing stored changed.
+- Dates are month first everywhere, like December 23, 2026.
+- Both practice lanes are still switched off.
+
 ## 2026-12-26: Everything merged to `master`; both practice lanes still switched off (NOT live)
 
 - Sam asked for one copy: the trauma lane coach (D41) and medical lane 1 (D42) are now on `master` with the live pages. `trauma-lane-coach` is gone.

@@ -422,7 +422,7 @@ function renderReadiness() {
   const ids = ictIds(), k = store.kpis(ids), cf = confidencePairs(store.view.filter((e) => ids.includes(e.ict)));
   const pct = k.available ? Math.round((k.complete / k.available) * 100) : 0, C = 2 * Math.PI * 52;
   $('#dRing').innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/>${pct ? `<circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 60 60)"/>` : ''}</svg><div class="ringtxt"><b>${pct}%</b><span>ready</span></div>`;
-  $('#dReadyTxt').innerHTML = `You have an up-to-date GO on <b>${k.complete} of ${k.available}</b> tasks in VITAL.${k.due ? ` <span class="warn">${k.due} need sustainment within 30 days.</span>` : ''}`;
+  $('#dReadyTxt').innerHTML = `You have an up-to-date GO on <b>${k.complete} of ${k.available}</b> tasks in VITAL.${k.due ? ` <span class="warn">${k.due} need${k.due === 1 ? 's' : ''} sustainment within 30 days.</span>` : ''}`;
   const quiz = ids.some(hasQuiz) || k.testPassRate != null, conf = cf.n >= CONF_MIN_DASH;
   const tile = (label, val, sub, cls = '') => `<div class="card kpi ${cls}"><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
   $('#dKpis').innerHTML = tile('ICTs GO', `${k.complete}<i>/ ${k.available}</i>`, 'available in engine') + tile('Eval GO rate', k.goRate == null ? '—' : `${k.goRate}<i>%</i>`, `ICTs only · ${k.evalRuns} evaluation run${k.evalRuns === 1 ? '' : 's'}`)
