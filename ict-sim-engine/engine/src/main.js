@@ -144,12 +144,8 @@ const ictIds = () => playable().filter((id) => kindOf(registry.get(id).pkg) === 
 const skillIds = () => playable().filter((id) => kindOf(registry.get(id).pkg) === 'skill');
 const fullTitle = (pkg) => (kindOf(pkg) === 'ict' ? `${pkg.TASK.number} ${pkg.TASK.title}` : pkg.TASK.title);
 const titles = () => Object.fromEntries([...registry.all().map(({ pkg }) => [pkg.id, fullTitle(pkg)]), [orient.id, orient.TASK.title]]);
-const STATUS = { 'not-started': 'Not started', 'in-progress': 'In progress', complete: 'GO · current', due: 'Sustain soon', overdue: 'Overdue', planned: 'In development' };
 // Signed 1-decimal confidence change, e.g. +1.3 (Phase 3.2).
 const fmtDelta = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1);
-// skill = an Additional skill (D4 addendum): its status is already mapped by shownStatus (never due/overdue) and a completed
-// skill reads "Complete · GO" (no "current", which would imply a sustainment cycle).
-const chip = (s, skill = false) => `<span class="st st-${s}">${skill && s === 'complete' ? 'Complete · GO' : STATUS[s] || s}</span>`;
 const isSkill = (pk) => kindOf(pk) === 'skill';
 const heroImg = (pkg, w = 240) => { const u = R && pkg.heroTool ? kitThumbBig(pkg, w) : null; return u ? `<img src="${u}" alt="">` : ''; };
 const BIG = new Map();
@@ -393,8 +389,10 @@ function renderGame() {
 }
 const TAG_ICO = { nogo: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>', go: '<path d="M2.5 8.5l3.7 3.7 7.3-8"/>', warn: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/>', info: '<circle cx="8" cy="8" r="6.2"/><path d="M8 8V1.8A6.2 6.2 0 0 1 8 14.2z" fill="currentColor"/>', none: '<circle cx="8" cy="8" r="5.6"/>' };
 const homeTag = (text, tone) => `<span class="htag ${tone}"><svg viewBox="0 0 16 16" aria-hidden="true">${TAG_ICO[tone]}</svg>${esc(text)}</span>`;
-// One task's status tag, for the Tasks page and the task's own page. A completed skill reads "Complete · GO" (D4 addendum).
-const taskTag = (pk, p) => { const s = homeState(p), [text, tone] = HOME_TAG[s]; return homeTag(isSkill(pk) && s === 'current' ? 'Complete · GO' : text, tone); };
+// One task's status in Home's words: [text, tone]. Tasks, the task's own page, My training and the printed transcript all use it.
+// p.status goes through shownStatus first. A completed skill reads "Complete · GO" (D4 addendum).
+const taskWords = (pk, p) => { const s = homeState(p), [text, tone] = HOME_TAG[s]; return [isSkill(pk) && s === 'current' ? 'Complete · GO' : text, tone]; };
+const taskTag = (pk, p) => homeTag(...taskWords(pk, p));
 function renderDashboard() {
   const L = store.learner, hr = new Date().getHours();
   const hello = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
@@ -547,7 +545,7 @@ function transcriptTable(ids, prog, head = 'ICT', skill = false) {
   if (!ids.length) return '<p class="empty small">None available in this version.</p>';
   const quiz = ids.some((id) => hasQuiz(id) || prog(id).tests);
   return `<div class="tablewrap"><table class="stack"><thead><tr><th>${head}</th><th>Status</th><th class="num">Eval GO</th><th class="num">Best time</th>${quiz ? '<th class="num">Tests passed</th>' : ''}<th>Completed</th>${skill ? '' : '<th>Sustain by</th>'}</tr></thead><tbody>${ids.map((id) => { const pk = registry.get(id).pkg, p = prog(id);
-    return `<tr><td data-l="${head}">${isActive(id) ? `<a class="lnk" href="#task-${pk.id}">${esc(pk.TASK.short)}</a>` : `<b>${esc(pk.TASK.short)}</b>`}<br><small class="mono muted">${esc(taskNumberLabel(pk))}</small></td><td data-l="Status">${chip(shownStatus(pk, p.status), skill)}</td><td data-l="Eval GO" class="num">${p.evalGo}/${p.evalRuns}</td><td data-l="Best time" class="num">${Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'}</td>${quiz ? `<td data-l="Tests passed" class="num">${p.testsPassed}/${p.tests}</td>` : ''}<td data-l="Completed">${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skill ? '' : `<td data-l="Sustain by">${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr><td data-l="${head}">${isActive(id) ? `<a class="lnk" href="#task-${pk.id}">${esc(pk.TASK.short)}</a>` : `<b>${esc(pk.TASK.short)}</b>`}<br><small class="mono muted">${esc(taskNumberLabel(pk))}</small></td><td data-l="Status">${taskTag(pk, { ...p, status: shownStatus(pk, p.status) })}</td><td data-l="Eval GO" class="num">${p.evalGo}/${p.evalRuns}</td><td data-l="Best time" class="num">${Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'}</td>${quiz ? `<td data-l="Tests passed" class="num">${p.testsPassed}/${p.tests}</td>` : ''}<td data-l="Completed">${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skill ? '' : `<td data-l="Sustain by">${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
 }
 // ---------- Phase 3.5: validation tracker (self-reported, reference only) ----------
 const VAL_LABEL = { expired: 'Expired', soon: 'Expires ≤30 days', ok: 'Current', none: 'No expiry entered', skill: 'Additional skill · no expiry' };
@@ -855,7 +853,7 @@ $('#infoPrivacy').innerHTML = $('#abPrivacyAll dl').outerHTML; $('#infoAccess').
 // ---------- records print ----------
 function printTranscript() {
   // Additional skills (D4 addendum): no "Sustain by" column, no due status.
-  const L = store.learner, quizIn = (list) => list.some((id) => hasQuiz(id) || store.progress(id).tests), row = (quiz) => (id) => { const pk = registry.get(id).pkg, p = store.progress(id), skl = isSkill(pk), st = shownStatus(pk, p.status); return `<tr><td>${esc(pk.TASK.title)}<br><small>${esc(taskNumberLabel(pk))}</small></td><td>${skl && st === 'complete' ? 'Complete · GO' : STATUS[st]}</td><td>${p.evalGo}/${p.evalRuns}</td>${quiz ? `<td>${p.testsPassed}/${p.tests}</td>` : ''}<td>${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skl ? '' : `<td>${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; };
+  const L = store.learner, quizIn = (list) => list.some((id) => hasQuiz(id) || store.progress(id).tests), row = (quiz) => (id) => { const pk = registry.get(id).pkg, p = store.progress(id), skl = isSkill(pk); return `<tr><td>${esc(pk.TASK.title)}<br><small>${esc(taskNumberLabel(pk))}</small></td><td>${taskWords(pk, { ...p, status: shownStatus(pk, p.status) })[0]}</td><td>${p.evalGo}/${p.evalRuns}</td>${quiz ? `<td>${p.testsPassed}/${p.tests}</td>` : ''}<td>${p.completedAt ? fmtDate(p.completedAt) : '—'}</td>${skl ? '' : `<td>${p.dueAt ? fmtDate(p.dueAt) : '—'}</td>`}</tr>`; };
   const ic = recordIds('ict'), icQuiz = quizIn(ic), rows = ic.map(row(icQuiz)).join(''), sk = recordIds('skill'), skQuiz = quizIn(sk), head = (c, quiz, skl = false) => `<tr><th style="width:auto">${c}</th><th style="width:auto">Status</th><th style="width:auto">Eval GO</th>${quiz ? '<th style="width:auto">Tests passed</th>' : ''}<th style="width:auto">Completed</th>${skl ? '' : '<th style="width:auto">Sustain by</th>'}</tr>`;
   $('#printRec').innerHTML = `<h1>ICT Training Transcript</h1><p class="pr-sub">${esc(L.name || '________________')} · ${esc(L.unit || '________________')} · Learner ${esc(L.id)} · generated ${esc(new Date().toISOString())}</p>
     <table>${head('ICT', icQuiz)}${rows}</table>${sk.length ? `<h2>Additional skills (Non-ICTs)</h2><table>${head('Skill', skQuiz, true)}${sk.map(row(skQuiz)).join('')}</table><p class="pr-note">Additional skills: practice records only — not ICTs, not Table credit.</p>` : ''}

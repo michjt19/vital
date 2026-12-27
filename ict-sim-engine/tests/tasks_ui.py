@@ -54,6 +54,19 @@ with sync_playwright() as p:
     bb = pg.locator('#catList .tcard .tim').first.bounding_box(); pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + 60); pg.wait_for_function("()=>location.hash==='#task-gi-0239'", timeout=8000); check('the whole card opens the task', True)
     check('no page errors', not errs, '; '.join(errs)); ctx.close()
 
+    # My training and its printed copy use the same words, from the same record
+    ctx, pg, errs = open_tasks(b, MIXED); pg.evaluate("()=>{window.print=()=>{};location.hash='#records'}"); pg.wait_for_selector('#recTable td', timeout=20000); pg.wait_for_timeout(300)
+    want = {'gi-0239': 'NO-GO', 'gyn-0165': 'In progress', 'tele-0167': 'Due soon', 'dental-0168': 'Not started', 'derm-0125': 'GO'}
+    got = dict(pg.locator('#recTable tr:has(.htag)').evaluate_all("e=>e.map(r=>[r.querySelector('a').getAttribute('href').replace('#task-',''),r.querySelector('.htag').textContent.trim()])"))
+    check('My training: the same status words as Tasks', got == want and 'GO · current' not in pg.inner_text('#v-records') and 'Sustain soon' not in pg.inner_text('#v-records'), got); pg.set_viewport_size({'width': 1440, 'height': 1180}); shot(pg, 'my-training')
+    LONG = re.compile(r'^(—|(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4})$')
+    ds = pg.locator('#recTable td[data-l="Completed"],#recTable td[data-l="Sustain by"]').all_inner_texts(); check('My training: dates are month first, like December 23, 2026', len(ds) == 10 and all(LONG.match(d.strip()) for d in ds), ds)
+    wide = {}
+    for w in (1024, 820): pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(150); wide[w] = pg.evaluate("()=>{const e=document.querySelector('#recTable .tablewrap');return e.scrollWidth-e.clientWidth}")
+    check('My training: the table fits on smaller screens', all(v <= 1 for v in wide.values()), wide)
+    pg.click('#v-records [data-act="printtx"]'); pr = pg.evaluate("()=>[...document.querySelectorAll('#printRec tr')].slice(1).map(r=>r.children[1].textContent.trim())"); check('the printed transcript uses them too', sorted(pr) == sorted(want.values()), pr)
+    pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(200); check('My training on a phone: nothing wider than the screen', fits(pg) and not errs, errs); pg.locator('#recTable').scroll_into_view_if_needed(); shot(pg, 'my-training-phone'); ctx.close()
+
     ctx, pg, errs = open_tasks(b, passed('tele-0167', 345)); pg.click('#catTabs [data-cattab="go"]'); empty = pg.inner_text('#catList')
     check('the empty GO tab never tells someone with a GO due soon that they have none', 'No tasks here right now.' in empty and 'No GO yet' not in empty, empty); ctx.close()
     ctx, pg, errs = open_tasks(b, [], (390, 844)); shot(pg, 'tasks-new-phone')
