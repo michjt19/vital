@@ -30,7 +30,18 @@ Still open:
 Leave **"Confirm email" OFF** for now. In-app admin approval replaces it as the identity check: an unapproved account can sign in but sees and stores nothing on the server. To approve people: sign in → **Admin → Account requests**, check the email and name against who you expect, then Approve or Deny. An approved account can later be **Suspended** (its access stops at once). You cannot change your own account's status. Turning confirmation on later needs working email delivery first (§1.2).
 
 ### 1.2 Custom SMTP — **Deferred** (no email work for now)
-Not needed while confirmation is off. Kept for later: Supabase's built-in mailer only delivers to members of your Supabase organization, and Resend's free tier needs a domain you own; the no-cost route is a dedicated Gmail account with 2-Step Verification and an **App password**, configured under **Authentication → Emails → SMTP Settings** (`smtp.gmail.com`, port `465`). The same channel could later send you a notice when someone requests access.
+Not needed for now (owner, 2026-12-27). **Do this before inviting soldiers:** until then "Forgot password" cannot reach them. Supabase's built-in mailer only delivers to members of your Supabase organization.
+
+**Plan: Resend, free plan** (100 emails a day, 3 domains; checked 2026-12-27).
+1. **Owner:** sign in to Resend, and have a domain you own (`github.io` cannot be used).
+2. Add the domain in Resend (a subdomain such as `send.` is best) and paste its DNS records where the domain was bought.
+3. **Owner:** in Resend, Settings → Integrations → Supabase, choose the VITAL project and the domain. It creates the key and fills in Supabase's SMTP settings, so no key is copied by hand.
+4. Check that **"Confirm email" is still OFF** (§1.1), and set the email limit under **Authentication → Rate Limits** (custom SMTP starts at about 25 to 30 an hour).
+5. Name Resend in About → Privacy before it goes live.
+6. Test a real reset twice within a minute (both messages must read the same), and once with an army.mil address: mail filters there can block or change links.
+
+The validation reminder emails are separate: they also need `RESEND_API_KEY` and `REMINDER_FROM` (docs/OPERATIONS.md §4). The same channel could later send you a notice when someone requests access. No-domain fallback: a dedicated Gmail account with 2-Step Verification and an **App password**, under **Authentication → Emails → SMTP Settings** (`smtp.gmail.com`, port `465`).
+
 **Password reset today:** the "Forgot password" link uses Supabase's built-in mailer, which only delivers to members of your Supabase organization. Other users who forget their password: reset it for them under **Authentication → Users → ⋯ → Send password recovery** (same limitation) or delete and re-approve the account.
 
 ### 1.3 Passwords
