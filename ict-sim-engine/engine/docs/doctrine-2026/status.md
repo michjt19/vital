@@ -2,7 +2,7 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
-## 2026-12-27: Practice lane questions answered; one line off Request access (dev server only, NOT live)
+## 2026-12-27: Practice lane questions answered (lanes still switched off); one line off Request access (live)
 
 - Sam answered the eight open lane questions one by one (D43). Seven keep the lanes as built. One adds a line to the medical lane, in the coach and in every review: a patient who cannot breathe lying down may lean back. Nothing new is graded.
 - **Still waiting:** Sam plays both lanes and signs them off (D41, D42). They stay switched off.
