@@ -681,7 +681,7 @@ Settles the open points in `content/trauma-lane-01-physiology.md` (A1 to A18) an
 How the simulator stands in for the real skill. None is doctrine; Sam reviews them by playing the finished lane.
 - **Line in the near arm.** The saline lock goes in at the inside of his left elbow, above the forearm cut. The IO needle goes in the right shin.
 - **Slow push.** Holding a push for 10 seconds or more counts as slow [SIM]. The real push takes about 1 minute (M10 step 23; TCCC §11b); the lane shortens it so the medic is not left waiting, and the review says so.
-- **Needle.** Within 25 degrees of straight counts as straight [SIM], the same as the needle skill. The medic can feel for the ribs first; nobody makes them. The buttons offer two right and two wrong places on each side. The medic trainer's review asked for 15 degrees; no source gives a number, so both the needle skill and the lane stay at 25 until Sam decides (NEED SOURCE).
+- **Needle.** Within 25 degrees of straight counts as straight [SIM], the same as the needle skill. The medic can feel for the ribs first; nobody makes them. The buttons offer two right and two wrong places on each side. The medic trainer's review asked for 15 degrees; no source gives a number, so both the needle skill and the lane stay at 25 until Sam decides (NEED SOURCE). **Settled by D43: 25 degrees.**
 - **Movement and feeling are one check** for each hand and foot. The exam is done over the uniform where it covers him, and the review says that is not how it is done for real. Chest and back are reported as they are at that moment: sealed, open, or wet with blood under his clothes [SDV].
 - **The blanket, heat pad and shirt open by themselves** for work under them and close again after. The back plate comes out the first time he is rolled or sat up.
 - **The handoff report is put together from what the medic did and found.** The medic chooses each part; the words are written for them. A wound that was never uncovered is not in the report, and the report says so.
@@ -707,7 +707,7 @@ Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes liv
 - **"What you practice" on the start page lists the four parts of the lane** (2026-12-25; Sam asked for the TCCC phases and approved the wording): Care under fire, Tactical field care, Detailed physical exam, Tactical evacuation care, each with one line on what the medic does.
   Names match DA 7742 steps 8 to 11, the Practice lanes card and the review. The exam is a part of the grade sheet, not a TCCC phase. The nine Instruction stages keep their names and numbers.
 - **Evaluation's controls changed, not its rules:** press any part of him to see what can be done there, or use the six menus, which now start closed.
-- **For Sam to decide:** (1) heat and wrap come in the last stage here, though TCCC §7a says early; the coach says so in stage 2. (2) Urgent Surgical for line 3 is the lane's own category; no source in hand names one for this casualty (NEED SOURCE).
+- **For Sam to decide:** (1) heat and wrap come in the last stage here, though TCCC §7a says early; the coach says so in stage 2. (2) Urgent Surgical for line 3 is the lane's own category; no source in hand names one for this casualty (NEED SOURCE). **Both settled by D43.**
 
 ## D42 — Medical lane 1: sick call after hours (2026-12-25; Sam asked for it "from start to finish", following the same principles as the trauma lane; choices delegated as in D38 and D41)
 Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes live before then; both kinds of lane go live together (D37). Content: `content/medical-lane-01.md`, `-physiology.md`, `-scoring.md`.
@@ -729,7 +729,20 @@ Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes liv
 - **Voices** [SDV]: his friend, the ambulance desk, the on-call provider and the crew. The desk and the provider never say whether the call was right.
 - **ADTMC pages K-7 and D-1 are cited, not shown.** Showing them would publish two more pages (D28).
 - **Filling the mask's bag before it goes on him** is our own teaching choice; no source in hand says it (NEED SOURCE).
-- **For Sam to decide:** (1) second dose at 5 or 10 minutes. New evidence: JTS CPG 81 (Snakebite, 26 Apr 2026) p. 11 repeats epinephrine every 5 minutes for a severe reaction to antivenom. (2) How much IV fluid in shock: ADTMC says keep-open rate. The same CPG page gives 10 to 20 mL/kg (1 to 2 liters) after the first dose. Both are written for antivenom reactions, not stings, so the lane does not use the amount unless you say so. (3) Raising his legs is not asked for; no Army source in hand. (4) Flat, or leaning back if he cannot breathe lying down: the TE&O says supine "unless contraindicated" and does not say what counts. (5) The 8 minute mark for shock is our timing.
+- **For Sam to decide:** (1) second dose at 5 or 10 minutes. New evidence: JTS CPG 81 (Snakebite, 26 Apr 2026) p. 11 repeats epinephrine every 5 minutes for a severe reaction to antivenom. (2) How much IV fluid in shock: ADTMC says keep-open rate. The same CPG page gives 10 to 20 mL/kg (1 to 2 liters) after the first dose. Both are written for antivenom reactions, not stings, so the lane does not use the amount unless you say so. (3) Raising his legs is not asked for; no Army source in hand. (4) Flat, or leaning back if he cannot breathe lying down: the TE&O says supine "unless contraindicated" and does not say what counts. (5) The 8 minute mark for shock is our timing. **All five settled by D43.**
+
+## D43 — Rulings on the open practice lane questions (2026-12-27; Sam, answered one by one)
+Settles the open points in D40, D41 and D42. It is not sign-off on the lanes: Sam still plays both first, and nothing here sets `verified`.
+- **Medical lane, second dose:** 5 minutes, as built (Label 3/2026; ADTMC p. 216 says 10, and every 5 to 15 in its extra information).
+- **Medical lane, IV fluid in shock:** the keep-open rate, as built (ADTMC D-1). A faster line is never an error. The 1 to 2 liters in JTS CPG 81 p. 11 is for antivenom reactions and is not taught.
+- **Medical lane, raising his legs:** left out, as built. ADTMC F-1 (p. 77) raises the legs for fainting only.
+- **Medical lane, position:** flat on his back stays right for him. **New:** the coach and every review also say that a patient who cannot breathe lying down may lean back
+  (TE&O 0003 2e(4), "unless contraindicated"; the leaning back is from the UK guideline). Nothing is graded on it.
+- **Medical lane, shock without epinephrine:** 8 minutes, as built [MA].
+- **Trauma lane and needle skill:** within 25 degrees of straight counts, as built [SIM]. The needle skill's guided Instructional mode stays at 35. Sources say 90 degrees and give no tolerance.
+- **Trauma lane, keeping him warm:** stays in the last stage of Instruction, in grade sheet order (11a). The coach still says in stage 2 that TCCC §7a wants it early.
+- **Trauma lane, line 3:** Urgent Surgical, as built. Fieldcraft II p. 91 defines the category: surgery far forward to save life, limb or eyesight, within 1 hour. It does not name this
+  casualty, so putting him in it is Sam's ruling.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

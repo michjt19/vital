@@ -82,7 +82,7 @@ export const STEPS = [
     ['stand', 'Standing, so he can walk it off', 'People in this state have collapsed and died on standing up. He stays down.'],
     ['sit', 'Sitting on the edge of the table', 'His blood pressure may be about to fall. Sitting up makes that worse. If he could not breathe lying down, you would let him lean back instead.'],
     ['flat', 'Flat on his back', true]] }, parts: [{ use: 'flat', demo: 0, done: (S) => S.has('position') && !S.L.act }],
-    right: 'He is flat, and he says he can breathe like this.', why: 'Lying flat helps keep his blood pressure up. Ask if he can breathe that way, as you just did.', src: 'TEO3 2e(4); UK' },
+    right: 'He is flat, and he says he can breathe like this.', why: 'Lying flat helps keep his blood pressure up. Ask if he can breathe that way, as you just did. A patient who cannot breathe lying down may lean back instead.', src: 'TEO3 2e(4); UK' },
   { id: 'oxygen', stage: 3, title: 'Give him oxygen', ask: { q: 'How do you give him oxygen?', a: [
     ['low', 'Nasal cannula, 2 liters a minute', 'That gives only a little oxygen. This reaction calls for high flow.'],
     ['starve', 'Non-rebreather mask, 6 liters a minute', 'Right mask, not enough oxygen. ADTMC calls for 10 liters a minute.'],
