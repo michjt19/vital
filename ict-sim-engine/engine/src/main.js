@@ -14,7 +14,7 @@ import { valStatus, upcomingExpiries, taskOptions, taskLabel, validateEntry, VAL
 import { ICTL_SL1 } from './ictl-sl1.js';
 import { ISSUE_NOTE_MAX, ISSUE_STATUS, newReport, reportRow, issueWhere, partitionQueue } from './issues.js';
 import { isoDate } from './dates.js';
-import { homeState, homeOrder, homeCard, homeNote, taskNote, longDate, HOME_TAG, TASK_TABS } from './home.js';
+import { homeState, homeOrder, homeCard, taskCard, homeNote, taskNote, longDate, HOME_TAG, TASK_TABS } from './home.js';
 import { confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH, sustainDaysFor } from './engine/progress.js';
 import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAULT } from './gamify.js';
 import { rolesState, navVisibility } from './roles.js';
@@ -496,10 +496,7 @@ function renderTask(id) {
   if (isCase(pk)) { renderCaseTask(pk); return; }
   const sk = isSkill(pk); // Additional skill: no "Sustain by" / due status (D4 addendum)
   const facts = [['Status', taskTag(pk, { ...p, status: shownStatus(pk, p.status) })], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ...(sk ? [] : [['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']]), ['Confidence gain', (() => { const c = confidencePairs(store.view, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
-  $('#taskBody').innerHTML = `
-    <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
-      <p class="badges">${t.verified ? '<span class="badge ok">Doctrine based</span>' : ''}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
-      <p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div><div class="tdimg">${heroImg(pk, 300)}</div></div>
+  $('#taskBody').innerHTML = `${taskTop(pk, p, v.ok)}
     <div class="tdgrid"><div class="stack">
       <div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
       <div class="card" style="border-color:color-mix(in srgb,var(--nogo) 35%,transparent)"><h2 class="bad">Cautions</h2><ul class="cautions">${li(t.cautions)}</ul></div>
@@ -508,34 +505,31 @@ function renderTask(id) {
       <div class="card"><h2>Learning objectives</h2><ul class="cautions">${li(pk.OBJECTIVES.map((o) => o.text))}</ul></div>
       <div class="card"><h2>References</h2><ul class="reflist">${li(t.refs)}</ul>${t.modelNote ? `<p class="small" style="margin-top:10px">${esc(t.modelNote)}</p>` : ''}</div>
     </div><div class="stack">
-      <div class="card"><h2>Start</h2><div class="launch">
-        <button class="opt" data-launch="${pk.id}" data-mode="instructional"${v.ok ? '' : ' disabled'}><b>Practice · Instructional</b><small>Hints and coaching, wider tolerances, no time pressure, no failure.</small></button>
-        <button class="opt primary" data-launch="${pk.id}" data-mode="evaluation"${v.ok ? '' : ' disabled'}><b>Evaluate · GO / NO-GO</b><small>${pk.MODES.evaluation.continueAfterCritical ? 'No hints, standard tolerances. A critical miss makes the run NO-GO; the run continues to the end and the review lists every miss.' : 'No hints, standard tolerances, timer on. Safety-critical errors end the run.'}</small></button></div>
-        <p class="small" style="margin-top:12px">After a GO: 10-question knowledge check, 100% to pass.</p>
-        <p class="small"><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></p></div>
       <div class="card"><h2>Your record</h2>${facts.map(([a, b]) => `<div class="factrow"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
       <div class="card"><h2>Recent attempts</h2>${(() => { const ev = store.view.filter((e) => e.ict === pk.id && ['run.completed', 'test.submitted', 'run.abandoned', 'ict.completed', 'practice.completed'].includes(e.type)).slice(-6).reverse(); return ev.length ? `<ol class="timeline">${ev.map(actRow).join('')}</ol>` : '<p class="empty small">No attempts yet.</p>'; })()}</div>
       <div class="card"><h2>Scope</h2><h3>Included</h3><ul class="cautions small">${li(t.scopeIn)}</ul><h3 style="margin-top:10px">Not included</h3><ul class="cautions small">${li(t.scopeOut)}</ul></div>
-      <div class="callout">VITAL supplements hands-on training. Real care follows current guidelines and unit SOP.</div>
-    </div></div>`;
+    </div></div>${taskFoot(pk)}`;
   $('#tdTitle').focus({ preventScroll: true });
 }
-// Task page for a sick-call case: the TE&O Task / Conditions / Standards and the two ways to run it (no kit, no quiz).
+// Task page for a sick-call case: the top card, then the TE&O Conditions / Standards / Cautions and the references (no kit, no quiz).
 function renderCaseTask(pk) {
-  const t = pk.TASK, missed = missedPlan(pk, store.progress(pk.id).lastGraded); // only when this soldier's last test of this task was a NO-GO
-  $('#taskBody').innerHTML = `<div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span></p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
-      <p class="badges"><span class="badge">Doctrine based</span>${reviewBadge(pk.id)}</p><p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div></div>
-    <div class="tdgrid"><div class="stack"><div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
-      <div class="card" style="border-color:color-mix(in srgb,var(--nogo) 35%,transparent)"><h2 class="bad">Cautions</h2><ul class="cautions">${t.cautions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
-      <div class="card"><h2>References</h2><ul class="reflist">${t.refs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
-    <div class="stack"><div class="card"><h2>Start</h2><div class="launch">
-        ${missed ? `<button class="opt primary" data-launch="${pk.id}" data-mode="missed"><b>Practice what you missed</b><small>From your test on ${longDate(missed.ts)}: ${missed.steps.length === 1 ? 'one step' : `${missed.steps.length} steps`}, coached.</small></button>` : ''}
-        <button class="opt" data-launch="${pk.id}" data-mode="instructional"><b>Instruction</b><small>${missed ? 'The whole task, coached step by step.' : 'Coached step by step. Start here the first time.'}</small></button>
-        <button class="opt${missed ? '' : ' primary'}" data-launch="${pk.id}" data-mode="evaluation"><b>Evaluation</b><small>No help, no hints. Test yourself as if it were the real thing.</small></button></div>
-        <p class="small" style="margin-top:12px"><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></p></div>
-      <div class="callout">VITAL supplements hands-on training. Real care follows current guidelines and unit SOP.</div></div></div>`;
+  const t = pk.TASK, list = (a, cls) => `<ul class="${cls}">${a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`, box = (h, body, cls = '') => `<section class="card${cls}"><h2>${h}</h2>${body}</section>`;
+  $('#taskBody').innerHTML = `${taskTop(pk, store.progress(pk.id))}<div class="tdinfo">${box('Conditions', `<p>${esc(t.conditions)}</p>`)}${box('Standards', `<p>${esc(t.standards)}</p>`)}${t.cautions.length ? box('Cautions', list(t.cautions, 'cautions'), ' caution') : ''}${box('References', list(t.refs, 'reflist'))}</div>${taskFoot(pk)}`;
   $('#tdTitle').focus({ preventScroll: true });
 }
+// Top card of every task page: picture, status, what the task is, and the ways to run it. Status and buttons follow taskCard (home.js), main one first.
+function taskTop(pk, p, ok = true) {
+  const t = pk.TASK, sc = isCase(pk), sk = isSkill(pk), shown = { ...p, status: shownStatus(pk, p.status), ...(sk ? { dueAt: null } : {}) }; // a skill never comes due (D4 addendum)
+  const missed = missedPlan(pk, p.lastGraded), c = taskCard(shown, !!missed), first = !p.evalRuns && !p.lastPractice; // missed: only when this soldier's last test of this task was a NO-GO
+  const about = {
+    missed: () => `From your test on ${longDate(missed.ts)}: ${missed.steps.length === 1 ? 'one step' : `${missed.steps.length} steps`}, coached.`,
+    instructional: () => `Instruction: ${sc ? 'coached step by step.' : 'hints and coaching, wider tolerances, no time pressure, no failure.'}${first ? ' Start here the first time.' : ''}`,
+    evaluation: () => `Evaluation: ${sc ? 'no help, no hints, as if it were the real thing.' : pk.MODES.evaluation.continueAfterCritical ? 'no hints, standard tolerances. A critical miss makes the run NO-GO; the run continues to the end and the review lists every miss.' : 'no hints, standard tolerances, timer on. Safety-critical errors end the run.'}` };
+  return `<div class="tdtop"><div class="hn-i">${heroImg(pk, 400) || ICON_PLANNED}</div><div class="hn-t"><div class="tdtags">${c.state === 'current' ? taskTag(pk, shown) : homeTag(c.tag, c.tone)}${reviewBadge(pk.id)}${ok ? '' : '<span class="badge warn">Quarantined</span>'}</div>
+      <h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1><p class="tdnum">${esc(taskNumberLabel(pk))}${sc || t.verified ? ' · Doctrine based' : ''}</p><p>${esc(t.summary)}</p>${c.text ? `<p class="tdnow">${esc(c.text)}</p>` : ''}
+      <div class="launch">${c.buttons.map(([mode, label], k) => `<button class="opt${k ? '' : ' primary'}" data-launch="${pk.id}" data-mode="${mode}"${ok ? '' : ' disabled'}><b>${label}</b><small>${about[mode]()}</small></button>`).join('')}</div>${hasQuiz(pk.id) ? '<p class="tdafter">After a GO: 10-question knowledge check, 100% to pass.</p>' : ''}</div></div>`;
+}
+const taskFoot = (pk) => `<div class="tdfoot"><p>VITAL supplements hands-on training. Real care follows current guidelines and unit SOP.</p><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></div>`;
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-launch]'); if (b && !b.disabled) launch(b.dataset.launch, b.dataset.mode); });
 
 // ---------- RECORDS ----------

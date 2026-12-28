@@ -38,7 +38,7 @@ export const TOUR_STEPS = [
       : c.hasMos
       ? `Every delivered ${c.mos} ICT lives here with its task number and your status, followed by Additional skills (Non-ICTs). Open one to see its conditions, standards and references.`
       : 'Your delivered tasks appear here once your MOS is set. You will do that at the last stop of this tour.' },
-  { id: 'task', stop: 2, route: (c) => (c.firstTask ? `#task-${c.firstTask}` : '#catalog'), target: '#taskBody .launch', emptyTarget: '#catList', up: '.card', title: 'Practice, then evaluate',
+  { id: 'task', stop: 2, route: (c) => (c.firstTask ? `#task-${c.firstTask}` : '#catalog'), target: '#taskBody .launch', emptyTarget: '#catList', title: 'Practice, then evaluate',
     body: (c) => c?.firstTask === null ? 'New tasks are coming soon. Each one will offer guided Practice and a GO / NO-GO Evaluate.' : 'Instruction coaches you step by step and never fails you. Evaluation is GO / NO-GO: no hints, and the whole run is graded when you end it. One GO checks off the task in VITAL.' },
   { id: 'records', stop: 3, route: '#records', target: '#recTable', up: '.card', title: 'Your training record',
     body: () => 'Every run, test and completion is saved to your VITAL account automatically, so it follows you to any device. Print a transcript when your trainer asks for one.' },

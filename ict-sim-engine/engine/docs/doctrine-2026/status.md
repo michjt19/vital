@@ -2,6 +2,16 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-27: Task page (built in the dev server, NOT live)
+
+- **Why:** on a phone the first start button was about two screens down, below conditions, cautions and references. Now the page opens with a card like Home's: picture, status, what the task is, and the start buttons.
+- The status, the button words and which button leads follow Home (`taskCard` in `src/home.js`), so the two pages never disagree. The small line under each button keeps the names Instruction and Evaluation, which Help and the tour use. Evaluation no longer leads for a soldier with no runs.
+- Text is 16 or larger, and the button outlines are easier to see. Telemedicine has no cautions, so its empty Cautions box is gone.
+- The hands-on tasks (switched off) get the same top card. Their "Contract valid", step count, question bank and MOS labels are off the page.
+- No conditions, standards, cautions or references text changed. No ids changed.
+- Tests: `tests/task_page_ui.py` (new), `tests/home_unit.mjs`. Reviewed by the compliance reviewer: PASS.
+- **Waiting on Sam:** look at it, then say when it goes live.
+
 ## 2026-12-27: Practice lane questions answered (lanes still switched off); one line off Request access (live)
 
 - Sam answered the eight open lane questions one by one (D43). Seven keep the lanes as built. One adds a line to the medical lane, in the coach and in every review: a patient who cannot breathe lying down may lean back. Nothing new is graded.

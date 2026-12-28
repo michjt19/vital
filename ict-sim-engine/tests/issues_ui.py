@@ -91,7 +91,7 @@ with sync_playwright() as p:
     check('admin: resolved report leaves the list', pg.locator('#admIssues .issues li').count() == 1)
     pg.click('[data-flag="skill-tourniquet"] [data-v="on"]'); pg.wait_for_function("()=>document.querySelector('[data-flag=\"skill-tourniquet\"] [data-v=on]').getAttribute('aria-pressed')==='true'", timeout=5000)
     check('admin: flag upserted', st['flags'].get('skill-tourniquet') is True, st['log'])
-    pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('#taskBody .tdhead')  # legacy id: alias test
+    pg.goto(URL + '#task-tq-tfc'); pg.wait_for_selector('#taskBody .tdtop')  # legacy id: alias test
     check('admin flag shows on task page immediately', 'Under review' in pg.inner_text('#taskBody'))
     check('no page errors (admin)', not errs, errs)
     b.close()

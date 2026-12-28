@@ -140,7 +140,7 @@ with sync_playwright() as p:
     pg.goto(URL + '#instructor'); pg.wait_for_timeout(800)
     check('Instructor page is gone: no menu item, and an old link opens Home', pg.locator('[data-nav="instructor"], #v-instructor').count() == 0 and pg.is_visible('#v-dashboard'))
     # ---------- Additional skill: practice record (D4 addendum) ----------
-    pg.goto(URL + '#task-skill-tourniquet'); pg.wait_for_selector('#taskBody .tdhead', timeout=20000)
+    pg.goto(URL + '#task-skill-tourniquet'); pg.wait_for_selector('#taskBody .tdtop', timeout=20000)
     check('skill task page: no "Sustain by", and the NO-GO just run is the status (the latest test counts, as on Home)', 'Sustain' not in pg.inner_text('#taskBody') and pg.inner_text('#taskBody .factrow .htag').strip() == 'NO-GO', pg.inner_text('#taskBody .factrow .htag'))
     check('procedure heading says "N steps" (not "validated")', 'validated steps' not in pg.inner_text('#taskBody') and 'Procedure · 8 steps' in pg.inner_text('#taskBody'))
     pg.goto(URL + '#ict-skill-tourniquet'); pg.wait_for_selector('#iStart', timeout=60000)

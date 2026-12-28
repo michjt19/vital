@@ -56,6 +56,15 @@ export function homeCard(p, hasPlan = false) {
   if (p.lastPractice) return c(`You practiced this on ${longDate(p.lastPractice)}. Test yourself when you are ready.`, [['evaluation', 'Take the test'], ['instructional', 'Practice again']]);
   return c('You started this one but have not finished a run.', [['instructional', 'Practice'], ['evaluation', 'Take the test']]);
 }
+// The task's own page: Home's status and buttons, but the words are about this task only and both ways to run it are always there.
+export function taskCard(p, hasPlan = false) {
+  const c = homeCard(p, hasPlan), buttons = c.buttons.filter(([mode]) => mode !== 'open'), has = (m) => buttons.some(([mode]) => mode === m);
+  if (!has('evaluation')) buttons.unshift(AGAIN[1]);
+  if (!has('instructional')) buttons.push(['instructional', 'Practice the whole task']);
+  const text = c.state === 'new' ? '' // the buttons already say where to start
+    : c.state === 'current' ? `You have a GO on this task. ${p.dueAt ? `Sustain by ${longDate(p.dueAt)}. ` : ''}Practice any time.` : c.text;
+  return { ...c, text, buttons };
+}
 // One line under a small card's status.
 export function homeNote(p) {
   const state = homeState(p);

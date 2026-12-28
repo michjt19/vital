@@ -72,6 +72,21 @@ test('note under the other tasks', () => {
   assert.equal(H.homeNote(row(pass('x', NOW - DAY), 'x', null).p), `Passed ${H.longDate(NOW - DAY)}`); // no sustainment cycle
 });
 
+// ---- a task's own page: Home's status and buttons, about this task only ----
+test('task page: both ways to run it are always there, and Home decides which one leads', () => {
+  const tc = (ev, plan) => H.taskCard(row(ev, 'x').p, plan), modes = (ev, plan) => tc(ev, plan).buttons.map((b) => b[0]).join();
+  assert.equal(modes([]), 'instructional,evaluation'); assert.equal(modes([practice('x', NOW)]), 'evaluation,instructional');
+  const miss = [evalRun('x', NOW - 2 * DAY, false)]; assert.equal(modes(miss), 'instructional,evaluation'); assert.equal(modes(miss, true), 'missed,evaluation,instructional');
+  assert.equal(modes([...miss, practice('x', NOW - DAY)], true), 'evaluation,missed,instructional'); assert.equal(tc(miss, true).buttons[2][1], 'Practice the whole task');
+  assert.equal(modes([evalRun('x', NOW - DAY, true)]), 'evaluation,instructional'); // GO, knowledge check still to do: no button that opens the page you are on
+  for (const ev of [[], miss, [practice('x', NOW)], pass('x', NOW - DAY), pass('x', NOW - 345 * DAY), pass('x', NOW - 400 * DAY)]) assert.equal(tc(ev).buttons[0][0], card(ev).buttons[0][0]);
+});
+test('task page: a GO speaks for this task only, never for every task', () => {
+  const text = (ev, cycle) => H.taskCard(row(ev, 'x', cycle).p).text;
+  assert.match(text(pass('x', NOW - DAY)), /^You have a GO on this task\. Sustain by December \d+, 2027\. Practice any time\.$/);
+  assert.equal(text(pass('x', NOW - DAY), null), 'You have a GO on this task. Practice any time.'); assert.equal(text([]), '');
+});
+
 // ---- Tasks page: the same states as Home, grouped under tabs ----
 test('tabs: every state has exactly one tab, and Needs work holds NO-GO, overdue and in progress', () => {
   assert.deepEqual(H.TASK_TABS.map((t) => t.label), ['All', 'Needs work', 'Due soon', 'Not started', 'GO']);
