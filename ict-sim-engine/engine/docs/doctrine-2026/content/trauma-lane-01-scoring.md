@@ -1,6 +1,6 @@
 # Trauma lane 1: how the run is scored (draft 1)
 
-> **DRAFT for Sam. Not approved, not verified, nothing built.** Training aid; supplements hands-on training. Every GO or NO-GO here is a
+> **Built. Approved to go live by Sam, 2026-12-27 (D44). Not verified.** Training aid; supplements hands-on training. Every GO or NO-GO here is a
 > practice result, never Table credit. Prepared 2026-12-24 (`assessment-designer`). It turns `trauma-lane-01.md` (draft 3) and D38 into scoring an
 > engineer can build. If this file and that draft ever disagree, the draft wins.
 

@@ -2,10 +2,21 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-27: Both practice lanes, and the Start box first on phones (live)
+
+- Sam approved the go-live (D44). The Practice lanes page, trauma lane 1 and medical lane 1 are on the live site, each with Instruction and Evaluation. The older Quick lane page is gone; older lane results still open for review.
+- **Why the normal dev server never showed them:** it shows what the live site shows, and the lanes had their own switch and server (port 3401). The switch is now on for everyone, so `vital` (port 3400) shows them and `lanes-not-live` is removed.
+- Nothing in the lanes is marked verified. The clinical sign-off is still open, as it is for the five tasks.
+- **Fixed before the launch:** a graphics chip reset during a lane left a dead picture with the clock still running. The lane now closes, says why, and saves an Evaluation as left early, with no GO or NO-GO. It opens again without a reload (`lane/player.js`, checked in both `early` tests).
+- Task pages on phones: see the next entry.
+- Tests: every part of `trauma_lane_ui`, `trauma_coach_ui`, `medical_lane_ui` and `medical_coach_ui` against the shipped build (`LANE_DIST=dist`), `lanes_page_ui`, `pulled_ui`, `tour_ui`, `roles_ui`. `deploy_smoke.mjs` now fails a build that is missing a lane file. The lane tests' own little web server turned files away now and then, which looked like a lane that never loads; fixed in `lane_common.py`. Run them two at a time at most on a small laptop.
+- Open: Help says one failed measure makes an Evaluation a NO-GO. That is true for tasks; in a lane only critical steps and harmful treatment do (D39, D42). The wording is for Sam to approve.
+- Left in the code, off the site: the older Quick lane page and its tests (`lanes_ui.py`, one part of `d4_ui.py`; `VITAL_LANES=0`).
+
 ## 2026-12-27: Task page stays as it is (Sam)
 
 - A new task page with the start buttons at the top was built in the dev server. Sam looked at it and prefers the previous page, so it was taken out. It never went live. The work is in the history (aee64bf). Do not redesign this page again unless Sam asks.
-- **One change Sam approved (in the dev server, NOT live yet):** on phones only (760 px wide or less) the Start box comes first. It used to sit about two screens down. The look and the laptop page are unchanged. Test: `tests/tasks_ui.py`.
+- **One change Sam approved (live):** on phones only (760 px wide or less) the Start box comes first. It used to sit about two screens down. The look and the laptop page are unchanged. Test: `tests/tasks_ui.py`.
 
 ## 2026-12-27: Practice lane questions answered (lanes still switched off); one line off Request access (live)
 

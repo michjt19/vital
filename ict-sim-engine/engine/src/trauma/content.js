@@ -1,4 +1,4 @@
-// content.js — every number and sentence of trauma lane 1, as data only. DRAFT: not approved, not verified, not live.
+// content.js — every number and sentence of trauma lane 1, as data only. Approved to go live (D44); not verified.
 // Training aid; supplements hands-on training. Change values here, not in the rules files.
 // Sources (docs/doctrine-2026): LANE = content/trauma-lane-01.md (draft 3); MODEL = content/trauma-lane-01-physiology.md;
 // SCORE = content/trauma-lane-01-scoring.md; D38 / D39 = decisions.md.

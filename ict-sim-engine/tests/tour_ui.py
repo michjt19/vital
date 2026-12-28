@@ -50,7 +50,7 @@ with sync_playwright() as p:
     pg.screenshot(path=OUT_DIR + 'tour_1overview.png')
     walk = [('#dashboard', '#dNext', 'Your next task'), ('#dashboard', '#dMore', 'Where each task stands'), ('#catalog', '#catList', 'Individual Critical Tasks'),
             ('#task-', '#taskBody .launch', 'Practice, then evaluate'), ('#records', '#recTable', 'training record'), ('#records', '#recValCard', 'validation dates'),
-            ('#lanes', '#lnQuick', 'Practice lanes'), ('#help', '#helpTour', 'Help'), ('#settings', '#setProfile', 'your profile')]
+            ('#lanes', '#lnPick', 'Practice lanes'), ('#help', '#helpTour', 'Help'), ('#settings', '#setProfile', 'your profile')]
     nxt(pg, 1400)
     for k, (h, sel, ttl) in enumerate(walk):
         if k: nxt(pg, 1400)

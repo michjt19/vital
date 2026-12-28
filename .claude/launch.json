@@ -11,21 +11,6 @@
       "cwd": "ict-sim-engine/engine",
       "port": 3400,
       "url": "http://127.0.0.1:3400"
-    },
-    {
-      "name": "lanes-not-live",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "--env-file=../../.env.local",
-        "dev.mjs"
-      ],
-      "cwd": "ict-sim-engine/engine",
-      "env": {
-        "VITAL_LANES": "1",
-        "VITAL_PORT": "3401"
-      },
-      "port": 3401,
-      "url": "http://127.0.0.1:3401"
     }
   ]
 }

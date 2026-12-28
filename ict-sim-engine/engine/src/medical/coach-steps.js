@@ -1,4 +1,4 @@
-// coach-steps.js — medical lane 1, Instruction: every step the coach teaches, in order, as data only. DRAFT: not approved, not live (D42).
+// coach-steps.js — medical lane 1, Instruction: every step the coach teaches, in order, as data only. Approved to go live (D44); not verified (D42).
 // Training aid; supplements hands-on training.
 // Order: docs/doctrine-2026/content/medical-lane-01.md, sections 1 and 2. Reasons reuse the lane's own sourced sentences (content.js CODES).
 // How a step and a part are written: see the top of trauma/coach-steps.js; both lanes use the same coach (lane/coach.js). Two more fields:

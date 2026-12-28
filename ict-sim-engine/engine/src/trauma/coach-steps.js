@@ -1,4 +1,4 @@
-// coach-steps.js — trauma lane 1, Instruction: every step the coach teaches, in order, as data only. DRAFT: not approved, not live.
+// coach-steps.js — trauma lane 1, Instruction: every step the coach teaches, in order, as data only. Approved to go live (D44); not verified.
 // Training aid; supplements hands-on training.
 // Order: docs/doctrine-2026/content/trauma-lane-01.md, sections 1 and 3. Reasons reuse the lane's own sourced sentences (content.js CODES).
 // Sources as shown to the medic: TCCC = TCCC Guidelines, 1 May 2026 (CUF = care under fire). M8 = TCCC-CMC Module 8, and so on.

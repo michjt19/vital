@@ -1,6 +1,6 @@
 # Medical lane 1 (draft 2): sick call after hours
 
-> **DRAFT for Sam. Not approved, not verified.** Training aid; supplements hands-on training. Any GO or NO-GO is a practice result, never Table credit.
+> **Approved to go live by Sam, 2026-12-27 (D44). Not verified.** Training aid; supplements hands-on training. Any GO or NO-GO is a practice result, never Table credit.
 > Original scenario (D10). Prepared 2026-12-25.
 
 **Labels.** **[SDV]** is a value we chose for the story. **[MA]** is a timing we chose because no source gives one. **[SIM]** is a simulator tolerance. None is ever

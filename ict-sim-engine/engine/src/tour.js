@@ -9,6 +9,7 @@ export const finishCopy = (offer) => (offer
   ? '<p>Next up: the 3-minute simulator orientation, offered once, now. It teaches every control the simulator grades (orbit and zoom, dragging kit onto the casualty, handles and holds) on a 3D casualty. Nothing is scored. Help &amp; tutorials lists the controls any time.</p>'
   : '<p>You can take this tour again from Help &amp; tutorials. Each run opens with a short brief before it starts.</p>');
 
+const NEW_LANES = typeof __LANES_V2__ === 'undefined' || __LANES_V2__; // Practice lanes page (D37); off only in a VITAL_LANES=0 test build
 // The route the overview maps out. `nav` = the sidebar link whose icon is shown (data-nav value); `icon` overrides it.
 const PLAY = '<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 export const TOUR_STOPS = [
@@ -16,7 +17,7 @@ export const TOUR_STOPS = [
   { nav: 'catalog', label: 'Task catalog', blurb: 'Your Individual Critical Tasks' },
   { nav: 'catalog', icon: PLAY, label: 'Task page', blurb: 'Practice, then evaluate' },
   { nav: 'records', label: 'My training', blurb: 'Your record and validation dates' },
-  { nav: 'lanes', label: 'Practice lanes', blurb: 'Several tasks on one clock' },
+  { nav: 'lanes', label: 'Practice lanes', blurb: NEW_LANES ? 'One patient, first contact to handoff' : 'Several tasks on one clock' },
   { nav: 'help', label: 'Help & tutorials', blurb: 'Controls, grading, this tour' },
   { nav: 'settings', label: 'Settings', blurb: 'Your profile (last stop)' },
 ];
@@ -24,7 +25,6 @@ export const TOUR_STOPS = [
 // kind 'modal' = centered card over a scrim. Otherwise the step routes to `route` (string or ctx => string), spotlights
 // `target` (first match; `up` = widen to the closest matching ancestor) and shows the card beside it.
 // `interactive` lets the user use the spotlit element; `gate` names a check that must pass before Next.
-const NEW_LANES = typeof __LANES_V2__ !== 'undefined' && __LANES_V2__; // new Practice lanes page (build.mjs, D37)
 export const TOUR_STEPS = [
   { id: 'welcome', kind: 'modal' },
   { id: 'overview', kind: 'modal' },

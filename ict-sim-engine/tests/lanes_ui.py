@@ -1,6 +1,7 @@
 # lanes_ui.py — practice lanes (self-built quick lanes) and the dashboard nudge, against a mocked Supabase REST API
 # (no real account, no network). Section lanes built by trainers were removed; older section-lane records still read back.
-# Run from repo root after a build: python ict-sim-engine/tests/lanes_ui.py   (exit code = result)
+# The older Quick lane page, no longer on the site (D37, D44). Needs its own build: VITAL_LANES=0 VITAL_ALL_TASKS=1 npm run build (dist-test/).
+# Run from repo root after that build: python ict-sim-engine/tests/lanes_ui.py   (exit code = result)
 import json, os, sys, time, urllib.parse
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))

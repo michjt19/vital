@@ -1,6 +1,6 @@
 # Medical lane 1: how the run is scored (draft 2)
 
-> **DRAFT for Sam. Not approved, not verified.** Training aid; supplements hands-on training. Every GO or NO-GO here is a practice result, never Table credit.
+> **Approved to go live by Sam, 2026-12-27 (D44). Not verified.** Training aid; supplements hands-on training. Every GO or NO-GO here is a practice result, never Table credit.
 > Prepared 2026-12-25. It turns `medical-lane-01.md` into scoring an engineer can build. If the two ever disagree, that draft wins.
 
 **Result.** NO-GO if any critical line (11a to 11h) is missed. Otherwise "Practice GO", with the number of other steps missed (D39). The 85% line and the rating bands are not used, and the review says so.

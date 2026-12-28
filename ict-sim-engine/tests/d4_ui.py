@@ -112,20 +112,23 @@ with sync_playwright() as p:
     check('practice run.completed has no guidePausedSec field', rc and rc['mode'] == 'instructional' and 'guidePausedSec' not in rc, rc)
     pg.click('#debriefBody [data-a="back"]'); pg.wait_for_timeout(800)
 
-    # ---------- lanes: guide paused time in the lane AAR; lane time limit unaffected ----------
-    pg.goto(URL + '#lanes'); pg.wait_for_selector('#lqTasks label', timeout=10000)
-    check('lanes: picker offers ICTs only (D4 addendum)', 'ICTs' in pg.inner_text('#lqTasks') and 'Additional skills' not in pg.inner_text('#lqTasks') and pg.locator('#lqTasks [data-lq^="skill-"]').count() == 0)
-    pg.check('[data-lq="io-0238"]'); pg.click('#lqStart'); pg.wait_for_selector('#s-intro:not([hidden]) .lanestrip', timeout=60000)
-    pg.click('#iStart'); pg.wait_for_selector('#hud:not([hidden])', timeout=30000); pg.wait_for_timeout(800)
-    check('lane: guide button visible', pg.locator('#simGuideBtn').is_visible())
-    pg.click('#simGuideBtn'); pg.wait_for_timeout(2000); pg.click('#sgClose')
-    pg.click('#dbgBtn')
-    for i in range(40):
-        if not pg.evaluate("!!(__ICT.S && __ICT.S.running)"): break
-        pg.click('#dbgSkip'); pg.wait_for_timeout(60)
-    pg.wait_for_selector('#s-debrief:not([hidden]) [data-a="lanenext"]', timeout=20000)
-    pg.click('#debriefBody [data-a="lanenext"]'); pg.wait_for_selector('#lnAar:not([hidden])', timeout=10000)
-    check('lane AAR: Simulation Guide paused time shown', 'Simulation Guide open:' in pg.inner_text('#lnAar') and 'clock paused' in pg.inner_text('#lnAar'), pg.inner_text('#lnAar')[:400])
+    # ---------- lanes: guide paused time in the lane AAR; lane time limit unaffected ---------- (older Quick lane page: VITAL_LANES=0 build)
+    pg.goto(URL + '#lanes'); pg.wait_for_selector('#v-lanes:not([hidden])', timeout=10000)
+    if not pg.locator('#lnQuick').count(): print('SKIP quick lane checks: that page is not in this build (D37, D44)')
+    else:
+        pg.goto(URL + '#lanes'); pg.wait_for_selector('#lqTasks label', timeout=10000)
+        check('lanes: picker offers ICTs only (D4 addendum)', 'ICTs' in pg.inner_text('#lqTasks') and 'Additional skills' not in pg.inner_text('#lqTasks') and pg.locator('#lqTasks [data-lq^="skill-"]').count() == 0)
+        pg.check('[data-lq="io-0238"]'); pg.click('#lqStart'); pg.wait_for_selector('#s-intro:not([hidden]) .lanestrip', timeout=60000)
+        pg.click('#iStart'); pg.wait_for_selector('#hud:not([hidden])', timeout=30000); pg.wait_for_timeout(800)
+        check('lane: guide button visible', pg.locator('#simGuideBtn').is_visible())
+        pg.click('#simGuideBtn'); pg.wait_for_timeout(2000); pg.click('#sgClose')
+        pg.click('#dbgBtn')
+        for i in range(40):
+            if not pg.evaluate("!!(__ICT.S && __ICT.S.running)"): break
+            pg.click('#dbgSkip'); pg.wait_for_timeout(60)
+        pg.wait_for_selector('#s-debrief:not([hidden]) [data-a="lanenext"]', timeout=20000)
+        pg.click('#debriefBody [data-a="lanenext"]'); pg.wait_for_selector('#lnAar:not([hidden])', timeout=10000)
+        check('lane AAR: Simulation Guide paused time shown', 'Simulation Guide open:' in pg.inner_text('#lnAar') and 'clock paused' in pg.inner_text('#lnAar'), pg.inner_text('#lnAar')[:400])
 
     # ---------- catalog / help: skills section, no orientation entry points ----------
     pg.goto(URL + '#catalog'); pg.wait_for_selector('#catSkills .tcard', timeout=10000)
