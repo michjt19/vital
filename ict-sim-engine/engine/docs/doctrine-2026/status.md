@@ -2,6 +2,11 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## Later task: password reset emails through Resend (Sam, 2026-12-27: not needed for now)
+
+- **Do it before inviting soldiers.** Until then a reset link reaches only members of the Supabase organization, although the page says one is on its way.
+- Waiting on Sam: sign in to Resend, and a domain to send from. Nothing is set up or changed yet. Steps: `MANUAL_STEPS.md` §1.2.
+
 ## 2026-12-27: Sign in, Request access and the password pages (live)
 
 - Sam left the choice between two samples to Claude: the plain form, with no picture and no slogan. The two password pages match it.
