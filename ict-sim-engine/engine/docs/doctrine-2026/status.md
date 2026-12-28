@@ -2,7 +2,7 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
-## 2026-12-28: Landing page pictures retaken; "(not sunburn)" removed (in the dev server, NOT live yet)
+## 2026-12-28: Landing page pictures retaken; "(not sunburn)" removed (live)
 
 - Sam asked for both. The three step pictures on the landing page show today's screens: the coached step, the Evaluation action list (it was the patient), and the new results page. The big picture at the top still matches and was left alone.
 - "(not sunburn)" is out of the skin task's first coaching line, which also shows in the first picture. It came from ADTMC decision point 1. The task's own question still asks "Is it painful? Could it be sunburn?", and its "Still to do" line still says "pain or sunburn".
