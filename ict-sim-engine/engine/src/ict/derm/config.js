@@ -353,7 +353,7 @@ export const ACTIONS = [
 // and examine (1b). why = shown in Instruction until the step is right, then CARE.means says what was learned (CARE.whyBy
 // replaces why for one protocol). The red-flag questions (need: 'flag') are asked at the 'look' step, the others at 'ask'.
 export const FLOW = [
-  { id: 'ask', stage: 0, title: 'Ask about the complaint', how: 'Start with what brings them in. Then ask where it is, whether it hurts (not sunburn), about fever, medication and allergies.',
+  { id: 'ask', stage: 0, title: 'Ask about the complaint', how: 'Start with what brings them in. Then ask where it is, whether it hurts, and about fever, medication and allergies.',
     why: 'The complaint tells you which protocol to open. Medication and allergies decide what is safe to give (ADTMC p. 14).' },
   { id: 'protocol', stage: 0, title: 'Pick the protocol', how: 'Name the ADTMC protocol that matches the chief complaint. You can look them up with View ADTMC Algorithm.',
     why: 'Each protocol has its own red flags and its own treatment. The wrong page means you check for the wrong things.' },
