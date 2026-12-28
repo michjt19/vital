@@ -30,8 +30,8 @@ export function homeOrder(rows, today) {
 }
 
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], word = (n) => NUM[n] ?? String(n);
-function missedText(run) {
-  const v = Object.values(run.measures || {}).filter((x) => x === 'GO' || x === 'NO-GO'), miss = v.filter((x) => x === 'NO-GO').length, next = 'Practice it, then test again.';
+function missedText(run, since) {
+  const v = Object.values(run.measures || {}).filter((x) => x === 'GO' || x === 'NO-GO'), miss = v.filter((x) => x === 'NO-GO').length, next = since ? `You practiced on ${longDate(since)}. Test again when you are ready.` : 'Practice it, then test again.';
   if (!miss || v.length < 2) return next; // older records store no measures
   return `You missed ${miss < v.length ? `${word(miss)} of the ${word(v.length)}` : miss === 2 ? 'both' : `all ${word(miss)}`} measures. ${next}`;
 }
@@ -39,10 +39,15 @@ function missedText(run) {
 // tone: colour of the status tag. Tags on the small cards use the same words.
 export const HOME_TAG = { missed: ['NO-GO', 'nogo'], overdue: ['Overdue', 'nogo'], started: ['In progress', 'info'], due: ['Due soon', 'warn'], new: ['Not started', 'none'], current: ['GO', 'go'] };
 const AGAIN = [['instructional', 'Practice again'], ['evaluation', 'Test again']];
+// hasPlan = VITAL can say which steps were missed (engine/missed.js), so practice covers only those. Once the task was practiced after
+// the NO-GO, the test leads instead.
 // Top card: { state, tag, tone, text, buttons: [[mode, label], …] }. First button = the main one. mode 'open' = the task's own page.
-export function homeCard(p) {
+export function homeCard(p, hasPlan = false) {
   const state = homeState(p), [tag, tone] = HOME_TAG[state], c = (text, buttons = AGAIN, t = tag) => ({ state, tag: t, tone, text, buttons });
-  if (state === 'missed') return c(missedText(p.lastGraded) + (p.completedAt ? ' Your earlier GO is still on your record.' : ''), AGAIN, `NO-GO on ${longDate(p.lastGraded.ts)}`);
+  if (state === 'missed') {
+    const since = p.lastPractice > p.lastGraded.ts ? p.lastPractice : null, both = [hasPlan ? ['missed', 'Practice what you missed'] : AGAIN[0], AGAIN[1]];
+    return c(missedText(p.lastGraded, since) + (p.completedAt ? ' Your earlier GO is still on your record.' : ''), since ? both.reverse() : both, `NO-GO on ${longDate(p.lastGraded.ts)}`);
+  }
   if (state === 'overdue') return c(`The sustain-by date was ${longDate(p.dueAt)}. Practice it, then test again.`);
   if (state === 'due') return c(`Sustain by ${longDate(p.dueAt)}. Practice it, then test again.`);
   if (state === 'new') return c('Start with guided practice. It coaches you step by step.', [['instructional', 'Practice'], ['evaluation', 'Take the test']]);

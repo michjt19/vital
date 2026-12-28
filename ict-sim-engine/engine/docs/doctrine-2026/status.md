@@ -2,6 +2,23 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-27: Sign in, Request access and the password pages (live)
+
+- Sam left the choice between two samples to Claude: the plain form, with no picture and no slogan. The two password pages match it.
+- Each field says what is missing or wrong under itself, and the first one gets the cursor. Passwords have Show / Hide and one box, so `regConfirm` and `resetPwConfirm` are gone from the page (nothing stored used them). All other ids are the same.
+- "Log in" is now "Sign in" on every signed-out page.
+- **Privacy fix:** asking for a second reset link too soon used to show a different message, and the server refuses that only for an email with an account. It now reads the same for every email (`resetRequestText` in `src/authmsg.js`).
+- Tests: `tests/auth_enter.py`, `tests/auth_scroll.py`, `tests/authmsg_unit.mjs`. Reviewed by the compliance reviewer; its fixes are in. Its note for Sam: "Free for Army personnel." (already on the live page) could suggest the Army offers VITAL.
+
+## 2026-12-27: Practice what you missed (live)
+
+- Sam asked for a button that knows what each soldier missed. After a NO-GO on a sick-call task, Home, the task's page and the results offer it. It reruns only the steps missed on that soldier's last test, coached, with the same patient. Earlier steps they did not miss are done for them and can be read under "What you know so far".
+- **How it knows:** the test's own record (its `errorLog` and patient). Each task's `practice.js` says which coached step each error belongs to and which picks are right; `src/engine/missed.js` builds the list. A record that cannot say what was missed offers the whole coached task instead.
+- **Records:** stored as `practice.completed`, with `steps` and `run` (the test it came from). It is never a run and never changes a GO or NO-GO. No older record changes.
+- **For Sam to know:** a dental patient who needed no filling but got one practices that miss on the treatment step, because that patient has no filling step.
+- Tests: `tests/missed_unit.mjs`, `tests/missed_ui.py`. Reviewed by the compliance reviewer and the consistency auditor; their fixes are in.
+- Waiting for approval now says "Questions? Contact the Site Administrator."
+
 ## 2026-12-27: Page updates (live)
 
 - Results after a sick-call Evaluation, Task catalog, signed-out header and footer, Waiting for approval, and My training now share one look and one set of status words. The words are in `src/home.js` (`HOME_TAG`).

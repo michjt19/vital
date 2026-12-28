@@ -4,7 +4,7 @@ import './frameguard.js'; // must stay the first import: stops the app inside a 
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss, newUuid } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, deleteMyAccount, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';
-import { passwordProblem, authErrorText, RESET_SENT } from './authmsg.js';
+import { passwordProblem, authErrorText, resetRequestText } from './authmsg.js';
 import { wipeLocal, signOutText, deleteConfirmed, deleteAccountText, deleteAccount } from './signout.js';
 import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
 import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, limitFromMinutes, QUICK_LANE_ID, LANE_SKILL_MSG } from './lanes.js';
@@ -44,6 +44,7 @@ import tele from './ict/tele/index.js';
 import dental from './ict/dental/index.js';
 import gi from './ict/gi/index.js';
 import { createCasePlayer } from './engine/caseplayer.js';
+import { missedPlan } from './engine/missed.js';
 import { createTraumaLane } from './trauma/player.js';
 import { traumaReview, keep } from './trauma/review.js';
 import { createMedicalLane } from './medical/player.js';
@@ -201,9 +202,9 @@ function renderPending(g) {
   const denied = g === 'denied';
   const asked = Date.parse(session?.user?.created_at || ''); // signing up is the request
   $('#pendTitle').textContent = denied ? 'This account was not approved.' : 'Waiting for approval';
-  $('#pendBody').textContent = denied ? 'An administrator did not approve this account for VITAL. If you think this is a mistake, contact your VITAL administrator.'
+  $('#pendBody').textContent = denied ? 'An administrator did not approve this account for VITAL. If you think this is a mistake, contact the Site Administrator.'
     : `We received your request${asked ? ` on ${longDate(asked)}` : ''}. Your first patient will be here as soon as your account is approved.`;
-  $('#pendMail').hidden = denied; // true while account approval sends no email (supabase migration account_approval)
+  $('#pendHelp').hidden = denied; $('#pendMail').hidden = denied; // true while account approval sends no email (supabase migration account_approval)
 }
 $('#pendCheck').addEventListener('click', async () => {
   const say = (t) => { $('#pendResult').textContent = t; };
@@ -239,11 +240,11 @@ const PUBLIC_PAGES = ['privacy', 'accessibility']; // readable before anyone has
 let publicBack = 'landing'; // where a public page's back link goes: the page it was opened from
 const PUBLIC_BACK = { landing: 'Back to the start page', login: 'Back to sign in', register: 'Back to your request', 'reset-password': 'Back to your new password' };
 // The start page's header and footer on every other signed-out page, so each is written once (template.html, #v-landing).
-// The header has one way on: Request access on the sign-in page, Sign out for someone waiting for approval, Log in elsewhere.
+// The header has one way on: Request access on the sign-in page, Sign out for someone waiting for approval, Sign in elsewhere.
 document.querySelectorAll('[data-site="foot"]').forEach((el) => { const f = $('#v-landing .vp-foot').cloneNode(true); f.querySelector('[id]').removeAttribute('id'); const box = document.createElement('div'); box.className = 'vp-in'; box.append(f); el.replaceChildren(box); });
 function siteHeader(view) {
   const el = $(`#v-${view} [data-site="head"]`), waiting = view === 'pending' || (view === 'info' && !!session); if (!el) return;
-  const go = waiting ? '<button type="button" class="vp-go" data-act="signout">Sign out</button>' : view === 'login' ? '<a class="btn vp-go" href="#register">Request access</a>' : '<a class="btn vp-go" href="#login">Log in</a>';
+  const go = waiting ? '<button type="button" class="vp-go" data-act="signout">Sign out</button>' : view === 'login' ? '<a class="btn vp-go" href="#register">Request access</a>' : '<a class="btn vp-go" href="#login">Sign in</a>';
   const html = `${$('#v-landing .vp-proto').outerHTML}<div class="vp-in vp-bar"><a class="vp-wm" href="${waiting ? '#dashboard' : '#landing'}" aria-label="VITAL Simulation Platform home"><svg viewBox="0 0 728 158" aria-hidden="true"><use href="#wmPath"/></svg></a>${go}</div>`;
   if (el.dataset.shown !== html) { el.innerHTML = html; el.dataset.shown = html; } // unchanged: leave it, so the keyboard stays where it is
 }
@@ -401,7 +402,7 @@ function renderDashboard() {
   const [top, ...rest] = homeRows(), host = $('#dMore'); host.hidden = !top;
   if (!top) $('#dNext').innerHTML = `<div class="hn-t"><h2>${SOON}</h2><p>${SOON_MORE}</p></div>`;
   else {
-    const pk = registry.get(top.id).pkg, c = homeCard(top.p);
+    const pk = registry.get(top.id).pkg, c = homeCard(top.p, !!missedPlan(pk, top.p.lastGraded));
     $('#dNext').innerHTML = `<div class="hn-i">${heroImg(pk, 400) || ICON_PLANNED}</div><div class="hn-t">${homeTag(c.tag, c.tone)}<h2>${esc(pk.TASK.title)}</h2><p>${esc(c.text)}</p>
       <div class="row">${c.buttons.map(([mode, label], k) => (mode === 'open' ? `<a class="btn${k ? '' : ' primary'}" href="#task-${pk.id}">${label}</a>` : `<button${k ? '' : ' class="primary"'} data-launch="${pk.id}" data-mode="${mode}">${label}</button>`)).join('')}</div></div>`;
     host.innerHTML = `<div class="hhead"><h2>More tasks</h2><a class="hlnk" href="#catalog">All tasks</a></div>${rest.length ? `<ul class="hcards">${rest.slice(0, 4).map(({ id, p }) => { const t = registry.get(id).pkg;
@@ -435,7 +436,7 @@ function actRow(e) {
   const m = e.type === 'run.completed' ? [e.mode === 'evaluation' && e.result !== 'decision-only' ? (e.go ? 'go' : 'nogo') : 'inst', e.mode === 'evaluation' && e.result !== 'decision-only' ? (e.go ? '✓' : '✕') : 'P', `${e.mode === 'evaluation' ? (e.result === 'decision-only' ? 'Decision-only practice' : e.go ? 'GO' : 'NO-GO') : 'Practice run'} · ${t}`, `${mmss(e.time)} · ${e.errors} error${e.errors === 1 ? '' : 's'}`]
     : e.type === 'test.submitted' ? [e.pass ? 'go' : 'nogo', e.pass ? '✓' : '✕', `Knowledge check ${e.pass ? 'passed' : 'not passed'} · ${t}`, `${e.correct}/${e.total} correct`]
     : e.type === 'ict.completed' ? ['done', '★', `${isSkill(registry.get(e.ict)?.pkg) ? 'Skill practice complete' : 'Task complete'} · ${t}`, 'Saved to your record']
-    : e.type === 'practice.completed' ? ['inst', 'P', `Targeted practice · ${t}`, `${e.steps.length} step${e.steps.length > 1 ? 's' : ''}`]
+    : e.type === 'practice.completed' ? ['inst', 'P', `${e.run ? 'Practice what you missed' : 'Targeted practice'} · ${t}`, `${e.steps.length} step${e.steps.length > 1 ? 's' : ''}`]
     : ['', '–', `Run abandoned · ${t}`, `at ${e.step || '—'}`];
   return `<li class="tl-${m[0]}"><span class="tdot">${m[1]}</span><span><b>${esc(m[2])}</b><span>${esc(m[3])}</span></span><time>${fmtAgo(e.ts)}</time></li>`;
 }
@@ -521,15 +522,16 @@ function renderTask(id) {
 }
 // Task page for a sick-call case: the TE&O Task / Conditions / Standards and the two ways to run it (no kit, no quiz).
 function renderCaseTask(pk) {
-  const t = pk.TASK;
+  const t = pk.TASK, missed = missedPlan(pk, store.progress(pk.id).lastGraded); // only when this soldier's last test of this task was a NO-GO
   $('#taskBody').innerHTML = `<div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span></p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
       <p class="badges"><span class="badge">Doctrine based</span>${reviewBadge(pk.id)}</p><p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div></div>
     <div class="tdgrid"><div class="stack"><div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
       <div class="card" style="border-color:color-mix(in srgb,var(--nogo) 35%,transparent)"><h2 class="bad">Cautions</h2><ul class="cautions">${t.cautions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div class="card"><h2>References</h2><ul class="reflist">${t.refs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
     <div class="stack"><div class="card"><h2>Start</h2><div class="launch">
-        <button class="opt" data-launch="${pk.id}" data-mode="instructional"><b>Instruction</b><small>Coached step by step. Start here the first time.</small></button>
-        <button class="opt primary" data-launch="${pk.id}" data-mode="evaluation"><b>Evaluation</b><small>No help, no hints. Test yourself as if it were the real thing.</small></button></div>
+        ${missed ? `<button class="opt primary" data-launch="${pk.id}" data-mode="missed"><b>Practice what you missed</b><small>From your test on ${longDate(missed.ts)}: ${missed.steps.length === 1 ? 'one step' : `${missed.steps.length} steps`}, coached.</small></button>` : ''}
+        <button class="opt" data-launch="${pk.id}" data-mode="instructional"><b>Instruction</b><small>${missed ? 'The whole task, coached step by step.' : 'Coached step by step. Start here the first time.'}</small></button>
+        <button class="opt${missed ? '' : ' primary'}" data-launch="${pk.id}" data-mode="evaluation"><b>Evaluation</b><small>No help, no hints. Test yourself as if it were the real thing.</small></button></div>
         <p class="small" style="margin-top:12px"><button type="button" class="linkbtn" data-issue-ict="${esc(pk.id)}">Report an issue with this task</button></p></div>
       <div class="callout">VITAL supplements hands-on training. Real care follows current guidelines and unit SOP.</div></div></div>`;
   $('#tdTitle').focus({ preventScroll: true });
@@ -996,7 +998,34 @@ function showAuthError(id, msg) { const el = $(id); el.textContent = msg; el.hid
 
 // Real forms, so Enter in a field does what the button does. A disabled button also blocks Enter (no double sends).
 // The fields have no name attributes on purpose: nothing typed can ever end up in the page address.
-const onSubmit = (id, fn) => $(id).addEventListener('submit', (e) => { e.preventDefault(); fn(); });
+const onSubmit = (id, fn) => $(id).addEventListener('submit', (e) => { e.preventDefault(); hidePasswords(); fn(); });
+
+// A problem with one field is said under that field, and tied to it for a screen reader. A problem with the whole form goes above it.
+function fieldError(id, msg) {
+  const el = $(id), ref = `${el.id}Err`, hint = $(`#${el.id}Hint`) ? `${el.id}Hint` : ''; let p = $(`#${ref}`);
+  if (msg) {
+    if (!p) { p = document.createElement('small'); p.id = ref; p.className = 'form-bad'; (el.closest('.form-pw') || el).after(p); }
+    p.textContent = msg; el.setAttribute('aria-invalid', 'true');
+  } else { p?.remove(); el.removeAttribute('aria-invalid'); }
+  const by = [msg ? ref : '', hint].filter(Boolean).join(' '); if (by) el.setAttribute('aria-describedby', by); else el.removeAttribute('aria-describedby');
+}
+// fields = [[id, what to say when it is empty, a check for a filled one (optional)], …]. Marks every field with a problem, goes to the first, and
+// returns whether the form can be sent.
+function fieldsOk(fields) {
+  let first = null;
+  for (const [id, empty, check] of fields) {
+    const el = $(id), v = el.closest('.form-pw') ? el.value : el.value.trim(); // a space can be part of a password
+    const msg = !v ? empty : el.type === 'email' && !el.validity.valid ? 'Enter a full email address, like soldier@army.mil.' : check?.(v) || '';
+    fieldError(id, msg); if (msg && !first) first = el;
+  }
+  first?.focus(); return !first;
+}
+document.querySelectorAll('.auth-form').forEach((f) => f.addEventListener('input', (e) => { if (e.target.getAttribute('aria-invalid')) fieldError(`#${e.target.id}`, ''); }));
+// Show / Hide in a password field. Sending the form, or leaving the page, hides it again.
+function showPassword(b, on) { $(`#${b.dataset.show}`).type = on ? 'text' : 'password'; b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); }
+function hidePasswords() { document.querySelectorAll('[data-show]').forEach((b) => showPassword(b, false)); }
+document.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => showPassword(b, b.textContent === 'Show')));
+window.addEventListener('hashchange', hidePasswords);
 
 $('#authToLogin').addEventListener('click', () => { location.hash = '#login'; });
 $('#authToRegister').addEventListener('click', () => { location.hash = '#register'; });
@@ -1007,7 +1036,7 @@ onSubmit('#loginForm', async () => {
   showAuthError('#authError', '');
   const email = $('#authEmail').value.trim();
   const password = $('#authPassword').value;
-  if (!email || !password) { showAuthError('#authError', 'Email and password are required.'); return; }
+  if (!fieldsOk([['#authEmail', 'Enter your email address.'], ['#authPassword', 'Enter your password.']])) return;
   $('#authSubmit').disabled = true;
   const { session: s, error } = await signIn(email, password);
   $('#authSubmit').disabled = false;
@@ -1025,10 +1054,8 @@ onSubmit('#regForm', async () => {
   const unit = $('#regUnit').value.trim();
   const email = $('#regEmail').value.trim();
   const password = $('#regPassword').value;
-  const confirm = $('#regConfirm').value;
-  if (!name || !rank || !mos || !unit || !email || !password) { showAuthError('#regError', 'All fields are required.'); return; }
-  if (password !== confirm) { showAuthError('#regError', 'Passwords do not match.'); return; }
-  const pwBad = passwordProblem(password, email); if (pwBad) { showAuthError('#regError', pwBad); return; }
+  if (!fieldsOk([['#regName', 'Enter your full name.'], ['#regRank', 'Choose your rank.'], ['#regMos', 'Choose your MOS.'], ['#regUnit', 'Enter your unit.'], ['#regEmail', 'Enter your email address.'],
+    ['#regPassword', 'Choose a password.', (v) => passwordProblem(v, email)]])) return;
   $('#regSubmit').disabled = true;
   const { session: s, error } = await signUp(email, password, { full_name: name, rank, mos, unit });
   $('#regSubmit').disabled = false;
@@ -1046,34 +1073,36 @@ const forgotNet = () => {
   if (off) { m.textContent = 'Password reset requires a network connection.'; m.hidden = false; }
   else if (m.textContent === 'Password reset requires a network connection.') { m.textContent = ''; m.hidden = true; }
 };
+// The reset form takes the place of the sign-in form. Coming back to #login always shows the sign-in form.
+function showForgot(on) { $('#v-signin').hidden = on; $('#v-forgot').hidden = !on; }
 $('#forgotLink').addEventListener('click', () => {
-  $('#forgotLink').hidden = true; $('#v-forgot').hidden = false;
+  showForgot(true); fieldError('#forgotEmail', '');
   $('#forgotEmail').value = $('#authEmail').value.trim();
   const m = $('#forgotMsg'); m.textContent = ''; m.hidden = true;
-  forgotNet();
+  forgotNet(); $('#forgotEmail').focus();
 });
-$('#forgotBack').addEventListener('click', () => { $('#v-forgot').hidden = true; $('#forgotLink').hidden = false; });
+$('#forgotBack').addEventListener('click', () => { showForgot(false); $('#authEmail').focus(); });
+window.addEventListener('hashchange', () => { if (location.hash === '#login') showForgot(false); });
 window.addEventListener('online', forgotNet);
 window.addEventListener('offline', forgotNet);
 onSubmit('#forgotForm', async () => {
   const m = $('#forgotMsg'), email = $('#forgotEmail').value.trim();
   if (!navigator.onLine) { forgotNet(); return; }
-  if (!email) { m.textContent = 'Email is required.'; m.hidden = false; return; }
+  if (!fieldsOk([['#forgotEmail', 'Enter your email address.']])) return;
   $('#forgotSubmit').disabled = true;
   const { error } = await sendPasswordReset(email, location.origin + location.pathname);
   $('#forgotSubmit').disabled = !navigator.onLine;
-  m.textContent = error && /reach the server|Too many/.test(authErrorText('reset-request-net', error)) ? authErrorText('reset-request-net', error) : RESET_SENT; m.hidden = false; // never says whether the email has an account
+  m.textContent = resetRequestText(error); m.hidden = false; // never says whether the email has an account
 });
 onSubmit('#resetForm', async () => {
   showAuthError('#resetMsg', '');
-  const pw = $('#resetPw').value, pc = $('#resetPwConfirm').value;
-  if (pw !== pc) { showAuthError('#resetMsg', 'Passwords do not match.'); return; }
-  const pwBad = passwordProblem(pw, session?.user?.email || ''); if (pwBad) { showAuthError('#resetMsg', pwBad); return; }
+  const pw = $('#resetPw').value;
+  if (!fieldsOk([['#resetPw', 'Choose a password.', (v) => passwordProblem(v, session?.user?.email || '')]])) return;
   $('#resetSubmit').disabled = true;
   const { error } = await updatePassword(pw);
   $('#resetSubmit').disabled = false;
   if (error) { showAuthError('#resetMsg', authErrorText('reset-update', error)); return; }
-  $('#resetPw').value = ''; $('#resetPwConfirm').value = ''; recoveryActive = false;
+  $('#resetPw').value = ''; recoveryActive = false;
   if (session) { sync.setUser(session.user.id); syncSoon(); hydrateProfile(); }
   location.hash = '#dashboard';
 });

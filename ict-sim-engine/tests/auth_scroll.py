@@ -27,7 +27,7 @@ with sync_playwright() as p:
             check(f'{v} {w}x{h}: the wheel reaches the last control', seen(f'{box} {last}'), str(pg.locator(f'{box} {last}').first.bounding_box()))
             check(f'{v} {w}x{h}: no sideways scroll', pg.evaluate('()=>[...document.querySelectorAll("html,.auth-view,.auth-main,#v-landing,#v-info")].every(e=>e.scrollWidth<=e.clientWidth)'))
         pg.click('#regSubmit'); pg.wait_for_timeout(150)
-        check(f'register {w}x{h}: a missing field is said where it can be seen', pg.inner_text('#regError') == 'All fields are required.' and seen('#regError'))
+        check(f'register {w}x{h}: a missing field is said where it can be seen', pg.inner_text('#regNameErr') == 'Enter your full name.' and seen('#regNameErr') and seen('#regName'))
         pg.close()
     b.close()
 print('auth_scroll:', 'FAIL ' + str(fails) if fails else 'PASS')

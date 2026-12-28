@@ -80,7 +80,6 @@ export function authErrorText(form, error) {
     case 'signup':
       if (error.code === 'weak_password') return passwordProblem('');
       return "We couldn't create an account with those details. If you already have an account, sign in or reset your password.";
-    case 'reset-request': return ''; // caller always shows the same neutral confirmation
     case 'reset-update':
       if (error.code === 'same_password') return 'Choose a password you have not used for this account before.';
       if (error.code === 'weak_password') return passwordProblem('');
@@ -88,4 +87,11 @@ export function authErrorText(form, error) {
     default: return 'Something went wrong. Try again.';
   }
 }
-export const RESET_SENT = 'If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.';
+export const RESET_SENT = 'If an account exists for that email, a reset link is on its way. Check your inbox and spam folder. If nothing comes, wait a few minutes and ask again.';
+// After asking for a reset link. Only two refusals are told apart, because they are the same for every email: no connection, and the limit all
+// visitors share. Any other one reads like a success. "Asked again too soon" (over_email_send_rate_limit) comes only for an email that has an
+// account, so naming it would give that away.
+export function resetRequestText(error) {
+  if (error && (isNet(error) || error.code === 'over_request_rate_limit')) return authErrorText('reset-request', error);
+  return RESET_SENT;
+}
