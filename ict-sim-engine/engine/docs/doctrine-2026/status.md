@@ -10,7 +10,7 @@ Running list of what is shipped, in progress and waiting on Sam. Newest first. E
 - **Fixed before the launch:** a graphics chip reset during a lane left a dead picture with the clock still running. The lane now closes, says why, and saves an Evaluation as left early, with no GO or NO-GO. It opens again without a reload (`lane/player.js`, checked in both `early` tests).
 - Task pages on phones: see the next entry.
 - Tests: every part of `trauma_lane_ui`, `trauma_coach_ui`, `medical_lane_ui` and `medical_coach_ui` against the shipped build (`LANE_DIST=dist`), `lanes_page_ui`, `pulled_ui`, `tour_ui`, `roles_ui`. `deploy_smoke.mjs` now fails a build that is missing a lane file. The lane tests' own little web server turned files away now and then, which looked like a lane that never loads; fixed in `lane_common.py`. Run them two at a time at most on a small laptop.
-- Open: Help says one failed measure makes an Evaluation a NO-GO. That is true for tasks; in a lane only critical steps and harmful treatment do (D39, D42). The wording is for Sam to approve.
+- Help now says how lanes are graded: only a missed critical step or harmful treatment makes a NO-GO (D39, D42). Sam said to add it, 2026-12-28. In the dev server, not live yet.
 - Left in the code, off the site: the older Quick lane page and its tests (`lanes_ui.py`, one part of `d4_ui.py`; `VITAL_LANES=0`).
 
 ## 2026-12-27: Task page stays as it is (Sam)

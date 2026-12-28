@@ -68,6 +68,7 @@ with sync_playwright() as p:
     check('back to the page, three lanes again', pg.locator('.ln-rec li').count() == 3)
     pg.goto(URL + '#about'); pg.wait_for_selector('#v-about:not([hidden])')
     check('About credits the photographers', all(s in pg.inner_text('#v-about .vp-cred') for s in ['Jesus Menchaca', 'Emily Held', 'does not imply or constitute DoD endorsement']))
+    pg.goto(URL + '#help'); pg.wait_for_selector('#v-help:not([hidden])'); check('Help says what makes a lane a NO-GO', 'only a missed critical step or harmful treatment makes a NO-GO' in pg.inner_text('#v-help'))
     check('no page errors (returning)', not errs, errs); ctx.close(); b.close()
 
 print(f"\n{'ALL PASS' if not fails else str(len(fails)) + ' FAILED: ' + ', '.join(fails)}"); sys.exit(1 if fails else 0)
