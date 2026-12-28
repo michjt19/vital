@@ -73,6 +73,14 @@ with sync_playwright() as p:
     ctx, pg, errs = open_tasks(b, [], (390, 844)); shot(pg, 'tasks-new-phone')
     check('no runs yet: all Not started, in the list order', tags(pg) == ['Not started'] * 5 and tabs(pg)[:2] == ['All 5', 'Needs work 0'], (tags(pg), ids(pg)))
     pg.locator('#catTabs button').nth(1).click(); check('an empty tab says so', 'Nothing needs work right now.' in pg.inner_text('#catList')); check('phone: nothing wider than the screen', fits(pg) and not errs, errs); ctx.close()
+    # a task's own page: on a phone the Start box comes first; on a laptop it stays beside the conditions
+    TOPS = "()=>{const g=document.querySelector('#taskBody .tdgrid'),y=(e)=>Math.round(e.getBoundingClientRect().top),start=g.querySelector('.launch').closest('.card');return {start:y(start),others:[...g.querySelectorAll('.card,.callout')].filter(e=>e!==start).map(y),left:start.getBoundingClientRect().left>g.querySelector('.cs').getBoundingClientRect().right,bottom:g.querySelector('.launch').getBoundingClientRect().bottom}}"
+    for w, h in ((390, 844), (1440, 900)):
+        ctx, pg, errs = open_tasks(b, [], (w, h)); bad = []
+        for t in ids(pg):
+            pg.evaluate('h=>{location.hash=h}', f'#task-{t}'); pg.wait_for_selector(f'#taskBody [data-launch="{t}"]'); m = pg.evaluate(TOPS)
+            if not ((m['start'] < min(m['others']) and m['bottom'] <= h) if w == 390 else (m['left'] and m['start'] == min(m['others']))) or not fits(pg): bad.append((t, m))
+        check(f'{w}x{h}: every task page ' + ('starts with the Start box, all of it on the first screen' if w == 390 else 'keeps the Start box beside the conditions'), not bad and not errs, (bad, errs)); ctx.close()
     for w, h, th in ((390, 844, 'light'), (320, 640, 'light'), (1024, 768, 'dark')):
         ctx, pg, errs = open_tasks(b, MIXED, (w, h), th); shot(pg, f'tasks-{w}')
         box = pg.locator('#catList .tcard').evaluate_all('e=>e.map(x=>[Math.round(x.getBoundingClientRect().x),x.scrollWidth<=x.clientWidth+1])'); clip = pg.locator('#catList .htag, #catList .ttl, #catList .tnote').evaluate_all("e=>e.filter(x=>{const c=x.closest('.tcard').getBoundingClientRect(),r=x.getBoundingClientRect();return r.right>c.right||r.left<c.left}).length")

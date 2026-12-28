@@ -5,6 +5,7 @@ Running list of what is shipped, in progress and waiting on Sam. Newest first. E
 ## 2026-12-27: Task page stays as it is (Sam)
 
 - A new task page with the start buttons at the top was built in the dev server. Sam looked at it and prefers the previous page, so it was taken out. It never went live. The work is in the history (aee64bf). Do not redesign this page again unless Sam asks.
+- **One change Sam approved (in the dev server, NOT live yet):** on phones only (760 px wide or less) the Start box comes first. It used to sit about two screens down. The look and the laptop page are unchanged. Test: `tests/tasks_ui.py`.
 
 ## 2026-12-27: Practice lane questions answered (lanes still switched off); one line off Request access (live)
 
