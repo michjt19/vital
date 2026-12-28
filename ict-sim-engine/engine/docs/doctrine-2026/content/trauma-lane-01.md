@@ -1,6 +1,6 @@
 # Trauma lane 1 (draft 3): trench assault, two gunshot wounds to the chest
 
-> **DRAFT for Sam. Not approved, not verified, nothing built.** Training aid; supplements hands-on training. Any GO or
+> **Built. Approved to go live by Sam, 2026-12-27 (D44). Not verified.** Training aid; supplements hands-on training. Any GO or
 > NO-GO is a practice result, never Table credit. Original scenario (D10). Prepared 2026-12-24.
 > Draft 3 answers three reviews each of drafts 1 and 2 (medic expert, consistency, compliance). Consistency and compliance passed it on 2026-12-24.
 

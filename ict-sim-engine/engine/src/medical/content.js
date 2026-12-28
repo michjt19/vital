@@ -1,4 +1,4 @@
-// content.js — medical lane 1 (sick call after hours): every word, number and scoring line, as data. DRAFT: not approved, not live (D42).
+// content.js — medical lane 1 (sick call after hours): every word, number and scoring line, as data. Approved to go live (D44); not verified (D42).
 // Training aid; supplements hands-on training. From docs/doctrine-2026/content/medical-lane-01.md (LANE), -physiology.md (MODEL), -scoring.md (SCORE).
 // Labels: [SDV] a value chosen for the story, [MA] a timing chosen because no source gives one, [SIM] a simulator tolerance. Never shown as doctrine.
 // Sources: Sheet = DA Form 7741, DEC 2021. TEO3 = TE&O 081-000-0003 step 2e, 4 Mar 2026. TEO31 = 081-000-0231. TEO83 = 081-68W-0283, 12 Mar 2026.

@@ -1,5 +1,5 @@
 # lanes_page_ui.py — the new Practice lanes page (D37), against a mocked Supabase REST API (no real account, no network).
-# Needs the test build with the page switched on:  VITAL_LANES=1 VITAL_ALL_TASKS=1 npm run build   (writes dist-test/)
+# Needs the test build:  VITAL_ALL_TASKS=1 npm run build   (writes dist-test/)
 # Run from repo root:  python ict-sim-engine/tests/lanes_page_ui.py   (exit code = result). LANES_SHOTS=<dir> also saves pictures.
 import json, os, sys, time, pathlib
 HERE = pathlib.Path(__file__).resolve().parent

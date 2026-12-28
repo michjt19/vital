@@ -1,6 +1,6 @@
 # Trauma lane 1: how the casualty responds (draft 1)
 
-> **DRAFT for Sam. Not approved, not verified, nothing built.** Training aid; supplements hands-on training. Prepared 2026-12-24
+> **Built. Approved to go live by Sam, 2026-12-27 (D44). Not verified.** Training aid; supplements hands-on training. Prepared 2026-12-24
 > (`casualty-physiology-modeler`). It turns sections 1, 2, 6 and 8 of `trauma-lane-01.md` (draft 3) and D38 into rules an engineer can build.
 > If this file and that draft ever disagree, the draft wins.
 

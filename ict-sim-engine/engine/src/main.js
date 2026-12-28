@@ -111,7 +111,8 @@ try { R = createRenderer($('#gl')); }
 catch (err) { $('#fatal').hidden = false; $('#fatal').textContent = 'WebGL failed to start — the 3D simulator needs a WebGL-capable browser. Catalog and records still work. ' + err.message; }
 const runner = R ? createRunner({ R, store, bus }) : null;
 const casePlayer = R ? createCasePlayer({ R, store, bus }) : null;
-const laneDeps = { store, sound: () => prefs.sound !== 'off', reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches };
+const laneDeps = { store, sound: () => prefs.sound !== 'off', reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches,
+  lost: () => surfaceError('The 3D view was lost (graphics driver reset or memory pressure). Close other tabs, then open the lane again. An Evaluation you had started is saved as left early.') };
 const traumaLane = __LANES_V2__ && R ? createTraumaLane({ ...laneDeps, review: { keep } }) : null;
 const medicalLane = __LANES_V2__ && R ? createMedicalLane({ ...laneDeps, review: { keep: keepMedical } }) : null;
 const isCase = (p) => p?.player === 'case';

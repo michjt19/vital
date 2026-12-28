@@ -59,8 +59,8 @@ with sync_playwright() as p:
     check('records: tasks with no record are not listed', '081-000-0238' not in pg.inner_text('#recTable'))
     opts = pg.evaluate("()=>[...document.querySelectorAll('#vIct option')].map(o=>o.value)")
     check('validation tracker: package ids unchanged', all(i in opts for i in ('io-0238', 'mh-0125', 'ci-0037', 'skill-tourniquet', 'skill-ncd')), str(opts[:8]))
-    pg.evaluate("()=>{location.hash='#lanes'}"); pg.wait_for_selector('#lnQuick')
-    check('lanes: coming soon', 'New tasks are coming soon.' in pg.inner_text('#lqTasks'))
+    pg.evaluate("()=>{location.hash='#lanes'}"); pg.wait_for_selector('#lnPick')
+    check('lanes: both lanes are offered, the old quick lane form is gone', pg.locator('.ln-act a').evaluate_all('e=>e.map(x=>x.getAttribute("href"))') == ['#lane-trauma', '#lane-medical'] and pg.locator('#lnQuick').count() == 0)
     check('no page errors', not errs, '; '.join(errs))
     b.close()
 

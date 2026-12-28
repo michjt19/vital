@@ -634,7 +634,7 @@ Covers the questions still open in D29 and all of D30. Same rule as D33. Sam sti
 - **Nothing ships early:** this page and both kinds of lane go live together. Until then the old page stays up.
 
 ## D38 — Trauma lane 1: scenario, look and rulings (2026-12-24; Sam set the scenario and delegated the open calls: "Your decisions all the way through")
-Draft: `content/trauma-lane-01.md`. Nothing here sets `verified`. Sam still plays the finished lane and approves it before it goes live.
+Draft: `content/trauma-lane-01.md`. Nothing here sets `verified`. Sam still plays the finished lane and approves it before it goes live. **Approved to go live by D44.**
 **Sam decided directly**
 - **Scenario:** trench warfare in large-scale combat. One Soldier, two gunshot wounds to the torso, minor wounds found on the head-to-toe exam. Breathing gets faster at each check, the seals are
   burped, then the needle. Current doctrine replaces outdated grade-sheet steps.
@@ -696,7 +696,7 @@ How the simulator stands in for the real skill. None is doctrine; Sam reviews th
 - **The armor stays off** once it is opened. The lane does not ask the medic to put it back on; the review adds what TCCC §7b wants.
 
 ## D41 — Trauma lane 1: Instruction and Evaluation (2026-12-25; Sam asked for the two modes and chose the look question by question, then delegated the rest: "Use your recommendations for everything moving forward")
-Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes live before then (D37 stands).
+Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes live before then (D37 stands). **Approved to go live by D44.**
 - **The lane has two modes, like the ICTs.** Instruction coaches the medic through nine stages. Evaluation is the lane as D37 to D40 describe it: same casualty, rules, scoring and records.
 - **For Instruction only, this replaces** "the clock starts at Begin" and "every run ends in a practice GO or NO-GO" (D37), and "nobody tells the medic what comes next" (D38).
 - **Instruction is not timed or graded.** Mistakes are stopped before they happen, explained, and done again. Nothing is counted. The 7 and 30 minute limits are named in Instruction because they are on the grade sheet; the 3 minute needle limit still is not (D38).
@@ -710,7 +710,7 @@ Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes liv
 - **For Sam to decide:** (1) heat and wrap come in the last stage here, though TCCC §7a says early; the coach says so in stage 2. (2) Urgent Surgical for line 3 is the lane's own category; no source in hand names one for this casualty (NEED SOURCE). **Both settled by D43.**
 
 ## D42 — Medical lane 1: sick call after hours (2026-12-25; Sam asked for it "from start to finish", following the same principles as the trauma lane; choices delegated as in D38 and D41)
-Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes live before then; both kinds of lane go live together (D37). Content: `content/medical-lane-01.md`, `-physiology.md`, `-scoring.md`.
+Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes live before then; both kinds of lane go live together (D37). **Approved to go live by D44.** Content: `content/medical-lane-01.md`, `-physiology.md`, `-scoring.md`.
 - **The patient.** A Soldier walks into the aid station after hours with an itchy rash and asks for Benadryl. It is a severe allergic reaction to a bee sting. The trap is to treat it as simple hives. Picked because it uses every line of DA 7741 and every treatment is inside the medic's scope with a source in hand.
 - **Same frame as trauma lane 1** (D37 to D41): one start page, Instruction with a coach, Evaluation with the clock, one review, the same `lane.*` events with `kind: 'medical'`. The two lanes now share one player, screen and coach (`src/lane/`).
 - **What fails a run:** only the sheet's critical criteria, 11a to 11h. Every other miss is counted and explained. The 85% line and rating bands are not used (D39).
@@ -732,7 +732,7 @@ Status: built, **waiting for Sam's sign-off after playing it**. Nothing goes liv
 - **For Sam to decide:** (1) second dose at 5 or 10 minutes. New evidence: JTS CPG 81 (Snakebite, 26 Apr 2026) p. 11 repeats epinephrine every 5 minutes for a severe reaction to antivenom. (2) How much IV fluid in shock: ADTMC says keep-open rate. The same CPG page gives 10 to 20 mL/kg (1 to 2 liters) after the first dose. Both are written for antivenom reactions, not stings, so the lane does not use the amount unless you say so. (3) Raising his legs is not asked for; no Army source in hand. (4) Flat, or leaning back if he cannot breathe lying down: the TE&O says supine "unless contraindicated" and does not say what counts. (5) The 8 minute mark for shock is our timing. **All five settled by D43.**
 
 ## D43 — Rulings on the open practice lane questions (2026-12-27; Sam, answered one by one)
-Settles the open points in D40, D41 and D42. It is not sign-off on the lanes: Sam still plays both first, and nothing here sets `verified`.
+Settles the open points in D40, D41 and D42. It is not sign-off on the lanes: Sam still plays both first, and nothing here sets `verified`. **Going live was approved later the same day (D44).**
 - **Medical lane, second dose:** 5 minutes, as built (Label 3/2026; ADTMC p. 216 says 10, and every 5 to 15 in its extra information).
 - **Medical lane, IV fluid in shock:** the keep-open rate, as built (ADTMC D-1). A faster line is never an error. The 1 to 2 liters in JTS CPG 81 p. 11 is for antivenom reactions and is not taught.
 - **Medical lane, raising his legs:** left out, as built. ADTMC F-1 (p. 77) raises the legs for fainting only.
@@ -743,6 +743,14 @@ Settles the open points in D40, D41 and D42. It is not sign-off on the lanes: Sa
 - **Trauma lane, keeping him warm:** stays in the last stage of Instruction, in grade sheet order (11a). The coach still says in stage 2 that TCCC §7a wants it early.
 - **Trauma lane, line 3:** Urgent Surgical, as built. Fieldcraft II p. 91 defines the category: surgery far forward to save life, limb or eyesight, within 1 hour. It does not name this
   casualty, so putting him in it is Sam's ruling.
+
+## D44 — Both practice lanes go live (2026-12-27; Sam, asked directly)
+- Sam: "Put that live and ensure the trauma and medical lanes are live too." This is the go-live approval that D37, D41 and D42 were waiting for.
+- **What goes live, together (D37):** the Practice lanes page, trauma lane 1 and medical lane 1, each with Instruction and Evaluation. Their steps, scoring, timers, words and saved records are as in D38 to D43. None of that was changed for the launch.
+- **One fix made for the launch:** if the graphics chip resets during a lane, the lane closes, says so, and saves an Evaluation as left early. Before, the clock ran on behind a dead picture and could end in a NO-GO.
+- **Approval to go live is not a clinical sign-off.** Nothing in either lane is marked `verified: true`.
+- **The Quick lane form is off the site** (D37). Lanes run before stay in the account and still open for review.
+- **The switch:** `VITAL_LANES` is now on unless it is set to 0. `VITAL_LANES=0` builds the older page for its own tests, into `dist-test/`, and is never deployed.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

@@ -16,9 +16,10 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 const ALL_TASKS = process.env.VITAL_ALL_TASKS === '1';
 // Local preview of tasks not yet live, e.g. VITAL_PREVIEW=derm-0125 (comma separated). Never deployed.
 const PREVIEW = (process.env.VITAL_PREVIEW || '').split(',').filter(Boolean);
-// The new Practice lanes page and the lanes behind it (D37: nothing ships until both kinds of lane are ready). Never deployed.
-const LANES_V2 = process.env.VITAL_LANES === '1';
-const OUT = ALL_TASKS || PREVIEW.length || LANES_V2 ? 'dist-test' : 'dist';
+// The Practice lanes page and both lanes behind it are live (D44). VITAL_LANES=0 builds the older Quick lane page instead: for tests of
+// that page only, never deployed.
+const LANES_V2 = process.env.VITAL_LANES !== '0';
+const OUT = ALL_TASKS || PREVIEW.length || !LANES_V2 ? 'dist-test' : 'dist';
 
 // --- font embedding ---
 const FONT_DIR = 'assets/fonts';

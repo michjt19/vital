@@ -1,6 +1,6 @@
 # Medical lane 1: how the patient responds (draft 2)
 
-> **DRAFT for Sam. Not approved, not verified.** Training aid; supplements hands-on training. Prepared 2026-12-25. It turns `medical-lane-01.md` into rules an
+> **Approved to go live by Sam, 2026-12-27 (D44). Not verified.** Training aid; supplements hands-on training. Prepared 2026-12-25. It turns `medical-lane-01.md` into rules an
 > engineer can build. If the two ever disagree, that draft wins. Every vital sign here is [SDV] and every time is [MA] unless a source is given.
 
 **Three rules for the whole model** (the same as trauma lane 1)

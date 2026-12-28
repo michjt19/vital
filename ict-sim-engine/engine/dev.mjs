@@ -28,7 +28,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   process.exit(1);
 }
 const ALL_TASKS = process.env.VITAL_ALL_TASKS === '1';
-const LANES_V2 = process.env.VITAL_LANES === '1'; // the new Practice lanes (see build.mjs)
+const LANES_V2 = process.env.VITAL_LANES !== '0'; // Practice lanes, on unless switched off (see build.mjs)
 const PREVIEW = (process.env.VITAL_PREVIEW || '').split(',').filter(Boolean);
 
 // Live-reload snippet injected just before </body>
@@ -132,9 +132,9 @@ http.createServer((req, res) => {
     res.end(fs.readFileSync(`src/assets/${page[1]}`));
     return;
   }
-  const lane = /^\/assets\/(lanes?\/[a-z0-9-]+\.(webp|json|jpg))$/.exec(req.url); // Practice lanes: scene files and page photos
+  const lane = /^\/assets\/(lanes?\/[A-Za-z0-9.-]+\.(webp|json|jpg|md))$/.exec(req.url); // Practice lanes: scene files, page photos and their licence notes
   if (lane && fs.existsSync(`src/assets/${lane[1]}`)) {
-    res.writeHead(200, { 'Content-Type': { webp: 'image/webp', json: 'application/json; charset=utf-8', jpg: 'image/jpeg' }[lane[2]] });
+    res.writeHead(200, { 'Content-Type': { webp: 'image/webp', json: 'application/json; charset=utf-8', jpg: 'image/jpeg', md: 'text/markdown; charset=utf-8' }[lane[2]] });
     res.end(fs.readFileSync(`src/assets/${lane[1]}`));
     return;
   }

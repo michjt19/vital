@@ -28,7 +28,7 @@ import { createCoach } from './coach.js';
 const STOPPED = Symbol('put down'), TAP_SEC = 0.45, MAX_STEP = 0.05; // the picture moves on at most this much a frame; the run clock always keeps real time
 const PIXELS = [1.25, 1, 0.85, 0.7, 0.55], SLOW_MS = 40, FAST_MS = 19; // picture sharpness steps down on a slow computer; nothing else changes
 
-export function createLane(def, { store, sound = () => true, reduced = () => false, dpr = () => window.devicePixelRatio || 1, review }) {
+export function createLane(def, { store, sound = () => true, reduced = () => false, dpr = () => window.devicePixelRatio || 1, review, lost = () => {} }) {
   const { IDS, SPEECH, ACTIONS } = def, { newState, apply, P, finalize } = def.rules, { STAGES } = def.lesson; let L = null, raf = 0;
 
   // go: { mode: 'teach' or 'test', stage } starts at once when the scene is ready (Start again, Start here); without it the start page waits.
@@ -40,7 +40,7 @@ export function createLane(def, { store, sound = () => true, reduced = () => fal
       sound: () => { me.sound.set(!me.sound.enabled); return me.sound.enabled; }, down: pointer('down'), move: pointer('move'), up: pointer('up'), key,
     }, def.words, def.lesson);
     me.sound = def.sound({ on: sound() }); me.screen.sound(me.sound.enabled); me.guide = createPauseClock();
-    document.body.classList.add('in-ict', 'in-lane'); document.addEventListener('visibilitychange', hidden); window.addEventListener('resize', fit); if (go) me.screen.again(); load();
+    document.body.classList.add('in-ict', 'in-lane'); document.addEventListener('visibilitychange', hidden); window.addEventListener('resize', fit); me.screen.canvas.addEventListener('webglcontextlost', gone); if (go) me.screen.again(); load();
   }
   function load() {
     const me = L; me.screen.brief('loading');
@@ -83,6 +83,9 @@ export function createLane(def, { store, sound = () => true, reduced = () => fal
     if (me.running && !me.over && me.mode === 'test') store.append('lane.abandoned', { session: me.session, at: 0 });
     cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', hidden); window.removeEventListener('resize', fit); me.coach?.close(); stopWaits(true); me.act = null; me.sound.close(); me.stage?.dispose(); me.screen.close(); document.body.classList.remove('in-ict', 'in-lane'); L = null;
   }
+  // The graphics chip reset, so the picture is gone. The clock must not run on behind a dead picture: the lane closes, Evaluation is saved as left early, and
+  // lost() says so. (Closing a lane gives its picture up too; by then it is no longer the open one. A run already handed off keeps its result.)
+  function gone(e) { if (!L || L.over || L.screen.canvas !== e.target) return; close(); location.hash = '#lanes'; lost(); }
   function finish() {
     if (L.mode === 'teach') return; // the coach closes Instruction: nothing is scored
     const r = finalize(L.state), id = L.session; L.over = true; store.append('lane.completed', { session: id, ...r.record }); review.keep(id, r);

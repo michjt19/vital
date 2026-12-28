@@ -13,6 +13,11 @@ else {
   const idxContent = fs.readFileSync(idx, 'utf8');
   if (!idxContent.includes('ict_sim_engine.html')) { console.error('index.html does not redirect to ict_sim_engine.html'); fail++; }
 }
+// Practice lanes (D44): their photos and scene files are fetched from our own site, so a build without them ships broken lanes.
+for (const d of ['lanes', 'lane']) for (const f of fs.readdirSync(`ict-sim-engine/engine/src/assets/${d}`, { recursive: true, withFileTypes: true }).filter((x) => x.isFile())) {
+  const at = `${f.parentPath ?? f.path}/${f.name}`.replaceAll('\\', '/'), to = at.replace('engine/src/assets', 'engine/dist/assets');
+  if (!fs.existsSync(to) || fs.statSync(to).size !== fs.statSync(at).size) { console.error(`MISSING or different: ${to}`); fail++; }
+}
 if (fs.existsSync(main)) {
   const size = fs.statSync(main).size;
   if (size < 1_000_000) { console.error(`ict_sim_engine.html too small: ${size} bytes`); fail++; }

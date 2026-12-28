@@ -1,5 +1,5 @@
 // lanes-page.js — the Practice lanes page (D37): one job, choose between the trauma lane and the medical lanes.
-// Built only when VITAL_LANES=1 until both kinds of lane go live together; the live site keeps the old page (template.html).
+// Live since D44. The older Quick lane page (template.html) is only in a VITAL_LANES=0 test build.
 // Pure markup: no store, no routing. main.js owns the route, the lane review (#lnAar) and what "recent" contains.
 
 const LANES = [
