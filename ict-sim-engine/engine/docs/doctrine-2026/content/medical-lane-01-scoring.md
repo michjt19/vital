@@ -87,6 +87,7 @@ Every review shows these, with four exceptions. The notes on his slow recovery, 
 - His slow recovery was not the medic's fault: one dose is sometimes not enough (Label), and this patient is built that way.
 - On oxygen his SpO2 can look nearly normal while he is still very sick.
 - Watch 4 to 6 hours. A reaction can come back (TE&O 0003 2e). That is why he goes to a hospital.
+- He could breathe lying down, so flat was right for him. A patient who cannot may lean back instead (TE&O 0003 2e(4); UK; D43).
 - Ten seconds counts as a slow push here. For real, diphenhydramine goes in over 10 minutes (ADTMC).
 - Second dose: this lane uses 5 minutes, as the label does. ADTMC p. 216 gives 10, and 5 to 15 in its extra information.
 - Caps and hold times differ. On older EpiPens the blue top pulls straight off, and twisting it is a mistake. Read yours first. (Label)

@@ -184,6 +184,7 @@ export const LANE_NOTES = [ // SCORE 4. `when`: shown only if that is true of th
   { when: 'dose', text: 'He was only a little better after the first dose, and that was not your fault. One dose is sometimes not enough, so check him again at 5 minutes (Label).' },
   { when: 'dose', text: 'This lane uses 5 minutes for the second dose, as the label does. ADTMC gives 10 minutes in its drug instructions and 5 to 15 in its extra information (Label; ADTMC p. 216; D42).' },
   { text: 'He goes to a hospital even if he feels fine, because the reaction can come back. He is watched for 4 to 6 hours (TEO3).' },
+  { text: 'He could breathe lying down, so flat on his back was right for him. A patient who cannot breathe lying down may lean back instead (TEO3; UK).' },
   { when: 'slowPush', text: 'Ten seconds counts as a slow push here. For real, diphenhydramine goes in over 10 minutes (ADTMC).' },
   { when: 'dose', text: 'Caps and hold times differ. On older EpiPens the blue top pulls straight off, and twisting it is a mistake. Some brands are held longer. Read yours before you need it (Labels).' },
   { when: 'oxygen', text: 'With oxygen on, his oxygen level looked nearly normal while he was still very sick. Go by his breathing, voice and pulse too (D42).' },

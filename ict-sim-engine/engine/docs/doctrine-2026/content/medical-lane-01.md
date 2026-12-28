@@ -129,7 +129,7 @@ medic hands him over at the door.
 
 ## 5. Where sources differ
 
-| | Sources | Ruling for this lane (D42, waiting for Sam) |
+| | Sources | Ruling for this lane (D42, D43) |
 |---|---|---|
 | Second epinephrine | Label 3/2026: from 5 minutes. ADTMC p. 216: may be repeated in 10 minutes; its extra information says every 5 to 15 minutes | 5 minutes or later is right. Newest and most specific source |
 | Safety cap | EpiPen label 8/2023: pull the blue top straight off, do not twist. Label 3/2026: twist to remove. Other makes hold longer than 3 seconds | The lane shows the 3/2026 device: twist, hold 3 seconds. The coach and the review warn that caps and hold times differ, that twisting an older one is a mistake, and to read yours first |
@@ -138,9 +138,9 @@ medic hands him over at the door.
 | Blanket | TE&O 0283 step 3d(2) has a patient kept warm for a move. The sheet has no line for it | Covering him is taught and noted, never counted |
 | Transport words | ADTMC: Provider Now. Sheet: priority and transport decision | Emergency ambulance now, and tell the on-call provider |
 
-**Still open for Sam**
+**Settled by Sam (D43, 2026-12-27)**
 
-1. Raising his legs. No Army source in hand; the UK guideline allows it either way. The lane does not ask for it.
-2. Sitting him up. The TE&O says supine unless contraindicated and does not say what counts. The UK guideline lets a patient with breathing trouble lean back instead. This patient says he can breathe lying down, so flat is right here.
-3. The 8 minute mark for shock (section 11f) is our timing [MA]. The TE&O gives no number.
-4. How much IV fluid if he is in shock. D-1 says keep-open rate; the UK guideline calls fluid important in shock and gives no amount in the text we read. CPG 81 p. 11 gives 10 to 20 mL/kg (1 to 2 liters) after the first epinephrine, for antivenom reactions. No source in hand gives an amount for stings (NEED SOURCE). A faster line is never counted as an error.
+1. Raising his legs. No Army source in hand; the UK guideline allows it either way. ADTMC F-1 raises the legs for fainting only. The lane does not ask for it.
+2. Sitting him up. The TE&O says supine unless contraindicated and does not say what counts. The UK guideline lets a patient with breathing trouble lean back instead. This patient says he can breathe lying down, so flat is right here. The coach and the review add that a patient who cannot may lean back.
+3. The 8 minute mark for shock (section 11f) is our timing [MA]. The TE&O gives no number. It stays at 8 minutes.
+4. How much IV fluid if he is in shock. D-1 says keep-open rate; the UK guideline calls fluid important in shock and gives no amount in the text we read. CPG 81 p. 11 gives 10 to 20 mL/kg (1 to 2 liters) after the first epinephrine, for antivenom reactions. No source in hand gives an amount for stings (NEED SOURCE). The lane teaches the keep-open rate. A faster line is never counted as an error.
