@@ -5,7 +5,7 @@ import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss, newUuid } from './engine/
 import { FAVICON } from './assets/brand.js';
 import { signIn, signUp, signOut, deleteMyAccount, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';
 import { passwordProblem, authErrorText, resetRequestText } from './authmsg.js';
-import { wipeLocal, signOutText, deleteConfirmed, deleteAccountText, deleteAccount } from './signout.js';
+import { wipeLocal, deviceHandedOver, EVENTS_KEY, signOutText, deleteConfirmed, deleteAccountText, deleteAccount } from './signout.js';
 import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
 import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, limitFromMinutes, QUICK_LANE_ID, LANE_SKILL_MSG } from './lanes.js';
 import { lanesPage, lanesRecent } from './lanes-page.js';
@@ -19,7 +19,7 @@ import { confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH, sustainDaysFor } from '.
 import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAULT } from './gamify.js';
 import { rolesState, navVisibility } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
-import { createSync, syncText, resetText } from './sync.js';
+import { createSync, SYNC_KEY, syncText, resetText } from './sync.js';
 import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset, signupFill } from './profile.js';
 import { createStore } from './engine/store.js';
 import { onboardDue, ONBOARD_EVENT } from './onboarding.js';
@@ -80,6 +80,12 @@ bus.on('store:append', (e) => { if (!['run.completed', 'practice.completed', 'ic
   announce(`New badge${fresh.length > 1 ? 's' : ''}: ${fresh.map((b) => b.label).join(' and ')}`);
 });
 window.addEventListener('online', () => syncSoon());
+// VITAL is open in another tab too, and that tab just changed what this device holds (the browser tells only the other tabs).
+window.addEventListener('storage', (e) => {
+  if (e.storageArea !== localStorage) return;
+  if (deviceHandedOver(e)) { location.reload(); return; }
+  if (e.key === EVENTS_KEY) store.refresh(); else if (e.key === SYNC_KEY) sync.refresh();
+});
 // Back in view (tab switch, phone unlock): pick up records made on other devices. At most once a minute.
 let lastFocusSync = 0;
 document.addEventListener('visibilitychange', () => {
@@ -160,6 +166,13 @@ const ICON_PLANNED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3
 
 // ---------- auth state ----------
 let session = null;
+// Turns on what a signed-in account needs: its sync, its saved profile and its record. Once per account, however the session arrived: this
+// tab's own form, start-up, another tab, or a sign-in server that answered late. route() calls it, so no signed-in page opens without it.
+let startedFor = null;
+function startAccount() {
+  if (!session || startedFor === session.user.id) return;
+  startedFor = session.user.id; sync.setUser(startedFor); hydrateProfile(); syncSoon();
+}
 // Setup prompts stay hidden until the account's saved profile has been checked, so they never flash on a new device.
 let profileChecked = false;
 function renderSetupPrompts() {
@@ -298,6 +311,7 @@ function route() {
 
   // All other views require a session
   if (!session) { location.hash = '#landing'; return; }
+  startAccount();
   // Pending or not-approved account: only the approval screen (the server already refuses all data).
   const gate = acctGate();
   if (gate !== 'allow') { if (runner?.active) runner.close(); casePlayer?.close(); traumaLane?.close(); medicalLane?.close(); setAuthMode('pending'); renderPending(gate); return; }
@@ -1043,7 +1057,7 @@ onSubmit('#loginForm', async () => {
   $('#authSubmit').disabled = false;
   if (error) { showAuthError('#authError', authErrorText('signin', error)); return; }
   session = s;
-  if (s) { sync.setUser(s.user.id); hydrateProfile(); syncSoon(); }
+  startAccount();
   location.hash = '#dashboard';
 });
 
@@ -1062,7 +1076,7 @@ onSubmit('#regForm', async () => {
   $('#regSubmit').disabled = false;
   if (error) { showAuthError('#regError', authErrorText('signup', error)); return; }
   session = s;
-  if (s) { sync.setUser(s.user.id); hydrateProfile(); syncSoon(); }
+  startAccount();
   location.hash = '#dashboard';
 });
 
@@ -1104,7 +1118,7 @@ onSubmit('#resetForm', async () => {
   $('#resetSubmit').disabled = false;
   if (error) { showAuthError('#resetMsg', authErrorText('reset-update', error)); return; }
   $('#resetPw').value = ''; recoveryActive = false;
-  if (session) { sync.setUser(session.user.id); syncSoon(); hydrateProfile(); }
+  startAccount();
   location.hash = '#dashboard';
 });
 
@@ -1135,16 +1149,18 @@ onSubmit('#resetForm', async () => {
   applyPrefs();
   bus.emit('store:learner');
   route();
-  if (session && !recBoot) { sync.setUser(session.user.id); hydrateProfile(); syncSoon(); }
+  if (!recBoot) startAccount();
   if (linkError) { if (session) surfaceError(LINK_ERROR_MSG); else showAuthError('#authError', LINK_ERROR_MSG); }
   renderSyncStatus();
   $('#boot').remove();
   onAuthChange((event, s) => {
     session = s;
     if (event === 'PASSWORD_RECOVERY') { recoveryActive = true; if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }
-    if (!s) { sync.setUser(null); recoveryActive = false; clearRoles(); }
-    if (!s && ![...AUTH_VIEWS, ...PUBLIC_PAGES].includes((location.hash || '').slice(1))) location.hash = '#landing';
-    if (s && AUTH_VIEWS.includes((location.hash || '').slice(1)) && location.hash !== '#reset-password') location.hash = '#dashboard';
+    if (!s) { sync.setUser(null); startedFor = null; recoveryActive = false; clearRoles(); }
+    const at = (location.hash || '').slice(1);
+    if (!s && ![...AUTH_VIEWS, ...PUBLIC_PAGES].includes(at)) location.hash = '#landing';
+    if (s && AUTH_VIEWS.includes(at) && at !== 'reset-password') location.hash = '#dashboard'; // route() starts the account
+    else if (s && !AUTH_VIEWS.includes(at)) setTimeout(startAccount); // already past sign-in: only a different account starts here. Later, because auth calls made inside this callback wait on it.
   });
 })();
 window.__ICT = { bus, store, registry, orient, runner, R, prefs, get S() { return runner?.S; }, get pkg() { return runner?.pkg; }, get A() { return runner?.pkg?.A; }, get scene() { return runner?.scene; }, casePlayer, traumaLane, medicalLane };

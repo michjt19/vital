@@ -9,13 +9,19 @@ export const PUSH_BATCH = 500; // rows per pushEvents call; each chunk is marked
 export function createSync({ store, api, storage = localStorage, setTimer = setTimeout, isOnline = () => navigator.onLine, emit = () => {} }) {
   const blank = () => ({ userId: null, pushed: [], cursor: null, lastSync: null });
   // Unreadable stored state starts fresh in memory (no binding); it is never an error to the learner.
-  let st = blank();
-  try { const d = JSON.parse(storage.getItem(SYNC_KEY)); if (d && typeof d === 'object' && Array.isArray(d.pushed)) st = { ...blank(), ...d }; } catch { /* corrupt or unavailable */ }
+  const stored = () => { try { const d = JSON.parse(storage.getItem(SYNC_KEY)); return d && typeof d === 'object' && Array.isArray(d.pushed) ? { ...blank(), ...d } : null; } catch { return null; /* corrupt or unavailable */ } };
+  let st = stored() || blank(), onDisk = !!st.userId; // onDisk: storage holds this tab's binding, so finding it gone or changed means another tab did that
   let user = null, state = 'idle', retriesLeft = RETRY_DELAYS_MS.length, inPush = null, inPull = null, gen = 0, seq = 0;
-  // An in-flight call is stale once the user changed, the binding moved, or rebind() replaced the state: it must write nothing.
-  const stale = (uid, g) => user !== uid || st.userId !== uid || gen !== g;
+  // Another tab signed out, or started the record fresh for another account: this tab's copy is no longer the device's record.
+  const handedOver = () => { if (!onDisk) return false; try { const t = storage.getItem(SYNC_KEY); return t === null || (JSON.parse(t).userId ?? null) !== st.userId; } catch { return false; /* unreadable: not a hand-over */ } };
+  // An in-flight call is stale once the user changed, the binding moved (here or in another tab), or rebind() replaced the state: it must write nothing.
+  const stale = (uid, g) => user !== uid || st.userId !== uid || gen !== g || handedOver();
 
-  const save = () => { try { storage.setItem(SYNC_KEY, JSON.stringify(st)); } catch { /* storage full or blocked: in-memory state still correct */ } };
+  const write = () => { try { storage.setItem(SYNC_KEY, JSON.stringify(st)); onDisk = true; } catch { /* storage full or blocked: in-memory state still correct */ } };
+  // What other tabs have sent for this account counts as sent here too.
+  const join = () => { const d = stored(); if (d && d.userId === st.userId) st.pushed = [...new Set([...d.pushed, ...st.pushed])]; };
+  const save = () => { join(); write(); };
+  function refresh() { join(); emit('sync:status', status()); }
   const paused = () => !!(user && st.userId && st.userId !== user);
   // Not yet on the server: split into what the server will accept and what it would refuse (kept on this device only).
   const unsent = () => { const done = new Set(st.pushed); return store.events.filter((e) => !e.uuid || !done.has(e.uuid)); };
@@ -32,7 +38,7 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
     if (user && !st.userId) { st.userId = user; save(); }
     emit('sync:status', status());
   }
-  function rebind() { gen++; st = { ...blank(), userId: user }; save(); state = 'idle'; emit('sync:status', status()); }
+  function rebind() { gen++; st = { ...blank(), userId: user }; write(); state = 'idle'; emit('sync:status', status()); }
 
   async function doPush() {
     const uid = user, g = gen;
@@ -87,7 +93,7 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
     return inPull || (inPull = doPull().finally(() => { inPull = null; }));
   }
 
-  return { setUser, push, pull, rebind, get status() { return status(); } };
+  return { setUser, push, pull, rebind, refresh, get status() { return status(); } };
 }
 
 // Status copy for Settings (pure; fmtAgo takes epoch ms, lastSync is an ISO string).

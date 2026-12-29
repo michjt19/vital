@@ -4,8 +4,10 @@
 // person on a shared laptop starts clean. Display preferences (theme, text size, motion, sound, quality) stay.
 // Only an explicit sign-out wipes: an expired session (SIGNED_OUT from a failed refresh) never deletes anything.
 import { ACCOUNT_KEY } from './account.js';
+import { SYNC_KEY } from './sync.js';
 
-export const PII_KEYS = ['ictse.events.v1', 'ictse.sync.v1', 'ictse.issues.v1', ACCOUNT_KEY];
+export const EVENTS_KEY = 'ictse.events.v1';
+export const PII_KEYS = [EVENTS_KEY, SYNC_KEY, 'ictse.issues.v1', ACCOUNT_KEY];
 const PII_PREFIXES = ['ictse.events.v1.unreadable.'];             // set-aside copies of an unreadable record
 const isAuthKey = (k) => /^sb-[a-z0-9]+-auth-token/.test(k);      // supabase-js session (+ code verifier)
 export const KEEP_PREFS = ['theme', 'text', 'motion', 'sound', 'quality'];
@@ -28,6 +30,16 @@ export function wipeLocal(storage) {
   for (const k of gone) storage.removeItem(k);
   try { const p = JSON.parse(storage.getItem(PREF_KEY) || '{}'); storage.setItem(PREF_KEY, JSON.stringify(scrubPrefs(p))); } catch { storage.removeItem(PREF_KEY); }
   return gone;
+}
+// VITAL open in another tab: does this storage event (sent only to the other tabs) mean the record this tab shows is no longer this
+// device's? True after a sign-out or account deletion (the record is removed) and after "Start fresh" (it now belongs to another
+// account). main.js then loads the page again, so nothing of the last soldier stays in this tab's memory. Everyday saves are not a hand-over.
+const ownerIn = (text) => { try { return JSON.parse(text)?.userId ?? null; } catch { return null; } };
+export function deviceHandedOver({ key, oldValue, newValue }) {
+  if (key === null) return true; // all of this site's data was cleared
+  if (key === EVENTS_KEY) return newValue === null;
+  if (key === SYNC_KEY) { const was = ownerIn(oldValue); return was !== null && was !== ownerIn(newValue); }
+  return false;
 }
 // Dialog copy when records could not be synced before sign-out.
 export function signOutText(n, online) {

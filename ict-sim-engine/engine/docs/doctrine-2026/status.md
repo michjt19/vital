@@ -2,6 +2,16 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-28: Training records with VITAL open in two tabs (not live yet)
+
+- Sam asked for a bug hunt, then for these three to be fixed. All three were reproduced first, against a fake account server.
+- **One soldier's runs could reach another soldier's account.** On a shared computer, a tab left open after a sign-out put the last soldier's record back on the device, and the next soldier's sign-in uploaded it. A sign-out, an account deletion or Start fresh in one tab now makes every other VITAL tab load again, and no tab can save a record that is no longer the device's.
+- **A tab could look signed in and save nothing.** This happened when the sign-in came from another tab, or late from the sign-in server. Every signed-in page now starts the account's sync the same way (`startAccount` in `main.js`).
+- **Two tabs overwrote each other's records.** Each save now joins what the other tabs saved (`refresh` in `store.js`).
+- Start fresh now gives the device a new Learner ID, as a sign-out already did: that ID is how a tab tells one soldier's record from the next.
+- Not changed: with the sign-in server unreachable, the start-up screen still lasts about 28 seconds. Runs already sent to the wrong account before this fix are not found or moved.
+- Tests: `tabs_unit.mjs` (rules, runs in CI) and `tabs_ui.py` (real tabs).
+
 ## 2026-12-28: Landing page pictures retaken; "(not sunburn)" removed (live)
 
 - Sam asked for both. The three step pictures on the landing page show today's screens: the coached step, the Evaluation action list (it was the patient), and the new results page. The big picture at the top still matches and was left alone.
