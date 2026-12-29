@@ -41,7 +41,7 @@ export function createScreen(on, words, lesson) {
   }
   const loading = (k) => { if (el.classList.contains('again')) { coach.setting(k * 0.7, true); return; } const l = brief.querySelector('.tl-load'); if (!l) return; l.querySelector('span').textContent = `${words.loading}, ${Math.round(k * 100)}%`; l.querySelector('b').style.transform = `scaleX(${k})`; };
   // The call on a dark screen. Evaluation waits for Begin, because that is when its clock starts; Instruction goes on by itself.
-  const CALL = words.call, LINE_MS = 2300; let calls = [];
+  const CALL = words.call, LINE_MS = 2300; let calls = [], leaving = 0; // both are stopped when the lane closes, so nothing planned here happens after the medic has left
   function call(mode, stage) {
     coach.setting(null); brief.hidden = true; radio.hidden = false; const go = mode === 'test' ? '<button type="button" class="tl-b" data-tl="begin">Begin</button><small>The clock starts when you press Begin.</small>' : '<button type="button" class="tl-b" data-tl="go">Skip</button>';
     radio.innerHTML = `<div><p class="tl-from"><span class="tl-wave" aria-hidden="true">${'<i></i>'.repeat(14)}</span>${esc(words.from)}</p><blockquote>${CALL.map((c) => `<p>${esc(c)}</p>`).join('')}</blockquote><div class="tl-row">${go}</div></div>`; radio.dataset.stage = stage || 1; radio.querySelector('button').focus({ preventScroll: true });
@@ -106,5 +106,5 @@ export function createScreen(on, words, lesson) {
   return { canvas, el, covered: () => (el.classList.contains('coached') ? (el.classList.contains('has-sheet') ? [0, sheet.offsetWidth + 24] : coach.covered()) : [dock.hidden || dock.classList.contains('open') ? 0 : dock.offsetHeight, 0]), brief: briefing, loading, begun, radio: call, near: drawNear, coach, kit: coach.kit, again: () => { el.classList.add('again'); brief.hidden = true; coach.show(); coach.setting(0, true); }, // started from inside the lane: no start page, a dark screen until it is ready
     dock: drawDock, strip: drawStrip, say, notes: drawNotes, sheet: drawSheet, sound: soundLabel, clock: (t) => { const c = $('#tlClock'); if (c.textContent !== t) c.textContent = t; }, gripping: (k) => { canvas.dataset.grip = k || ''; },
     guide(yes) { guide.hidden = !yes; if (yes) { guide.scrollTop = 0; guide.querySelector('[data-tl="resume"]').focus({ preventScroll: true }); } else $('[data-tl="guide"]').focus(); },
-    ending(then, how) { dock.hidden = true; $('.tl-top').hidden = true; said.innerHTML = ''; $('#tlEnd p').textContent = words.ending(how); $('#tlEnd').hidden = false; setTimeout(then, 3200); }, close() { el.remove(); } };
+    ending(then, how) { dock.hidden = true; $('.tl-top').hidden = true; said.innerHTML = ''; $('#tlEnd p').textContent = words.ending(how); $('#tlEnd').hidden = false; leaving = setTimeout(then, 3200); }, close() { calls.forEach(clearTimeout); clearTimeout(leaving); el.remove(); } };
 }

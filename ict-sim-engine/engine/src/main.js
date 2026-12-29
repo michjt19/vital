@@ -20,7 +20,7 @@ import { streak, weekProgress, clampGoal, badges, newlyEarned, WEEKLY_GOAL_DEFAU
 import { rolesState, navVisibility } from './roles.js';
 import { parseRecovery, resetFormState } from './recovery.js';
 import { createSync, SYNC_KEY, syncText, resetText } from './sync.js';
-import { mergeProfile, profilePayload, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset, signupFill } from './profile.js';
+import { mergeProfile, profilePayload, emptiedFields, hydrateAction, profileDirtyFor, shouldMarkDirty, eraseProfileReset, signupFill } from './profile.js';
 import { createStore } from './engine/store.js';
 import { onboardDue, ONBOARD_EVENT } from './onboarding.js';
 import { createTour } from './tour.js';
@@ -105,7 +105,7 @@ let orientTicket = false; // one-shot: set only by the first-run tour's "Start o
 
 // ---------- preferences (device-local) ----------
 const PREF_KEY = 'ictse.prefs.v1';
-const DEFAULT_PREFS = { viewAs: 'admin', theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', mos: '', profileDirty: '', goal: String(WEEKLY_GOAL_DEFAULT), nudgeX: {} };
+const DEFAULT_PREFS = { viewAs: 'admin', theme: 'light', text: 'md', motion: 'full', sound: 'on', quality: 'high', mos: '', profileDirty: '', profileEmptied: [], goal: String(WEEKLY_GOAL_DEFAULT), nudgeX: {} };
 let prefs = { ...DEFAULT_PREFS };
 try { prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { /* storage blocked: defaults, in-memory */ }
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* in-memory only */ } };
@@ -183,14 +183,22 @@ function renderSetupPrompts() {
 function markProfileChecked() { profileChecked = true; renderSetupPrompts(); }
 // Profile sync. prefs.profileDirty = user id whose local edit is not yet confirmed on the server; it is cleared only when
 // updateProfile resolves true, and while set the server copy never overwrites local (hydrate pushes instead of merging).
+// prefs.profileEmptied = the details emptied in that edit; only those are sent as blanks (profile.js).
 // Nothing is read or written while the device record is bound to another account (sync paused).
 const syncPaused = () => sync.status.state === 'paused-other-account';
 let profileRev = 0;
-function markProfileEdited() { profileRev++; if (session && shouldMarkDirty(syncPaused())) { prefs.profileDirty = session.user.id; savePrefs(); } pushProfile(); }
+function markProfileEdited(emptied = []) {
+  profileRev++;
+  if (session && shouldMarkDirty(syncPaused())) {
+    const uid = session.user.id, waiting = profileDirtyFor(prefs, uid) ? prefs.profileEmptied : [];
+    prefs.profileEmptied = [...new Set([...waiting, ...emptied])]; prefs.profileDirty = uid; savePrefs();
+  }
+  pushProfile();
+}
 function pushProfile() {
   if (!session || syncPaused()) return Promise.resolve(false);
-  const uid = session.user.id, rev = profileRev, payload = profilePayload(store.learner, prefs.mos);
-  const done = (ok) => { if (ok && rev === profileRev && prefs.profileDirty === uid) { prefs.profileDirty = ''; savePrefs(); } return ok; };
+  const uid = session.user.id, rev = profileRev, payload = profilePayload(store.learner, prefs.mos, profileDirtyFor(prefs, session.user.id) ? prefs.profileEmptied : []);
+  const done = (ok) => { if (ok && rev === profileRev && prefs.profileDirty === uid) { prefs.profileDirty = ''; prefs.profileEmptied = []; savePrefs(); } return ok; };
   if (!Object.keys(payload).length) return Promise.resolve(done(true));
   return updateProfile(uid, payload).then((ok) => { if (!ok) console.warn('profile push failed; will retry on next sync'); return done(ok); });
 }
@@ -237,8 +245,11 @@ function hydrateProfile() {
   const a = act();
   if (a === 'skip') { markProfileChecked(); return; }
   if (a === 'push') { pushProfile().then((ok) => { if (ok && session && session.user.id === uid && act() === 'merge') hydrateProfile(); }); return; }
+  const rev = profileRev;
   getProfile(uid).then((p) => {
-    if (!session || session.user.id !== uid || act() !== 'merge') return;
+    if (!session || session.user.id !== uid) return;
+    if (rev !== profileRev) { hydrateProfile(); return; } // edited while this answer was on its way: it is out of date, so ask again
+    if (act() !== 'merge') return;
     // Details typed at registration travel with the account; they fill fields still blank on the server and this device.
     const signup = signupFill(p, session.user.user_metadata, store.learner, prefs.mos);
     const m = mergeProfile(signup || p, store.learner, prefs);
@@ -852,9 +863,12 @@ function renderSettings() {
   crumbs(['Settings']); renderSyncStatus();
   const L = store.learner; $('#sName').value = L.name || ''; $('#sUnit').value = L.unit || ''; $('#setLid').textContent = 'Learner ID ' + L.id;
   $('#sMos').innerHTML = `<option value="">—</option>${MOS.map((m) => `<option value="${m.code}"${prefs.mos === m.code ? ' selected' : ''}>${m.code} · ${esc(m.name)}</option>`).join('')}`;
-  applyPrefs();
+  applyPrefs(); profileShown = profileForm();
 }
-$('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); markProfileEdited(); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
+// What the profile form held when it was last filled in or saved, to tell a detail the soldier emptied from one that was never there.
+const profileForm = () => ({ unit: $('#sUnit').value, mos: $('#sMos').value });
+let profileShown = {};
+$('#setProfile').addEventListener('submit', (e) => { e.preventDefault(); const emptied = emptiedFields(profileShown, profileForm()); profileShown = profileForm(); store.setLearner({ name: $('#sName').value.trim().slice(0, 40), unit: $('#sUnit').value.trim().slice(0, 40) }); prefs.mos = $('#sMos').value; savePrefs(); markProfileEdited(emptied); $('#setSaved').hidden = false; setTimeout(() => ($('#setSaved').hidden = true), 1600); });
 $('#v-settings').addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const k = SEG_PREFS[b.parentElement.id]; if (!k) return;
   prefs[k] = b.dataset.v; savePrefs(); applyPrefs(); if (k === 'viewAs') applyRoleNav();

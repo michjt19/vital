@@ -15,6 +15,8 @@ t('offline: no tour', !onboardDue({ ...base, syncState: 'offline' }));
 t('sync error: no tour', !onboardDue({ ...base, syncState: 'error' }));
 t('paused (other account on device): no tour', !onboardDue({ ...base, syncState: 'paused-other-account' }));
 t('deep link into a task: no tour', !onboardDue({ ...base, hash: '#ict-skill-tourniquet' }));
+t('deep link into a practice lane: no tour', ['#lane-trauma', '#lane-medical'].every((h) => !onboardDue({ ...base, hash: h })));
+t('the Practice lanes page and a lane review: tour opens', ['#lanes', '#lanes-1234'].every((h) => onboardDue({ ...base, hash: h })));
 t('auth screens: no tour', ['#login', '#register', '#landing', '#reset-password'].every((h) => !onboardDue({ ...base, hash: h })));
 t('password recovery: no tour', !onboardDue({ ...base, recovery: true }));
 t('already open: not reopened', !onboardDue({ ...base, open: true }));
