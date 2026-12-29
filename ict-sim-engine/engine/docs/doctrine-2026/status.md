@@ -2,7 +2,7 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
-## 2026-12-28: Both of patient A's feet in view on upright tablets (not live yet)
+## 2026-12-28: Both of patient A's feet in view on upright tablets (live)
 
 - Sam said to fix it. In the skin task, the close-up of patient A's feet used one fixed distance on every screen but phones. On an upright tablet the space beside the step panel is narrower than both feet, so one foot was partly behind the panel and the other was cut off at the edge.
 - The view now moves back just far enough for both feet to fit beside the panel, and centres them there (`feetView` in `casescene.js`). A phone held sideways had the same fault and is covered too. On a laptop the distance is the same as before, and the feet sit slightly further right.
