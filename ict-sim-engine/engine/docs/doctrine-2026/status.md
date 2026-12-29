@@ -2,7 +2,7 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
-## 2026-12-28: Training records with VITAL open in two tabs (not live yet)
+## 2026-12-28: Training records with VITAL open in two tabs (live)
 
 - Sam asked for a bug hunt, then for these three to be fixed. All three were reproduced first, against a fake account server.
 - **One soldier's runs could reach another soldier's account.** On a shared computer, a tab left open after a sign-out put the last soldier's record back on the device, and the next soldier's sign-in uploaded it. A sign-out, an account deletion or Start fresh in one tab now makes every other VITAL tab load again, and no tab can save a record that is no longer the device's.
