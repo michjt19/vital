@@ -1171,6 +1171,10 @@ onSubmit('#resetForm', async () => {
 })();
 
 // ---------- boot ----------
+// A saved sign-in that has run out must be renewed by the sign-in server first. When that server is down or silent, the library keeps trying for 28
+// seconds or more. VITAL opens after this long without it: the start page says why, and the page asked for opens once the server answers.
+const SIGNIN_WAIT_MS = 6000;
+let lateFor = ''; // the address asked for, while that answer is still out
 (async () => {
   const rec = parseRecovery(location.href);
   if (rec.isRecovery && rec.access_token && rec.refresh_token && location.search.includes('access_token')) {
@@ -1182,7 +1186,9 @@ onSubmit('#resetForm', async () => {
   const linkError = !!rec.error && !rec.recoveryError;
   if (rec.error) history.replaceState({}, '', location.pathname + (linkError ? '#login' : '#reset-password'));
   if (rec.recoveryError) recoveryFailed = true;
-  session = await getSession();
+  const saved = await within(getSession(), SIGNIN_WAIT_MS), late = saved === undefined; // null = an answer: nobody is signed in
+  session = saved || null;
+  const asked = location.hash || '#dashboard'; if (late && !asked.includes('=')) { lateFor = asked; $('#landingWait').hidden = false; } // = is a link from an email, not a page
   if (session && !recoveryFailed && (recoveryTokensOk || (rec.isRecovery && rec.access_token && rec.access_token === session.access_token))) recoveryActive = true;
   if (linkError && session) history.replaceState({}, '', location.pathname + '#dashboard');
   const recBoot = rec.isRecovery || !!rec.recoveryError || location.hash === '#reset-password';
@@ -1198,9 +1204,11 @@ onSubmit('#resetForm', async () => {
     session = s;
     if (event === 'PASSWORD_RECOVERY') { recoveryActive = true; if (location.hash === '#reset-password') route(); else location.hash = '#reset-password'; return; }
     if (!s) { sync.setUser(null); startedFor = null; recoveryActive = false; clearRoles(); }
+    const wanted = lateFor && !AUTH_VIEWS.includes(lateFor.slice(1)) ? lateFor : '#dashboard';
+    if (s || event === 'SIGNED_OUT') { lateFor = ''; $('#landingWait').hidden = true; } // the server has answered
     const at = (location.hash || '').slice(1);
     if (!s && ![...AUTH_VIEWS, ...PUBLIC_PAGES].includes(at)) location.hash = '#landing';
-    if (s && AUTH_VIEWS.includes(at) && at !== 'reset-password') location.hash = '#dashboard'; // route() starts the account
+    if (s && AUTH_VIEWS.includes(at) && at !== 'reset-password') location.hash = wanted; // route() starts the account
     else if (s && !AUTH_VIEWS.includes(at)) setTimeout(startAccount); // already past sign-in: only a different account starts here. Later, because auth calls made inside this callback wait on it.
   });
 })();

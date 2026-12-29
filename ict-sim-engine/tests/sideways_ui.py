@@ -1,6 +1,6 @@
 # sideways_ui.py — the step panel of every sick-call task on a phone held sideways, at the sizes phones really give a page: with and without the
 # browser's own bar, and beside a camera notch. On every screen of a run, coached and test: the buttons at the bottom are whole and can be pressed, the
-# step has most of the panel, every choice can be scrolled to and pressed, and the panel stays clear of the tray and the notch.
+# step has most of the panel, every choice can be scrolled to and pressed, nothing scrolls under the algorithm button, and the panel stays clear of the tray and the notch.
 # upright = the same panel's messages on a phone held upright. tablet = the top line of the wide note on tablets and small windows.
 # turned = the view follows when the device is turned. Mocked Supabase REST (no network). Always tests dist/.
 # Run from repo root after a build: python ict-sim-engine/tests/sideways_ui.py [derm dental gi gyn tele upright tablet turned]   (exit code = result)
@@ -30,7 +30,10 @@ LOOK = """([name,notch])=>{const bad=[],P=document.querySelector('#cpPanel'),T=d
   if(P.scrollWidth>P.clientWidth+1)bad.push('wider than the panel');if(p.left<notch||p.right>innerWidth-notch||p.bottom>innerHeight)bad.push('panel off the edge or under the notch');
   if(!T.hidden){const t=box(T);if(Math.min(p.right,t.right)-Math.max(p.left,t.left)>0.5&&Math.min(p.bottom,t.bottom)-Math.max(p.top,t.top)>0.5)bad.push('under the tray');if(t.right>innerWidth-notch)bad.push('tray under the notch')}
   const lost=[];for(const e of P.querySelectorAll('.cp-body button,.cp-body select,.cp-body label,.cp-body summary')){if(!e.getClientRects().length)continue;e.scrollIntoView({block:'center'});const b=box(e),at=document.elementFromPoint(b.left+Math.min(b.width/2,60),b.top+b.height/2);if(!(at&&(e===at||e.contains(at)||at.contains(e)&&at.closest('label'))))lost.push(e.textContent.trim().slice(0,30))}
-  if(lost.length)bad.push('out of reach: '+lost.join(' | '));if(foot().length&&!bad[0]?.startsWith('cut'))bad.push('cut off once scrolled: '+foot());P.scrollTop=0;return bad.length?name+': '+bad.join('; '):''}"""
+  if(lost.length)bad.push('out of reach: '+lost.join(' | '));if(foot().length&&!bad[0]?.startsWith('cut'))bad.push('cut off once scrolled: '+foot());const A=document.querySelector('#cpAlgo');if(!A.hidden){const a=box(A),over=(e)=>{const b=box(e);return Math.min(b.right,a.right)-Math.max(b.left,a.left)>1&&Math.min(b.bottom,a.bottom)-Math.max(b.top,a.top)>1},hid=new Set();
+    if(over(P))for(const s of [P,P.querySelector('.cp-body')])for(let y=0;y<=s.scrollHeight-s.clientHeight+20;y+=20){s.scrollTop=y;for(const e of P.querySelectorAll('.cp-body button,.cp-body select,.cp-body label,.cp-body p,.cp-body li,.cp-body h2,.cp-body legend,header button,header .chip'))if(e.getClientRects().length&&over(e))hid.add(e.textContent.trim().slice(0,24));if(s.scrollHeight<=s.clientHeight)break}
+    P.scrollTop=0;if(hid.size)bad.push('under the algorithm button: '+[...hid].slice(0,4).join(' | '))}
+  P.scrollTop=0;return bad.length?name+': '+bad.join('; '):''}"""
 def open_(b, task, mode, upright=False):
     ctx = b.new_context(viewport={'width': 390, 'height': 700} if upright else {'width': 844, 'height': 390}, has_touch=True, is_mobile=True, reduced_motion='reduce'); login_stub(ctx)
     ctx.route('**/rest/v1/**', lambda r: r.fulfill(status=204, body='') if r.request.method != 'GET' else r.fulfill(status=200, content_type='application/json', body=ONBOARDED_ROWS if 'training_events' in r.request.url else '[]'))
@@ -93,10 +96,13 @@ def turned(b): # turning the phone or tablet moves the view to suit the new shap
     pg.mouse.move(700, 200); pg.mouse.down(); pg.mouse.move(640, 200, steps=5); pg.mouse.up(); pg.wait_for_timeout(1500); mine = pg.evaluate(at); size(pg, 1024, 768, 0); still(pg); now = pg.evaluate(at); pg.evaluate(fresh, 'site'); far = lambda a, b: max(abs(x - y) for x, y in zip(a, b)); check('a view the learner turned stays where they put it', far(now, mine) < 0.02 and far(pg.evaluate(at), mine) > 0.05, (mine, now, pg.evaluate(at))); check('turned: no page errors', not pg.errs, pg.errs); ctx.close()
 
 def tablet(b):
-    for task in ('gi', 'dental'):
-        ctx, pg = open_(b, task, 'evaluation'); pg.click('#cpPanel [data-cp="begin"]'); pg.wait_for_selector('#cpPanel [data-view="note"]'); press(pg, '[data-view="note"]'); bad = []
-        for w, h in ((744, 1133), (820, 1180), (912, 1368), (1000, 700), (1024, 768)): size(pg, w, h, 0); r = pg.evaluate(LOOK, ['note', 0]); 'top line' in r and bad.append((w, h, r))
-        check(f'tablet: {task}: nothing covers the top line of the note', not bad, bad); ctx.close()
+    for task, views in (('gi', ['note']), ('dental', ['note']), ('tele', ['script', 'call', 'note'])):
+        ctx, pg = open_(b, task, 'evaluation'); pg.click('#cpPanel [data-cp="begin"]'); pg.wait_for_selector('#cpPanel [data-view="note"]'); bad = []
+        for v in views:
+            press(pg, f'[data-view="{v}"]')
+            for w, h in ((744, 1133), (820, 1180), (912, 1368), (1000, 700), (1024, 768)): size(pg, w, h, 0); r = pg.evaluate(LOOK, [v, 0]); ('top line' in r or 'algorithm' in r) and bad.append((w, h, r))
+            press(pg, '[data-cp="menu"]')
+        check(f'tablet: {task}: the algorithm button covers nothing on its wide screens', not bad, bad); ctx.close()
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS)

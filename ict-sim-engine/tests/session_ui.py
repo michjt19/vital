@@ -4,6 +4,7 @@
 #   kept      that redraw leaves the soldier's place alone: the button they are on, the search box, a half-filled form, an open list, a run
 #   task, trauma, medical   the sign-in ends during a run: the run closes, the start page can be used, and signing in again works
 #   wiped     another tab signs out during a run: nothing of the soldier is written back to the device
+#   down      the sign-in server is down when VITAL opens: the start page comes up in a few seconds and says so, and the page asked for opens by itself later
 # Run from repo root after a build: python ict-sim-engine/tests/session_ui.py [part ...]   (exit code = result)
 import json, sys, time
 sys.stdout.reconfigure(encoding='utf-8')
@@ -75,7 +76,24 @@ def wiped(b):
     left = c.evaluate("()=>{try{return JSON.parse(localStorage['ictse.events.v1']||'{}').events||[]}catch{return 'unreadable'}}"); check('another tab signed out during a run: no record is left on the device', left == [], left)
     check('and this tab is on the start page with nothing of the soldier', pg.evaluate("()=>!document.querySelector('#v-landing').hidden&&!__ICT.store.learner.name&&!__ICT.casePlayer.active")); ctx.close()
 
-PARTS = {'home': home, 'open': open_, 'kept': kept, 'task': ends('task'), 'trauma': ends('trauma'), 'medical': ends('medical'), 'wiped': wiped}
+def down(b):
+    note = lambda pg: text(pg, '#landingWait') if pg.locator('#landingWait').count() and pg.locator('#landingWait').is_visible() else ''
+    def reopened(how): # the soldier comes back later, when the saved sign-in has run out and the server is in trouble
+        ctx, server, pg = signed_in(b); pg.evaluate("(k)=>{const s=JSON.parse(localStorage[k]);s.expires_at=Math.floor(Date.now()/1000)-10;s.expires_in=0;localStorage[k]=JSON.stringify(s)}", f'sb-{REF}-auth-token')
+        pg.goto('about:blank'); setattr(server, how, True); t = time.time(); pg.goto(URL + '#task-derm-0125'); ready(pg); return ctx, server, pg, time.time() - t
+    ctx, server, pg, took = reopened('mute'); check('sign-in server gives no answer: VITAL still opens within 12 seconds', took < 12, f'{took:.1f} s')
+    check('and the start page says why', pg.locator('#v-landing').is_visible() and "can't reach the sign-in server" in note(pg), note(pg) or 'nothing'); check('no page errors', not pg.errs, pg.errs); ctx.close()
+    ctx, server, pg, took = reopened('down'); check('sign-in server is down: VITAL still opens within 12 seconds', took < 12, f'{took:.1f} s'); check('and says so', "can't reach the sign-in server" in note(pg), note(pg) or 'nothing')
+    check('the soldier is still signed in on this device', pg.evaluate("(k)=>!!localStorage.getItem(k)&&JSON.parse(localStorage['ictse.events.v1']).events.length>0", f'sb-{REF}-auth-token')); server.down = False
+    try: pg.wait_for_function("()=>location.hash==='#task-derm-0125'&&!document.querySelector('#v-task').hidden", timeout=30000); back = shown(pg, 'Soldier One')
+    except Exception: back = pg.evaluate('()=>location.hash')
+    check('when the server answers, the page they asked for opens by itself', back is True, back); check('no page errors', not pg.errs, pg.errs); ctx.close()
+    ctx, server, pg, took = reopened('down'); server.ended = True; server.down = False # it answers after all, and the sign-in is over
+    try: pg.wait_for_function("(k)=>!localStorage.getItem(k)", arg=f'sb-{REF}-auth-token', timeout=30000); pg.wait_for_timeout(300)
+    except Exception: pass
+    check('if the server then ends the sign-in, the start page no longer says they are signed in', pg.locator('#v-landing').is_visible() and not note(pg), note(pg)); ctx.close()
+
+PARTS = {'home': home, 'open': open_, 'kept': kept, 'task': ends('task'), 'trauma': ends('trauma'), 'medical': ends('medical'), 'wiped': wiped, 'down': down}
 with sync_playwright() as p:
     b = p.chromium.launch(args=CHROME)
     for name in sys.argv[1:] or PARTS: pages.clear(); PARTS[name](b)

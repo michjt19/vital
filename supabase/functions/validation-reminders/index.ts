@@ -8,7 +8,7 @@
 // Schedule once a day (pg_cron + pg_net, or any scheduler) — running it more than once a day sends duplicates.
 // Behavior (spec 3.5): finds entries whose expiration_date is exactly today+30 or today+7 (UTC date); a deleted entry
 // is simply not found, so no further reminder goes out. Additional-skill entries (SKILL_IDS, incl. their pre-D4 aliases)
-// carry no expiry (decisions.md D15) and are excluded. Reference-only wording; no clinical claims.
+// carry no expiry (decisions.md D15) and are excluded. Only approved accounts are emailed. Reference-only wording; no clinical claims.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const DAYS = [30, 7];
@@ -102,6 +102,13 @@ Deno.serve(async (req) => {
 
   const byUser = new Map<string, { ict_id: string; expiration_date: string }[]>();
   for (const r of (rows ?? []).filter((x) => !isSkill(x.ict_id))) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r]);
+  // Approved accounts only: the service role reads past RLS, so a suspended or waiting account has to be left out here.
+  if (byUser.size) {
+    const { data: ok, error: stErr } = await sb.from('account_status').select('user_id').eq('status', 'approved').in('user_id', [...byUser.keys()]);
+    if (stErr) return new Response('Query failed', { status: 500 });
+    const approved = new Set((ok ?? []).map((r) => r.user_id));
+    for (const uid of [...byUser.keys()]) if (!approved.has(uid)) byUser.delete(uid);
+  }
 
   let sent = 0, failed = 0;
   for (const [uid, list] of byUser) {

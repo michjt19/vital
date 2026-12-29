@@ -19,13 +19,15 @@ def check(name, cond, extra=''):
     print(('PASS ' if cond else 'FAIL ') + name + (f'  [{extra}]' if extra and not cond else ''), flush=True)
     if not cond: fails.append(name)
 
-class Server:  # the account server: sign-in, profiles and the add-only training record. ended = it no longer renews a sign-in
-    def __init__(s): s.ended = False; s.rows = {u: [{'payload': {'ts': 1796000000000, 'type': 'onboarding.completed', 'uuid': 'onb-' + u[-1], 'skipped': True}, 'created_at': '2026-12-01T00:00:00Z'}] for u in ID.values()}
+class Server:  # the account server: sign-in, profiles and the add-only training record. ended = it no longer renews a sign-in, down = sign-in answers 503, mute = sign-in never answers
+    def __init__(s): s.ended = s.down = s.mute = False; s.rows = {u: [{'payload': {'ts': 1796000000000, 'type': 'onboarding.completed', 'uuid': 'onb-' + u[-1], 'skipped': True}, 'created_at': '2026-12-01T00:00:00Z'}] for u in ID.values()}
     def has(s, email, uuid): return any(r['payload']['uuid'] == uuid for r in s.rows[ID[email]])
     def __call__(s, route):
         q = route.request; path = urllib.parse.urlparse(q.url).path; reply = lambda o, status=200: route.fulfill(status=status, content_type='application/json', body=json.dumps(o), headers=CORS)
         if q.method == 'OPTIONS' or path.endswith('/logout'): return reply({})
         if path.endswith('/token'):
+            if s.mute: return
+            if s.down: return reply({'message': 'Service unavailable'}, 503)
             b = json.loads(q.post_data)
             if s.ended and 'email' not in b: return reply({'code': 'refresh_token_not_found', 'error_code': 'refresh_token_not_found', 'msg': 'Invalid Refresh Token: Refresh Token Not Found'}, 400)
             e = b.get('email') or b['refresh_token'][2:]
