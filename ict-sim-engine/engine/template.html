@@ -355,7 +355,9 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .vp-hero{position:relative;overflow:hidden;background:var(--sage)}.vp-hero .vp-t{position:relative;z-index:1}.vp-hero p{color:var(--sage-text)}
 .vp-pt{position:absolute;object-fit:cover;object-position:50% 0} /* always meets the bottom edge, whatever the banner's height */
 #v-landing header>.vp-in,#v-landing header{background:var(--sage)}#v-landing .vp-hero>.vp-in{padding-block:clamp(14px,1.8cqi,24px) clamp(26px,2.8cqi,34px)}
-#v-landing h1{font-size:min(6.2cqi,78px);letter-spacing:-.042em;line-height:1.04;white-space:nowrap;color:var(--sage-ink)}#v-landing .vp-say{display:flex;align-items:center;gap:44px;margin-top:18px}#v-landing .vp-lead{font-size:1.2em;line-height:1.5;text-wrap:balance}#v-landing .vp-act{flex:none;min-height:48px;padding:0 26px;font-size:1.07em;white-space:nowrap}
+#v-landing h1{font-size:6.2cqi;letter-spacing:-.036em;line-height:1.04;white-space:nowrap;color:var(--sage-ink)}#v-landing .vp-say{margin-top:18px}#v-landing .vp-lead{font-size:1.2em;line-height:1.5;text-wrap:balance}#v-landing .vp-act{margin-top:20px;min-height:48px;padding:0 26px;font-size:1.07em;white-space:nowrap}
+/* On a computer the headline and the row under it are one block with shared edges: the text starts where the headline starts, the button ends where it ends. The block shrinks as a whole when the page is narrow or the text is large. */
+@container (min-width:900px){#v-landing .vp-t{width:fit-content;font-size:min(1em,(100cqi - 64px)/55)}#v-landing h1{font-size:4.14em}#v-landing .vp-say{display:flex;align-items:center;justify-content:space-between;gap:40px;margin-top:20px}#v-landing .vp-lead{font-size:1.45em;line-height:1.4}#v-landing .vp-act{flex:none;margin-top:0;min-height:3.07em;padding:0 1.65em;font-size:1.13em}#v-landing .vp-msg{width:0;min-width:100%}}
 .vp-go{min-height:44px;padding:0 22px;font-size:1em;white-space:nowrap}
 .vp-hero .vp-msg{margin-bottom:20px;padding:12px 16px;border-radius:var(--r);background:var(--surface);color:var(--text)}
 /* The three steps: each has its words in a column and its screen in a stack above them. data-on on the list says which screen is in front (main.js, showStep); the others stand behind it at an angle. */
@@ -385,7 +387,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .vp-panel>.vp-facts{padding:26px 30px 14px;border-top:1px solid var(--border);background:var(--surface-2)}.vp-panel>.vp-facts h3{margin-bottom:12px;font-size:1.25em;letter-spacing:-.012em}
 #v-about .vp-strip{margin-top:16px}.vp .vp-cred{margin-top:20px;padding:0 20px;color:var(--text-2);font-size:.87em}
 @container (max-width:899px){.vp-cols{grid-template-columns:1fr 1fr}.vp-cols>section:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--border)}.vp-cols dl{grid-template-columns:repeat(3,1fr);gap:24px}}
-@container (max-width:899px){#v-landing .vp-say{display:block}#v-landing .vp-act{margin-top:20px}.vp-deck{--card:(100cqi - 64px)*.64;--k:.54}.vp .vp-how{gap:22px}}
+@container (max-width:899px){.vp-deck{--card:(100cqi - 64px)*.64;--k:.54}.vp .vp-how{gap:22px}}
 @container (max-width:719px){
   .vp .vp-in{padding-inline:20px}.vp-bar{min-height:64px}.vp-wm{width:112px}
   #v-landing .vp-hero>.vp-in{padding-block:22px 30px}#v-landing h1{font-size:min(9.4cqi,2.6em);line-height:1.06;white-space:normal;text-wrap:balance}#v-landing .vp-say{margin-top:14px}#v-landing .vp-lead{font-size:1.1em}#v-landing .vp-lead br{display:none}#v-landing .vp-act{width:100%;padding:0 18px}

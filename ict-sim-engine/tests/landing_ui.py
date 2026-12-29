@@ -17,6 +17,9 @@ SIDEWAYS = "s=>[...document.querySelectorAll(s+' *')].filter(e=>e.tagName!='IMG'
 FOCUSED = "()=>{const e=document.activeElement,s=getComputedStyle(e);return {name:e.textContent.trim()||e.getAttribute('aria-label'),ring:s.boxShadow!=='none'||s.outlineStyle!=='none'}}"
 def levels_ok(lv): return lv.count(1) == 1 and lv[0] == 1 and all(y <= x + 1 for x, y in zip(lv, lv[1:]))
 def visible(pg, v): return pg.is_visible(v)
+# the headline and the row under it: [space between text and button, how far the button ends from the end of the headline, how far the text starts from its start, same row]
+BLOCK = "()=>{const t=s=>{const r=document.createRange();r.selectNodeContents(document.querySelector('#v-landing '+s));return r.getBoundingClientRect()},h=t('h1'),l=t('.vp-lead'),b=document.querySelector('#authToRegister').getBoundingClientRect();return [Math.round(b.left-l.right),Math.round(b.right-h.right),Math.round(l.left-h.left),b.top<l.bottom&&b.bottom>l.top]}"
+def one_block(g): return 24 <= g[0] <= 80 and abs(g[1]) <= 2 and abs(g[2]) <= 2 and g[3]
 # the three steps: the screen in front must be flat, whole and on top, the two behind must still show, and the words sit clear of all of them
 FRONT = "()=>+document.querySelector('.vp-how').dataset.on"
 STACK = "()=>{const s=[...document.querySelectorAll('.vp-scr')],n=+document.querySelector('.vp-how').dataset.on,r=s.map(e=>e.getBoundingClientRect()),f=r[n];if(!s.every(e=>getComputedStyle(e).position==='absolute'))return 'not stacked';const seen=i=>{let c=0;for(let k=1;k<40;k++){const x=r[i].left+r[i].width*k/40;if(s[i].contains(document.elementFromPoint(x,r[i].top+r[i].height*.4)))c++}return c/39};return [Math.abs(f.width/f.height-1.6)<.02,f.left>=16,f.right<=innerWidth-16,seen(n)===1,...[0,1,2].filter(i=>i!==n).map(i=>seen(i)>.12)]}"
@@ -45,7 +48,8 @@ with sync_playwright() as p:
     check('the account-deleted note stays hidden on a normal visit', not pg.is_visible('#landingMsg'))
     check('the button and the whole front screen fit the first desktop screen', pg.evaluate("()=>['#authToRegister','.vp-how li:first-child .vp-scr'].every(s=>document.querySelector(s).getBoundingClientRect().bottom<=innerHeight)"))
     check('the headline takes one line and the text under it no more than two', pg.evaluate("()=>{const n=s=>{const e=document.querySelector('#v-landing '+s);return Math.round(e.getBoundingClientRect().height/parseFloat(getComputedStyle(e).lineHeight))};const h=document.querySelector('#v-landing h1');return n('h1')===1&&n('.vp-lead')<=2&&h.scrollWidth<=h.clientWidth}"))
-    gap = pg.evaluate("()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('#v-landing .vp-lead'));const t=r.getBoundingClientRect(),b=document.querySelector('#authToRegister').getBoundingClientRect();return [Math.round(b.left-t.right),b.top<t.bottom&&b.bottom>t.top]}"); check('Request access stands right beside the text under the headline (Sam, 29 Dec 2026)', 24 <= gap[0] <= 60 and gap[1], gap)
+    got = pg.evaluate(BLOCK); check('Request access stands beside the text and ends where the headline ends (Sam, 29 Dec 2026)', one_block(got), got)
+    pg.evaluate("()=>{document.querySelector('#landingWait').hidden=false}"); got = pg.evaluate(BLOCK); check('a message above the headline does not move the button', one_block(got) and pg.evaluate("()=>document.querySelector('#landingWait').getBoundingClientRect().width>600"), got); pg.evaluate("()=>{document.querySelector('#landingWait').hidden=true}")
     check('no picture beside the headline (Sam, 29 Dec 2026)', pg.locator('#v-landing .vp-hero img').count() == 0)
     check('the three step pictures load and are described', pg.evaluate("()=>{const a=[...document.querySelectorAll('#v-landing .vp-how img')];return a.length===3&&a.every(i=>i.naturalWidth>0&&i.alt.length>10)}"))
     check('the step pictures are whole computer screens (Sam, 29 Dec 2026)', pg.evaluate("()=>[...document.querySelectorAll('#v-landing .vp-how img')].every(i=>Math.abs(i.naturalWidth/i.naturalHeight-1.6)<.01&&i.naturalWidth>=1400)"))
@@ -129,6 +133,7 @@ with sync_playwright() as p:
                 tops = pg.evaluate("()=>[...document.querySelectorAll('.vp-how li')].map(e=>Math.round(e.querySelector('h2').getBoundingClientRect().top-e.getBoundingClientRect().top))")
                 check(f'{w}px: the steps line up', len(tops) == 3 and max(tops) - min(tops) <= 1, tops)
                 check(f'{w}px: the words stand clear of the screens', pg.evaluate(CLEAR))
+                if w >= 900: got = pg.evaluate(BLOCK); check(f'{w}px, large text: the button still ends where the headline ends', one_block(got), got)
                 for n in range(3): pg.click(f'.vp-how li:nth-child({n + 1}) h2'); pg.wait_for_timeout(1100 if w >= 720 else 50); got = pg.evaluate(STACK); check(f'{w}px: screen {n + 1} ' + ('is whole in front, the others show' if w >= 720 else 'sits under its own words, not in a stack'), got == ([True] * 6 if w >= 720 else 'not stacked'), got)
                 check(f'{w}px: the headline is not cut off', pg.evaluate("()=>{const h=document.querySelector('#v-landing h1');return h.scrollWidth<=h.clientWidth}")); check(f'{w}px: the page does not scroll sideways', pg.evaluate("()=>{const e=document.querySelector('#v-landing');return e.scrollWidth<=e.clientWidth}"))
                 check(f'{w}px: Sign in, Privacy and Accessibility can all be reached', pg.is_visible('#authToLogin') and pg.is_visible('.vp-foot a[href="#privacy"]') and pg.is_visible('.vp-foot a[href="#accessibility"]'))
