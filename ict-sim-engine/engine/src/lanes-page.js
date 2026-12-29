@@ -18,7 +18,7 @@ const HOW = [
 export const RECENT = 3; // recent lanes shown before "Show all"
 
 const card = (l) => `<article class="ln-lane" data-lane-card="${l.id}">
-  <div class="ln-photo"><img src="${l.img}" alt="${l.alt}" width="1000" height="455" decoding="async"></div>
+  <div class="ln-photo"><img src="${l.img}" alt="${l.alt}" width="1000" height="455" loading="lazy" decoding="async"></div>
   <div class="ln-title"><h2>${l.title}</h2><p>${l.text}</p></div>
   <div class="ln-act"><dl class="ln-facts"><div><dt>Time limit</dt><dd>${l.limit}</dd></div><div><dt>Grade sheet</dt><dd>${l.sheet}</dd></div></dl><a class="btn primary" href="${l.href}">${l.open}</a></div>
   <div class="ln-steps"><h3>What you work through</h3><ol>${l.steps.map((s) => `<li>${s}</li>`).join('')}</ol></div></article>`;

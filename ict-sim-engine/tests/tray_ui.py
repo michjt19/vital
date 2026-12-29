@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS
 SHOTS = os.environ.get('TRAY_SHOTS')  # folder for pictures (optional)
 TASKS = {'derm': 'derm-0125', 'dental': 'dental-0168', 'gi': 'gi-0239', 'gyn': 'gyn-0165', 'tele': 'tele-0167'}
-SIZES = ((744, 1133), (820, 1180), (912, 1368), (1024, 768), (1180, 820), (1273, 800), (1274, 800), (844, 390))
+SIZES = ((744, 1133), (820, 1180), (912, 1368), (1024, 768), (1180, 820), (1273, 800), (1274, 800), (844, 390), (750, 340), (667, 331), (640, 300))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 class Files(http.server.ThreadingHTTPServer):

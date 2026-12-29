@@ -127,7 +127,7 @@ export function createCasePlayer({ R, store, bus }) {
     const mode = opts.mode === 'evaluation' ? 'evaluation' : opts.mode === 'missed' && plan() ? 'missed' : 'instructional';
     if (pkg.BODY) getPatient(mode); else enter(mode);
   }
-  function enter(mode) { $('#gl').hidden = false; R.setActive(true); newRoom(); if (mode === 'missed') welcomeMissed(plan()); else welcome(mode); } // unhide and size the canvas before framing
+  function enter(mode) { $('#gl').hidden = false; R.setActive(true); R.setStill(() => !scene?.moving); newRoom(); if (mode === 'missed') welcomeMissed(plan()); else welcome(mode); } // unhide and size the canvas before framing
 
   // A task with its own 3D patient (pkg.BODY) fetches the model first. Nothing starts, and no other patient is shown, until it is here.
   function getPatient(mode) {
@@ -175,7 +175,7 @@ export function createCasePlayer({ R, store, bus }) {
     if (!pkg) return;
     if (run && !run.done && !silent) store.append('run.abandoned', { ict: pkg.id, mode: run.mode, time: elapsed(), step: `P${stage() + 1}` });
     closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; body = null; loading = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true; tray.hidden = true; panel.classList.remove('wide', 'more', 'cols', 'res');
-    R.setActive(false); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
+    R.setActive(false); R.setStill(null); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
   }
   const elapsed = () => Math.round((performance.now() - run.t0 - guideClock.total * 1000) / 100) / 10; // guide time is not counted
 
@@ -326,7 +326,7 @@ export function createCasePlayer({ R, store, bus }) {
   // Evaluation: the action list, or one open action with a way back to the list. No titles of steps, no progress.
   function renderEval() {
     const view = run.view, menu = view === 'menu', key = view;
-    const top = panel.querySelector('.cp-body')?.dataset.key === key ? panel.querySelector('.cp-body').scrollTop : 0;
+    const same = panel.querySelector('.cp-body')?.dataset.key === key, top = same ? panel.querySelector('.cp-body').scrollTop : 0;
     const actions = [...C().ACTIONS].sort((x, y) => x.label.localeCompare(y.label));
     const body = menu
       ? `<div class="cp-chips cp-stack">${actions.map((x) => `<button type="button" class="cp-chip" data-cp="open" data-view="${x.id}">${esc(x.label)}</button>`).join('')}</div>`
@@ -336,7 +336,7 @@ export function createCasePlayer({ R, store, bus }) {
       <div class="cp-body" data-key="${key}">${whereTo()}${body}</div>${run.ok && !run.miss ? `<p class="cp-said-ok" role="status">${esc(run.ok)}</p>` : ''}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.confirming ? '<p class="cp-leave" role="alert">End the encounter and score it? You can’t change it after.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="go">End encounter</button></span></p>' : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
       <footer>${menu ? '<span></span><button type="button" class="primary" data-cp="end">End encounter</button>' : '<button type="button" data-cp="menu">Back to actions</button><span></span>'}</footer>`;
     if (at('note')) restoreNote();
-    panel.querySelector('.cp-body').scrollTop = top;
+    panel.querySelector('.cp-body').scrollTop = top; if (!same) panel.scrollTop = 0; // on phones the whole panel scrolls
     panel.querySelector('.cp-now')?.scrollIntoView({ block: 'end' }); // a task's own screen that grows, such as a conversation
     panel.querySelector('.cp-miss, .cp-leave')?.scrollIntoView({ block: 'nearest' });
   }
@@ -723,6 +723,7 @@ export function createCasePlayer({ R, store, bus }) {
     held = null;
     if (document.elementFromPoint(e.clientX, e.clientY)?.id === 'gl') drop(d.id, e.clientX, e.clientY);
   });
+  window.addEventListener('resize', () => { if (scene) R.reaim(); }); // the phone or tablet was turned: the view for the new shape (render.js has resized the canvas first)
   window.addEventListener('pointercancel', () => { drag = null; ghost.hidden = true; }); // the phone took the touch away (a call, a system gesture): the item goes back to the tray
   tray.addEventListener('keydown', (e) => { const t = e.target.closest('[data-tool]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickUp(t.dataset.tool); } });
   tray.addEventListener('click', (e) => { const t = e.target.closest('[data-tool]'); if (t && e.detail === 0 && run && !run.done) pickUp(t.dataset.tool); }); // a screen reader's press: no pointer, no key

@@ -26,6 +26,7 @@ import { createScreen } from './screen.js';
 import { createCoach } from './coach.js';
 
 const STOPPED = Symbol('put down'), TAP_SEC = 0.45, MAX_STEP = 0.05; // the picture moves on at most this much a frame; the run clock always keeps real time
+const SETTLE_MS = 4000, REST_MS = 45; // behind the start page the picture is drawn in full until its sharpness has settled, then about 20 times a second
 const PIXELS = [1.25, 1, 0.85, 0.7, 0.55], SLOW_MS = 40, FAST_MS = 19; // picture sharpness steps down on a slow computer; nothing else changes
 
 export function createLane(def, { store, sound = () => true, reduced = () => false, dpr = () => window.devicePixelRatio || 1, review, lost = () => {} }) {
@@ -47,7 +48,7 @@ export function createLane(def, { store, sound = () => true, reduced = () => fal
     def.files().then((files) => new Promise((go) => setTimeout(() => go(files), 30))).then(async (files) => {
       if (L !== me) return; const stage = await def.stage(me.screen.canvas, files, { calm: reduced(), told: (k) => { if (L !== me) throw STOPPED; me.screen.loading(k); } }); if (L !== me) { stage.dispose(); return; }
       me.stage = stage; me.him = me.stage.him; me.med = me.stage.med; me.parts = me.stage.parts = def.parts(me.him); me.props = def.props(me.stage); me.med.gloves(true); await me.stage.warm(me.props.everything()); if (L !== me) return; me.screen.kit(me.stage.pictures(me.props.kit())); me.med.gloves(false); await me.stage.warm(); if (L !== me) return; def.first(me);
-      me.sharp = 1; fit(); me.stage.step(0); me.stage.step(0.02); last = performance.now(); raf = requestAnimationFrame(frame); me.screen.brief('ready'); if (me.go?.mode === 'teach') teach(me.go.stage); else if (me.go?.mode === 'test') { me.sound.start(); me.screen.radio('test'); }
+      me.sharp = 1; fit(); me.stage.step(0); me.stage.step(0.02); last = me.ready = performance.now(); raf = requestAnimationFrame(frame); me.screen.brief('ready'); if (me.go?.mode === 'teach') teach(me.go.stage); else if (me.go?.mode === 'test') { me.sound.start(); me.screen.radio('test'); }
     }).catch((e) => { if (L !== me) return; console.warn(`[${IDS.kind} lane] did not load:`, e?.message || e); me.screen.brief('failed'); });
   }
   function fit() { if (!L?.stage) return; const c = L.screen.canvas; L.stage.size(c.clientWidth || innerWidth, c.clientHeight || innerHeight, Math.min(PIXELS[L.sharp], dpr())); }
@@ -77,10 +78,10 @@ export function createLane(def, { store, sound = () => true, reduced = () => fal
     if (name === 'again') { const go = { mode: value === 'test' ? 'test' : 'teach', stage: +value || 1 }; close(); open(go); return; }
     if (!c || L.paused) return; if (name === 'show') quiet(c.show()); else if (name === 'stop') c.stopShow(); else if (name === 'buttons') c.buttons(); else if (name === 'go') c.go(); else if (name === 'chip') c.chip(value); else if (name === 'spot') runLabel(value); else c.press(name, value);
   }
-  // Left before handoff: saved as left early, with no GO or NO-GO.
-  function close() {
+  // Left before handoff: saved as left early, with no GO or NO-GO. silent = not saved (nobody is signed in any more).
+  function close(silent) {
     if (!L) return; const me = L;
-    if (me.running && !me.over && me.mode === 'test') store.append('lane.abandoned', { session: me.session, at: 0 });
+    if (me.running && !me.over && me.mode === 'test' && !silent) store.append('lane.abandoned', { session: me.session, at: 0 });
     cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', hidden); window.removeEventListener('resize', fit); me.coach?.close(); stopWaits(true); me.act = null; me.sound.close(); me.stage?.dispose(); me.screen.close(); document.body.classList.remove('in-ict', 'in-lane'); L = null;
   }
   // The graphics chip reset, so the picture is gone. The clock must not run on behind a dead picture: the lane closes, Evaluation is saved as left early, and
@@ -96,8 +97,9 @@ export function createLane(def, { store, sound = () => true, reduced = () => fal
   let last = 0, slow = 0, seen = 0;
   function frame(now) {
     raf = requestAnimationFrame(frame); if (L?.stage?.behind() || L?.rush) return; // the time is not lost: the next picture counts it
+    const resting = L?.stage && !L.running && now - L.ready > SETTLE_MS; if (resting && now - last < REST_MS) return;
     const real = Math.max(0, (now - last) / 1000); last = now; if (!L?.stage || L.paused) return;
-    tick(Math.min(real, MAX_STEP), real);
+    tick(Math.min(real, MAX_STEP), real); if (resting) return;
     slow += (real * 1000 - slow) * 0.05; if (++seen > 90) { const to = slow > SLOW_MS && L.sharp < PIXELS.length - 1 ? L.sharp + 1 : slow < FAST_MS && L.sharp > 0 ? L.sharp - 1 : L.sharp; if (to !== L.sharp) { L.sharp = to; fit(); } seen = 0; }
   }
   function tick(dt, real) {

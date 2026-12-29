@@ -318,17 +318,20 @@ export function createCaseScene(R, spec = { site: 'foot', look: 'a' }, body) {
   let album = null; // the photos, taken once his textures are in
   const feet = ['ball_l', 'ball_r'].map((b) => cas.jointWorld(b)), mid = feet[0].clone().add(feet[1]).multiplyScalar(0.5);
   // The target sits to the camera's left of the subject so the patient shows to the right of the step panel.
-  // On phones the panel sits below the canvas (template.html), so the patient is centred, and `lift` raises the target
+  // On phones the panel sits below or beside the canvas (template.html), so the patient is centred, and `lift` raises the target
   // to frame the seated patient in the short canvas.
-  const aim = (sub, az, shift, lift = 0) => () => { const phone = window.innerWidth <= 700, s = phone ? 0 : shift; return [sub.x - Math.cos(az) * s, sub.y + (phone ? lift : 0), sub.z + Math.sin(az) * s]; };
+  const apart = () => window.innerWidth <= 700 || window.innerHeight <= 500; // phones, upright or sideways: the canvas is only the space the panel and tray leave free
+  const aim = (sub, az, shift, lift = 0) => () => { const phone = apart(), s = phone ? 0 : shift; return [sub.x - Math.cos(az) * s, sub.y + (phone ? lift : 0), sub.z + Math.sin(az) * s]; };
   // Both feet have to fit beside the step panel (template.html .cp-panel ends 396px from the left), centred in that space. Where it is narrow,
-  // as on an upright tablet, the view moves back until they do. On phones the panel is below, so the usual distance fits.
+  // as on an upright tablet, the view moves back until they do. On phones the panel does not cover the canvas, so the usual distance fits.
   const PANEL = 396, EDGE = 16, BOTH_FEET = 0.56, SEEN = 2 * Math.tan(R.camera.fov * Math.PI / 360); // px, px, metres across both feet with a little room, metres of height seen per metre of distance
-  const back = (d) => (window.innerWidth <= 700 ? d : Math.max(d, BOTH_FEET * window.innerHeight / (SEEN * (window.innerWidth - PANEL - 2 * EDGE))));
+  const back = (d) => (apart() ? d : Math.max(d, BOTH_FEET * window.innerHeight / (SEEN * (window.innerWidth - PANEL - 2 * EDGE))));
   const feetView = { get land() { return [0.3, 0.62, back(1.05)]; }, get port() { return [0.3, 0.7, back(1.3)]; },
     t: () => aim(mid.clone().add(V(0, -0.1, 0)), 0.3, PANEL / 2 * SEEN * back(R.camera.aspect < 0.9 ? 1.3 : 1.05) / window.innerHeight)() };
+  // Held sideways, a phone's canvas is so short that the algorithm button, top right, would cover the head: the whole-patient view stands ASIDE px to its left.
+  const ASIDE = 60, whole = (sub, az, shift, lift, dist) => () => { const t = aim(sub, az, shift, lift)(); if (window.innerWidth < 560 || window.innerHeight > 500) return t; const s = ASIDE * SEEN * dist / R.canvas.clientHeight; return [t[0] + Math.cos(az) * s, t[1], t[2] - Math.sin(az) * s]; };
   const frame = () => R.setPresets({
-    full: spec.lying ? { t: aim(V(0, 0.72, 0.1), 1.05, 0.42, 0.1), land: [1.05, 0.42, 2.9], port: [1.05, 0.5, 3.6] } : { t: aim(V(0, 0.64, 0.1), 0.55, 0.4, 0.34), land: [0.55, 0.16, 3.25], port: [0.55, 0.2, 3.8] },
+    full: spec.lying ? { t: whole(V(0, 0.72, 0.1), 1.05, 0.42, 0.1, 2.9), land: [1.05, 0.42, 2.9], port: [1.05, 0.5, 3.6] } : { t: whole(V(0, 0.64, 0.1), 0.55, 0.4, 0.34, 3.25), land: [0.55, 0.16, 3.25], port: [0.55, 0.2, 3.8] },
     // The area being examined: her belly while she lies back, the forearm or shin, both feet, or the left knee.
     site: mouth ? { t: () => aim(framed ? mouth.look() : mouth.at(), 0.26, framed ? 0.024 : 0.085)(), ...(framed ? MOUTH_VIEW[spec.mouth] : { land: [0.35, 0.1, 0.62], port: [0.3, 0.1, 0.8] }) } : belly ? belly.view(aim) : wound ? { t: aim(wound.at, spec.lying ? 0.9 : 0.4, 0.1), ...(spec.lying ? { land: [0.9, 0.75, 0.72], port: [0.9, 0.8, 0.9] } : spec.site === 'forearm' ? { land: [0.4, 0.85, 0.6], port: [0.4, 0.9, 0.75] } : { land: [0.4, 0.2, 0.75], port: [0.4, 0.25, 0.95] }) } : knee ? { t: aim(knee.at, 0.35, 0.11), land: [0.35, 0.5, 0.72], port: [0.35, 0.55, 0.95] }
       : feetView,

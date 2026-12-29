@@ -2,58 +2,8 @@
 # the sign-in page when another tab signed in saves to the account like any other; nobody's records reach the next soldier's account on a shared
 # computer; records made offline in two tabs are all kept. The rules themselves are in tabs_unit.mjs.
 # Run from repo root after a build: python ict-sim-engine/tests/tabs_ui.py   (exit code = result)
-import functools, http.server, json, os, pathlib, re, sys, threading, time, urllib.parse
-from playwright.sync_api import sync_playwright
-
-DIST = pathlib.Path(os.environ.get('TABS_DIST') or pathlib.Path(__file__).resolve().parent.parent / 'engine' / 'dist')
-REF = re.search(r'https://([a-z0-9]+)\.supabase\.co', (DIST / 'ict_sim_engine.html').read_text(encoding='utf-8')).group(1)
-class Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *a): pass
-class Files(http.server.ThreadingHTTPServer):
-    def handle_error(self, *a): pass # a tab that starts again drops its downloads
-srv = Files(('127.0.0.1', 0), functools.partial(Quiet, directory=str(DIST))); threading.Thread(target=srv.serve_forever, daemon=True).start()
-URL = f'http://127.0.0.1:{srv.server_port}/ict_sim_engine.html'
-ID = {'one@example.com': '00000000-0000-4000-8000-000000000001', 'two@example.com': '00000000-0000-4000-8000-000000000002'}
-NAME = {ID['one@example.com']: 'Soldier One', ID['two@example.com']: 'Soldier Two'}
-CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'}
-fails = []
-def check(name, cond, extra=''):
-    print(('PASS ' if cond else 'FAIL ') + name + (f'  [{extra}]' if extra and not cond else ''), flush=True)
-    if not cond: fails.append(name)
-
-class Server:  # the account server: sign-in, profiles and the add-only training record
-    def __init__(s): s.rows = {u: [{'payload': {'ts': 1796000000000, 'type': 'onboarding.completed', 'uuid': 'onb-' + u[-1], 'skipped': True}, 'created_at': '2026-12-01T00:00:00Z'}] for u in ID.values()}
-    def has(s, email, uuid): return any(r['payload']['uuid'] == uuid for r in s.rows[ID[email]])
-    def __call__(s, route):
-        q = route.request; path = urllib.parse.urlparse(q.url).path; reply = lambda o, status=200: route.fulfill(status=status, content_type='application/json', body=json.dumps(o), headers=CORS)
-        if q.method == 'OPTIONS' or path.endswith('/logout'): return reply({})
-        if path.endswith('/token'):
-            b = json.loads(q.post_data); e = b.get('email') or b['refresh_token'][2:]
-            return reply({'access_token': f'tok.{ID[e]}.x', 'refresh_token': 'r-' + e, 'token_type': 'bearer', 'expires_in': 3600, 'expires_at': int(time.time()) + 3600,
-                          'user': {'id': ID[e], 'aud': 'authenticated', 'role': 'authenticated', 'email': e, 'app_metadata': {}, 'user_metadata': {}, 'created_at': '2026-12-11T00:00:00Z'}})
-        who = (q.headers.get('authorization') or '..').split('.')[1]; table = path.split('/')[-1]; one = 'pgrst.object' in (q.headers.get('accept') or '')
-        if table == 'training_events' and q.method == 'POST':
-            for r in json.loads(q.post_data): s.rows[r['user_id']].append({'payload': r['payload'], 'created_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
-            return reply([], 201)
-        got = {'training_events': s.rows.get(who, []), 'account_status': [{'status': 'approved'}], 'profiles': [{'full_name': NAME.get(who), 'rank': 'SPC', 'mos': '68W', 'unit': 'Unit'}]}.get(table, [])
-        return reply(got[0] if one and got else got)
-
-RECORD = "(note)=>__ICT.store.append('run.completed',{ict:'derm-0125',mode:'evaluation',go:true,time:60,errors:0,note}).uuid"
-NOTES = "()=>__ICT.store.events.filter(e=>e.type==='run.completed').map(e=>e.note).sort()"
-def until(what, sec=8):
-    end = time.time() + sec
-    while time.time() < end:
-        if what(): return True
-        pages[0].wait_for_timeout(100)
-    return False
-def ready(pg): pg.wait_for_selector('#boot', state='detached', timeout=60000)
-def tab(ctx, at): pg = ctx.new_page(); pages.insert(0, pg); pg.goto(URL + at); ready(pg); return pg
-def sign_in(pg, email): pg.evaluate("()=>{location.hash='#login'}"); pg.fill('#authEmail', email); pg.fill('#authPassword', 'made-up-value-9'); pg.click('#authSubmit'); shown(pg, NAME[ID[email]])
-def shown(pg, name):
-    try: pg.wait_for_function("(n)=>!document.querySelector('#shell').hidden&&__ICT.store.learner.name===n", arg=name, timeout=8000); return True
-    except Exception: return False
-def start(b): ctx = b.new_context(viewport={'width': 1280, 'height': 860}, reduced_motion='reduce'); server = Server(); ctx.route('**/*.supabase.co/**', server); return ctx, server
-pages = []
+import sys
+from account_server import *
 
 def second_tab(b):
     ctx, server = start(b); a = tab(ctx, '#login'); c = tab(ctx, '#login'); sign_in(a, 'one@example.com')
@@ -93,7 +43,7 @@ def start_fresh(b):
     check('and soldier one\'s run does not', not server.has('two@example.com', u) and a.evaluate(NOTES) == ['soldier two'], a.evaluate(NOTES)); ctx.close()
 
 with sync_playwright() as p:
-    b = p.chromium.launch(args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] if sys.platform == 'win32' else [])
+    b = p.chromium.launch(args=CHROME)
     for part in (second_tab, shared_computer, offline, start_fresh):
         if len(sys.argv) < 2 or sys.argv[1] == part.__name__: pages.clear(); part(b)
     b.close()
