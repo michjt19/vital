@@ -79,6 +79,7 @@ export function createStore(bus, { cycleDays = () => null } = {}) {
     refresh();
     const have = new Set(mem.events.map(ident));
     const add = (incoming || []).filter((e) => e && typeof e.ts === 'number' && typeof e.type === 'string' && !have.has(ident(e)) && have.add(ident(e)));
+    if (!add.length) return 0; // nothing new: nothing to save or draw again
     mem.events = inOrder([...mem.events, ...add]);
     touch(); save(); bus.emit('store:reset'); return add.length;
   }

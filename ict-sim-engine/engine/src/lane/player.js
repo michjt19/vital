@@ -77,10 +77,10 @@ export function createLane(def, { store, sound = () => true, reduced = () => fal
     if (name === 'again') { const go = { mode: value === 'test' ? 'test' : 'teach', stage: +value || 1 }; close(); open(go); return; }
     if (!c || L.paused) return; if (name === 'show') quiet(c.show()); else if (name === 'stop') c.stopShow(); else if (name === 'buttons') c.buttons(); else if (name === 'go') c.go(); else if (name === 'chip') c.chip(value); else if (name === 'spot') runLabel(value); else c.press(name, value);
   }
-  // Left before handoff: saved as left early, with no GO or NO-GO.
-  function close() {
+  // Left before handoff: saved as left early, with no GO or NO-GO. silent = not saved (nobody is signed in any more).
+  function close(silent) {
     if (!L) return; const me = L;
-    if (me.running && !me.over && me.mode === 'test') store.append('lane.abandoned', { session: me.session, at: 0 });
+    if (me.running && !me.over && me.mode === 'test' && !silent) store.append('lane.abandoned', { session: me.session, at: 0 });
     cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', hidden); window.removeEventListener('resize', fit); me.coach?.close(); stopWaits(true); me.act = null; me.sound.close(); me.stage?.dispose(); me.screen.close(); document.body.classList.remove('in-ict', 'in-lane'); L = null;
   }
   // The graphics chip reset, so the picture is gone. The clock must not run on behind a dead picture: the lane closes, Evaluation is saved as left early, and

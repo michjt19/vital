@@ -8,7 +8,7 @@ import { passwordProblem, authErrorText, resetRequestText } from './authmsg.js';
 import { wipeLocal, deviceHandedOver, EVENTS_KEY, signOutText, deleteConfirmed, deleteAccountText, deleteAccount } from './signout.js';
 import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
 import { validateLane, laneOrder, laneResult, completedRecord, laneHistory, limitFromMinutes, QUICK_LANE_ID, LANE_SKILL_MSG } from './lanes.js';
-import { lanesPage, lanesRecent } from './lanes-page.js';
+import { lanesPage, lanesRecent, RECENT } from './lanes-page.js';
 import { nudge } from './nudge.js';
 import { valStatus, upcomingExpiries, taskOptions, taskLabel, validateEntry, VAL_NOTE_MAX, valTaskGroups, valLabels, keptOption, isSkillEntry } from './validation.js';
 import { ICTL_SL1 } from './ictl-sl1.js';
@@ -294,9 +294,18 @@ $('#helpHandsOn').hidden = !livePlayers.includes(false); $('#helpCase').hidden =
 const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'lanes', 'admin', 'help', 'settings', 'about'];
 let lastView = 'dashboard', lastArg = null, pendingMode = null, pendingLane = null;
 function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' + id; }
+// Closes whatever run is open; true if one was. silent = with no "left early" record.
+function closeRuns(silent) {
+  const open = document.body.classList.contains('in-ict');
+  if (runner?.active) runner.close(silent); for (const player of [casePlayer, traumaLane, medicalLane]) player?.close(silent);
+  return open;
+}
 function route() {
   const h = (location.hash || '#dashboard').slice(1);
   closeDrawer();
+  // A run belongs to a signed-in, approved soldier: on every other page it closes, so it never covers the page. With nobody signed in, nothing is
+  // written: another tab may have just signed out and wiped this device.
+  if (([...AUTH_VIEWS, ...PUBLIC_PAGES].includes(h) || !session || acctGate() !== 'allow') && closeRuns(!session) && !session) announce('Your sign-in ended, so this run was closed. Sign in to start again.', true);
 
   // Auth views — no session required
   if (AUTH_VIEWS.includes(h)) {
@@ -325,7 +334,7 @@ function route() {
   startAccount();
   // Pending or not-approved account: only the approval screen (the server already refuses all data).
   const gate = acctGate();
-  if (gate !== 'allow') { if (runner?.active) runner.close(); casePlayer?.close(); traumaLane?.close(); medicalLane?.close(); setAuthMode('pending'); renderPending(gate); return; }
+  if (gate !== 'allow') { setAuthMode('pending'); renderPending(gate); return; }
 
   setAuthMode(false);
 
@@ -379,6 +388,20 @@ function route() {
   tour?.refocus(); // a tour step navigates here: keep focus on its coach card, not the page heading
 }
 let routedOnce = false;
+// Records that arrive from the account or another tab: the open page is drawn again, so it never shows an older record than the device holds. Only pages
+// that show the record: Settings may hold a half-filled form, a lane review never changes, and an open run is left alone. The soldier keeps their place.
+const RECORD_PAGES = { dashboard: renderDashboard, catalog: renderCatalog, task: () => renderTask(lastArg), records: renderRecords,
+  lanes: () => { if (lastArg) return; if (__LANES_V2__) renderLanesRecent($$('#lnHist li').length > RECENT); else renderLanes(); } };
+let redrawDue = false;
+bus.on('store:reset', () => { if (!redrawDue) { redrawDue = true; setTimeout(redrawPage); } }); // later: the store may still be in the middle of a save
+function redrawPage() {
+  redrawDue = false; const draw = RECORD_PAGES[lastView], view = $(`#v-${lastView}`), main = $('#shellMain');
+  if (!draw || !session || $('#shell').hidden || view.hidden || document.body.classList.contains('in-ict')) return;
+  const top = main.scrollTop, at = document.activeElement, tag = at && view.contains(at) ? at.cloneNode(false).outerHTML : ''; draw();
+  if (!at || at === document.body) document.activeElement?.blur();
+  else (at.isConnected ? at : [...view.querySelectorAll(at.localName)].find((el) => el.cloneNode(false).outerHTML === tag) || view.querySelector('h1'))?.focus({ preventScroll: true });
+  main.scrollTop = top;
+}
 let tour = null; // the guided tour (created with the onboarding section below)
 window.addEventListener('hashchange', route);
 bus.on('runner:exit', (o) => {
@@ -405,7 +428,11 @@ const homeRows = () => homeOrder(ictIds().map((id) => ({ id, p: store.progress(i
 const ids68W = () => (MOS.find((m) => m.code === '68W')?.items || []).map((i) => i.pkg).filter((id) => id && registry.get(id)?.validation.ok && isActive(id));
 const badgeCtx = () => ({ ids68W: [...new Set(ids68W())], ictIds: ictIds(), now: Date.now(), cycleDays: sustainCycle }); // ictIds: ICT-named badges count ICTs only (D4 addendum)
 let announceTimer = 0;
-function announce(text) { const t = $('#toast'); t.className = 'toast ok'; t.style.left = t.style.top = t.style.width = ''; t.textContent = text; t.hidden = false; clearTimeout(announceTimer); announceTimer = setTimeout(() => (t.hidden = true), 4200); }
+// stay = until the next page is opened, for news that must not be missed.
+function announce(text, stay = false) {
+  const t = $('#toast'), hide = () => { t.hidden = true; }; t.className = 'toast ok'; t.style.left = t.style.top = t.style.width = ''; t.textContent = text; t.hidden = false;
+  clearTimeout(announceTimer); if (stay) window.addEventListener('hashchange', hide, { once: true }); else announceTimer = setTimeout(hide, 4200);
+}
 function renderGame() {
   const ev = store.view, s = streak(ev, today()), w = weekProgress(ev, today(), clampGoal(prefs.goal)), list = badges(ev, badgeCtx()).filter((b) => b.id !== 'orientation' || b.earned), got = list.filter((b) => b.earned).length; // Orientation badge: shown only to accounts that earned it (D4 addendum)
   const open = !!$('#dGame details')?.open; // a redraw keeps the badge list as the soldier left it
