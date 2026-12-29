@@ -6,8 +6,8 @@ import { createCoachView } from './coach-view.js';
 
 // words: { name, view, tabs [[id, label]], who {speaker: name}, controls, resume, kicker, title, blurb, test, notice, phases, loading, from (who calls), call [lines], ending(how it ended) }
 export function createScreen(on, words, lesson) {
-  const TABS = words.tabs, WHO = words.who, STAGES = lesson.STAGES, el = document.createElement('section'); el.id = 'lane'; el.dataset.kind = words.kind; el.setAttribute('aria-label', words.name);
-  el.innerHTML = `<canvas id="tlView" aria-label="${esc(words.view)}"></canvas><div class="tl-edge" aria-hidden="true"></div><div class="tl-grain" aria-hidden="true"></div>
+  const TABS = words.tabs, WHO = words.who, STAGES = lesson.STAGES, el = document.createElement('section'); el.id = 'lane'; el.dataset.kind = words.kind; el.setAttribute('role', 'main'); el.setAttribute('aria-label', words.name);
+  el.innerHTML = `<canvas id="tlView" role="img" aria-label="${esc(words.view)}"></canvas><div class="tl-edge" aria-hidden="true"></div><div class="tl-grain" aria-hidden="true"></div>
   <header class="tl-top"><button type="button" class="tl-b" data-tl="exit">Exit</button><span class="tl-clock" id="tlClock" role="timer" aria-label="Run time" hidden>00:00</span><span class="tl-gap"></span>
     <button type="button" class="tl-b" data-tl="notes" aria-expanded="false" hidden>My notes</button><button type="button" class="tl-b" data-tl="sound" aria-pressed="true">Sound on</button><button type="button" class="tl-b" data-tl="guide" hidden><span><span class="tl-wide">Simulation </span>Guide</span></button></header>
   <div class="tl-near" id="tlNear" role="group" aria-label="What you can do here" hidden></div>

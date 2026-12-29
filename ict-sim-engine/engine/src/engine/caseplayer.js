@@ -17,6 +17,7 @@
 // Practice what you missed (missed.js): the coached run again, same patient, showing only the steps this soldier missed on their own last
 // test. Every other step is done for them with the task's own right picks (pkg.rightPicks), through choose() like any pick, and can be read
 // under "What you know so far". It is stored as practice.completed, never as a run, so it cannot change a GO or NO-GO.
+import { viewPadHtml, wireViewPad } from './viewpad.js';
 import { $, esc, shuffle, mulberry32, mmss } from './util.js';
 import { createCaseScene } from './casescene.js';
 import { loadBody } from './bodies.js';
@@ -115,13 +116,32 @@ export function createCasePlayer({ R, store, bus }) {
   // another book names it, and its button, in CONTENT.REFERENCE.
   const book = () => C().REFERENCE || { button: 'View ADTMC Algorithm', pages: C().ADTMC_PAGES, source: C().ADTMC_SOURCE };
   const algo = createAlgoView({ onClose: () => $('#cpAlgo').focus() });
-  wrap.innerHTML = '<div class="cp-panel" id="cpPanel"></div><button type="button" class="cp-algo" id="cpAlgo" data-cp="algo" aria-haspopup="dialog" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg><span id="cpAlgoT">View ADTMC Algorithm</span></button><div class="cp-tray" id="cpTray" role="toolbar" aria-label="Instrument tray" hidden></div><div class="cp-ghost" id="cpGhost" hidden></div>';
-  const panel = $('#cpPanel'), tray = $('#cpTray'), ghost = $('#cpGhost'), algoBtn = $('#cpAlgo');
+  wrap.innerHTML = '<h1 class="vh" id="cpTask"></h1><p class="vh" id="cpLive" role="status"></p><div class="cp-panel" id="cpPanel"></div><button type="button" class="cp-algo" id="cpAlgo" data-cp="algo" aria-haspopup="dialog" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg><span id="cpAlgoT">View ADTMC Algorithm</span></button>' + viewPadHtml() + '<div class="cp-tray" id="cpTray" role="toolbar" aria-label="Instrument tray" hidden></div><div class="cp-ghost" id="cpGhost" hidden></div>';
+  const panel = $('#cpPanel'), tray = $('#cpTray'), ghost = $('#cpGhost'), algoBtn = $('#cpAlgo'), scene3d = $('#gl'), sceneName = scene3d.getAttribute('aria-label');
+  const pad = wireViewPad($('#cpView'), (how) => { if (run && !run.done) { if (how === 'home') R.flyTo(view()); else R.moveView(how); } });
+
+  // ---------- said aloud ----------
+  // The panel is redrawn after every pick, and a screen reader does not notice that. So what is new since the last drawing (the step, an answer, a
+  // reading, a correction) is also put in one hidden line it does read out. It only repeats words that are on the screen.
+  const SPOKEN = '.cp-done,.cp-means,.cp-fix,.cp-miss,.cp-said-ok,.cp-reply,.cp-list li.ok,.cp-pairs li.ok,.cp-seen,.cp-result,.cp-slot.on,.cp-taught,.cp-lines .st,.cp-talk>li', AGAIN = '.cp-fix,.cp-miss,.cp-said-ok'; // AGAIN: said every time, even twice in a row
+  const live = $('#cpLive'); let heard = new Set(), heardAt = '';
+  const words = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  function tell() {
+    const title = words(panel.querySelector('h2')), moved = title !== heardAt, now = [...panel.querySelectorAll(SPOKEN)].filter((el) => !el.closest('.cp-sofar'));
+    const list = [...(moved ? [words(panel.querySelector('.cp-stepn')), title, words(panel.querySelector('.cp-how'))] : []), ...now.filter((el) => el.matches(AGAIN) || !heard.has(words(el))).map(words)].filter(Boolean);
+    heard = new Set(now.map(words)); heardAt = title; if (!list.length) return;
+    const text = list.map((t) => (/[.!?:]$/.test(t) ? t : `${t}.`)).join(' '); live.textContent = live.textContent === text ? `${text}\u00a0` : text; // a line that did not change is not read again
+  }
+  // A step with more words than room and nothing to press in it can be scrolled with the arrow keys once Tab reaches it.
+  function reach() {
+    const b = panel.querySelector('.cp-body'); if (!b || b.scrollHeight <= b.clientHeight + 1 || b.querySelector('button,select,input,a[href],summary')) return;
+    b.tabIndex = 0; b.setAttribute('role', 'group'); b.setAttribute('aria-label', words(panel.querySelector('h2')));
+  }
 
   function open(p, opts = {}) {
     close(true); pkg = p; own = p.screens ? p.screens(kit) : {};
     document.body.classList.add('in-ict', 'in-case'); wrap.hidden = false;
-    store.append('ict.opened', { ict: pkg.id });
+    store.append('ict.opened', { ict: pkg.id }); $('#cpTask').textContent = pkg.TASK.title; scene3d.setAttribute('aria-label', '3D patient. What you find is written in the panel.');
     // Both modes open on a short brief. Instruction lets the learner choose the patient; Evaluation draws one at random.
     // 'missed' needs a test with misses on record; without one it opens the whole coached task.
     const mode = opts.mode === 'evaluation' ? 'evaluation' : opts.mode === 'missed' && plan() ? 'missed' : 'instructional';
@@ -132,7 +152,7 @@ export function createCasePlayer({ R, store, bus }) {
   // A task with its own 3D patient (pkg.BODY) fetches the model first. Nothing starts, and no other patient is shown, until it is here.
   function getPatient(mode) {
     const mine = {}; loading = mine; body = null;
-    const say = (title, text, retry) => { panel.innerHTML = `${header(mode)}<div class="cp-body"><h2 role="status">${esc(title)}</h2><p class="cp-how">${esc(text)}</p></div><footer><span></span>${retry ? `<button type="button" class="primary" data-cp="retry" data-mode="${mode}">Try again</button>` : ''}</footer>`; };
+    const say = (title, text, retry) => { panel.innerHTML = `${header(mode)}<div class="cp-body"><h2>${esc(title)}</h2><p class="cp-how">${esc(text)}</p></div><footer><span></span>${retry ? `<button type="button" class="primary" data-cp="retry" data-mode="${mode}">Try again</button>` : ''}</footer>`; tell(); };
     say('Getting the patient ready…', 'This takes a moment the first time.'); panel.querySelector('[data-cp="exit"]').focus();
     Promise.all([loadBody(pkg.BODY), loadLooks(pkg.CASES.map((c) => c.scene.look))]).then(
       ([b]) => { if (loading !== mine) return; loading = null; body = b; enter(mode); },
@@ -140,7 +160,7 @@ export function createCasePlayer({ R, store, bus }) {
   }
 
   // No run exists yet: nothing is timed or recorded until Start is pressed.
-  function clear() { run = null; algo.reset(); algoBtn.hidden = true; tray.hidden = true; ghost.hidden = true; panel.classList.remove('wide', 'cols', 'res'); R.flyTo('full'); }
+  function clear() { run = null; pad.close(); algo.reset(); algoBtn.hidden = true; tray.hidden = true; ghost.hidden = true; panel.classList.remove('wide', 'cols', 'res'); R.flyTo('full'); }
   function welcome(mode) {
     clear();
     const evalRun = mode === 'evaluation', copy = C().COPY;
@@ -155,7 +175,7 @@ export function createCasePlayer({ R, store, bus }) {
       <p class="cp-note">${esc(copy.patientsNote)}</p>`}
       <p class="small muted">VITAL supplements hands-on training.</p></div>
       <footer><span></span><button type="button" class="primary" data-cp="begin" data-mode="${mode}">Start</button></footer>`;
-    panel.scrollTop = 0; panel.querySelector(evalRun ? '[data-cp="begin"]' : '#cpCase').focus();
+    top(); tell(); panel.querySelector(evalRun ? '[data-cp="begin"]' : '#cpCase').focus();
   }
   // The opening screen of "Practice what you missed": which test it comes from, and each step to practice with what was missed there.
   let offered = null; // the plan on that screen, so Start runs exactly what was listed
@@ -169,12 +189,14 @@ export function createCasePlayer({ R, store, bus }) {
       ${filled ? '<p class="cp-note">Earlier steps you did not miss are done for you. To read what was found, open “What you know so far”.</p>' : ''}
       <p class="small muted">VITAL supplements hands-on training. Practice does not change your NO-GO. Only a new test can.</p></div>
       <footer><span></span><button type="button" class="primary" data-cp="begin" data-mode="missed">Start</button></footer>`;
-    panel.scrollTop = 0; panel.querySelector('h2').focus({ preventScroll: true });
+    top(); reach(); panel.querySelector('h2').focus({ preventScroll: true });
   }
+  const top = () => { panel.scrollTop = 0; wrap.scrollTop = 0; }; // on phones the whole panel scrolls; on a very small screen the page around it does
   function close(silent) {
     if (!pkg) return;
     if (run && !run.done && !silent) store.append('run.abandoned', { ict: pkg.id, mode: run.mode, time: elapsed(), step: `P${stage() + 1}` });
     closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; body = null; loading = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true; tray.hidden = true; panel.classList.remove('wide', 'more', 'cols', 'res');
+    pad.close(); live.textContent = ''; heard = new Set(); heardAt = ''; scene3d.setAttribute('aria-label', sceneName);
     R.setActive(false); R.setStill(null); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
   }
   const elapsed = () => Math.round((performance.now() - run.t0 - guideClock.total * 1000) / 100) / 10; // guide time is not counted
@@ -183,7 +205,7 @@ export function createCasePlayer({ R, store, bus }) {
     const c = pkg.CASES.find((x) => x.id === pick) || pkg.CASES[Math.floor(Math.random() * pkg.CASES.length)];
     const mix = mulberry32(Date.now() >>> 0);
     setPatient(c); scene.present(true); guideClock.reset(); algo.reset(); algoBtn.hidden = false; $('#cpAlgoT').textContent = book().button;
-    run = { mode, c, pick, plan: missed, filling: '', record: '', a: pkg.newAnswers(), step: 0, log: [], t0: performance.now(), done: false, leaving: false, confirming: false, miss: '', fix: null, say: '', notes: [],
+    run = { mode, c, pick, plan: missed, filling: '', record: '', a: pkg.newAnswers(), step: 0, log: [], t0: performance.now(), done: false, leaving: false, confirming: false, areas: false, miss: '', fix: null, say: '', notes: [],
       view: 'menu', seq: 0, askedAt: {}, movedAt: 0, questions: shuffle(pkg.forCase(C().QUESTIONS, c), mix), protocols: C().PROTOCOLS };
     store.append('run.started', { ict: pkg.id, mode, practice: !!missed });
     if (missed) fill();
@@ -209,7 +231,7 @@ export function createCasePlayer({ R, store, bus }) {
   const select = (kind, list, chosen, label) => `<select data-kind="${kind}" aria-label="${esc(label)}"><option value="">Choose…</option>${list.map((o) => `<option value="${esc(o.v)}"${chosen === o.v ? ' selected' : ''}>${esc(o.t)}</option>`).join('')}</select>`;
   // Every step is built from the same block: a small label naming the part (with an optional quiet note), then its
   // controls. One block style everywhere keeps the panel's sizes and spacing the same from step to step.
-  const part = (label, html, note = '') => `<div class="cp-part"><p class="cp-label">${esc(label)}${note ? ` <span>${esc(note)}</span>` : ''}</p>${html}</div>`;
+  const part = (label, html, note = '') => `<div class="cp-part" role="group" aria-label="${esc(label)}"><p class="cp-label">${esc(label)}${note ? ` <span>${esc(note)}</span>` : ''}</p>${html}</div>`;
   const note = (text) => `<p class="cp-note">${esc(text)}</p>`;
   const tick = (ok, text) => `<li class="${ok ? 'ok' : ''}">${esc(text)}</li>`;
   const toolName = (id) => C().TOOLS.find((t) => t.id === id).label;
@@ -273,7 +295,7 @@ export function createCasePlayer({ R, store, bus }) {
     look: (a) => (lying() ? SECTION.examine(a) + interview(a) : interview(a) + SECTION.examine(a)),
     talk: (a) => interview(a), // Evaluation only
     examine: (a) => (onBelly() ? bellyCheck(a) : (mine(C().REMOVALS).length ? part('Take off', `<div class="cp-chips">${mine(C().REMOVALS).map((x) => chip('remove', x.id, x.label, a[x.id] === true)).join('')}</div>`) : '')
-      + part(a.looked ? 'What you see' : 'Examine', note(a.looked ? run.c.look : coach() ? care().tap : 'Tap the patient to examine an area.'))),
+      + part(a.looked ? 'What you see' : 'Examine', a.looked ? `<p class="cp-note cp-seen">${esc(run.c.look)}</p>` : note(coach() ? care().tap : 'Tap the patient to examine an area.') + areaList())),
     vitals: (a) => part('Vital signs', coach() || a.taken.length ? vitalsList(a.taken) : note('No readings yet.'), 'readings are simulated'),
     // Instruction only, after the right pick: the protocol's summary, using the same wording the review uses.
     protocol: (a) => part('ADTMC protocol', select('protocol', run.protocols, a.protocol, 'ADTMC protocol') + (coach() && a.protocol === run.c.protocol
@@ -293,7 +315,7 @@ export function createCasePlayer({ R, store, bus }) {
         + (showAdvice ? part('Advice to give', `<div class="cp-rows">${rows('relief', mine(C().RELIEF), a.relief, true)}</div>`, coach() && !needsSig ? 'optional: tick any that help' : 'tick each one that helps') : '');
     },
     recheck: (a) => part('Vital signs', recheckList(a), coach() ? 'take them again' : '')
-      + part('Ask the patient', `<div class="cp-chips cp-stack">${C().RECHECK_ASKS.map((q) => chip('recheckAsk', q.id, q.label, q.id === 'now' && a.symptoms)).join('')}</div>${run.say ? `<p class="cp-reply" aria-live="polite">${esc(run.say)}</p>` : ''}`)
+      + part('Ask the patient', `<div class="cp-chips cp-stack">${C().RECHECK_ASKS.map((q) => chip('recheckAsk', q.id, q.label, q.id === 'now' && a.symptoms)).join('')}</div>${run.say ? `<p class="cp-reply">${esc(run.say)}</p>` : ''}`)
       // A task whose source gives no recheck interval has no INTERVALS list, and is not asked for one.
       + (C().INTERVALS ? part('How often to recheck', select('interval', C().INTERVALS, a.interval, 'How often to recheck')
         + (coach() && a.interval && a.interval !== run.c.interval ? `<p class="cp-note cp-taught">${esc(pkg.ERRORS[C().CODES.intervalNote].coach)}</p>` : '')) : ''),
@@ -326,17 +348,17 @@ export function createCasePlayer({ R, store, bus }) {
   // Evaluation: the action list, or one open action with a way back to the list. No titles of steps, no progress.
   function renderEval() {
     const view = run.view, menu = view === 'menu', key = view;
-    const same = panel.querySelector('.cp-body')?.dataset.key === key, top = same ? panel.querySelector('.cp-body').scrollTop : 0;
+    const same = panel.querySelector('.cp-body')?.dataset.key === key, at0 = same ? panel.querySelector('.cp-body').scrollTop : 0;
     const actions = [...C().ACTIONS].sort((x, y) => x.label.localeCompare(y.label));
     const body = menu
       ? `<div class="cp-chips cp-stack">${actions.map((x) => `<button type="button" class="cp-chip" data-cp="open" data-view="${x.id}">${esc(x.label)}</button>`).join('')}</div>`
       : `<section data-step="${key}">${section(key)}</section>`;
     panel.innerHTML = `${header('evaluation')}
       <h2>${menu ? 'Choose an action' : esc(C().ACTIONS.find((x) => x.id === view).label)}</h2>
-      <div class="cp-body" data-key="${key}">${whereTo()}${body}</div>${run.ok && !run.miss ? `<p class="cp-said-ok" role="status">${esc(run.ok)}</p>` : ''}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.confirming ? '<p class="cp-leave" role="alert">End the encounter and score it? You can’t change it after.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="go">End encounter</button></span></p>' : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
+      <div class="cp-body" data-key="${key}">${whereTo()}${body}</div>${run.ok && !run.miss ? `<p class="cp-said-ok">${esc(run.ok)}</p>` : ''}${run.miss ? `<p class="cp-miss">${esc(run.miss)}</p>` : ''}${run.confirming ? '<p class="cp-leave" role="alert">End the encounter and score it? You can’t change it after.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="go">End encounter</button></span></p>' : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
       <footer>${menu ? '<span></span><button type="button" class="primary" data-cp="end">End encounter</button>' : '<button type="button" data-cp="menu">Back to actions</button><span></span>'}</footer>`;
     if (at('note')) restoreNote();
-    panel.querySelector('.cp-body').scrollTop = top; if (!same) panel.scrollTop = 0; // on phones the whole panel scrolls
+    panel.querySelector('.cp-body').scrollTop = at0; if (!same) top();
     panel.querySelector('.cp-now')?.scrollIntoView({ block: 'end' }); // a task's own screen that grows, such as a conversation
     panel.querySelector('.cp-miss, .cp-leave')?.scrollIntoView({ block: 'nearest' });
   }
@@ -350,13 +372,13 @@ export function createCasePlayer({ R, store, bus }) {
   function keepPlace() {
     const el = document.activeElement, d = el.dataset; if (!byKey || !wrap.contains(el)) return () => {};
     const is = (name, v) => `[data-${name}="${CSS.escape(v)}"]`, value = el.matches('input') ? `[value="${CSS.escape(el.value)}"]` : '';
-    const same = d.tool ? [is('tool', d.tool)] : d.f ? [is('f', d.f) + value] : d.kind ? [is('kind', d.kind) + (d.v ? is('v', d.v) : value), is('kind', d.kind)] : d.cp ? [is('cp', d.cp) + (d.view ? is('view', d.view) : '')] : [];
+    const same = d.tool ? [is('tool', d.tool)] : d.f ? [is('f', d.f) + value] : d.kind ? [is('kind', d.kind) + (d.v ? is('v', d.v) : value), is('kind', d.kind)] : d.cp ? [is('cp', d.cp) + (d.view ? is('view', d.view) : d.v ? is('v', d.v) : ''), is('cp', d.cp)] : [];
     return () => {
       if (wrap.contains(document.activeElement)) return;
       for (const s of [...same, '.cp-body button, .cp-body select, .cp-body input', 'footer .primary']) { const n = wrap.querySelector(s); if (n && !n.disabled) return n.focus({ preventScroll: true }); }
     };
   }
-  function render() { if (run.filling) return; const back = keepPlace(); draw(); back(); }
+  function render() { if (run.filling) return; const back = keepPlace(); draw(); reach(); back(); tell(); }
 
   // Practice what you missed: a finished step's own screen again, read only. What was said, found and chosen stays; buttons and choices not
   // taken go. The screens are drawn the way the test draws them, without coaching, so nothing here hints at a step still to be done.
@@ -382,20 +404,20 @@ export function createCasePlayer({ R, store, bus }) {
   function draw() {
     if (!coach()) { renderEval(); return renderScene(); }
     const key = cur().id, moved = panel.querySelector('.cp-body')?.dataset.key !== key; // on phones the whole panel scrolls
-    const top = moved ? 0 : panel.querySelector('.cp-body').scrollTop; // a new step opens at its top
+    const at0 = moved ? 0 : panel.querySelector('.cp-body').scrollTop; // a new step opens at its top
     const count = steps().length, step = run.step;
-    const fix = run.fix ? `<div class="cp-fix" role="alert"><strong>Incorrect.</strong> ${esc(run.fix.why)}<span>Correct: ${esc(run.fix.right)}</span></div>` : '';
+    const fix = run.fix ? `<div class="cp-fix"><strong>Incorrect.</strong> ${esc(run.fix.why)}<span>Correct: ${esc(run.fix.right)}</span></div>` : '';
     const last = step === count - 1, ready = coach() ? pkg.stepDone(cur().id, run.c, run.a) : true;
     panel.innerHTML = `${header(run.mode)}
       <ol class="cp-rail" aria-hidden="true">${Array.from({ length: count }, (_, i) => `<li class="${i < step ? 'd' : i === step ? 'c' : ''}"></li>`).join('')}</ol>
       <p class="cp-stepn">${esc(partName())} · Step ${step + 1} of ${count}</p><h2>${esc(cur().title)}</h2>${lastTime()}
-      ${coach() && ready ? `<p class="cp-done" role="status"><span aria-hidden="true">✓</span> ${esc(doneText(cur().id))}</p>` : ''}
+      ${coach() && ready ? `<p class="cp-done"><span aria-hidden="true">✓</span> ${esc(doneText(cur().id))}</p>` : ''}
       ${coach() ? howTo(key, ready) : ''}
-      <div class="cp-body" data-key="${key}">${whereTo()}${coach() ? why(key, ready) : ''}${soFar()}<section data-step="${key}">${section(key)}</section></div>${fix || (coach() ? stillToDo() : '')}${run.miss ? `<p class="cp-miss" role="status">${esc(run.miss)}</p>` : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
+      <div class="cp-body" data-key="${key}">${whereTo()}${coach() ? why(key, ready) : ''}${soFar()}<section data-step="${key}">${section(key)}</section></div>${fix || (coach() ? stillToDo() : '')}${run.miss ? `<p class="cp-miss">${esc(run.miss)}</p>` : ''}${run.leaving ? '<p class="cp-leave" role="alert">End this run? Your progress in it will be lost.<span><button type="button" data-cp="stay">Keep going</button><button type="button" data-cp="leave">End run</button></span></p>' : ''}
       <footer>${coach() ? `<button type="button" data-cp="prev"${run.step ? '' : ' disabled'}>Previous step</button>` : '<span></span>'}<button type="button" class="primary" data-cp="next"${ready ? '' : ' disabled'}>${last ? 'Finish' : 'Next step'}</button></footer>`;
     if (at('note')) restoreNote();
-    panel.querySelector('.cp-body').scrollTop = top;
-    if (moved) panel.scrollTop = 0;
+    panel.querySelector('.cp-body').scrollTop = at0;
+    if (moved) top();
     else panel.querySelector('.cp-now')?.scrollIntoView({ block: 'end' });
     panel.querySelector('.cp-fix, .cp-miss, .cp-leave, .cp-taught')?.scrollIntoView({ block: 'nearest' });
     renderScene();
@@ -543,6 +565,16 @@ export function createCasePlayer({ R, store, bus }) {
     return [...list];
   }
   const whereTo = () => (held && run.keyed ? part(`Where does the ${toolName(held).toLowerCase().replace(/^bp/, 'BP')} go?`, `<div class="cp-chips">${places().map(([p, name]) => `<button type="button" class="cp-chip" data-cp="place" data-v="${p}">${esc(name[0].toUpperCase() + name.slice(1))}</button>`).join('')}</div>`, 'Esc puts it back') : '');
+  // The same for looking closely, for anyone who cannot tap the model: every place in this task again, and a choice does what a tap there does.
+  const areaList = () => `<div class="cp-chips cp-look">${run.areas ? places().map(([p, name]) => `<button type="button" class="cp-chip" data-cp="look" data-v="${p}">${esc(name[0].toUpperCase() + name.slice(1))}</button>`).join('') : '<button type="button" class="cp-chip" data-cp="areas">Choose an area from a list</button>'}</div>`;
+  function lookAt(p) {
+    const on = p === run.c.site && run.c.expose.find((x) => !run.a[x]), tap = C().TAPS?.[p], cover = C().TAP_REMOVES?.[p];
+    if (on) return void choose('remove', on);
+    if (tap) return void choose(...tap, true);
+    if (p === run.c.site) return lookClosely();
+    if (cover && !run.a[cover]) return void choose('remove', cover);
+    run.fix = null; run.miss = 'Nothing to do there right now.'; render();
+  }
   function pickUp(id) { if (placed(id)) return; selectTool(id); run.keyed = held === id; if (run.keyed) { render(); panel.querySelector('[data-cp="place"]').focus(); } }
   function putBack() { const id = held; held = null; render(); tray.querySelector(`[data-tool="${id}"]`)?.focus(); }
   function placeOn(p) { const t = C().TOOLS.find((x) => x.id === held); held = null; place(t, { part: p, side: 'l', item: p === run.c.site ? run.c.expose.find((x) => !run.a[x]) : undefined }); tray.querySelector(`[data-tool="${t.id}"]`)?.focus(); }
@@ -590,13 +622,13 @@ export function createCasePlayer({ R, store, bus }) {
     run.fix = null; held = null;
     if (!pkg.stepDone(cur().id, run.c, run.a)) return;
     if (run.step === steps().length - 1) return run.plan ? finishMissed() : finish();
-    run.step++; run.say = ''; run.movedAt = performance.now(); lie(false); if (run.plan) fill();
+    run.step++; run.areas = false; run.say = ''; run.movedAt = performance.now(); lie(false); if (run.plan) fill();
     R.flyTo(view()); render();
   }
 
   // Evaluation: open an action's screen, or go back to the list.
   function openView(id) {
-    run.view = id; run.say = ''; run.miss = ''; run.ok = ''; held = null; lie(false);
+    run.view = id; run.areas = false; run.say = ''; run.miss = ''; run.ok = ''; held = null; lie(false);
     R.flyTo(view()); render();
     panel.querySelector('.cp-body button, .cp-body select, .cp-body input')?.focus();
   }
@@ -638,7 +670,7 @@ export function createCasePlayer({ R, store, bus }) {
       <h3>What needed a second try</h3>${missed.length ? items(missed) : '<p>Nothing. Clean run.</p>'}
       <p class="small muted">VITAL supplements hands-on training. This is not a hands-on validation.</p></div>
       <footer${run.plan ? ' class="cp-end"' : ''}>${buttons}</footer>`;
-    if (run.plan) { panel.scrollTop = 0; panel.querySelector('h2').focus({ preventScroll: true }); }
+    top(); reach(); panel.querySelector('h2').focus({ preventScroll: true });
   }
 
   // Evaluation results: what to fix comes first; everything else is one press away. Nothing is graded here.
@@ -655,7 +687,7 @@ export function createCasePlayer({ R, store, bus }) {
       ${more('bad', `${ico(false)}${say(wrong.length)} you missed`, titles(wrong))}${more('ok', `${ico(true)}${say(right.length)} you got right`, titles(right))}${more('', `Noted, does not change your ${go ? 'GO' : 'NO-GO'}`, notedList.length ? `<ul class="cp-noted">${fixes(notedList)}</ul>` : '', go)}${more('', 'Every step, in order', orderHtml)}
       <p class="small muted cp-foot"><span id="cpPaused">${esc(pausedText(guideClock.total, mmss))}</span> VITAL supplements hands-on training. This is not a hands-on validation.</p></div>
       <footer>${go ? '<button type="button" class="primary" data-cp="exit">Done</button><button type="button" data-cp="again">Test again</button>' : `<button type="button" class="primary" data-cp="${plan() ? 'missed">Practice what you missed' : 'coach">Practice again'}</button><button type="button" data-cp="again">Test again</button><button type="button" class="cp-quiet" data-cp="exit">Done</button>`}</footer>`;
-    panel.scrollTop = 0; panel.querySelector('h2').focus({ preventScroll: true });
+    top(); panel.querySelector('h2').focus({ preventScroll: true });
   }
 
   wrap.addEventListener('click', (e) => {
@@ -685,6 +717,8 @@ export function createCasePlayer({ R, store, bus }) {
     if (act === 'prev' && coach()) { run.step--; run.fix = null; lie(false); R.flyTo(C().CLOSE ? view() : 'full'); return render(); }
     if (act === 'note') return commitNote();
     if (act === 'place') return held && placeOn(b.dataset.v);
+    if (act === 'areas') { run.areas = true; render(); return panel.querySelector('[data-cp="look"]').focus(); }
+    if (act === 'look') return lookAt(b.dataset.v);
     if (act === 'pick' && b.dataset.kind === 'belly') return pressBelly(b.dataset.v);
     // Kinds kept as a list (LISTS) are only ever added to here; an off-topic ask is worded for the screen it was asked on.
     if (act === 'pick') choose(b.dataset.kind, b.dataset.v, b.dataset.kind === 'ask' ? here() : C().LISTS?.includes(b.dataset.kind) || undefined);
@@ -702,6 +736,12 @@ export function createCasePlayer({ R, store, bus }) {
 
   // Arrow keys on a closed list pick each entry they pass, and every pick here is judged. So the arrows open the list, and Enter picks.
   panel.addEventListener('keydown', (e) => { const s = e.target; if (['ArrowDown', 'ArrowUp'].includes(e.key) && !e.altKey && s.matches('select[data-kind]') && s.showPicker) { e.preventDefault(); s.showPicker(); } });
+  // The same for a list of options where one is picked: there the arrows only move from option to option, and Space or Enter picks.
+  panel.addEventListener('keydown', (e) => {
+    const at = e.target, by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!at.matches('input[type=radio][data-kind]')) return;
+    if (e.key === 'Enter') { e.preventDefault(); at.click(); return; }
+    if (!by) return; e.preventDefault(); const all = [...panel.querySelectorAll(`input[type=radio][name="${at.name}"]`)]; all[(all.indexOf(at) + by + all.length) % all.length].focus();
+  });
 
   // Tray: drag an item onto the patient, or tap it and then tap the patient. With a keyboard, pick it up and choose where it goes.
   tray.addEventListener('pointerdown', (e) => {

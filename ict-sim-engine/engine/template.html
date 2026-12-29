@@ -49,7 +49,7 @@ html[data-theme=light]{
   --shadow-lg:0 2px 4px rgba(20,20,19,.06),0 16px 40px rgba(20,20,19,.08);
   --scrim:rgba(20,20,19,.40);
   --glass:rgba(255,255,255,.94);
-  --focus:0 0 0 3px #FBF3DC,0 0 0 5px #B38600;
+  --focus:0 0 0 3px #FBF3DC,0 0 0 5px #8A6800; /* 3:1 or more on every background it lands on, the green banner included */
 }
 html[data-theme=dark]{
   --bg:#0b0e12;--bg-2:#0f1318;--surface:#141920;--surface-2:#192029;--raised:#1e2631;--hover:#222b37;
@@ -86,13 +86,14 @@ button.primary,.cta,.btn.primary{background:var(--primary);color:var(--primary-i
 button.primary:hover,.cta:hover,.btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
 .ghostbtn,.btn.quiet{background:transparent}
 .btn.sm,.cta.sm{min-height:36px;padding:7px 14px;font-size:13px}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:none;box-shadow:var(--focus)}
-[tabindex="-1"]:focus,[tabindex="-1"]:focus-visible{outline:none;box-shadow:none}
+/* The ring is a shadow, and Windows high contrast removes shadows. It draws the see-through outline in its place. */
+/* The ring wins over any shadow a control has of its own (the current menu item, raised buttons, hover), so it is always drawn. */
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:var(--focus)!important}
+[tabindex="-1"]:focus,[tabindex="-1"]:focus-visible{outline:none;box-shadow:none!important}
 button:disabled{opacity:.40;cursor:not-allowed}
 
 /* ── Inputs ── */
-input,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r);min-height:44px;padding:9px 14px}
-input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus)}
+input,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--ctl);border-radius:var(--r);min-height:44px;padding:9px 14px}
 
 /* ── Type utilities ── */
 .kicker{margin:0;color:var(--accent-text);font:600 12px/1 var(--font);letter-spacing:.08em;text-transform:uppercase}
@@ -161,7 +162,7 @@ html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=r
 #boot .boot-label{font:600 14px var(--font);color:var(--text-3);letter-spacing:.04em}
 #fatal{position:fixed;inset:auto 16px 16px;z-index:60;background:var(--raised);border:1px solid var(--nogo);box-shadow:var(--shadow-lg);color:var(--text);padding:16px;border-radius:var(--r-lg);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 </style>
-<canvas id="gl" aria-label="3D task scene" hidden></canvas>
+<canvas id="gl" role="img" aria-label="3D task scene" hidden></canvas>
 <canvas id="ov" aria-hidden="true" hidden></canvas>
 <div id="boot" role="status">
   <div class="mark-wrap">
@@ -197,16 +198,17 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .navacct{margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
 .me{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--text);text-decoration:none;margin-top:8px;box-shadow:var(--shadow)}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font:600 13px var(--font);flex:none}
-.me b{display:block;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.me small{display:block;font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me b{display:block;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.me small{display:block;font-size:12px;color:var(--text-3);overflow-wrap:anywhere}
 
 /* ── Main column + top bar ── */
 .maincol{display:flex;flex-direction:column;min-height:0}
 .viewbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:8px 24px;background:var(--info-soft);border-bottom:1px solid var(--border);font-size:14px}
 .topbar{flex:none;height:var(--top);display:flex;align-items:center;gap:14px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--bg)}
-.topbar .crumbs{font-size:14px;color:var(--text-2);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
+.topbar .crumbs{font-size:14px;color:var(--text-2);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden;padding:6px;margin:-6px} /* room for the focus ring inside the cut-off edge */
+.topbar .crumbs a{display:inline-flex;align-items:center;min-height:24px}
 .topbar .crumbs b{color:var(--text);font-weight:600}
-.topsearch{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--border-2);background:var(--surface);border-radius:var(--r-pill);padding:0 14px;width:min(340px,40vw);color:var(--text-3)}
+.topsearch{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--ctl);background:var(--surface);border-radius:var(--r-pill);padding:0 14px;width:min(340px,40vw);color:var(--text-3)}
 .topsearch input{border:0;background:transparent;min-height:40px;padding:0;flex:1;outline:none}
 .pill{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--font);color:var(--text-2);padding:6px 12px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);white-space:nowrap}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--go)}
@@ -220,8 +222,8 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 #shell>.scrim{grid-column:1/-1}
 @media(max-width:960px){
   #shell{grid-template-columns:1fr}
-  .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:20;transform:translateX(-102%);transition:transform .2s ease;box-shadow:var(--shadow-lg)}
-  .side.open{transform:none}
+  .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:20;transform:translateX(-102%);visibility:hidden;transition:transform .2s ease,visibility 0s .2s;box-shadow:var(--shadow-lg)} /* hidden: the keyboard skips the closed menu */
+  .side.open{transform:none;visibility:visible;transition:transform .2s ease}
   #menuBtn{display:inline-flex}
   .topbar{padding:0 12px;gap:10px}.topsearch{width:auto;flex:1;margin-left:0}.topbar .crumbs{display:none}#offPill{display:none}
   .view{padding:20px 16px 48px}
@@ -263,7 +265,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
       <span class="pill" id="offPill" title="Records save to your VITAL account as you train." hidden></span>
     </header>
     <div class="viewbar" id="viewAsBar" role="status" hidden><span><b>Soldier view.</b> Admin tools are hidden on this device; your admin access is unchanged.</span><button type="button" class="btn sm" id="viewAsBack">Back to admin view</button></div>
-    <div id="shellMain">
+    <div id="shellMain" role="main">
 
 <!-- ===== HOME ===== -->
 <style>
@@ -297,7 +299,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .kpi b{display:block;font:700 28px/1.15 var(--font-display);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}.kpi b i{font-style:normal;font-size:15px;color:var(--text-3);margin-left:3px;font-weight:600}
 .kpi span{font-size:13px;color:var(--text-3)}
 .kpi.alert b{color:var(--warn)}
-.vlist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.vlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}.vlist li small{display:block;color:var(--text-2)}.vlist li>span{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent,var(--info));text-decoration:underline;font:inherit;cursor:pointer}.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}.issues li{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}.issues p{margin:0 0 4px}.inote{white-space:pre-wrap;overflow-wrap:anywhere}
+.vlist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.vlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}.vlist li small{display:block;color:var(--text-2)}.vlist li>span{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.linkbtn{background:none;border:0;padding:0;min-height:24px;color:var(--accent,var(--info));text-decoration:underline;font:inherit;cursor:pointer}.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}.issues li{border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}.issues p{margin:0 0 4px}.inote{white-space:pre-wrap;overflow-wrap:anywhere}
 .badgeshelf{list-style:none;padding:0;margin:8px 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.badgeshelf li{justify-self:stretch;width:auto;display:grid;grid-template-columns:22px 1fr;gap:0 8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);color:var(--text-3)}
 .badgeshelf li span{grid-row:span 2;font-size:18px}.badgeshelf li b{font-size:14px;color:var(--text-2)}.badgeshelf li small{font-size:12px}.badgeshelf li.got{border-color:color-mix(in srgb,var(--go) 45%,var(--border));background:color-mix(in srgb,var(--go) 7%,transparent);color:var(--text-2)}.badgeshelf li.got span{color:var(--go)}.badgeshelf li.got b{color:var(--text)}
 .code{font:600 13px var(--mono);color:var(--text);background:var(--surface-2);border:1px solid var(--border);padding:5px 0;text-align:center;border-radius:var(--r-sm)}
@@ -376,7 +378,8 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .vp-foot nav{display:flex;flex:none;align-items:flex-start;gap:24px;margin-top:-4px}.vp-foot nav a{padding:4px 0;color:var(--text);text-decoration:none}.vp-foot nav a:hover{text-decoration:underline;text-underline-offset:4px}
 .vp .vp-strip{padding:14px 20px;border-radius:var(--r);background:var(--accent-soft);font-size:.93em;line-height:1.5}
 .vp-facts dd{color:var(--text-2);font-size:.97em}.vp-facts dl{columns:2;column-gap:48px}.vp-facts dl>div{break-inside:avoid;padding-bottom:16px}.vp-facts dt{margin-bottom:2px}
-.vp-info{padding-block:28px 48px}.vp-info h1{margin:14px 0 30px;font-size:2.4em}.vp-info h2{margin-bottom:14px}.vp-info .vp-facts{margin-bottom:24px}.vp-info>p{max-width:70ch;color:var(--text-2)}
+.vp-info{padding-block:28px 48px}.vp-info h1{margin:14px 0 30px;font-size:2.4em}.vp-info .vp-facts{margin-bottom:24px}.vp-info p,.vp-info li{max-width:70ch;color:var(--text-2)}
+.vp-info h2{margin:34px 0 10px}.vp-info p+p,.vp-info ul+p{margin-top:12px}.vp-info ul{margin:12px 0 0;padding-left:1.15em;list-style:disc}.vp-info li+li{margin-top:9px}.vp-info li b{color:var(--text)}
 #v-about .vp-hero{display:flex;align-items:center;min-height:228px;padding:30px 44px;border-radius:var(--r-xl)}#v-about .vp-t{width:min(600px,58%)}
 #v-about h1{font-size:2.8em}#v-about .vp-lead{margin-top:14px;font-size:1.13em;line-height:1.55}#v-about .vp-pt{right:26px;top:16px;width:min(470px,42%);height:calc(100% - 16px)}
 .vp-panel{margin-top:16px;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl)}
@@ -417,9 +420,9 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 
 <!-- ===== CATALOG ===== -->
 <style>
-.seg{display:inline-flex;border:1px solid var(--border-2);border-radius:var(--r-pill);overflow:hidden;background:var(--surface-2);padding:3px}
+.seg{display:inline-flex;border:1px solid var(--border-2);border-radius:var(--r-pill);background:var(--surface-2);padding:3px}
 .seg button{border:0;border-radius:var(--r-pill);background:transparent;min-height:36px;font-size:14px;color:var(--text-2);padding:6px 16px}
-.seg button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
+.seg button[aria-pressed=true]{background:var(--primary);color:var(--primary-ink);font-weight:600}.seg button:focus-visible{position:relative;z-index:1}
 #catList,.catgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .lqgrp{margin:10px 0 4px;color:var(--text-3)}.lqgrp:first-child{margin-top:0}
 .catsec{margin-top:28px;padding-top:20px;border-top:1px solid var(--border)}.catsec h2{font:700 18px var(--font-display);letter-spacing:-.01em;margin:0 0 4px}.catsec>p{margin:0 0 14px;color:var(--text-2)}
@@ -472,7 +475,7 @@ ol.stepl b{display:block;font-size:14px;font-weight:600;color:var(--text)}ol.ste
 .launch{display:grid;gap:12px}
 .launch .opt{display:block;text-align:left;padding:14px 16px;border:1px solid var(--border-2);border-radius:var(--r-lg);background:var(--surface-2);cursor:pointer;width:100%;font-weight:400;min-height:auto;border-radius:var(--r-lg)}
 .launch .opt b{display:block;font-size:15px;font-family:var(--font-display);font-weight:700}.launch .opt small{display:block;color:var(--text-2);font-size:13px;margin-top:3px}
-.launch .opt.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);border-radius:var(--r-lg)}.launch .opt.primary small{color:rgba(255,255,255,.65)}
+.launch .opt.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);border-radius:var(--r-lg)}.launch .opt.primary small{color:color-mix(in srgb,var(--primary-ink) 72%,var(--primary))}
 .launch .opt{transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease,border-color .15s ease}
 .launch .opt:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 2px 4px rgba(20,20,19,.07);background:var(--hover);border-color:var(--text-3)}
 .launch .opt.primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
@@ -554,19 +557,19 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
       <div class="pagehead"><div><p class="kicker">Settings</p><h1 id="setTitle" tabindex="-1">Settings</h1><p class="sub">Preferences are saved on this device. Your profile and training records sync to your VITAL account.</p></div></div>
       <div class="setgrid">
         <form class="card" id="setProfile"><div class="cardhead"><h2>Profile</h2><span class="small" id="setLid"></span></div>
-          <div class="formgrid"><label>Name or rank &amp; name<input id="sName" required maxlength="40" autocomplete="off" placeholder="e.g. SGT Smith"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="off" placeholder="e.g. HHC, 1st BN"></label>
+          <div class="formgrid"><label>Name or rank &amp; name<input id="sName" required maxlength="40" autocomplete="name" placeholder="e.g. SGT Smith"></label><label>Unit<input id="sUnit" maxlength="40" autocomplete="organization" placeholder="e.g. HHC, 1st BN"></label>
           <label>Primary MOS<select id="sMos"></select></label></div>
           <p class="small">Saved to your VITAL account. Do not enter SSN or DoD ID — records use a pseudonymous learner ID.</p><div class="row"><button class="primary" type="submit">Save profile</button><span class="small" id="setSaved" hidden>Saved ✓</span></div>
           <p class="small" id="syncStatus" aria-live="polite" style="margin-top:12px"></p><div class="row" id="syncFix" hidden><button type="button" data-act="reset">Start fresh for this account…</button></div></form>
         <div class="card"><h2 style="margin-bottom:12px">Appearance &amp; accessibility</h2>
-          <div class="setrow"><div><b>Theme</b><small>Dark is easier in low light; Clinical suits bright rooms and projectors.</small></div><div class="seg" id="sTheme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Clinical (default)</button></div></div>
-          <div class="setrow"><div><b>Text size</b><small>Applies across the app and in-task text.</small></div><div class="seg" id="sText"><button data-v="md">Default</button><button data-v="lg">Large</button></div></div>
-          <div class="setrow"><div><b>Reduce motion</b><small>Turns off camera fly-ins, placement easing and pulsing cues.</small></div><div class="seg" id="sMotion"><button data-v="full">Off</button><button data-v="reduce">On</button></div></div>
-          <div class="setrow"><div><b>Weekly goal</b><small>Sims per week (Mon–Sun) shown on Home. A habit target, not a requirement.</small></div><div class="seg" id="sGoal"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button></div></div>
-          <div class="setrow"><div><b>Sound</b><small>Device audio (e.g. powered driver load).</small></div><div class="seg" id="sSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
-          <div class="setrow"><div><b>Graphics</b><small>Battery saver lowers resolution and shadow detail.</small></div><div class="seg" id="sQuality"><button data-v="high">High</button><button data-v="low">Battery saver</button></div></div></div>
+          <div class="setrow"><div><b>Theme</b><small>Dark is easier in low light; Clinical suits bright rooms and projectors.</small></div><div class="seg" id="sTheme" role="group" aria-label="Theme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Clinical (default)</button></div></div>
+          <div class="setrow"><div><b>Text size</b><small>Applies across the app and in-task text.</small></div><div class="seg" id="sText" role="group" aria-label="Text size"><button data-v="md">Default</button><button data-v="lg">Large</button></div></div>
+          <div class="setrow"><div><b>Reduce motion</b><small>Turns off camera fly-ins, placement easing and pulsing cues.</small></div><div class="seg" id="sMotion" role="group" aria-label="Reduce motion"><button data-v="full">Off</button><button data-v="reduce">On</button></div></div>
+          <div class="setrow"><div><b>Weekly goal</b><small>Sims per week (Mon–Sun) shown on Home. A habit target, not a requirement.</small></div><div class="seg" id="sGoal" role="group" aria-label="Weekly goal"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button></div></div>
+          <div class="setrow"><div><b>Sound</b><small>Device audio (e.g. powered driver load).</small></div><div class="seg" id="sSound" role="group" aria-label="Sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+          <div class="setrow"><div><b>Graphics</b><small>Battery saver lowers resolution and shadow detail.</small></div><div class="seg" id="sQuality" role="group" aria-label="Graphics"><button data-v="high">High</button><button data-v="low">Battery saver</button></div></div></div>
         <div class="card"><h2 style="margin-bottom:12px">Account</h2>
-          <div class="setrow" id="sViewAsRow" hidden><div><b>View as</b><small>Admins only. Soldier view hides admin tools on this device so you see VITAL the way a Soldier does. Your admin access does not change.</small></div><div class="seg" id="sViewAs"><button data-v="admin">Admin</button><button data-v="soldier">Soldier</button></div></div>
+          <div class="setrow" id="sViewAsRow" hidden><div><b>View as</b><small>Admins only. Soldier view hides admin tools on this device so you see VITAL the way a Soldier does. Your admin access does not change.</small></div><div class="seg" id="sViewAs" role="group" aria-label="View as"><button data-v="admin">Admin</button><button data-v="soldier">Soldier</button></div></div>
           <div class="setrow"><div><b>Sign out</b><small>Sign out of VITAL on this device. Your training record stays in your VITAL account.</small></div><button data-act="signout">Sign out</button></div>
           <div class="setrow"><div><b>Delete account</b><small>Permanently delete your VITAL account and the records stored with it. This cannot be undone.</small></div><button data-act="delete-account">Delete account…</button></div></div>
       </div>
@@ -601,7 +604,7 @@ kbd{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;border:1px solid
 .ln-steps ol{margin:4px 0 0;padding:0;list-style:none;columns:2;column-gap:24px;font-size:14px}
 .ln-steps li{padding:2px 0;break-inside:avoid}
 .ln-act a::after{content:"";position:absolute;inset:0;border-radius:var(--r-xl)}
-.ln-act a:focus-visible{box-shadow:none}
+.ln-act a:focus-visible{box-shadow:none!important}
 .ln-note{margin:16px 0 0;font-size:13px;color:var(--text-2)}
 
 .ln-more{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px 64px;margin-top:56px}
@@ -642,7 +645,7 @@ button.ln-all{border:0;background:none;padding:6px 0;min-height:0}
 .tl-i{border-radius:12px;white-space:normal;text-align:left;padding:8px 14px;transition:background .15s,border-color .15s}
 .tl-i.on,.tl-i.on:hover:not(:disabled){background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
 .tl-i:disabled{opacity:.5;cursor:default}
-#lane :focus-visible{outline:none;box-shadow:var(--focus)}
+#lane :focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:var(--focus)}
 .tl-clock{min-width:78px;text-align:center;padding:10px 14px;border-radius:var(--r-pill);background:rgba(20,20,19,.72);color:#fbfaf7;font:600 17px/1.2 var(--mono);font-variant-numeric:tabular-nums}
 .tl-link{min-height:44px;padding:0 10px;border:0;background:none;color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .tl-foot{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 var(--tl-pad) var(--tl-pad);pointer-events:none}
@@ -844,7 +847,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
             <p>VITAL is a prototype, built as a proof of concept.</p>
             <p>It is not an official Department of the Army or Department of Defense product, and it is not endorsed by either.</p>
             <h2>Accessibility</h2>
-            <p id="abAccess">VITAL is being designed to meet Section 508. It has not had a full accessibility check yet.</p>
+            <p id="abAccess">VITAL is designed and tested against WCAG 2.2, Levels A and AA. It does not meet every part yet. <a href="#accessibility">Read what works and what does not</a></p>
           </section>
           <section>
             <h2>Doctrine sources</h2>
@@ -888,7 +891,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
         <div class="vp-t">
           <p class="vp-msg" id="landingMsg" role="status" hidden>Your VITAL account and its records have been deleted.</p>
           <p class="vp-msg" id="landingWait" role="status" hidden>VITAL can't reach the sign-in server right now. You are still signed in on this device, and your page will open by itself when the server answers.</p>
-          <h1>A new approach to ICT training</h1>
+          <h1 tabindex="-1">A new approach to ICT training</h1>
           <div class="vp-say">
             <p class="vp-lead">Practice 68W Individual Critical Tasks on a 3D patient. <br>A training aid that supplements hands&#8209;on training.</p>
             <button class="primary vp-act" id="authToRegister">Request access</button>
@@ -911,18 +914,50 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
   </div>
 </section>
 
-<!-- Privacy and accessibility, readable without an account (#privacy, #accessibility). main.js fills both parts from About,
-     so each statement is written once. -->
+<!-- Two public pages, readable without an account: Privacy (#privacy) and Accessibility (#accessibility). They share this frame and
+     route() in main.js shows one at a time. main.js fills Privacy from About, so it is written once. Accessibility is written here and About has a
+     short summary. It says only what has been checked: tests/access_ui.py is that check. Change what works, the date and the known problems together. -->
 <section id="v-info" hidden>
   <div class="vp vp-site">
     <header class="vp" role="banner" data-site="head"></header>
     <main class="vp-in vp-info">
       <a class="lnk" id="infoBack" href="#landing">Back to the start page</a>
-      <h1 id="infoTitle" tabindex="-1">Privacy and accessibility</h1>
-      <h2>Privacy</h2>
-      <div class="vp-facts" id="infoPrivacy"></div>
-      <h2 id="infoAccessTitle" tabindex="-1">Accessibility</h2>
-      <p id="infoAccess"></p>
+      <div id="infoPagePrivacy">
+        <h1 id="infoTitle" tabindex="-1">Privacy</h1>
+        <div class="vp-facts" id="infoPrivacy"></div>
+      </div>
+      <div id="infoPageAccess" hidden>
+        <h1 id="infoAccessTitle" tabindex="-1">Accessibility</h1>
+        <div id="infoAccess">
+          <p>VITAL should work for every medic, including anyone who uses a keyboard, a screen reader, larger text or high contrast. It does not do all of that yet. This page says what works, what does not, and how to report a problem.</p>
+          <h2>The standard</h2>
+          <p>VITAL is designed and tested against the Web Content Accessibility Guidelines (WCAG) 2.2, Levels A and AA. A page that meets WCAG 2.2 also meets WCAG 2.0, the version Section 508 of the Rehabilitation Act uses.</p>
+          <p>VITAL does not meet every part of the standard. The known gaps are listed under What does not work yet.</p>
+          <h2>What works</h2>
+          <p>Checked on December 29, 2026: every page, the five sick-call tasks in Instruction, and the start page, menus and guide of both practice lanes.</p>
+          <ul>
+            <li><b>Keyboard.</b> Every page works without a mouse. All five sick-call tasks can be done with the keyboard alone, and an outline shows where you are.</li>
+            <li><b>Zoom and spacing.</b> Pages can be enlarged to 400% and text can be spaced out without losing words or buttons.</li>
+            <li><b>Contrast.</b> Text, fields and buttons stand out enough in the light and dark themes, and Windows high contrast colors are followed.</li>
+            <li><b>Labels.</b> Pages, headings, fields and buttons have names a screen reader can use, and results in the sick-call tasks are announced.</li>
+          </ul>
+          <p>The checks used an automated checker (axe-core) and scripts that press the same keys a person would, in Chromium on Windows. Chrome and Edge are built on Chromium.</p>
+          <h2>What does not work yet</h2>
+          <ul>
+            <li><b>ADTMC and JTS pages are pictures.</b> A screen reader reads only the title and page number. You can use those to find the page in another copy.</li>
+            <li><b>Practice lanes depend on sight.</b> Some signs, such as how the casualty is breathing, are shown only on the 3D patient. The sick-call tasks put what you find in words.</li>
+            <li><b>Evaluation in a practice lane is timed.</b> Opening the Simulation Guide stops the clock. Instruction has no clock.</li>
+            <li><b>Looking around in a practice lane has no buttons.</b> It takes a drag or the arrow keys.</li>
+            <li><b>Not tested yet.</b> VITAL has not been tested with a screen reader, with the accessibility features on phones, or by people with disabilities. A whole practice lane has not been tested with the keyboard alone.</li>
+          </ul>
+          <h2>What you need</h2>
+          <p>A current web browser that can show 3D graphics (WebGL), with JavaScript turned on. After you sign in, Settings has a dark theme, large text and Reduce motion. Reduce motion also removes the muzzle flashes in the trauma lane.</p>
+          <h2>Report a problem</h2>
+          <p>After you sign in, open any task page and choose <b>Report an issue with this task</b>. Say which page you were on, what you were trying to do, and which browser, screen reader or other tool you use.</p>
+          <p>Reports go to the VITAL admin without your name, so do not expect a reply. There is no way to report a problem without an account yet.</p>
+          <p>Last updated December 29, 2026.</p>
+        </div>
+      </div>
     </main>
     <footer class="vp" role="contentinfo" data-site="foot"></footer>
   </div>
@@ -933,7 +968,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
   <main class="auth-main">
     <div class="auth-box">
       <div id="v-signin">
-        <h1>Sign in</h1>
+        <h1 tabindex="-1">Sign in</h1>
         <div id="authError" class="auth-error" role="alert" hidden></div>
         <form id="loginForm" class="auth-form" novalidate>
         <div class="form-group">
@@ -949,7 +984,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
         <p class="auth-links"><button type="button" id="forgotLink" class="linkbtn">Forgot password?</button><button type="button" id="loginToRegister" class="linkbtn">Request access</button></p>
       </div>
       <div id="v-forgot" hidden>
-        <h1>Reset your password</h1>
+        <h1 tabindex="-1">Reset your password</h1>
         <p class="auth-lead">Enter your email address. If it has an account, VITAL sends a link to choose a new password.</p>
         <form id="forgotForm" class="auth-form" novalidate>
         <div class="form-group">
@@ -970,7 +1005,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
   <header class="vp" role="banner" data-site="head"></header>
   <main class="auth-main">
     <div class="auth-box">
-      <h1>Choose a new password</h1>
+      <h1 tabindex="-1">Choose a new password</h1>
       <div id="resetMsg" class="auth-error" role="alert" hidden></div>
       <form id="resetForm" class="auth-form" novalidate>
         <div class="form-group">
@@ -989,7 +1024,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
   <header class="vp" role="banner" data-site="head"></header>
   <main class="auth-main">
     <div class="auth-box">
-      <h1>Request access</h1>
+      <h1 tabindex="-1">Request access</h1>
       <p class="auth-lead">The Site Administrator approves each request before you can train.</p>
       <div id="regError" class="auth-error" role="alert" hidden></div>
       <form id="regForm" class="auth-form" novalidate>
@@ -1015,7 +1050,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
         </div>
         <div class="form-group">
           <label for="regUnit">Unit</label>
-          <input id="regUnit" type="text" placeholder="e.g. HHC, 1st BN" required/>
+          <input id="regUnit" type="text" autocomplete="organization" placeholder="e.g. HHC, 1st BN" required/>
         </div>
         <div class="form-group">
           <label for="regEmail">Email address</label>
@@ -1125,10 +1160,18 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
 @media(max-width:600px){#simGuideBtn{white-space:normal;line-height:1.1;max-width:84px;padding:4px 10px;font-size:12px}}
 /* ADTMC pages: a white pamphlet page in a soft frame. The page scrolls; the controls above it stay put. */
 #algoDlg .box{width:min(900px,100%);height:calc(100dvh - 32px);display:flex;flex-direction:column;padding:18px 22px 14px}.algo-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.algo-top h2{margin:0}.algo-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:10px 0}#algoDlg .algo-bar label{flex:1 1 260px;min-width:0;margin:0}.algo-bar select{width:100%;min-width:0}
-.algo-tabs{display:flex;gap:4px;padding:4px;background:var(--bg-2);border:1px solid var(--border);border-radius:999px}.algo-tabs[hidden]{display:none}.algo-tabs button{min-height:36px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--text-2);box-shadow:none}.algo-tabs button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.algo-tabs{display:flex;gap:4px;padding:4px;background:var(--bg-2);border:1px solid var(--border);border-radius:999px}.algo-tabs[hidden]{display:none}.algo-tabs button{min-height:36px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--text-2);box-shadow:none}.algo-tabs button[aria-pressed=true]{background:var(--primary);color:var(--primary-ink)}.algo-tabs button:focus-visible{box-shadow:var(--focus);position:relative;z-index:1}
 #algoDlg p.small{margin:0 0 8px}#algoDlg p.small:empty{display:none}#algoDlg .algo-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;margin:8px 0 0}.algo-page{flex:1;min-height:0;overflow:auto;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r-lg)}.algo-page img{display:block;width:100%;min-width:620px;height:auto;background:#fff}.algo-page img[hidden]{display:none}#algoDlg .algo-page p{padding:20px;margin:0}
 .algo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;padding:14px}.algo-list[hidden],.algo-card[hidden]{display:none}.algo-card{padding:18px 22px 22px;max-width:68ch}.algo-card h3{margin:18px 0 6px;font-size:16px}.algo-card h3:first-child{margin-top:0}#algoDlg .algo-card p{padding:0;margin:0 0 6px;font-size:15px;line-height:1.5;color:var(--text)}.algo-list .cp-chip{width:100%;min-height:44px;text-align:left;justify-content:flex-start}
 .cp-algo{position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:999px;box-shadow:var(--shadow-lg);font-weight:600;font-size:14px}.cp-algo[hidden]{display:none}.cp-algo .ico{width:20px;height:20px}
+/* Move view: a small pad of buttons under the algorithm button, for looking around without dragging, scrolling or pinching (engine/viewpad.js). */
+.vpad{position:absolute;top:64px;right:12px;display:grid;justify-items:end;gap:6px;pointer-events:none!important}.vpad>*{pointer-events:auto}.cp-algo[hidden]~.vpad{display:none}
+.vpad-t{min-height:44px;padding:0 16px 0 12px;background:var(--surface);border-color:var(--border-2);box-shadow:var(--shadow-lg);font-size:14px}
+.vpad-b{display:grid;grid-template-columns:repeat(3,44px);gap:4px;padding:6px;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-lg);box-shadow:var(--shadow-lg)}.vpad-b button{width:44px;padding:0;border-radius:10px;border-color:transparent;background:transparent}.vpad-b button:hover{background:var(--hover)}.vpad-b [data-move=down]{grid-column:2}
+/* Over a picture that changes (the 3D patient, a lane), one ring color cannot stand out on everything: white, then black (WCAG technique C40). */
+#case,#lane{--focus-3d:0 0 0 3px #fff,0 0 0 6px #141413}#case .cp-algo:focus-visible,#case .vpad-t:focus-visible,#lane :focus-visible:not([tabindex="-1"]){box-shadow:var(--focus-3d)!important}
+.cp-look{margin-top:8px}
+@media(max-width:1000px){.cp-panel.wide~.vpad{display:none}} /* a wide form covers the patient there */
 #simGuideDlg .box{width:min(600px,100%);max-height:calc(100vh - 32px);overflow-y:auto}#simGuideDlg .ctl{margin:12px 0}#simGuideDlg h3{font:600 12px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;margin:18px 0 8px;color:var(--text-3)}#simGuideDlg ul{margin:0;padding-left:20px;font-size:14px;color:var(--text-2)}
 #hud .hbtns button{gap:6px}#hud .hbtns .ico{width:18px;height:18px}#dbgBtn[aria-pressed=true]{background:var(--info-soft)!important;color:var(--info)!important}#soundBtn[aria-pressed=false]{color:var(--text-3)!important}#soundBtn[aria-pressed=false] span{text-decoration:line-through}
 #prog{display:none}
@@ -1171,6 +1214,8 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
 #readout{position:fixed;left:0;top:0;z-index:21;pointer-events:none;padding:5px 10px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border-2);color:var(--text);font:600 13px var(--font);white-space:nowrap;box-shadow:var(--shadow-lg);font-variant-numeric:tabular-nums}
 @media(max-width:600px){#inst,#panel{padding:10px 12px;bottom:calc(104px + env(safe-area-inset-bottom));left:8px;width:calc(100vw - 16px)}.itext{font-size:15px}#holdBtn{width:88px;height:88px}#holdUI{bottom:auto;top:38%;right:10px}.zone{width:66px;height:58px;font-size:10px;line-height:1.1;padding:2px}.zone svg{width:20px;height:20px}#zones{top:66px;left:8px}.tool{width:72px;height:80px}.tool img,.tool svg{width:48px;height:44px}#tray{bottom:calc(6px + env(safe-area-inset-bottom));padding:6px;gap:6px;left:6px;right:6px;transform:none;max-width:none}}
 @media(hover:none){.kbd.keys{display:none}}
+/* Windows high contrast: it drops background colors, so what is chosen gets a thick edge there instead. */
+@media(forced-colors:active){[aria-pressed=true],[aria-current=page],.cp-chip.on,.cp-row.on,.tl-i.on,.tl-tabs [aria-expanded=true]{outline:3px solid Highlight!important;outline-offset:-3px}:focus-visible{outline:3px solid CanvasText!important;outline-offset:2px}.ico,.cp-tool svg{forced-color-adjust:auto}}
 #dbg{position:fixed;top:76px;right:10px;bottom:112px;width:min(320px,calc(100vw - 20px));z-index:8;overflow:auto;background:var(--surface);border:1px solid color-mix(in srgb,var(--info) 50%,transparent);border-radius:var(--r-xl);padding:16px;font:13px/1.5 var(--font);box-shadow:var(--shadow-lg)}
 #dbg header{display:flex;justify-content:space-between;align-items:center;gap:8px}#dbg header b{color:var(--info)}#dbg button{min-height:36px;padding:4px 12px;font-size:13px}
 #dbg label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;font-family:var(--mono);font-size:12px}#dbg input[type=number]{width:90px;min-height:32px;padding:4px 6px;font:13px var(--mono)}
@@ -1247,7 +1292,7 @@ html[data-theme=light] .cp-panel input{color-scheme:light}
   body.in-case{--cp-sheet:40dvh;--cp-tray:134px}body.in-case #gl{height:calc(100dvh - var(--cp-sheet) - var(--cp-tray) - 16px)}
   #case{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:8px}#case>[hidden]{display:none}
   .cp-panel{position:static;order:2;flex:none;width:100%;height:var(--cp-sheet);overflow-y:auto;padding:10px 14px 0}.cp-panel.cols{height:calc(var(--cp-sheet) + var(--cp-tray) + 8px)}
-  .cp-algo{top:8px;right:8px;font-size:13px;padding:0 14px 0 11px}#algoDlg{padding:8px}#algoDlg .box{height:calc(100dvh - 16px);padding:12px 12px 10px}
+  .cp-algo{top:8px;right:8px;font-size:13px;padding:0 14px 0 11px}.vpad{top:8px;right:auto;left:8px;justify-items:start}.vpad-t{font-size:13px;padding:0 14px 0 10px}.vpad-b{grid-template-columns:repeat(7,44px)}.vpad-b [data-move=down]{grid-column:auto}#algoDlg{padding:8px}#algoDlg .box{height:calc(100dvh - 16px);padding:12px 12px 10px}
   .cp-panel.res{width:100%;height:auto;max-height:calc(100dvh - 190px);padding:0}.res .cp-body{padding:18px 18px 12px}.cp-panel.res footer{flex-wrap:wrap;padding:12px 18px 14px}.res footer button{flex:1 1 auto;padding:0 14px}.cp-panel.res h2{font-size:22px;margin:12px 0 14px}.cp-verdict b{font-size:17px;padding:8px 12px}
   .cp-panel:has(.cp-plan){height:calc(var(--cp-sheet) + var(--cp-tray) + 8px)} /* no tools yet, so the list of steps gets their room */
   .cp-panel h2{font-size:19px}.cp-rail{margin:8px 0 6px}.cp-body{flex:none;overflow:visible}.cp-panel{scroll-padding-bottom:68px} /* a message is brought into view above the buttons, not behind them */
@@ -1266,11 +1311,20 @@ html[data-theme=light] .cp-panel input{color-scheme:light}
   .cp-panel.res{width:min(560px,calc(100vw - var(--cp-l) - var(--cp-r)));padding:0}.res .cp-body{padding:18px 20px 12px}.cp-panel.res footer{margin:auto 0 0;padding:8px 20px 10px}.cp-panel.res h2{font-size:22px;margin:12px 0 14px}
   .cp-tray{left:calc(var(--cp-l) + var(--cp-w) + 8px);right:var(--cp-r);bottom:var(--cp-b);height:var(--cp-tray);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:0;padding:4px}
   .cp-tool{min-width:0;max-width:none;min-height:0;padding:4px 0;gap:2px;font-size:10px}.cp-tool svg{width:24px;height:24px}
-  .cp-algo{top:8px;right:var(--cp-r);font-size:13px;padding:0 14px 0 11px}
+  .cp-algo{top:8px;right:var(--cp-r);font-size:13px;padding:0 14px 0 11px}.vpad{top:8px;right:auto;left:calc(var(--cp-l) + var(--cp-w) + 8px);justify-items:start}.vpad-t{font-size:13px;padding:0 14px 0 10px}.vpad-b{grid-template-columns:repeat(7,44px)}.vpad-b [data-move=down]{grid-column:auto}
   /* The wide note scrolls as a whole, so it stops short of the algorithm button, which is only its book there: nothing slides under it. Its name stays for screen readers. */
   .cp-panel.wide~.cp-algo{width:44px;padding:0;justify-content:center}.cp-panel.wide~.cp-algo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media(min-width:560px) and (max-width:711px) and (max-height:500px){body.in-case{--cp-tray:150px}.cp-tray{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}.cp-tool{padding:1px 0;gap:0}.cp-tool svg{width:20px;height:20px}.cp-panel footer button{padding:0 14px;white-space:nowrap}} /* the smallest phones: three rows */
+/* A very small screen, which is also what a computer zoomed to 400% has: a strip of the patient stays at the top, and the step, then the tools, scroll under it. */
+@media(max-width:559px) and (max-height:420px){
+  body.in-case{--cp-view:128px}body.in-case #gl{height:var(--cp-view)}#case{top:var(--cp-view);justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto}
+  .cp-panel,.cp-panel.cols,.cp-panel.res,.cp-panel:has(.cp-plan){order:1;height:auto;max-height:none;overflow:visible;padding-bottom:4px}.cp-panel footer{position:static}
+  .cp-tray{order:2;height:auto;grid-template-rows:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 0}.cp-tool{min-height:58px}
+  .cp-algo,.vpad{position:fixed;z-index:1}
+}
+/* No room for its words beside the algorithm button (a narrow screen, a small phone held sideways): the arrows icon alone. The name is still read out. */
+@media(max-width:379px),(max-width:700px) and (max-height:420px){.vpad-t{width:44px;padding:0;font-size:0;gap:0}}@media(max-width:379px){.vpad-b{grid-template-columns:repeat(4,44px)}}
 .cp-body .fld{display:block}.cp-body .fld select,.cp-body .fld input{display:block;width:100%}.cp-body .fchecks{border:0;padding:0}.cp-body .fchecks label{display:block;padding:3px 0}.cp-body .fchecks input{display:inline;width:auto;min-height:0}
 @media(prefers-reduced-motion:no-preference){.cp-fix{animation:cpin .18s ease-out}@keyframes cpin{from{opacity:0;translate:0 6px}}}
 #dbg pre{white-space:pre-wrap;background:var(--bg-2);padding:8px;border-radius:var(--r-sm);font:12px var(--mono);border:1px solid var(--border)}#dbgCal{color:var(--warn);font-family:var(--mono);font-size:12px}
@@ -1292,7 +1346,7 @@ html[data-theme=light] .cp-panel input{color-scheme:light}
 <section id="inst" aria-live="polite" hidden></section>
 <nav id="tray" aria-label="Kit" hidden></nav>
 <div id="readout" hidden></div>
-<aside id="case" aria-label="Patient encounter" hidden></aside>
+<div id="case" role="main" aria-label="Patient encounter" hidden></div>
 <aside id="dbg" hidden aria-label="Instructor and debug panel">
   <header><b>Instructor / debug</b><button id="dbgClose" aria-label="Close instructor panel">✕</button></header>
   <p class="small">Never default. Every override is logged and voids GO for the run.</p>

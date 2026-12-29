@@ -2,6 +2,18 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-29: Accessibility: the site checked and fixed, and a full page about it (live)
+
+- Sam: develop the accessibility page first, make sure the standards are met across the site, "do it correctly and to what is standard and required", 2026-12-29. Privacy and Accessibility are two pages now (Sam: "split them", the same day). The addresses `#privacy` and `#accessibility` did not change.
+- The standard: designed and tested against WCAG 2.2 Levels A and AA. Section 508 uses WCAG 2.0 A and AA. The page follows the Section508.gov statement guidance and W3C's. It says VITAL does not meet every part, and lists the gaps. VITAL is not a federal agency's site, so it names no 508 office or complaint process.
+- The worst fault: the skin and telemedicine tasks could not be finished without a pointer, because looking closely only worked by tapping the patient. Examine now has "Choose an area from a list". A choice there is judged exactly like a tap.
+- New in the simulator: a "Move view" pad (turn, tilt, zoom, start again), one line that reads out each new step and result, a heading and name for screen readers, arrow keys that move through a list of options without picking one, and a layout for 400% zoom.
+- Across the site: the focus outline can always be seen, each page has its own name in the tab and moves focus to its heading, the closed phone menu is skipped, dialogs give focus back, fields and chosen buttons have edges that can be seen, and Windows high contrast works.
+- Trauma lane: the enemy fires 2 or 3 shots at a time, not 2 to 4, so there are never more than three flashes in a second (WCAG 2.3.1).
+- `tests/access_ui.py` is the check behind the page. **A task must pass it before it goes live**: the hands-on tasks have not been checked. It uses axe-core, a tool for the test only that never ships.
+- Not done: the ADTMC and JTS pages are pictures of text. Nothing has been tested with a screen reader or by people with disabilities.
+- Reporting a problem: the page points to "Report an issue with this task" on every task page. There is no public email address (Sam: finish without it, 2026-12-29), so someone without an account cannot report a problem yet. The page says so.
+
 ## 2026-12-29: Landing page on a phone, the words fill the column (live)
 
 - Sam asked whether the headline, the text under it and the Privacy and Accessibility links should be centered on a phone, and left the choice to Claude, 2026-12-29. Both ways were tried. They stay on the left: the logo, steps and notice all start on that edge, and the text under the headline is three lines long.

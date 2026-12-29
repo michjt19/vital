@@ -106,11 +106,11 @@ export const DONE = { ask: 'Questions asked', look: 'Examined', priority: 'Prior
 export const WIDE = ['script', 'call'];
 // This task's own controls in the Simulation Guide.
 export const CONTROLS = [
-  ['Look around', 'Drag on empty space (one finger on touch).'],
-  ['Zoom', 'Scroll wheel, trackpad, or pinch.'],
+  ['Look around', 'Drag on empty space (one finger on touch), or press Move view and use its buttons.'],
+  ['Zoom', 'Scroll wheel, trackpad or pinch, or the plus and minus buttons in Move view.'],
   ['Use an item', 'Drag it from the tray onto the patient, or tap it and then tap the patient. With a keyboard, press Enter on it and choose where it goes.'],
   ['Gloves and watch', 'Tap them in the tray. They are not placed on the patient.'],
-  ['Examine', 'Tap a dressing to take it off, then tap the skin to look closely.'],
+  ['Examine', 'Tap a dressing to take it off, then tap the skin to look closely. Or choose the area from the list in the panel.'],
   ['PACE plan', 'Try a line with its button. If it connects, check that it is secure before you use it.'],
   ['Script and consult', 'These open wide. What you put in the script is what you say. Once the consult starts, the script is locked.'],
   ['JTS guideline', 'View JTS guideline (top right) opens pages of the telemedicine guideline. It keeps your place if you close it.'],

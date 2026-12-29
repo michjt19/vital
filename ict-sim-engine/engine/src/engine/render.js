@@ -68,6 +68,14 @@ export function createRenderer(canvas) {
     if (instant) { camera.position.copy(pos); controls.target.copy(tgt); tween = null; camera.lookAt(tgt); return; }
     tween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: tgt };
   }
+  // The Move view buttons (viewpad.js): one press turns or tilts the view a little, or steps closer or back. The same limits as dragging and the wheel.
+  const TURN = 0.3, TILT = 0.2, STEP = 1.25;
+  function moveView(how) {
+    tween = null; aimed = null; const off = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(off);
+    if (how === 'left') s.theta -= TURN; if (how === 'right') s.theta += TURN; if (how === 'up') s.phi -= TILT; if (how === 'down') s.phi += TILT; if (how === 'in') s.radius /= STEP; if (how === 'out') s.radius *= STEP;
+    s.phi = Math.max(controls.minPolarAngle, Math.min(controls.maxPolarAngle, s.phi)); s.radius = Math.max(controls.minDistance, Math.min(controls.maxDistance, s.radius)); s.makeSafe();
+    camera.position.setFromSpherical(s).add(controls.target); camera.lookAt(controls.target); wake();
+  }
   function resize() { wake(); const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; if (shiftPx) camera.setViewOffset(w, h, 0, shiftPx, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const project = (v) => { const p = (v.isVector3 ? v : V(v)).clone().project(camera); return { x: (p.x + 1) / 2 * canvas.clientWidth, y: (1 - p.y) / 2 * canvas.clientHeight, behind: p.z > 1 }; };
@@ -123,7 +131,7 @@ export function createRenderer(canvas) {
   }
   window.addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
   return {
-    THREE, renderer, scene, camera, controls, canvas, flyTo, reaim, resize, project, toLocal, screenDist, raycast, planeHit, camDir,
+    THREE, renderer, scene, camera, controls, canvas, flyTo, reaim, moveView, resize, project, toLocal, screenDist, raycast, planeHit, camDir,
     setPresets(p) { presets = p || {}; }, setFixed(fn) { onFixed = fn; }, setFrame(fn) { onFrame = fn; }, setStill(fn) { still = fn; wake(); },
     setActive(v) { active = v; if (v) { last = performance.now(); acc = 0; resize(); } },
     setViewShift(px) { px = Math.round(px); if (px !== shiftPx) { shiftPx = px; resize(); } },

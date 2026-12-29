@@ -100,8 +100,8 @@ export const MOUTH_OPEN = CLOSE.filter((x) => x !== 'airway'); // where he holds
 export const WIDE = ['note']; // three tick lists: the note uses the player's plain two-column form
 export const TAPS = { mouth: ['exam', 'open'] }; // tapping his mouth while examining = looking inside
 export const CONTROLS = [
-  ['Look around', 'Drag on empty space (one finger on touch).'],
-  ['Zoom', 'Scroll wheel, trackpad, or pinch.'],
+  ['Look around', 'Drag on empty space (one finger on touch), or press Move view and use its buttons.'],
+  ['Zoom', 'Scroll wheel, trackpad or pinch, or the plus and minus buttons in Move view.'],
   ['Look in the mouth', 'Tap his mouth, or use the button in the panel. He opens it. Drag and zoom to see better.'],
   ['Use an item', 'Drag it from the tray onto the patient, or tap it and then tap the patient. With a keyboard, press Enter on it and choose where it goes.'],
   ['Gloves and watch', 'Tap them in the tray. They are not placed on the patient.'],

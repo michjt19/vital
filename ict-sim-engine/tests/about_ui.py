@@ -55,11 +55,13 @@ with sync_playwright() as p:
     check('results are not proof of currency, certification or qualification', 'not proof of task currency, certification or qualification' in notice)
     check('prototype, not official, not endorsed', all(w in low for w in ('prototype', 'not an official', 'not endorsed')))
     whole = pg.content().lower(); check('the fellowship is named nowhere in the site (Sam, 2026-12-21)', 'fellowship' not in whole and 'defense health' not in whole)
-    check('accessibility is stated without claiming compliance', 'has not had a full accessibility check' in low and 'complies' not in low and 'compliant' not in low)
+    check('accessibility is stated without claiming compliance', 'does not meet every part yet' in low and 'complies' not in low and 'compliant' not in low)
 
     # links work and stay inside VITAL
     hrefs = pg.eval_on_selector_all('#v-about a', 'a=>a.map(x=>x.getAttribute("href"))')
-    check('every link stays inside VITAL', hrefs == ['#settings'], hrefs)
+    check('every link stays inside VITAL', hrefs == ['#accessibility', '#settings'], hrefs)
+    pg.click('#v-about a[href="#accessibility"]'); pg.wait_for_timeout(300); check('the accessibility link opens the full page, signed in', pg.is_visible('#infoAccess') and pg.inner_text('#infoBack') == 'Back to About' and pg.inner_text('#v-info .vp-go') == 'Home', pg.inner_text('#infoBack'))
+    pg.click('#infoBack'); pg.wait_for_timeout(300); check('and back to About', pg.is_visible('#v-about') and not pg.is_visible('#v-info'))
     pg.click('#v-about a[href="#settings"]'); pg.wait_for_timeout(300)
     check('Settings link opens Settings', pg.is_visible('#v-settings') and not pg.is_visible('#v-about'))
     pg.evaluate("location.hash='#privacy'"); pg.wait_for_selector('#v-about:not([hidden])')

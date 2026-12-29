@@ -14,8 +14,8 @@ export function screens(kit) {
   function paceLine(l, a) {
     const tried = a.tried.includes(l.v), up = tried && c().lines[l.v] === 'up', checked = a.secured.includes(l.v), open = a.line === l.v;
     const st = !tried ? '' : !up ? 'No connection.' : `${open ? 'Connected.' : 'Connected, not in use.'}${checked ? (l.secure ? ' Secure: it is encrypted.' : ' Not secure: it is not encrypted.') : ''}`;
-    const act = !tried ? button('line', l.v, 'Try it', `Try ${l.name}`) : !up ? '' : !open ? button('line', l.v, 'Use it', `Use ${l.name}`) : checked ? '' : button('secure', l.v, 'Check security', `Check that ${l.name} is secure`);
-    return `<li class="${tried ? (up ? 'up' : 'down') : ''}"><span class="k" aria-hidden="true">${l.k}</span><div><b>${esc(l.name)}: ${esc(l.t.toLowerCase())}</b><small>${esc(l.carries)}</small></div>${act}${st ? `<span class="st" role="status">${esc(st)}</span>` : ''}</li>`;
+    const act = !tried ? button('line', l.v, 'Try it', `Try it: ${l.name}`) : !up ? '' : !open ? button('line', l.v, 'Use it', `Use it: ${l.name}`) : checked ? '' : button('secure', l.v, 'Check security', `Check security: ${l.name}`);
+    return `<li class="${tried ? (up ? 'up' : 'down') : ''}"><span class="k" aria-hidden="true">${l.k}</span><div><b>${esc(l.name)}: ${esc(l.t.toLowerCase())}</b><small>${esc(l.carries)}</small></div>${act}${st ? `<span class="st">${esc(st)}</span>` : ''}</li>`;
   }
 
   // What the consultant hears or reads: the learner's own script, word for word.
@@ -29,7 +29,7 @@ export function screens(kit) {
     if (a.reply) out.push(me(esc(text(k.answers, a.reply))), them(k.advice));
     if (a.limits) { const l = k.limits.find((x) => x.v === a.limits); out.push(me(esc(l.t)), them(l.reply)); }
     if (a.readback) out.push(me(esc(text(k.readbacks, a.readback))), them(k.bye), sys('End of the consult.'));
-    return `<ul class="cp-talk" aria-live="polite">${out.join('')}</ul>`;
+    return `<ul class="cp-talk">${out.join('')}</ul>`;
   }
   const beat = (label, kind, list) => `<div class="cp-now">${part(label, `<div class="cp-chips cp-stack">${list.map((o) => chip(kind, o.v, o.t, false)).join('')}</div>`)}</div>`;
 
@@ -43,7 +43,7 @@ export function screens(kit) {
     return part('Who you need', select('specialty', C().SPECIALTIES, a.specialty, 'Who you need'))
       + part('What you say first', `<div class="cp-rows">${rows('opening', C().OPENING, a.opening, true)}</div>`)
       + (message ? '' : part('Who gets the line up', `<div class="cp-rows">${rows('caller', C().CALLER, a.caller)}</div>`))
-      + part(message ? 'Send it' : 'Call', `${note1 ? `<p class="cp-reply" role="status">${esc(note1)}</p>` : ''}${what || over ? note(`Set up: ${[what, over && `${over} line`].filter(Boolean).join(', ')}.`) : ''}<div class="cp-chips"><button type="button" class="primary" data-cp="pick" data-kind="connect" data-v="go"${ready ? '' : ' disabled'}>${message ? 'Send the message' : 'Make the call'}</button></div>`, 'simulated');
+      + part(message ? 'Send it' : 'Call', `${note1 ? `<p class="cp-reply">${esc(note1)}</p>` : ''}${what || over ? note(`Set up: ${[what, over && `${over} line`].filter(Boolean).join(', ')}.`) : ''}<div class="cp-chips"><button type="button" class="primary" data-cp="pick" data-kind="connect" data-v="go"${ready ? '' : ' disabled'}>${message ? 'Send the message' : 'Make the call'}</button></div>`, 'simulated');
   }
 
   // What the learner wrote down on the call, so the plan can be carried out from it. The words are the consultant's own.
