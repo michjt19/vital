@@ -2,6 +2,13 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-29: Landing page, the three screens answer at once (live)
+
+- Sam noticed a lag when pointing at the three screens. It was the code: every small mouse movement restarted the wait, so nothing happened until the mouse stood still. Sam said to fix it, 2026-12-29.
+- The wait is now 60 ms (was 110), counted from arriving on a step, and movement does not restart it. After a change the mouse must go 32 px before it can bring another screen forward, because the screens slide under it.
+- The slide takes 0.55 s (was 0.95) and is more even: before, most of it was over in the first third and the rest crept. Clicking, the Tab key and reduced motion work as before.
+- `landing_ui.py` has a test for each of the two faults. Both failed first.
+
 ## 2026-12-29: Landing page, proportions at the top (live)
 
 - Sam said the top of the page felt off. The headline was four times the size of the text under it, and Request access lined up with nothing. Picked by Sam from a now-and-suggested picture, 2026-12-29.

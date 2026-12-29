@@ -1085,13 +1085,19 @@ window.addEventListener('hashchange', hidePasswords);
 
 // Landing page: three screens, one in front. Pointing at a screen or its words brings it forward; so does a click or the Tab key.
 // The first time they are seen, the middle one is in front and the first comes forward, once. Never with reduced motion.
-const stepBox = $('#v-landing .vp-how'), steps = [...stepBox.children]; let stepWait = 0;
-const showStep = (n) => { clearTimeout(stepWait); stepBox.dataset.on = n; };
+// Pointing: 60 ms on a step is enough, counted from arriving there, so a hand that keeps moving is not kept waiting and one that only
+// passes over changes nothing. After a change the mouse must go 32 px before it can bring another: the screens slide under it, and a hand is never quite still.
+const stepBox = $('#v-landing .vp-how'), steps = [...stepBox.children]; let stepWait = 0, stepNext = -1, mouseAt = [-99, -99], stepAt = mouseAt;
+const stopStep = () => { clearTimeout(stepWait); stepNext = -1; };
+const showStep = (n) => { stopStep(); stepAt = mouseAt; stepBox.dataset.on = n; };
 steps.forEach((li, i) => {
-  li.addEventListener('click', () => showStep(i)); li.addEventListener('focusin', () => showStep(i)); li.addEventListener('pointerleave', () => clearTimeout(stepWait));
+  li.addEventListener('click', () => showStep(i)); li.addEventListener('focusin', () => showStep(i)); li.addEventListener('pointerleave', stopStep);
   li.addEventListener('pointermove', (e) => { // the mouse moving over it, not a screen sliding under a resting mouse
     if (e.pointerType !== 'mouse' || !(e.movementX || e.movementY)) return;
-    clearTimeout(stepWait); if (stepBox.dataset.on !== String(i)) stepWait = setTimeout(showStep, 110, i);
+    mouseAt = [e.clientX, e.clientY];
+    if (stepBox.dataset.on === String(i)) return stopStep();
+    if (stepNext === i || Math.hypot(mouseAt[0] - stepAt[0], mouseAt[1] - stepAt[1]) < 32) return;
+    stopStep(); stepNext = i; stepWait = setTimeout(showStep, 60, i);
   });
 });
 if (!laneDeps.reduced()) {
