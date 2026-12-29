@@ -2,7 +2,7 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
-## 2026-12-28: Four small fixes: profile, lane ending, welcome tour, tray drag (not live yet)
+## 2026-12-28: Four small fixes: profile, lane ending, welcome tour, tray drag (live)
 
 - The last four from Sam's bug hunt. Each had a failing test before it was changed.
 - **An emptied unit or MOS came back after a reload.** A blank was never sent to the account. Settings now sends a blank only for a detail the soldier emptied, so a page that has not loaded the saved profile yet still erases nothing. Every device then follows the account: a blank MOS or unit beside filled details counts as emptied, because registration saves all four together. The name is required and rank is not in Settings, so neither can be emptied.
