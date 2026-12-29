@@ -2,6 +2,13 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-29: Landing page, proportions at the top (live)
+
+- Sam said the top of the page felt off. The headline was four times the size of the text under it, and Request access lined up with nothing. Picked by Sam from a now-and-suggested picture, 2026-12-29.
+- On a computer the headline is smaller (at most 78 to 62 px), the text under it larger (18 to about 22 px), and Request access a little larger, ending exactly where the headline ends. The headline and the row under it are one block, which shrinks as a whole in a narrow window or with large text.
+- On a tablet and a phone the sizes and layout did not change; only the headline's letters stand very slightly further apart.
+- `landing_ui.py` checks the shared edges, also with large text and with a message showing above the headline.
+
 ## 2026-12-29: Landing page, Request access beside the text (live)
 
 - Alone at the far right, Request access was too far from the text under the headline. Sam asked for the text to reach further right or the button to stand right beside it, 2026-12-29. The button moved: one long line would wrap again in a narrower window or with larger text.
