@@ -125,7 +125,7 @@ export function createTour(d) {
     let html = '', back = 'Back', next = s.next || 'Next', skip = true;
     if (s.id === 'welcome') {
       html = `<div class="tc-hero">${c.hero || ''}</div><p class="kicker">Welcome to VITAL</p><h2 id="tourT" tabindex="-1">Train the tasks that keep Soldiers alive</h2>
-        <p>VITAL is a 3D training aid for 68W Individual Critical Tasks. Practice on a virtual casualty, then evaluate yourself GO / NO-GO. It supplements hands-on training and never replaces it.</p>
+        <p>VITAL is a 3D training aid for 68W Individual Critical Tasks. Practice on a virtual casualty, then evaluate yourself GO / NO-GO. It supplements hands-on training.</p>
         <p class="tc-note">A two-minute tour of the app, then a quick profile check.</p>`;
       back = ''; next = 'Show me around';
     } else if (s.id === 'overview') {

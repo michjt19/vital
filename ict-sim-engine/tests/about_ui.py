@@ -50,7 +50,7 @@ with sync_playwright() as p:
 
     # framing, once each
     low = pg.inner_text('#v-about').lower(); notice = pg.inner_text('#abNotice').lower()
-    check('notice: supplements hands-on training, never replaces it', all(w in notice for w in ('supplements hands-on training', 'never replaces')))
+    check('notice opens with the one short line, nothing after it (Sam, 2026-12-29)', notice.startswith('vital supplements hands-on training. ') and 'never replaces' not in low)
     check('the notice is not repeated', low.count('supplements hands-on training') == 1, low.count('supplements hands-on training'))
     check('results are not proof of currency, certification or qualification', 'not proof of task currency, certification or qualification' in notice)
     check('prototype, not official, not endorsed', all(w in low for w in ('prototype', 'not an official', 'not endorsed')))

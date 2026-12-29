@@ -41,7 +41,7 @@ with sync_playwright() as p:
     ctx, pg, errs = page(b, st, {'width': 1280, 'height': 860})
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#tour:not([hidden]) #tourT', timeout=60000); pg.wait_for_timeout(500)
     check('new account: tour opens on its own', 'Train the tasks' in title(pg))
-    check('welcome: training-aid framing', 'training aid' in pg.inner_text('#tourCard') and 'never replaces' in pg.inner_text('#tourCard'))
+    check('welcome: training-aid framing', 'training aid' in pg.inner_text('#tourCard') and 'It supplements hands-on training.' in pg.inner_text('#tourCard') and 'never replaces' not in pg.inner_text('#tourCard'))
     check('welcome: card is a labelled modal dialog', pg.get_attribute('#tourCard', 'role') == 'dialog' and pg.get_attribute('#tourCard', 'aria-modal') == 'true')
     pg.screenshot(path=OUT_DIR + 'tour_0welcome.png')
     nxt(pg)
