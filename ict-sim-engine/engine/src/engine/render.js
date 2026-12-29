@@ -56,7 +56,11 @@ export function createRenderer(canvas) {
   controls.addEventListener('change', wake);
 
   let presets = {}, tween = null, shiftPx = 0;
+  let aimed = null, held = false; // aimed = the view last asked for, until the learner turns the patient themselves (a tap turns nothing)
+  controls.addEventListener('start', () => { held = true; }); controls.addEventListener('end', () => { held = false; }); controls.addEventListener('change', () => { if (held) aimed = null; });
+  const reaim = () => { if (aimed) flyTo(aimed, null, true); }; // after the screen changed shape
   function flyTo(name, S, instant) {
+    aimed = name;
     const p = presets[name] || presets.full; if (!p) return;
     const portrait = camera.aspect < 0.9, tgt = V((portrait && p.tp ? p.tp : p.t)(S));
     const [az, el, d] = portrait ? p.port : p.land;
@@ -119,7 +123,7 @@ export function createRenderer(canvas) {
   }
   window.addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
   return {
-    THREE, renderer, scene, camera, controls, canvas, flyTo, resize, project, toLocal, screenDist, raycast, planeHit, camDir,
+    THREE, renderer, scene, camera, controls, canvas, flyTo, reaim, resize, project, toLocal, screenDist, raycast, planeHit, camDir,
     setPresets(p) { presets = p || {}; }, setFixed(fn) { onFixed = fn; }, setFrame(fn) { onFrame = fn; }, setStill(fn) { still = fn; wake(); },
     setActive(v) { active = v; if (v) { last = performance.now(); acc = 0; resize(); } },
     setViewShift(px) { px = Math.round(px); if (px !== shiftPx) { shiftPx = px; resize(); } },

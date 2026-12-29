@@ -2,6 +2,17 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-28: A second pass: stale pages, stuck runs, less wasted work, phones held sideways (not live yet)
+
+- Sam asked for another pass over the code for anything to fix or speed up, and then for what it found to be done. Each change had a failing test first.
+- **Home said "Not started" after signing in**, although the account held runs, until the page was left and opened again. Home, Tasks, a task's page, My training and Practice lanes are now drawn again when records arrive from the account or another tab (`redrawPage` in `main.js`). The soldier keeps their place, and Settings and open runs are left alone.
+- **A run got stuck when the sign-in ended.** The run stayed on top of the start page, a lane's clock ran on, and Exit did nothing. The run now closes and the page says why (`closeRuns` in `main.js`). No result is saved for that run, because nobody is signed in any more; a lane then lists as not finished.
+- **Less wasted work.** Pages no longer fetch photos they do not show (133 KB). A sick-call scene is drawn in full only while something happens or moves, and 4 times a second otherwise (`setStill` in `render.js`). The picture behind a lane's start page is drawn at about a third of the rate.
+- **Phones held sideways.** The step panel had almost no room for the choices. It now has nearly the full height beside the patient, who has the space above the tray (`template.html`). The smallest phones, which got the upright layout, are covered too, and the panel stays clear of a camera notch.
+- Found on the way and fixed: on phones held upright, Exit's question hid its two answers behind the buttons, and in Evaluation an action could open part way down. On upright tablets the algorithm button covered Simulation Guide while writing the note. Turning a phone or tablet now moves the view to suit the new shape at once.
+- Not changed: signing out still signs the soldier out on every device. Nothing was tried on a real phone or tablet.
+- Tests: `session_ui.py`, `idle_ui.py` and `sideways_ui.py` (new; real pages), and three more sizes in `tray_ui.py`. `account_server.py` is the pretend account server they share with `tabs_ui.py`.
+
 ## 2026-12-28: Both of patient A's feet in view on upright tablets (live)
 
 - Sam said to fix it. In the skin task, the close-up of patient A's feet used one fixed distance on every screen but phones. On an upright tablet the space beside the step panel is narrower than both feet, so one foot was partly behind the panel and the other was cut off at the edge.
