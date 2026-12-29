@@ -723,6 +723,7 @@ export function createCasePlayer({ R, store, bus }) {
     held = null;
     if (document.elementFromPoint(e.clientX, e.clientY)?.id === 'gl') drop(d.id, e.clientX, e.clientY);
   });
+  window.addEventListener('pointercancel', () => { drag = null; ghost.hidden = true; }); // the phone took the touch away (a call, a system gesture): the item goes back to the tray
   tray.addEventListener('keydown', (e) => { const t = e.target.closest('[data-tool]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickUp(t.dataset.tool); } });
   tray.addEventListener('click', (e) => { const t = e.target.closest('[data-tool]'); if (t && e.detail === 0 && run && !run.done) pickUp(t.dataset.tool); }); // a screen reader's press: no pointer, no key
   wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape' && run && !run.done && held && run.keyed) { e.preventDefault(); e.stopPropagation(); putBack(); } });

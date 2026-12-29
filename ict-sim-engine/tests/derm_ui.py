@@ -9,9 +9,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR, graded
 
 # Parts, so they can run side by side: a / b = coached run of each patient, eval = Evaluation, fast = Evaluation with an
-# early referral and one with no vital signs, adtmc = the pamphlet pop-up, app = exits, phone, web server.
+# early referral and one with no vital signs, adtmc = the pamphlet pop-up, app = exits, phone, web server, touch = a drag the phone interrupts.
 # No arguments = all of them. e.g. python derm_ui.py b eval
-PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'higher', 'fast', 'adtmc', 'app']
+PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'higher', 'fast', 'adtmc', 'app', 'touch']
 def want(x): return x in PARTS
 fails = []
 def check(name, cond, extra=''):
@@ -438,6 +438,13 @@ with sync_playwright() as p:
         try: wp.wait_for_function('()=>__ICT.casePlayer.scene.textured()', timeout=60000); dressed = True
         except Exception: dressed = False
         check('textured patient loads from the web server', dressed); web.close(); srv.shutdown()
+    if want('touch'): # a call or a system gesture takes the touch away in the middle of a drag
+        tc = b.new_context(viewport={'width': 1366, 'height': 768}, has_touch=True); login_stub(tc); mock(tc); tp = tc.new_page(); skip_onb(tp, 'light'); set_mos(tp); tp.on('pageerror', lambda e: errs.append(str(e))); launch(tp, 'instructional', 'A')
+        cdp = tc.new_cdp_session(tp); touch = lambda kind, *at: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': at[0], 'y': at[1]}] if at else []})
+        t = tp.locator('#cpTray [data-tool="gloves"]').bounding_box(); x, y = tp.evaluate('()=>__ICT.casePlayer.scene.screenOf("torso")'); up = "()=>!document.querySelector('.cp-ghost').hidden"
+        touch('touchStart', t['x'] + t['width'] / 2, t['y'] + t['height'] / 2); touch('touchMove', t['x'] - 30, t['y'] - 60); touch('touchMove', x, y); held = tp.evaluate(up); touch('touchCancel'); tp.wait_for_timeout(200)
+        check('an interrupted drag goes back to the tray', held and not tp.evaluate(up), (held, tp.evaluate(up)))
+        touch('touchStart', x, y); touch('touchEnd'); tp.wait_for_timeout(200); check('and the next tap on the patient does not use it', ans(tp)['gloves'] is not True); tc.close()
     check('no page errors', not errs, '; '.join(errs))
     b.close()
 

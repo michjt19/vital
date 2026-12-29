@@ -2,6 +2,16 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-28: Four small fixes: profile, lane ending, welcome tour, tray drag (live)
+
+- The last four from Sam's bug hunt. Each had a failing test before it was changed.
+- **An emptied unit or MOS came back after a reload.** A blank was never sent to the account. Settings now sends a blank only for a detail the soldier emptied, so a page that has not loaded the saved profile yet still erases nothing. Every device then follows the account: a blank MOS or unit beside filled details counts as emptied, because registration saves all four together. The name is required and rank is not in Settings, so neither can be emptied.
+- **Leaving a lane on its ending screen pulled the medic back to the review.** Closing a lane now stops everything it had planned (`lane/screen.js`). The same fix covers the radio call: a medic who left during it and opened the lane again had Instruction start by itself.
+- **The welcome tour opened on top of a practice lane** for a new account. It now waits until the next page load outside the lane, as it already did for tasks.
+- **A touch drag the phone interrupted left the item on screen**, and the next tap used it. It now goes back to the tray (`caseplayer.js`).
+- Found, not changed: on screens narrower than about 1280 px that are not phones, the first items in the tray cannot be reached (Shears at 1180 px; Shears and Exam gloves at 1024 px; also Tourniquet at 820 px).
+- Tests: `sync_unit.mjs` and `onboarding_unit.mjs` (rules, run in CI); `settings_ui.py` (new), `medical_lane_ui.py left`, `derm_ui.py touch` and `tour_ui.py` (real pages).
+
 ## 2026-12-28: Training records with VITAL open in two tabs (live)
 
 - Sam asked for a bug hunt, then for these three to be fixed. All three were reproduced first, against a fake account server.

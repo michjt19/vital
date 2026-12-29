@@ -100,6 +100,11 @@ with sync_playwright() as p:
     pg.goto(URL + '#dashboard'); pg.wait_for_selector('#dGreeting', timeout=60000); pg.wait_for_timeout(2500)
     check('existing account: no tour', pg.locator('#tour').is_hidden()); ctx.close()
 
+    # --- C2. a new account whose first page is a practice lane: the tour must not cover it ---
+    st = {'rows': [], 'pushed': []}; ctx, pg, errs = page(b, st, {'width': 1280, 'height': 860})
+    pg.goto(URL + '#lane-medical'); pg.wait_for_selector('#lane', timeout=60000); pg.wait_for_function("()=>document.querySelector('#syncStatus').textContent.startsWith('Synced')", timeout=20000); pg.wait_for_timeout(600)
+    check('new account on a practice lane: no tour over it', pg.locator('#tour').is_hidden() and pg.locator('#lane').count() == 1); ctx.close()
+
     # --- D. phone: card docks, spotlight still tracks ---
     st = {'rows': [], 'pushed': []}
     ctx, pg, errs = page(b, st, {'width': 390, 'height': 844})

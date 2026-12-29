@@ -109,6 +109,14 @@ def view_lost(b):
     r.pg.click('#fatalHide'); r.pg.click(f'.ln-act a[href="#lane-{KIND}"]'); r.pg.wait_for_function("()=>document.querySelector('[data-tl=test]')?.disabled===false", timeout=60000); r.pg.wait_for_timeout(300)
     check('graphics lost: the lane opens again with a working picture, no reload', r.js('!LANE.screen.canvas.getContext("webgl2").isContextLost()') and r.pg.locator('#fatal').is_hidden()); check('no page errors (graphics lost)', not r.errs, r.errs[:3]); r.ctx.close()
 
+# Leaving a lane stops everything it had planned: the move to the review after the ending screen, and the radio call that starts Instruction.
+def left(b):
+    ready = lambda: r.pg.wait_for_function("()=>document.querySelector('[data-tl=test]')?.disabled===false", timeout=60000); go = lambda h: r.pg.evaluate("(h)=>{location.hash=h}", h)
+    r = Run(b); r.pg.click('[data-tl=teach]'); go('#lanes'); r.pg.wait_for_selector('#lane', state='detached'); t = time.time(); go(f'#lane-{KIND}'); ready(); r.pg.wait_for_timeout(max(0, 13 - (time.time() - t)) * 1000)
+    check('left during the radio call, then opened again: it waits on the start page', not r.js('LANE.running')); r.begin(); r.at(100000); r.pg.wait_for_function(f"()=>{LANE}.lane.over", timeout=20000)
+    go('#records'); r.pg.wait_for_timeout(3800); check('left on the ending screen: the page stays where the medic went', r.pg.evaluate('location.hash') == '#records', r.pg.evaluate('location.hash'))
+    check('no page errors (left)', not r.errs, r.errs[:3]); r.ctx.close()
+
 # One of the lane's files does not arrive: the start page says so, and Try again loads the lane.
 def file_missing(b):
     r = Run(b); r.pg.click('[data-tl=exit]'); r.pg.wait_for_selector('#lnPick'); left = [1]

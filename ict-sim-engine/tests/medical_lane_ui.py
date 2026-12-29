@@ -1,9 +1,9 @@
 # medical_lane_ui.py — plays medical lane 1 in Evaluation through its on-screen buttons in the test build, against a mocked REST API (no real
 # account, no network). Checks: a clean run ends in a practice GO with nothing missed, what is saved and what the review page says; (trap) he is
 # treated as simple hives, gets worse and the provider takes over at 20 minutes; (harm) each dangerous choice is counted and the run goes on;
-# (early) leaving early and a phone screen; (keys) the keyboard alone is enough and never loses its place.
+# (early) leaving early and a phone screen; (left) nothing a closed lane had planned still happens; (keys) the keyboard alone is enough and never loses its place.
 # Needs the test build:  VITAL_ALL_TASKS=1 npm run build   (writes dist-test/)
-# Run from repo root:  python ict-sim-engine/tests/medical_lane_ui.py [run|trap|harm|early|keys]   (no word = all). LANE_SHOTS=<dir> also saves pictures.
+# Run from repo root:  python ict-sim-engine/tests/medical_lane_ui.py [run|trap|harm|early|left|keys]   (no word = all). LANE_SHOTS=<dir> also saves pictures.
 # The page clock runs faster than real time, and at() moves the run clock forward between steps; the rules only ever see run time.
 import os
 os.environ['LANE_KIND'] = 'medical'
@@ -90,6 +90,7 @@ with sync_playwright() as p:
         check('gloves late, low oxygen and the walk are counted', done.get('go') is False and {'ML1-6A', 'ML1-11D', 'ML1-11H-WALK'} <= set(codes), codes); check('no page errors (harm)', not r.errs, r.errs[:3]); r.ctx.close()
     r = part('keys', by_keys)
     if r: check('no page errors (keyboard)', not r.errs, r.errs[:3]); r.ctx.close()
+    if PART in ('', 'left'): left(b)
     if PART in ('', 'early'):
         r = Run(b, (390, 780)); check('phone: nothing runs off the side', not r.pg.evaluate('document.documentElement.scrollWidth>innerWidth+1')); r.shot('20-phone-start'); r.begin(); r.shot('21-phone')
         r.pg.click('[data-tl=guide]'); t = r.js('LANE.t'); r.pg.wait_for_timeout(400); check('Simulation Guide stops the clock', r.js('LANE.t') == t); r.shot('22-phone-guide'); r.pg.click('[data-tl=resume]'); r.pg.wait_for_timeout(200); check('and starts it again', r.js('LANE.t') > t)
