@@ -2,6 +2,13 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-28: Every tray item in reach on tablets (live)
+
+- Sam said to fix it. In all five sick-call tasks, screens from 701 to 1273 px wide cut off the ends of the tray, and a finger cannot scroll it, because a touch on an item picks it up. On a 1024 px tablet four of the twelve items were out of reach by finger, two at each end.
+- The tray now shows all twelve at once at those sizes: two rows, or three on an upright tablet (`template.html`). Phones held upright and wider screens look the same as before.
+- Found, not changed: on an upright tablet, the skin task's close-up of patient A leaves his feet partly behind the step panel and partly off the edge. On a phone held sideways, the step panel is too short for its content.
+- Tests: `tray_ui.py` (new; all five tasks at eight sizes, and a finger drag on a tablet). Needs the all-tasks build.
+
 ## 2026-12-28: Four small fixes: profile, lane ending, welcome tour, tray drag (live)
 
 - The last four from Sam's bug hunt. Each had a failing test before it was changed.
