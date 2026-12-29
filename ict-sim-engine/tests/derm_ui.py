@@ -9,9 +9,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS, OUT_DIR, graded
 
 # Parts, so they can run side by side: a / b = coached run of each patient, eval = Evaluation, fast = Evaluation with an
-# early referral and one with no vital signs, adtmc = the pamphlet pop-up, app = exits, phone, web server, touch = a drag the phone interrupts.
+# early referral and one with no vital signs, adtmc = the pamphlet pop-up, app = exits, phone, web server, touch = a drag the phone interrupts,
+# feet = both of patient A's feet are in view in the close-up on every screen.
 # No arguments = all of them. e.g. python derm_ui.py b eval
-PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'higher', 'fast', 'adtmc', 'app', 'touch']
+PARTS = sys.argv[1:] or ['a', 'b', 'eval', 'higher', 'fast', 'adtmc', 'app', 'touch', 'feet']
 def want(x): return x in PARTS
 fails = []
 def check(name, cond, extra=''):
@@ -445,6 +446,25 @@ with sync_playwright() as p:
         touch('touchStart', t['x'] + t['width'] / 2, t['y'] + t['height'] / 2); touch('touchMove', t['x'] - 30, t['y'] - 60); touch('touchMove', x, y); held = tp.evaluate(up); touch('touchCancel'); tp.wait_for_timeout(200)
         check('an interrupted drag goes back to the tray', held and not tp.evaluate(up), (held, tp.evaluate(up)))
         touch('touchStart', x, y); touch('touchEnd'); tp.wait_for_timeout(200); check('and the next tap on the patient does not use it', ans(tp)['gloves'] is not True); tc.close()
+    if want('feet'): # measured on his real foot surface: every point the foot and toe bones move, as drawn on the screen
+        EXTENT = """()=>{const R=__ICT.R,g=document.querySelector('#gl').getBoundingClientRect(),P=document.querySelector('#cpPanel').getBoundingClientRect(),T=document.querySelector('#cpTray').getBoundingClientRect(),out={};let n=0;
+          R.scene.traverse((o)=>{if(!o.isSkinnedMesh||!o.visible)return;const si=o.geometry.getAttribute('skinIndex'),sw=o.geometry.getAttribute('skinWeight'),pos=o.geometry.getAttribute('position'),side=o.skeleton.bones.map((b)=>/^(foot|ball)_l/.test(b.name)?'l':/^(foot|ball)_r/.test(b.name)?'r':'');
+            for(let i=0;i<pos.count;i+=3){let s='';for(let k=0;k<4;k++)if(sw.getComponent(i,k)>0.5)s=side[si.getComponent(i,k)];if(!s)continue;const v=new o.position.constructor();o.getVertexPosition(i,v);v.applyMatrix4(o.matrixWorld);const p=R.project(v),e=out[s]||=[1e9,1e9,-1e9,-1e9];n++;
+              e[0]=Math.min(e[0],p.x+g.left);e[1]=Math.min(e[1],p.y+g.top);e[2]=Math.max(e[2],p.x+g.left);e[3]=Math.max(e[3],p.y+g.top)}});
+          const phone=innerWidth<=700;return {feet:[out.l,out.r].map((e)=>e&&e.map(Math.round)),n,free:[phone?0:Math.round(P.right),0,innerWidth,Math.round(T.top)]}}"""
+        fc = b.new_context(viewport={'width': 1280, 'height': 800}, reduced_motion='reduce'); login_stub(fc); mock(fc); fp = fc.new_page(); skip_onb(fp, 'light'); set_mos(fp); fp.on('pageerror', lambda e: errs.append(str(e))); launch(fp, 'instructional', 'A')
+        for w, h in ((744, 1133), (820, 1180), (912, 1368), (1024, 1366), (1000, 1000), (1024, 768), (1180, 820), (1280, 800), (1920, 1080), (390, 844), (844, 390)):
+            fp.set_viewport_size({'width': w, 'height': h}); fp.wait_for_timeout(250); fp.evaluate("()=>__ICT.R.flyTo('site')"); fp.wait_for_timeout(150); settle(fp); r = fp.evaluate(EXTENT); x0, y0, x1, y1 = r['free']
+            check(f'{w}x{h}: both feet are in view, with room at the panel, the tray and the edges', all(e and e[0] >= x0 + 14 and e[1] >= y0 + 14 and e[2] <= x1 - 14 and e[3] <= y1 - 14 for e in r['feet']), r)
+            if os.environ.get('FEET_SHOTS'): fp.screenshot(path=os.path.join(os.environ['FEET_SHOTS'], f'feet-{w}x{h}.png'))
+        # and the real step at one of those sizes: gloves on, boots and socks off, then a tap on the area counts as looking
+        fp.set_viewport_size({'width': 820, 'height': 1180}); fp.click('#cpPanel [data-cp="exit"]'); fp.click('#cpPanel [data-cp="leave"]'); fp.wait_for_selector('#case', state='hidden'); launch(fp, 'evaluation', 'A'); fp.click('#cpTray [data-tool="gloves"]'); act(fp, 'examine')
+        for x in run_(fp)['c']['expose']: fp.click(f'#cpPanel [data-kind="remove"][data-v="{x}"]')
+        settle(fp); r = fp.evaluate(EXTENT); x0, y0, x1, y1 = r['free']
+        if os.environ.get('FEET_SHOTS'): fp.screenshot(path=os.path.join(os.environ['FEET_SHOTS'], 'exam-820x1180.png'))
+        fp.mouse.click(*fp.evaluate('()=>__ICT.casePlayer.scene.screenOf("site")')); settle(fp)
+        check('820x1180: in the exam both bare feet are in view, and a tap on the area looks at it', all(e and e[0] >= x0 + 14 and e[2] <= x1 - 14 and e[3] <= y1 - 14 for e in r['feet']) and ans(fp)['looked'] is True, (r, ans(fp).get('looked')))
+        fc.close()
     check('no page errors', not errs, '; '.join(errs))
     b.close()
 
