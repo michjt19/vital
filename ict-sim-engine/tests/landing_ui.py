@@ -55,7 +55,7 @@ with sync_playwright() as p:
         point(pg, f'.vp-how li:nth-child({n + 1}) h2'); check(f'pointing at the words "{name}" brings its screen forward', pg.evaluate(FRONT) == n, pg.evaluate(FRONT)); got = pg.evaluate(STACK); check(f'{name}: its screen is flat and whole, and the two behind still show', got == [True] * 6, got)
     box = pg.locator('.vp-how li:nth-child(2) .vp-scr').bounding_box(); x, y = box['x'] + box['width'] * .7, box['y'] + box['height'] * .4; pg.mouse.move(x - 8, y); pg.mouse.move(x, y, steps=3); pg.wait_for_timeout(1250); check('pointing at a screen behind brings it forward', pg.evaluate(FRONT) == 1, pg.evaluate(FRONT)); pg.wait_for_timeout(800); check('and it stays there under a resting mouse', pg.evaluate(FRONT) == 1)
     pg.click('.vp-how li:nth-child(3) h2'); check('a click does it at once', pg.evaluate(FRONT) == 2); pg.mouse.move(5, 5)
-    pg.focus('#v-landing .vp-who a'); got = []
+    pg.focus('#authToRegister'); got = []
     for _ in range(3): pg.keyboard.press('Tab'); got.append([pg.evaluate(FRONT), pg.evaluate("()=>document.activeElement.classList.contains('vp-scr')"), pg.evaluate(FOCUSED)['ring']])
     check('Tab goes through the three screens in order, each comes forward with a visible ring', got == [[0, True, True], [1, True, True], [2, True, True]], got); pg.evaluate('()=>document.activeElement.blur()')
     b_calm = p.chromium.launch(args=ARGS); calm = b_calm.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce'); calm.route('**/*supabase*/**', lambda r: r.abort()); calm.goto(URL); calm.wait_for_selector('#v-landing:not([hidden])'); seen = set()
@@ -65,18 +65,19 @@ with sync_playwright() as p:
 
     # what a screen reader is given
     tree = pg.locator('#v-landing').aria_snapshot()
-    for part in ('- banner', '- main', 'navigation "Footer"', 'heading "A new approach to ICT training"', 'heading "Learn it"', 'heading "Test yourself"', 'heading "Fix what you missed"', 'img "VITAL Simulation Platform"', 'button "Sign in"', 'button "Request access"', 'link "Sign in"', 'link "Privacy"', 'link "Accessibility"', '- contentinfo'):
+    for part in ('- banner', '- main', 'navigation "Footer"', 'heading "A new approach to ICT training"', 'heading "Learn it"', 'heading "Test yourself"', 'heading "Fix what you missed"', 'img "VITAL Simulation Platform"', 'button "Sign in"', 'button "Request access"', 'link "Privacy"', 'link "Accessibility"', '- contentinfo'):
         check(f'screen reader finds: {part.strip("- ")}', part in tree, tree[:400])
+    check('one Sign in on the landing page, in the top bar (Sam, 29 Dec 2026)', pg.evaluate("()=>[...document.querySelectorAll('#v-landing a,#v-landing button')].filter(e=>e.textContent.trim()==='Sign in').map(e=>e.id)") == ['authToLogin'])
     check('landing: one main heading, no skipped levels', levels_ok(pg.evaluate(LEVELS, '#v-landing')), pg.evaluate(LEVELS, '#v-landing'))
 
     # keyboard: everything in reading order, always with a visible ring
     pg.goto('about:blank'); pg.goto(URL); pg.wait_for_selector('#v-landing:not([hidden])', timeout=30000); pg.wait_for_timeout(400) # from the top of a fresh page
-    order = []; WANT = ['Sign in', 'Request access', 'Sign in', 'Privacy', 'Accessibility']
+    order = []; WANT = ['Sign in', 'Request access', 'Privacy', 'Accessibility']
     for _ in range(10):
         pg.keyboard.press('Tab'); f = pg.evaluate(FOCUSED)
         if f['name'] in WANT: order.append(f)
         if len(order) == len(WANT): break
-    check('Tab goes top bar, Request access, Sign in, past the screens, then the footer links', [f['name'] for f in order] == WANT, order)
+    check('Tab goes top bar, Request access, past the screens, then the footer links', [f['name'] for f in order] == WANT, order)
     check('each shows where the keyboard is', all(f['ring'] for f in order), order)
     pg.focus('#authToRegister'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     check('Enter on Request access opens the sign-up form', visible(pg, '#v-register'))
@@ -96,7 +97,6 @@ with sync_playwright() as p:
     check('Accessibility opens the page at that section', visible(pg, '#v-info') and pg.evaluate('document.activeElement.id') == 'infoAccessTitle')
     pg.go_back(); pg.wait_for_timeout(200); check('browser Back returns to the landing page', visible(pg, '#v-landing'))
     pg.click('#authToLogin'); pg.wait_for_timeout(200); check('Sign in in the top bar opens sign-in', visible(pg, '#v-login'))
-    pg.go_back(); pg.wait_for_selector('#v-landing:not([hidden])'); pg.click('#v-landing .vp-who a'); pg.wait_for_timeout(200); check('Sign in beside Request access opens sign-in', visible(pg, '#v-login'))
     pg.evaluate("location.hash='#catalog'"); pg.wait_for_timeout(300); check('signed out, app pages still lead to the landing page', visible(pg, '#v-landing'))
 
     # a link straight to the page works on a first visit
@@ -133,7 +133,7 @@ with sync_playwright() as p:
                 check(f'{w}px: Sign in, Privacy and Accessibility can all be reached', pg.is_visible('#authToLogin') and pg.is_visible('.vp-foot a[href="#privacy"]') and pg.is_visible('.vp-foot a[href="#accessibility"]'))
                 small = pg.evaluate("()=>[...document.querySelectorAll('#v-landing button,.vp-foot a')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<24).map(e=>e.textContent)")
                 check(f'{w}px: buttons and footer links are big enough to tap', not small, small)
-                if w < 700: check(f'{w}px: headline and buttons come before the picture', pg.evaluate("()=>document.querySelector('.vp-who').getBoundingClientRect().bottom<=document.querySelector('#v-landing .vp-how').getBoundingClientRect().top"))
+                if w < 700: check(f'{w}px: headline and button come before the picture', pg.evaluate("()=>document.querySelector('#authToRegister').getBoundingClientRect().bottom<=document.querySelector('#v-landing .vp-how').getBoundingClientRect().top"))
     check('no page errors', not errs, '; '.join(errs))
     b.close()
 
