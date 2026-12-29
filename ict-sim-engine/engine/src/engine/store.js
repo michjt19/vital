@@ -32,32 +32,54 @@ export const sendable = (e) => wellFormed(e) && e.ts >= SERVER_MIN_TS && typeof 
 // opts.cycleDays(id): sustainment cycle in days for a package id, or null (Additional skills). main.js supplies it from the
 // registry + ICTL SL1 data (progress.js sustainDaysFor); without it no task has a cycle.
 export function createStore(bus, { cycleDays = () => null } = {}) {
-  let mem = { schema: SCHEMA, learner: null, events: [] }, persistent = true;
+  // Device-local learner id (VITAL-31): from the CSPRNG, not Math.random. Existing ids are kept (stable IDs). It also tells one record
+  // from the next: a wiped or freshly started record gets a new one, so refresh() never mixes two soldiers' records.
+  const newLearner = () => ({ id: 'L-' + newUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), name: '', unit: '', rank: '' });
+  let mem = { schema: SCHEMA, learner: newLearner(), events: [] }, persistent = true;
   let recovered = null; // never silently discard an unreadable or other-version record: keep a copy aside and say so
-  try { const raw = localStorage.getItem(KEY); if (raw) { let d = null; try { d = JSON.parse(raw); } catch { /* corrupt */ }
-      if (d && d.schema === SCHEMA && Array.isArray(d.events)) mem = d;
-      else { const bak = KEY + '.unreadable.' + Date.now(); localStorage.setItem(bak, raw); recovered = bak; } } } catch { persistent = false; }
-  // Device-local learner id (VITAL-31): from the CSPRNG, not Math.random. Existing ids are kept (stable IDs).
-  if (!mem.learner) mem.learner = { id: 'L-' + newUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), name: '', unit: '', rank: '' };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { persistent = false; } };
+  let raw = null;       // the stored text as this tab last read it, also right after a save: storage that keeps nothing is not a wipe by another tab
+  const save = () => { try { const text = JSON.stringify(mem); localStorage.setItem(KEY, text); raw = localStorage.getItem(KEY); if (raw !== text) persistent = false; } catch { persistent = false; } };
   // Read view (D4 id migration): the stored log (`events`, what syncs and backs up) is never rewritten; projections read
   // `view`, the same events with pre-D4 package ids mapped to current ones (aliases.js). Rebuilt after any change.
   let rev = 0, viewRev = -1, viewCache = [];
   const touch = () => { rev++; };
   const view = () => { if (viewRev !== rev) { viewCache = canonEvents(mem.events); viewRev = rev; } return viewCache; };
+  const ident = (e) => e.uuid ?? legacyUuid(e);
+  const inOrder = (list) => list.sort((x, y) => x.ts - y.ts).map((e, i) => ({ ...e, id: i + 1 }));
+
+  // VITAL can be open in several tabs, all sharing one stored record. Every change starts here, so a tab never saves over what another
+  // tab did: the same record (same learner id) is joined, so nobody's events are lost; a record that was wiped (sign-out) or belongs to
+  // someone else replaces this tab's copy completely.
+  function refresh() {
+    let now, d = null; try { now = localStorage.getItem(KEY); } catch { persistent = false; return; }
+    if (now === raw) return;
+    raw = now;
+    if (now) {
+      try { d = JSON.parse(now); } catch { /* corrupt */ }
+      if (!d || d.schema !== SCHEMA || !Array.isArray(d.events)) { // set a copy aside and carry on with what this tab has
+        try { const bak = KEY + '.unreadable.' + Date.now(); localStorage.setItem(bak, now); recovered = bak; } catch { persistent = false; } return;
+      }
+    }
+    const have = new Set((d?.events || []).map(ident)), mine = d?.learner?.id === mem.learner.id ? mem.events.filter((e) => !have.has(ident(e))) : [];
+    mem = d || { schema: SCHEMA, learner: null, events: [] }; mem.learner ||= newLearner(); touch();
+    if (mine.length) { mem.events = inOrder([...mem.events, ...mine]); save(); } // two tabs saved at the same moment: put the lost ones back
+    bus.emit('store:reset');
+  }
+  refresh();
 
   function append(type, data = {}) {
+    refresh();
     const ev = { id: mem.events.length + 1, ts: Date.now(), type, ...data, uuid: newUuid() };
     mem.events.push(ev); touch(); save(); bus.emit('store:append', ev); return ev;
   }
 
-  const ident = (e) => e.uuid ?? legacyUuid(e);
-  function ensureUuids() { let n = 0; for (const e of mem.events) if (!e.uuid) { e.uuid = legacyUuid(e); n++; } if (n) { touch(); save(); } return n; }
+  function ensureUuids() { refresh(); let n = 0; for (const e of mem.events) if (!e.uuid) { e.uuid = legacyUuid(e); n++; } if (n) { touch(); save(); } return n; }
   // Add events not already present (by uuid, or legacy key for uuid-less); chronological order, ids renumbered.
   function mergeEvents(incoming) {
+    refresh();
     const have = new Set(mem.events.map(ident));
     const add = (incoming || []).filter((e) => e && typeof e.ts === 'number' && typeof e.type === 'string' && !have.has(ident(e)) && have.add(ident(e)));
-    mem.events = [...mem.events, ...add].sort((x, y) => x.ts - y.ts).map((e, i) => ({ ...e, id: i + 1 }));
+    mem.events = inOrder([...mem.events, ...add]);
     touch(); save(); bus.emit('store:reset'); return add.length;
   }
 
@@ -113,10 +135,11 @@ export function createStore(bus, { cycleDays = () => null } = {}) {
   }
 
   return {
-    append, ensureUuids, mergeEvents, progress, kpis, activity, toXapi,
-    get learner() { return mem.learner; }, setLearner(l) { mem.learner = { ...mem.learner, ...l }; save(); bus.emit('store:learner', mem.learner); },
+    append, refresh, ensureUuids, mergeEvents, progress, kpis, activity, toXapi,
+    get learner() { return mem.learner; }, setLearner(l) { refresh(); mem.learner = { ...mem.learner, ...l }; save(); bus.emit('store:learner', mem.learner); },
     get events() { return mem.events; }, get view() { return view(); }, get persistent() { return persistent; },
-    reset() { mem.events = []; touch(); save(); bus.emit('store:reset'); },
+    // Start fresh for another account: a new record, so a new learner id (its name, unit and rank are cleared by the caller).
+    reset() { refresh(); mem.learner = { ...mem.learner, id: newLearner().id }; mem.events = []; touch(); save(); bus.emit('store:reset'); },
     get recovered() { return recovered; },
   };
 }
