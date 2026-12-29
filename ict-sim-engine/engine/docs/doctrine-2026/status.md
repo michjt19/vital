@@ -2,6 +2,14 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-29: Landing page, three screens in depth and new wording (live)
+
+- Sam picked "Screens in depth" from five whole pages. The picture beside the headline and the three cropped step pictures are gone. In their place are three whole computer screens at an angle, one in front, with the steps' words in columns under them.
+- Pointing at a screen or its words brings it forward; so does a click or the Tab key. When first seen, the first screen comes forward once by itself. With reduced motion nothing moves by itself. On a phone each screen sits under its own words.
+- Each screen is a different task and patient: dental (the coach corrects a mistake), gynecology (the Evaluation action list) and skin (results with one measure missed). `tests/landing_pictures.py` retakes them. `run.webp` was removed.
+- Wording at the top: "A new approach to ICT training." Sam wants to highlight the new approach, short and professional, and would like VITAL to cover every healthcare MOS and AOC one day, so only the line under the headline names 68W. Approved by Sam, 2026-12-29.
+- Tests: `landing_ui.py` checks each way of bringing a screen forward, that the two behind still show, and that the words stay clear of the screens, from 1440 down to 320 px.
+
 ## 2026-12-28: Sign-in server down, the algorithm button, reminder emails (live)
 
 - Sam said to go on fixing. These are three of the known faults left after the second pass below. Each had a failing test first.
