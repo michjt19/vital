@@ -127,7 +127,7 @@ export function createCasePlayer({ R, store, bus }) {
     const mode = opts.mode === 'evaluation' ? 'evaluation' : opts.mode === 'missed' && plan() ? 'missed' : 'instructional';
     if (pkg.BODY) getPatient(mode); else enter(mode);
   }
-  function enter(mode) { $('#gl').hidden = false; R.setActive(true); newRoom(); if (mode === 'missed') welcomeMissed(plan()); else welcome(mode); } // unhide and size the canvas before framing
+  function enter(mode) { $('#gl').hidden = false; R.setActive(true); R.setStill(() => !scene?.moving); newRoom(); if (mode === 'missed') welcomeMissed(plan()); else welcome(mode); } // unhide and size the canvas before framing
 
   // A task with its own 3D patient (pkg.BODY) fetches the model first. Nothing starts, and no other patient is shown, until it is here.
   function getPatient(mode) {
@@ -175,7 +175,7 @@ export function createCasePlayer({ R, store, bus }) {
     if (!pkg) return;
     if (run && !run.done && !silent) store.append('run.abandoned', { ict: pkg.id, mode: run.mode, time: elapsed(), step: `P${stage() + 1}` });
     closeGuide(); algo.reset(); algoBtn.hidden = true; scene?.dispose(); scene = null; shown = null; pkg = null; run = null; body = null; loading = null; drag = null; held = null; wrap.hidden = true; ghost.hidden = true; tray.hidden = true; panel.classList.remove('wide', 'more', 'cols', 'res');
-    R.setActive(false); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
+    R.setActive(false); R.setStill(null); document.body.classList.remove('in-ict', 'in-case'); $('#gl').hidden = true;
   }
   const elapsed = () => Math.round((performance.now() - run.t0 - guideClock.total * 1000) / 100) / 10; // guide time is not counted
 

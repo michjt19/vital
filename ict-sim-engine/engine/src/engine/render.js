@@ -48,6 +48,13 @@ export function createRenderer(canvas) {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.15; controls.maxDistance = 2.8; controls.maxPolarAngle = Math.PI * 0.48;
 
+  // Drawing rests while nothing changes. A scene where nothing moves by itself says so (setStill: sick call); it is then drawn in full only for AWAKE_MS after
+  // a touch, a key or a move of the view, and otherwise every REST_MS, which picks up whatever arrives by itself, like the patient's skin once it has loaded.
+  const AWAKE_MS = 2000, REST_MS = 250; let still = null, woke = 0, drawn = 0;
+  const wake = () => { woke = performance.now(); };
+  ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'click', 'keydown', 'input'].forEach((type) => window.addEventListener(type, wake, { capture: true, passive: true }));
+  controls.addEventListener('change', wake);
+
   let presets = {}, tween = null, shiftPx = 0;
   function flyTo(name, S, instant) {
     const p = presets[name] || presets.full; if (!p) return;
@@ -57,7 +64,7 @@ export function createRenderer(canvas) {
     if (instant) { camera.position.copy(pos); controls.target.copy(tgt); tween = null; camera.lookAt(tgt); return; }
     tween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: tgt };
   }
-  function resize() { const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; if (shiftPx) camera.setViewOffset(w, h, 0, shiftPx, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+  function resize() { wake(); const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; if (shiftPx) camera.setViewOffset(w, h, 0, shiftPx, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const project = (v) => { const p = (v.isVector3 ? v : V(v)).clone().project(camera); return { x: (p.x + 1) / 2 * canvas.clientWidth, y: (1 - p.y) / 2 * canvas.clientHeight, behind: p.z > 1 }; };
   const toLocal = (sx, sy) => { const r = canvas.getBoundingClientRect(); return [sx - r.left, sy - r.top]; };
@@ -103,16 +110,17 @@ export function createRenderer(canvas) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!active) return;
     acc += dt; while (acc >= FIXED) { acc -= FIXED; if (onFixed) onFixed(FIXED); }
-    if (tween) { tween.t = Math.min(1, tween.t + dt / 0.9); const e = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - (-2 * tween.t + 2) ** 3 / 2; camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e); camera.lookAt(controls.target); if (tween.t >= 1) tween = null; }
+    if (tween) { wake(); tween.t = Math.min(1, tween.t + dt / 0.9); const e = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - (-2 * tween.t + 2) ** 3 / 2; camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e); camera.lookAt(controls.target); if (tween.t >= 1) tween = null; }
     else controls.update();
     if (onFrame) onFrame(dt);
+    if (now - woke > AWAKE_MS && now - drawn < REST_MS && still?.()) return; drawn = now;
     const tg = controls.target; key.position.set(tg.x - 0.6, tg.y + 1.7, tg.z + 1.0); key.target.position.copy(tg);
     renderer.render(scene, camera);
   }
   window.addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
   return {
     THREE, renderer, scene, camera, controls, canvas, flyTo, resize, project, toLocal, screenDist, raycast, planeHit, camDir,
-    setPresets(p) { presets = p || {}; }, setFixed(fn) { onFixed = fn; }, setFrame(fn) { onFrame = fn; },
+    setPresets(p) { presets = p || {}; }, setFixed(fn) { onFixed = fn; }, setFrame(fn) { onFrame = fn; }, setStill(fn) { still = fn; wake(); },
     setActive(v) { active = v; if (v) { last = performance.now(); acc = 0; resize(); } },
     setViewShift(px) { px = Math.round(px); if (px !== shiftPx) { shiftPx = px; resize(); } },
     get tweening() { return !!tween; },
