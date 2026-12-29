@@ -2,6 +2,12 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-29: Landing page, one Sign in (live)
+
+- The landing page had two ways to sign in, close together. "Already approved? Sign in" beside Request access is gone; the Sign in button in the top bar stays, the same as on the other signed-out pages. Sam asked about the two and left the choice to Claude, 2026-12-29.
+- Request access now stands alone, in line with the right edge of Sign in. The line under the headline breaks between its two sentences on a computer screen. The words themselves did not change.
+- `landing_ui.py` checks that the page has one Sign in, in the top bar.
+
 ## 2026-12-29: Landing page, three screens in depth and new wording (live)
 
 - Sam picked "Screens in depth" from five whole pages. The picture beside the headline and the three cropped step pictures are gone. In their place are three whole computer screens at an angle, one in front, with the steps' words in columns under them.
