@@ -2,6 +2,12 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-29: Landing page, Request access beside the text (live)
+
+- Alone at the far right, Request access was too far from the text under the headline. Sam asked for the text to reach further right or the button to stand right beside it, 2026-12-29. The button moved: one long line would wrap again in a narrower window or with larger text.
+- Each of the two sentences keeps its own line on a computer or tablet. On a tablet the button stays under the text, and on a phone nothing changed.
+- `landing_ui.py` checks the space between the text and the button.
+
 ## 2026-12-29: Landing page, one Sign in (live)
 
 - The landing page had two ways to sign in, close together. "Already approved? Sign in" beside Request access is gone; the Sign in button in the top bar stays, the same as on the other signed-out pages. Sam asked about the two and left the choice to Claude, 2026-12-29.
