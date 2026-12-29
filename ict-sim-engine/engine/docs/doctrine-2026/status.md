@@ -2,6 +2,13 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-29: Landing page on a phone, the words fill the column (live)
+
+- Sam asked whether the headline, the text under it and the Privacy and Accessibility links should be centered on a phone, and left the choice to Claude, 2026-12-29. Both ways were tried. They stay on the left: the logo, steps and notice all start on that edge, and the text under the headline is three lines long.
+- What looked off was an empty strip on the right. The headline is larger on a phone (about 42 px instead of 35 on a 375 px screen), and the text under it uses the full width instead of breaking early. From about 480 px wide each of its two sentences has its own line.
+- Privacy and Accessibility are 44 px tall to tap on every signed-out page (was 41).
+- Tablet and computer sizes did not change. `landing_ui.py` checks the shared left edge, the filled column and the tap height at 390 and 320 px with large text.
+
 ## 2026-12-29: Landing page, the three screens answer at once (live)
 
 - Sam noticed a lag when pointing at the three screens. It was the code: every small mouse movement restarted the wait, so nothing happened until the mouse stood still. Sam said to fix it, 2026-12-29.

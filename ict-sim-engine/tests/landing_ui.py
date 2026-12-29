@@ -24,6 +24,7 @@ def one_block(g): return 24 <= g[0] <= 80 and abs(g[1]) <= 2 and abs(g[2]) <= 2 
 FRONT = "()=>+document.querySelector('.vp-how').dataset.on"
 STACK = "()=>{const s=[...document.querySelectorAll('.vp-scr')],n=+document.querySelector('.vp-how').dataset.on,r=s.map(e=>e.getBoundingClientRect()),f=r[n];if(!s.every(e=>getComputedStyle(e).position==='absolute'))return 'not stacked';const seen=i=>{let c=0;for(let k=1;k<40;k++){const x=r[i].left+r[i].width*k/40;if(s[i].contains(document.elementFromPoint(x,r[i].top+r[i].height*.4)))c++}return c/39};return [Math.abs(f.width/f.height-1.6)<.02,f.left>=16,f.right<=innerWidth-16,seen(n)===1,...[0,1,2].filter(i=>i!==n).map(i=>seen(i)>.12)]}"
 CLEAR = "()=>{const wide=getComputedStyle(document.querySelector('.vp-scr')).position==='absolute',low=Math.max(...[...document.querySelectorAll('.vp-scr')].map(e=>e.getBoundingClientRect().bottom));return [...document.querySelectorAll('.vp-how li')].every(e=>{const h=e.querySelector('h2').getBoundingClientRect(),p=e.querySelector('p').getBoundingClientRect(),s=e.querySelector('.vp-scr').getBoundingClientRect();return wide?low+16<=h.top:p.bottom+12<=s.top})}"
+EDGE = "()=>{const t=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},v=document.querySelector('#v-landing'),q=s=>[...v.querySelectorAll(s)],col=q('.vp-act')[0].getBoundingClientRect();return {left:[...q('h1,.vp-lead,.vp-how h2,.vp-how p,.vp-note,.vp-foot p,.vp-foot nav').map(e=>t(e).left),col.left].map(Math.round),fill:q('h1,.vp-lead').map(e=>+(t(e).width/col.width).toFixed(2)),tap:Math.min(...q('.vp-foot a').map(e=>e.getBoundingClientRect().height))}}"
 def point(pg, sel): # the mouse arrives and moves a little, as a hand does
     b = pg.locator(sel).bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2; pg.mouse.move(x - 8, y); pg.mouse.move(x, y, steps=3); pg.wait_for_timeout(1250)
 
@@ -148,6 +149,10 @@ with sync_playwright() as p:
                 check(f'{w}px: Sign in, Privacy and Accessibility can all be reached', pg.is_visible('#authToLogin') and pg.is_visible('.vp-foot a[href="#privacy"]') and pg.is_visible('.vp-foot a[href="#accessibility"]'))
                 small = pg.evaluate("()=>[...document.querySelectorAll('#v-landing button,.vp-foot a')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<24).map(e=>e.textContent)")
                 check(f'{w}px: buttons and footer links are big enough to tap', not small, small)
+                if w < 700: # one left edge down the whole phone page, and the words fill the column instead of leaving a strip on the right (Sam, 29 Dec 2026)
+                    got = pg.evaluate(EDGE); check(f'{w}px: headline, text, button, steps and footer share one left edge', max(got['left']) - min(got['left']) <= 2, got)
+                    check(f'{w}px: the headline and the text under it fill the column', min(got['fill']) >= .84, got)
+                    check(f'{w}px: Privacy and Accessibility are 44px tall for a thumb', got['tap'] >= 44, got)
                 if w < 700: check(f'{w}px: headline and button come before the picture', pg.evaluate("()=>document.querySelector('#authToRegister').getBoundingClientRect().bottom<=document.querySelector('#v-landing .vp-how').getBoundingClientRect().top"))
     check('no page errors', not errs, '; '.join(errs))
     b.close()

@@ -390,14 +390,15 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 @container (max-width:899px){.vp-deck{--card:(100cqi - 64px)*.64;--k:.54}.vp .vp-how{gap:22px}}
 @container (max-width:719px){
   .vp .vp-in{padding-inline:20px}.vp-bar{min-height:64px}.vp-wm{width:112px}
-  #v-landing .vp-hero>.vp-in{padding-block:22px 30px}#v-landing h1{font-size:min(9.4cqi,2.6em);line-height:1.06;white-space:normal;text-wrap:balance}#v-landing .vp-say{margin-top:14px}#v-landing .vp-lead{font-size:1.1em}#v-landing .vp-lead br{display:none}#v-landing .vp-act{width:100%;padding:0 18px}
+  #v-landing .vp-hero>.vp-in{padding-block:22px 30px}#v-landing h1{font-size:min(11.2cqi,3em);line-height:1.06;white-space:normal;text-wrap:balance}#v-landing .vp-say{margin-top:14px}#v-landing .vp-lead{font-size:1.1em;text-wrap:pretty}#v-landing .vp-act{width:100%;padding:0 18px}
   .vp .vp-pt{position:static;display:block;height:auto;margin:16px auto 0}
   .vp-deck{background:none}.vp .vp-how{grid-template-columns:minmax(0,1fr);gap:40px;padding-top:32px}.vp .vp-how li{padding:0;border:0}.vp .vp-how .vp-scr{position:static;display:block;width:100%;margin:16px 0 0;transform:none;box-shadow:0 0 0 1px rgba(38,56,47,.18),0 14px 28px -12px rgba(28,43,36,.36)}
-  .vp-foot{display:block}.vp-foot nav{margin-top:8px}.vp-foot nav a{padding:10px 0}
+  .vp-foot{display:block}.vp-foot nav{margin-top:8px}.vp-foot nav a{display:flex;align-items:center;min-height:44px}
   #v-about .vp-hero{display:block;padding:26px 22px 0}#v-about .vp-t{width:auto}#v-about h1,.vp-info h1{font-size:2.2em}#v-about .vp-pt{width:min(270px,100%)}
   .vp-cols,.vp-cols dl{grid-template-columns:1fr}.vp-cols dl{gap:12px}.vp-cols>section{padding:24px 22px}.vp-cols>section+section{border-left:0;border-top:1px solid var(--border)}
   .vp-facts dl{columns:1}.vp-panel>.vp-facts{padding:24px 22px 8px}.vp .vp-cred{padding:0 4px}
 }
+@container (max-width:32em){#v-landing .vp-lead br{display:none}} /* too narrow to give each sentence its own line */
 @container (max-width:339px){.vp-wm{width:92px}}
 @media(max-width:640px){
   .auth-main{padding:26px 20px 40px;align-items:start}.auth-box h1{margin-bottom:16px}.auth-lead{margin-top:-6px}
