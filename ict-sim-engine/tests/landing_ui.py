@@ -59,6 +59,14 @@ with sync_playwright() as p:
     for n, name in ((1, 'Test yourself'), (2, 'Fix what you missed'), (0, 'Learn it')):
         point(pg, f'.vp-how li:nth-child({n + 1}) h2'); check(f'pointing at the words "{name}" brings its screen forward', pg.evaluate(FRONT) == n, pg.evaluate(FRONT)); got = pg.evaluate(STACK); check(f'{name}: its screen is flat and whole, and the two behind still show', got == [True] * 6, got)
     box = pg.locator('.vp-how li:nth-child(2) .vp-scr').bounding_box(); x, y = box['x'] + box['width'] * .7, box['y'] + box['height'] * .4; pg.mouse.move(x - 8, y); pg.mouse.move(x, y, steps=3); pg.wait_for_timeout(1250); check('pointing at a screen behind brings it forward', pg.evaluate(FRONT) == 1, pg.evaluate(FRONT)); pg.wait_for_timeout(800); check('and it stays there under a resting mouse', pg.evaluate(FRONT) == 1)
+    # a hand is never quite still: the screen must not wait for the mouse to stop, and a tremor must not bring a second one forward (Sam, 29 Dec 2026)
+    pg.evaluate("()=>{const b=document.querySelector('.vp-how');window.__on=[];new MutationObserver(()=>__on.push([performance.now(),b.dataset.on])).observe(b,{attributes:true});b.children[1].addEventListener('pointerenter',()=>{window.__in=performance.now()})}")
+    pg.click('.vp-how li:nth-child(1) h2'); pg.wait_for_timeout(1100); box = pg.locator('.vp-how li:nth-child(2) h2').bounding_box(); pg.evaluate('()=>{__on.length=0}')
+    for i in range(50): pg.mouse.move(box['x'] + 4 + i * 4, box['y'] + 10); pg.wait_for_timeout(12)
+    got = pg.evaluate('()=>__on.map(e=>[Math.round(e[0]-__in),e[1]])'); check('a screen comes forward while the mouse is still moving', len(got) == 1 and got[0][1] == '1' and got[0][0] < 250, got)
+    pg.mouse.move(5, 5); pg.click('.vp-how li:nth-child(1) h2'); pg.mouse.move(5, 5); pg.wait_for_timeout(1100); box = pg.locator('.vp-how li:nth-child(2) .vp-scr').bounding_box(); pg.evaluate('()=>{__on.length=0}')
+    for i in range(8): pg.mouse.move(box['x'] + box['width'] - 14 + i % 2 * 3, box['y'] + box['height'] * .5); pg.wait_for_timeout(150)
+    got = pg.evaluate('()=>__on.map(e=>e[1])'); check('a hand resting near the edge of a screen brings forward that one only', got == ['1'], got)
     pg.click('.vp-how li:nth-child(3) h2'); check('a click does it at once', pg.evaluate(FRONT) == 2); pg.mouse.move(5, 5)
     pg.focus('#authToRegister'); got = []
     for _ in range(3): pg.keyboard.press('Tab'); got.append([pg.evaluate(FRONT), pg.evaluate("()=>document.activeElement.classList.contains('vp-scr')"), pg.evaluate(FOCUSED)['ring']])
