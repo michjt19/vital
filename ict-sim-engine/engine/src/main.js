@@ -1083,6 +1083,22 @@ function hidePasswords() { document.querySelectorAll('[data-show]').forEach((b) 
 document.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => showPassword(b, b.textContent === 'Show')));
 window.addEventListener('hashchange', hidePasswords);
 
+// Landing page: three screens, one in front. Pointing at a screen or its words brings it forward; so does a click or the Tab key.
+// The first time they are seen, the middle one is in front and the first comes forward, once. Never with reduced motion.
+const stepBox = $('#v-landing .vp-how'), steps = [...stepBox.children]; let stepWait = 0;
+const showStep = (n) => { clearTimeout(stepWait); stepBox.dataset.on = n; };
+steps.forEach((li, i) => {
+  li.addEventListener('click', () => showStep(i)); li.addEventListener('focusin', () => showStep(i)); li.addEventListener('pointerleave', () => clearTimeout(stepWait));
+  li.addEventListener('pointermove', (e) => { // the mouse moving over it, not a screen sliding under a resting mouse
+    if (e.pointerType !== 'mouse' || !(e.movementX || e.movementY)) return;
+    clearTimeout(stepWait); if (stepBox.dataset.on !== String(i)) stepWait = setTimeout(showStep, 110, i);
+  });
+});
+if (!laneDeps.reduced()) {
+  showStep(1);
+  new IntersectionObserver((seen, watch) => { if (seen.some((x) => x.isIntersecting)) { watch.disconnect(); stepWait = setTimeout(showStep, 700, 0); } }).observe(stepBox);
+}
+
 $('#authToLogin').addEventListener('click', () => { location.hash = '#login'; });
 $('#authToRegister').addEventListener('click', () => { location.hash = '#register'; });
 $('#loginToRegister').addEventListener('click', () => { location.hash = '#register'; });
