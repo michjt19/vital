@@ -17,7 +17,7 @@ export function createSync({ store, api, storage = localStorage, setTimer = setT
   // An in-flight call is stale once the user changed, the binding moved (here or in another tab), or rebind() replaced the state: it must write nothing.
   const stale = (uid, g) => user !== uid || st.userId !== uid || gen !== g || handedOver();
 
-  const write = () => { try { storage.setItem(SYNC_KEY, JSON.stringify(st)); onDisk = true; } catch { /* storage full or blocked: in-memory state still correct */ } };
+  const write = () => { try { const text = JSON.stringify(st); storage.setItem(SYNC_KEY, text); onDisk = storage.getItem(SYNC_KEY) === text; } catch { /* storage full or blocked: in-memory state still correct */ } };
   // What other tabs have sent for this account counts as sent here too.
   const join = () => { const d = stored(); if (d && d.userId === st.userId) st.pushed = [...new Set([...d.pushed, ...st.pushed])]; };
   const save = () => { join(); write(); };

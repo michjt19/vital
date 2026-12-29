@@ -2,8 +2,8 @@
 // sign-out may never put the last soldier's records back on the device or into the next soldier's account. Run from repo root.
 import assert from 'node:assert/strict';
 
-const ls = new Map(); let full = false;
-globalThis.localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { if (full) throw new Error('QuotaExceededError'); ls.set(k, String(v)); }, removeItem: (k) => { ls.delete(k); } };
+const ls = new Map(); let full = false, keeps = true; // full: a save fails. keeps = false: a save seems to work but nothing is stored
+globalThis.localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { if (full) throw new Error('QuotaExceededError'); if (keeps) ls.set(k, String(v)); }, removeItem: (k) => { ls.delete(k); } };
 const { createStore } = await import('../engine/src/engine/store.js');
 const { createBus } = await import('../engine/src/engine/util.js');
 const { createSync, SYNC_KEY } = await import('../engine/src/sync.js');
@@ -70,6 +70,9 @@ test('full storage: the tab keeps its own records', () => {
   try { run(a, 'second'); run(a, 'third'); assert.deepEqual(notes(a.events), ['first', 'second', 'third']); assert.equal(a.persistent, false); } finally { full = false; }
   run(a, 'fourth'); assert.deepEqual(notes(saved().events), ['first', 'fourth', 'second', 'third']);
 });
+test('storage that keeps nothing: the tab keeps its own records', () => {
+  keeps = false; try { const a = tab(); a.setLearner({ name: 'Soldier One' }); run(a, 'first'); run(a, 'second'); assert.deepEqual(notes(a.events), ['first', 'second']); assert.equal(a.learner.name, 'Soldier One'); assert.equal(a.persistent, false); } finally { keeps = true; }
+});
 test('a record that becomes unreadable is set aside and this tab\'s copy is kept', () => {
   const a = tab(); run(a, 'first'); ls.set(EVENTS_KEY, '{nope'); run(a, 'second');
   assert.deepEqual(notes(saved().events), ['first', 'second']); assert.ok(a.recovered); assert.equal(ls.get(a.recovered), '{nope');
@@ -102,6 +105,10 @@ for (const [what, then] of [['signed out', () => signOut()], ['handed to another
 }
 test('full storage does not stop sync', async () => {
   const s = tab(); full = true; try { run(s, 'x'); const api = mkApi(), sync = mkSync(s, api); sync.setUser('one'); assert.equal(await sync.push(), 'ok'); assert.equal(api.sent.length, 1); } finally { full = false; }
+});
+
+test('storage that keeps nothing does not stop sync', async () => {
+  const s = tab(); keeps = false; try { run(s, 'x'); const api = mkApi(), sync = mkSync(s, api); sync.setUser('one'); assert.equal(await sync.push(), 'ok'); assert.equal(api.sent.length, 1); } finally { keeps = true; }
 });
 
 // ---------- when an open tab must start again ----------

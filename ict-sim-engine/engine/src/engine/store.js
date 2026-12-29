@@ -37,8 +37,8 @@ export function createStore(bus, { cycleDays = () => null } = {}) {
   const newLearner = () => ({ id: 'L-' + newUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), name: '', unit: '', rank: '' });
   let mem = { schema: SCHEMA, learner: newLearner(), events: [] }, persistent = true;
   let recovered = null; // never silently discard an unreadable or other-version record: keep a copy aside and say so
-  let raw = null;       // the stored text as this tab last read or wrote it
-  const save = () => { try { const text = JSON.stringify(mem); localStorage.setItem(KEY, text); raw = text; } catch { persistent = false; } };
+  let raw = null;       // the stored text as this tab last read it, also right after a save: storage that keeps nothing is not a wipe by another tab
+  const save = () => { try { const text = JSON.stringify(mem); localStorage.setItem(KEY, text); raw = localStorage.getItem(KEY); if (raw !== text) persistent = false; } catch { persistent = false; } };
   // Read view (D4 id migration): the stored log (`events`, what syncs and backs up) is never rewritten; projections read
   // `view`, the same events with pre-D4 package ids mapped to current ones (aliases.js). Rebuilt after any change.
   let rev = 0, viewRev = -1, viewCache = [];
