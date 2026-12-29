@@ -77,8 +77,8 @@ export const DONE = { privacy: 'Privacy offered', test: 'Pregnancy test done', l
 export const LISTS = ['privacy', 'test', 'belly'];
 // This task's own controls in the Simulation Guide.
 export const CONTROLS = [
-  ['Look around', 'Drag on empty space (one finger on touch).'],
-  ['Zoom', 'Scroll wheel, trackpad, or pinch.'],
+  ['Look around', 'Drag on empty space (one finger on touch), or press Move view and use its buttons.'],
+  ['Zoom', 'Scroll wheel, trackpad or pinch, or the plus and minus buttons in Move view.'],
   ['Use an item', 'Drag it from the tray onto the patient, or tap it and then tap the patient. With a keyboard, press Enter on it and choose where it goes.'],
   ['Gloves and watch', 'Tap them in the tray. They are not placed on the patient.'],
   ['Pregnancy test', 'Put it in her hand. She takes it to the restroom and brings back the sample.'],

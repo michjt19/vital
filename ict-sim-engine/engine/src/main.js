@@ -261,7 +261,7 @@ function hydrateProfile() {
 let recoveryFailed = false, recoveryActive = false, recoveryTokensOk = false; // recoveryActive: this page load holds a live password-recovery session
 const LINK_ERROR_MSG = 'That link is invalid or has expired. Sign in or request a new link.';
 const AUTH_VIEWS = ['landing', 'login', 'register', 'reset-password'];
-const PUBLIC_PAGES = ['privacy', 'accessibility']; // readable before anyone has an account; both open #v-info
+const PUBLIC_PAGES = ['privacy', 'accessibility']; // readable before anyone has an account; two pages in one frame, #v-info
 let publicBack = 'landing'; // where a public page's back link goes: the page it was opened from
 const PUBLIC_BACK = { landing: 'Back to the start page', login: 'Back to sign in', register: 'Back to your request', 'reset-password': 'Back to your new password' };
 // The start page's header and footer on every other signed-out page, so each is written once (template.html, #v-landing).
@@ -269,7 +269,7 @@ const PUBLIC_BACK = { landing: 'Back to the start page', login: 'Back to sign in
 document.querySelectorAll('[data-site="foot"]').forEach((el) => { const f = $('#v-landing .vp-foot').cloneNode(true); f.querySelector('[id]').removeAttribute('id'); const box = document.createElement('div'); box.className = 'vp-in'; box.append(f); el.replaceChildren(box); });
 function siteHeader(view) {
   const el = $(`#v-${view} [data-site="head"]`), waiting = view === 'pending' || (view === 'info' && !!session); if (!el) return;
-  const go = waiting ? '<button type="button" class="vp-go" data-act="signout">Sign out</button>' : view === 'login' ? '<a class="btn vp-go" href="#register">Request access</a>' : '<a class="btn vp-go" href="#login">Sign in</a>';
+  const go = waiting && acctGate() === 'allow' ? '<a class="btn vp-go" href="#dashboard">Home</a>' : waiting ? '<button type="button" class="vp-go" data-act="signout">Sign out</button>' : view === 'login' ? '<a class="btn vp-go" href="#register">Request access</a>' : '<a class="btn vp-go" href="#login">Sign in</a>';
   const html = `${$('#v-landing .vp-proto').outerHTML}<div class="vp-in vp-bar"><a class="vp-wm" href="${waiting ? '#dashboard' : '#landing'}" aria-label="VITAL Simulation Platform home"><svg viewBox="0 0 728 158" aria-hidden="true"><use href="#wmPath"/></svg></a>${go}</div>`;
   if (el.dataset.shown !== html) { el.innerHTML = html; el.dataset.shown = html; } // unchanged: leave it, so the keyboard stays where it is
 }
@@ -285,6 +285,13 @@ function setAuthMode(authView) {
 }
 
 // ---------- router ----------
+// Every page names itself in the browser tab, in history and to a screen reader. A task or a lane uses its own name.
+const PAGE_NAMES = { login: 'Sign in', register: 'Request access', 'reset-password': 'Choose a new password', pending: 'Waiting for approval', privacy: 'Privacy', accessibility: 'Accessibility',
+  dashboard: 'Home', catalog: 'Task catalog', task: 'Task', records: 'My training', lanes: 'Practice lanes', admin: 'Admin', help: 'Help & tutorials', settings: 'Settings', about: 'About', 'lane-trauma': 'Trauma lane', 'lane-medical': 'Medical lane' };
+const nameTab = (name) => { document.title = name ? `${name} | VITAL` : 'VITAL Simulation Platform'; };
+// Focus goes to the heading of a page that has just opened. Not on the first page of a visit, and not when the same page is only drawn again.
+let shownPage = '';
+function arrive(page, heading) { const was = shownPage; shownPage = page; if (was && was !== page) [...document.querySelectorAll(heading)].find((el) => el.offsetParent)?.focus({ preventScroll: true }); }
 // Help & tutorials "Controls": rendered from the Simulation Guide's lists (guide.js) so both always match (D4 addendum).
 // Each list shows only while a task that uses it is switched on, so Help never describes controls nobody can reach.
 $('#helpCtl').innerHTML = controlsHtml(esc);
@@ -309,23 +316,24 @@ function route() {
 
   // Auth views — no session required
   if (AUTH_VIEWS.includes(h)) {
-    setAuthMode(h); publicBack = h;
+    setAuthMode(h); publicBack = h; nameTab(PAGE_NAMES[h]);
     if (h === 'reset-password') {
       const f = resetFormState({ session: !!session, recoveryActive, recoveryFailed });
       $('#resetSubmit').disabled = !f.enabled;
       showAuthError('#resetMsg', f.msg);
     }
-    return;
+    arrive(h, `#v-${h} h1`); return;
   }
 
-  // Privacy and accessibility — no session required; someone signed in and approved reads them on About
+  // Privacy and accessibility — no session required; someone signed in and approved reads Privacy on About
   if (PUBLIC_PAGES.includes(h)) {
-    if (session && acctGate() === 'allow') { location.replace('#about'); return; }
+    const member = !!session && acctGate() === 'allow'; if (member && h === 'privacy') { location.replace('#about'); return; }
     setAuthMode('info');
     // Signed in but not approved yet: back leads to the approval screen (route() shows it for any app page).
-    const [to, label] = session ? ['dashboard', 'Back'] : [publicBack, PUBLIC_BACK[publicBack]];
+    const [to, label] = member ? ['about', 'Back to About'] : session ? ['dashboard', 'Back'] : [publicBack, PUBLIC_BACK[publicBack]];
     $('#infoBack').href = '#' + to; $('#infoBack').textContent = label;
-    $('#v-info').scrollTop = 0; $(h === 'privacy' ? '#infoTitle' : '#infoAccessTitle').focus();
+    $('#infoPagePrivacy').hidden = h !== 'privacy'; $('#infoPageAccess').hidden = h !== 'accessibility';
+    nameTab(PAGE_NAMES[h]); shownPage = h; $('#v-info').scrollTop = 0; $(h === 'privacy' ? '#infoTitle' : '#infoAccessTitle').focus();
     return;
   }
 
@@ -334,7 +342,7 @@ function route() {
   startAccount();
   // Pending or not-approved account: only the approval screen (the server already refuses all data).
   const gate = acctGate();
-  if (gate !== 'allow') { setAuthMode('pending'); renderPending(gate); return; }
+  if (gate !== 'allow') { setAuthMode('pending'); renderPending(gate); nameTab(gate === 'denied' ? 'Account not approved' : PAGE_NAMES.pending); arrive('pending', '#pendTitle'); return; }
 
   setAuthMode(false);
 
@@ -349,20 +357,21 @@ function route() {
     if (!orientTicket || !runner || !orientCheck.ok) { orientTicket = false; location.hash = '#dashboard'; return; }
     orientTicket = false;
     if (lane) abandonLane();
-    runner.open(orient, { mode: 'instructional' }); pendingMode = null; pendingLane = null;
+    nameTab(orient.TASK.short); runner.open(orient, { mode: 'instructional' }); pendingMode = null; pendingLane = null;
     return;
   }
 
   const practice = { 'lane-trauma': traumaLane, 'lane-medical': medicalLane }[h]; for (const l of [traumaLane, medicalLane]) if (l !== practice) l?.close();
   if (practice) {
     if (runner?.active) runner.close(false); casePlayer?.close(); if (lane) abandonLane();
-    practice.open(); return;
+    nameTab(PAGE_NAMES[h]); practice.open(); return;
   }
 
   if (h.startsWith('ict-')) {
     const id = h.slice(4), r = registry.get(id);
     if (!r || !r.validation.ok || !isActive(id) || !runner) { location.hash = '#catalog'; return; }
     if (lane && !pendingLane) abandonLane(); // reached a task some other way (back button, link): the lane is over
+    nameTab(r.pkg.TASK.short);
     if (isCase(r.pkg)) {
       if (casePlayer.active && casePlayer.pkg.id === id) return;
       if (!pendingMode) { location.replace('#task-' + id); return; } // the task page is where a mode is chosen
@@ -377,6 +386,7 @@ function route() {
   const i = h.indexOf('-'), view0 = i < 0 ? h : h.slice(0, i), arg = i < 0 ? null : h.slice(i + 1);
   const v = VIEWS.includes(view0) ? view0 : 'dashboard'; lastView = v; lastArg = arg;
   $$('.view').forEach((el) => (el.hidden = el.id !== `v-${v}`));
+  nameTab((v === 'task' && registry.get(canonId(arg || ''))?.pkg?.TASK.short) || PAGE_NAMES[v]);
   const navKey = v === 'task' ? 'catalog' : v;
   $$('[data-nav]').forEach((a) => a.setAttribute('aria-current', a.dataset.nav === navKey ? 'page' : 'false'));
   $('#navCount').textContent = catalogEntries(myMos()).length; // sidebar badge follows the profile MOS
@@ -384,10 +394,9 @@ function route() {
   $('#shellMain').scrollTop = 0;
   // Focus goes to the new page's heading, except when typing in the search box is what opened Tasks: the cursor stays there.
   const searching = v === 'catalog' && document.activeElement === $('#topSearch');
-  if (routedOnce && !searching) $(`#v-${v} h1`)?.focus({ preventScroll: true }); routedOnce = true;
+  if (shownPage && !searching) $(`#v-${v} h1`)?.focus({ preventScroll: true }); shownPage = v;
   tour?.refocus(); // a tour step navigates here: keep focus on its coach card, not the page heading
 }
-let routedOnce = false;
 // Records that arrive from the account or another tab: the open page is drawn again, so it never shows an older record than the device holds. Only pages
 // that show the record: Settings may hold a half-filled form, a lane review never changes, and an open run is left alone. The soldier keeps their place.
 const RECORD_PAGES = { dashboard: renderDashboard, catalog: renderCatalog, task: () => renderTask(lastArg), records: renderRecords,
@@ -413,7 +422,10 @@ function crumbs(parts) { $('#crumbs').innerHTML = parts.map((p, i) => (i === par
 
 // ---------- mobile drawer ----------
 function closeDrawer() { $('#side').classList.remove('open'); $('#scrim').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); }
-$('#menuBtn').addEventListener('click', () => { const o = !$('#side').classList.contains('open'); $('#side').classList.toggle('open', o); $('#scrim').hidden = !o; $('#menuBtn').setAttribute('aria-expanded', o); });
+$('#menuBtn').addEventListener('click', () => { const o = !$('#side').classList.contains('open'); $('#side').classList.toggle('open', o); $('#scrim').hidden = !o; $('#menuBtn').setAttribute('aria-expanded', o); if (o) $('#side .nav a').focus({ preventScroll: true }); });
+// The open menu covers the page: moving out of it with the keyboard closes it, and Escape goes back to its button.
+for (const el of [$('#side'), $('#menuBtn')]) el.addEventListener('focusout', (e) => { const to = e.relatedTarget; if ($('#side').classList.contains('open') && to && !$('#side').contains(to) && to !== $('#menuBtn')) closeDrawer(); });
+$('#side').addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#side').classList.contains('open')) { closeDrawer(); $('#menuBtn').focus(); } });
 $('#scrim').addEventListener('click', closeDrawer);
 $('#side').addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) closeDrawer(); });
 
@@ -427,11 +439,11 @@ const homeRows = () => homeOrder(ictIds().map((id) => ({ id, p: store.progress(i
 // ---------- Phase 3.3: streak, weekly goal, badges ----------
 const ids68W = () => (MOS.find((m) => m.code === '68W')?.items || []).map((i) => i.pkg).filter((id) => id && registry.get(id)?.validation.ok && isActive(id));
 const badgeCtx = () => ({ ids68W: [...new Set(ids68W())], ictIds: ictIds(), now: Date.now(), cycleDays: sustainCycle }); // ictIds: ICT-named badges count ICTs only (D4 addendum)
-let announceTimer = 0;
+let announceTimer = 0; const ANNOUNCE_MS = 8000; // long enough to read twice
 // stay = until the next page is opened, for news that must not be missed.
 function announce(text, stay = false) {
   const t = $('#toast'), hide = () => { t.hidden = true; }; t.className = 'toast ok'; t.style.left = t.style.top = t.style.width = ''; t.textContent = text; t.hidden = false;
-  clearTimeout(announceTimer); if (stay) window.addEventListener('hashchange', hide, { once: true }); else announceTimer = setTimeout(hide, 4200);
+  clearTimeout(announceTimer); if (stay) window.addEventListener('hashchange', hide, { once: true }); else announceTimer = setTimeout(hide, ANNOUNCE_MS);
 }
 function renderGame() {
   const ev = store.view, s = streak(ev, today()), w = weekProgress(ev, today(), clampGoal(prefs.goal)), list = badges(ev, badgeCtx()).filter((b) => b.id !== 'orientation' || b.earned), got = list.filter((b) => b.earned).length; // Orientation badge: shown only to accounts that earned it (D4 addendum)
@@ -734,7 +746,7 @@ function renderAdmAccts() {
   if (admAcctFilter === 'pending') setAdminCount(admAccts.length);
   if (!admAccts.length) { host.innerHTML = `<p class="small">${admAcctFilter === 'pending' ? 'No accounts waiting for approval.' : 'None.'}</p>`; return; }
   const me = session?.user?.id, LBL = { approve: 'Approve', deny: 'Deny', suspend: 'Suspend' };
-  host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Person</th><th>Email</th><th>Requested</th><th>Status</th><th></th></tr></thead><tbody>${admAccts.map((a) =>
+  host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Person</th><th>Email</th><th>Requested</th><th>Status</th><th><span class="vh">Decision</span></th></tr></thead><tbody>${admAccts.map((a) =>
     `<tr><td data-l="Person"><b>${esc([a.rank, a.full_name].filter(Boolean).join(' ') || 'No profile name')}</b><br><small class="muted">${esc([a.mos, a.unit].filter(Boolean).join(' · ') || '—')}</small></td>` +
     `<td data-l="Email">${esc(a.email || '—')}</td><td data-l="Requested">${esc(fmtDate(Date.parse(a.requested_at)))}</td><td data-l="Status">${esc(ACCOUNT_STATUS_LABEL[a.status] || a.status)}${a.user_id === me ? ' <small class="muted">(you)</small>' : ''}</td>` +
     `<td><div class="row">${accountActions(a, me).map((act) => `<button class="btn sm${act === 'approve' ? ' primary' : ''}" data-acct="${esc(a.user_id)}" data-do="${act}">${LBL[act]}</button>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`;
@@ -764,7 +776,7 @@ function renderAdmin() {
 // Pseudonymous: the query never selects user_id, so the admin cannot see who filed a report.
 function renderAdmIssues() {
   const host = $('#admIssues'), title = (id) => registry.get(id)?.pkg.TASK.short;
-  const flagRows = playable().map((id) => `<div class="setrow"><div><b>${esc(title(id))}</b><small>${underReview(id) ? 'Shows “Under review” to Soldiers' : 'No flag'}</small></div><div class="seg" data-flag="${esc(id)}"><button data-v="on" aria-pressed="${underReview(id)}">Under review</button><button data-v="off" aria-pressed="${!underReview(id)}">Clear</button></div></div>`).join('');
+  const flagRows = playable().map((id) => `<div class="setrow"><div><b>${esc(title(id))}</b><small>${underReview(id) ? 'Shows “Under review” to Soldiers' : 'No flag'}</small></div><div class="seg" data-flag="${esc(id)}" role="group" aria-label="${esc(title(id))}"><button data-v="on" aria-pressed="${underReview(id)}">Under review</button><button data-v="off" aria-pressed="${!underReview(id)}">Clear</button></div></div>`).join('');
   $('#admFlags').innerHTML = flagRows;
   if (admIssues === null) { host.innerHTML = '<p class="small bad">Could not load reports (check your connection). Use Refresh.</p>'; return; }
   if (!admIssues.length) { host.innerHTML = '<p class="small">No open reports.</p>'; return; }
@@ -905,8 +917,8 @@ $('#abPrivacyMore').addEventListener('click', (e) => {
   const open = $('#abPrivacyAll').hidden;
   $('#abPrivacyAll').hidden = !open; e.currentTarget.setAttribute('aria-expanded', open); e.currentTarget.textContent = `${open ? 'Hide' : 'Read'} full privacy details`;
 });
-// The public page (#privacy, #accessibility) shows About's own wording, so the two can never disagree.
-$('#infoPrivacy').innerHTML = $('#abPrivacyAll dl').outerHTML; $('#infoAccess').textContent = $('#abAccess').textContent;
+// The public Privacy page shows About's own wording, so the two can never disagree.
+$('#infoPrivacy').innerHTML = $('#abPrivacyAll dl').outerHTML;
 
 // ---------- records print ----------
 function printTranscript() {
@@ -1038,6 +1050,12 @@ if (store.recovered) surfaceError(`Your saved record was unreadable (other versi
 if (!store.persistent) { const p = $('#offPill'); p.hidden = false; p.innerHTML = '<i style="background:var(--warn)"></i>Not saving — export records'; p.title = 'This browser blocks local storage. Records last until you close the tab.'; }
 // Skip link must not change the hash (the router owns it).
 $('#skipLink').addEventListener('click', (e) => { e.preventDefault(); $('.view:not([hidden]) h1')?.focus(); });
+// A dialog that closes gives focus back to what opened it, so nobody using a keyboard starts over at the top of the page.
+let beforeDialog = null;
+document.addEventListener('focusin', (e) => { if (!e.target.closest('.dlg')) beforeDialog = e.target; });
+{ const closed = new MutationObserver((list) => list.forEach(({ target: d }) => { const at = document.activeElement;
+  if (d.hidden && (!at || at === document.body || d.contains(at)) && beforeDialog?.isConnected) beforeDialog.focus({ preventScroll: true }); }));
+document.querySelectorAll('.dlg').forEach((d) => closed.observe(d, { attributes: true, attributeFilter: ['hidden'] })); }
 // Keep Tab focus inside any open modal dialog.
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Tab') return; const dlg = [...document.querySelectorAll('.dlg')].find((d) => !d.hidden); if (!dlg) return;
@@ -1152,7 +1170,7 @@ const forgotNet = () => {
   else if (m.textContent === 'Password reset requires a network connection.') { m.textContent = ''; m.hidden = true; }
 };
 // The reset form takes the place of the sign-in form. Coming back to #login always shows the sign-in form.
-function showForgot(on) { $('#v-signin').hidden = on; $('#v-forgot').hidden = !on; }
+function showForgot(on) { $('#v-signin').hidden = on; $('#v-forgot').hidden = !on; nameTab(on ? 'Reset your password' : PAGE_NAMES.login); }
 $('#forgotLink').addEventListener('click', () => {
   showForgot(true); fieldError('#forgotEmail', '');
   $('#forgotEmail').value = $('#authEmail').value.trim();

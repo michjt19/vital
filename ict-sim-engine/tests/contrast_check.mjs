@@ -79,6 +79,8 @@ chk('dark NO-GO tag',                '#FFFFFF', '#C5362D', 4.5);
 chk('dark Due soon tag',             '#FFD97A', '#4A3608', 4.5);
 chk('--ctl outline on --surface',    '#8C877B', SURF, 3);
 chk('dark --ctl outline on --surface', '#6b7888', '#141920', 3);
+for (const [n, c] of Object.entries({ bg: BG, 'bg-2': BG2, hover: '#F2EFE7', sage: '#DDE7E2', surface: SURF })) chk(`focus ring on --${n}`, '#8A6800', c, 3);
+for (const [n, c] of Object.entries({ bg: '#0b0e12', 'bg-2': '#0f1318', hover: '#222b37', sage: '#1F2C27', surface: '#141920', raised: '#1e2631' })) chk(`dark focus ring on --${n}`, '#f2b705', c, 3);
 
 // Primary button: white on ink (#141413) ≥ 4.5:1
 chk('--primary-ink on --primary', '#FFFFFF', TEXT, 4.5);

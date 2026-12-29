@@ -63,7 +63,7 @@ def ends(what):
         check(f'{what}: the page says why', pg.locator('#toast').is_visible() and 'sign-in ended' in text(pg, '#toast'), pg.locator('#toast').inner_text() if pg.locator('#toast').is_visible() else 'nothing')
         check(f'{what}: the soldier\'s record is still on the device', pg.evaluate('()=>JSON.parse(localStorage["ictse.events.v1"]).events.length') >= n)
         server.ended = False
-        try: pg.click('#v-landing a[href="#login"] >> visible=true', timeout=4000); pg.fill('#authEmail', ONE); pg.fill('#authPassword', 'made-up-value-9'); pg.click('#authSubmit'); back = shown(pg, 'Soldier One')
+        try: pg.click('#authToLogin', timeout=4000); pg.fill('#authEmail', ONE); pg.fill('#authPassword', 'made-up-value-9'); pg.click('#authSubmit'); back = shown(pg, 'Soldier One')
         except Exception as e: back = str(e).split('\n')[0]
         check(f'{what}: the start page works and signing in again opens Home', back is True and pg.evaluate('()=>location.hash') == '#dashboard', back)
         if back is True: begin(pg, what); check(f'{what}: a new run can be started', pg.evaluate(RUNNING))
