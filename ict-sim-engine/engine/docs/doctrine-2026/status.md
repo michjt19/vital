@@ -2,6 +2,13 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-28: Both of patient A's feet in view on upright tablets (live)
+
+- Sam said to fix it. In the skin task, the close-up of patient A's feet used one fixed distance on every screen but phones. On an upright tablet the space beside the step panel is narrower than both feet, so one foot was partly behind the panel and the other was cut off at the edge.
+- The view now moves back just far enough for both feet to fit beside the panel, and centres them there (`feetView` in `casescene.js`). A phone held sideways had the same fault and is covered too. On a laptop the distance is the same as before, and the feet sit slightly further right.
+- Not changed: turning the tablet during the close-up does not move the view until the next step that moves it.
+- Tests: `derm_ui.py feet` (eleven screen sizes, measured on his foot surface, and the real exam step on an upright tablet).
+
 ## 2026-12-28: Every tray item in reach on tablets (live)
 
 - Sam said to fix it. In all five sick-call tasks, screens from 701 to 1273 px wide cut off the ends of the tray, and a finger cannot scroll it, because a touch on an item picks it up. On a 1024 px tablet four of the twelve items were out of reach by finger, two at each end.
