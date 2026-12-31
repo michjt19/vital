@@ -1,6 +1,6 @@
 # gyn_ui.py — 081-68W-0165 in the all-tasks test build, over a local web server (her 3D body is a file the app fetches).
 # Run via: bash ict-sim-engine/tests/check.sh gyn_ui.py
-import os, sys, json, functools, threading, http.server
+import os, re, sys, json, functools, threading, http.server
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 sys.stdout.reconfigure(encoding='utf-8')
@@ -175,6 +175,7 @@ with sync_playwright() as p:
         shot(pg, 'load_failed'); ctx.unroute('**/assets/human-f.json')
         ctx.route('**/assets/human-f.json', lambda r: held.append(r)); pg.click('#cpPanel [data-cp="retry"]')
         pg.wait_for_function('()=>document.querySelector("#cpPanel").innerText.includes("Getting the patient ready")', timeout=30000)
+        check('while it loads there is a bar that says how much is here', re.search(r'\d+% downloaded', pg.inner_text('#cpPanel .cp-load')) and pg.get_attribute('#cpPanel .cp-load', 'role') == 'progressbar', pg.inner_text('#cpPanel'))
         check('while it loads the panel says so and nothing can be started', pg.locator('#cpPanel [data-cp="begin"]').count() == 0)
         # leave while it is still loading, and open the skin task
         pg.wait_for_timeout(200); pg.click('#cpPanel [data-cp="exit"]'); open_task(pg, 'instructional', 'derm-0125')

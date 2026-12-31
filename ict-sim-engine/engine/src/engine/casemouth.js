@@ -2,6 +2,7 @@
 // and the lower face turns with the jaw; teeth, gums, tongue and what is wrong (spec.mouth) are built here. Picture only: nothing is graded.
 // All measurements are in the model's own rest position, in metres; +x is his left, +z is forward.
 import { THREE, GLSL_NOISE } from './render.js';
+import { reduced } from './motion.js';
 import { turn } from './rigpose.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
@@ -220,10 +221,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.006, 0.008), bleed * 0.93)
     k = v; if (face) face.morphTargetInfluences[0] = k; skull.visible = !!face && k > 0.004; // with the mouth shut there is nothing to see
     jaw.rotation.x = WIDE * k; const c = Math.cos(WIDE * k), s = Math.sin(WIDE * k); jaw.position.set(0, HINGE[0] - (HINGE[0] * c - HINGE[1] * s) + SLIDE[0] * k, HINGE[1] - (HINGE[0] * s + HINGE[1] * c) + SLIDE[1] * k);
   }
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function moveTo(v) {
     if (want === v) return; want = v; const from = k, t0 = performance.now();
-    const step = () => { if (gone2 || want !== v) return; const t = still() ? 1 : Math.min(1, (performance.now() - t0) / 600); pose(from + (v - from) * t * t * (3 - 2 * t)); if (t < 1) requestAnimationFrame(step); }; step();
+    const step = () => { if (gone2 || want !== v) return; const t = reduced() ? 1 : Math.min(1, (performance.now() - t0) / 600); pose(from + (v - from) * t * t * (3 - 2 * t)); if (t < 1) requestAnimationFrame(step); }; step();
   }
   // Leaning forward, or tipping the head back: the neck and head share the turn.
   const LEAN = { lean: 16, tilt: -20 }, rest = ['neck_01', 'head'].map((b) => [cas.bones[b], cas.bones[b].quaternion.clone()]);

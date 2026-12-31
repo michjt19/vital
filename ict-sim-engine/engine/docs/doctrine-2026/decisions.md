@@ -373,7 +373,7 @@ stored results are not regraded.
 
 ## D28 — 081-68W-0125 ADTMC pages in the simulation, "Doctrine based" wording (2026-12-21; Sam, approved directly)
 - **No reviewer wording in the app.** Nothing in the app says a task was reviewed or verified by anyone. Where a label is needed it reads
-  "Doctrine based". The internal `verified` flag and Sam's sign-off are unchanged.
+  "Doctrine based". The internal `verified` flag and Sam's sign-off are unchanged. **Changed by D45: the "Doctrine based" label is gone.**
 - **MEDCOM Pam 40-7-21 is public** (Sam, 2026-12-21), so its pages may be shown in the app. The pamphlet's own text authorizes local
   reproduction (paragraph 16, p. 8) and carries no distribution statement that we found.
 - **"View ADTMC Algorithm"** is on every step in Instruction and Evaluation, for both patients. It opens the pamphlet's own page images
@@ -751,6 +751,14 @@ Settles the open points in D40, D41 and D42. It is not sign-off on the lanes: Sa
 - **Approval to go live is not a clinical sign-off.** Nothing in either lane is marked `verified: true`.
 - **The Quick lane form is off the site** (D37). Lanes run before stay in the account and still open for review.
 - **The switch:** `VITAL_LANES` is now on unless it is set to 0. `VITAL_LANES=0` builds the older page for its own tests, into `dist-test/`, and is never deployed.
+
+## D45 — "Doctrine based" comes off the task pages; vital signs are not green (2026-12-31; Sam, asked directly)
+- Sam: "Fix anything you can. Remove the doctrine based verbiage from the task pages if that's where it's at."
+- **No "Doctrine based" label anywhere in the app** (changes D28). It printed on every live task without checking anything, while all five are still `verified: false`.
+  Each task page keeps its own References list. The rest of D28 stands: nothing in the app says a task was reviewed or verified by anyone. No `verified` flag changed.
+- **A vital sign that was taken is never green**, whatever its value: it looked like a pass even with a fever. A first reading is plain text with a gray check; a recheck
+  is outlined in gray. Green elsewhere (GO, a finished step, a right answer, a phone line that is up) is unchanged. So are the readings, normal ranges and scoring.
+- **Overdue has its own tag** (outline and a warning triangle). It no longer shares NO-GO's red tag and X: one is a passed date, the other a failed test. When a task becomes overdue is unchanged.
 
 ## Open
 - Fieldcraft Part 2 (*Fieldcraft I*, incl. Ch. 20 Shock) is unpublished; 0231 runs on TCCC 2026 +

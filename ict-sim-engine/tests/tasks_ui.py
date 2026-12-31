@@ -50,7 +50,9 @@ with sync_playwright() as p:
         pg.locator('#catTabs button', has_text=re.compile('^' + name)).click()
         check(f'tab {name}: only those tasks, tab marked, focus stays', ids(pg) == want and pg.locator('#catTabs [aria-pressed=true]').inner_text().startswith(name) and pg.evaluate("document.activeElement.matches('#catTabs [aria-pressed=true]')"), ids(pg))
     pg.fill('#topSearch', 'gastro'); check('search looks at every task, not only the pressed tab', ids(pg) == ['gi-0239'] and tabs(pg)[0] == 'All 1' and '1 matching' in pg.inner_text('#catSummary'), (ids(pg), tabs(pg)))
-    pg.fill('#topSearch', ''); check('clearing the search brings every task back', len(ids(pg)) == 5 and pg.inner_text('#catSummary') == '')
+    pg.fill('#topSearch', 'zzzz'); check('a search that matches nothing: no row of zeros, and a way out', pg.locator('#catTabs').is_hidden() and pg.inner_text('#catList').startswith('No ICTs match.') and pg.is_visible('#catClear'), pg.inner_text('#catList'))
+    pg.click('#catClear'); check('Clear search: every task is back, the box is empty and ready to type in', len(ids(pg)) == 5 and pg.is_visible('#catTabs') and pg.evaluate("()=>[document.activeElement.id,document.querySelector('#topSearch').value]") == ['topSearch', ''], ids(pg))
+    pg.fill('#topSearch', 'gastro'); pg.fill('#topSearch', ''); check('clearing the search brings every task back', len(ids(pg)) == 5 and pg.inner_text('#catSummary') == '')
     bb = pg.locator('#catList .tcard .tim').first.bounding_box(); pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + 60); pg.wait_for_function("()=>location.hash==='#task-gi-0239'", timeout=8000); check('the whole card opens the task', True)
     check('no page errors', not errs, '; '.join(errs)); ctx.close()
 

@@ -2,6 +2,7 @@
 // State is mutated ONLY here and in package STEPS[].apply / regressState / tick / gesture handlers.
 import { $, $$, esc, clamp, TAU, mmss, mulberry32, shuffle, fmtDate } from './util.js';
 import { disposeTree } from './render.js';
+import { reduced } from './motion.js';
 import { toolImg } from './thumbs.js';
 import { kindOf, taskNumberLabel, shownStatus } from './registry.js';
 import { controlsHtml, createPauseClock, pausedRec, pausedText } from './guide.js';
@@ -534,7 +535,7 @@ export function createRunner({ R, store, bus }) {
     if (!S || !S.running || $('#hud').hidden) return;
     const st = step(), tol = T(), H = scene.handles(S);
     const ring = ([v, r, col, label, dashed]) => { if (!v) return; const p = R.project(v); if (p.behind) return; og.beginPath(); og.setLineDash(dashed ? [5, 5] : []); og.lineWidth = 2.5; og.strokeStyle = col; og.arc(p.x, p.y, r, 0, TAU); og.stroke(); og.setLineDash([]); if (label) { og.font = '600 12px "IBM Plex Mono", monospace'; og.fillStyle = col; og.fillText(label, p.x + r + 4, p.y + 4); } };
-    const pulse = 0.82 + 0.18 * Math.sin(time * 5);
+    const pulse = reduced() ? 1 : 0.82 + 0.18 * Math.sin(time * 5); // with reduced motion the target rings stay still
     if (M().showTargets) { const name = activeHandle(); if (name && H[name]) (Array.isArray(H[name][0]) ? H[name] : [H[name]]).forEach((pt) => ring([pt, tol.hitPx * 0.8 * pulse, '#f2c14e'])); (scene.targets?.(api, st, H, pulse) || []).forEach(ring); }
     if (app.debug && $('#dbgHot').checked) { Object.entries(H).filter(([k]) => !scene.HANDLE_KEYS || scene.HANDLE_KEYS.includes(k)).forEach(([k, v]) => { if (!Array.isArray(v) || typeof v[0] === 'string') return; (Array.isArray(v[0]) ? v : [v]).forEach((pt, i) => ring([pt, tol.hitPx, '#3fd0ff', `${k}${Array.isArray(v[0]) ? i : ''}`, true])); }); (scene.debugTargets?.(api) || []).forEach(ring); }
   }
@@ -606,7 +607,6 @@ export function createRunner({ R, store, bus }) {
     const rec = p.touched ? `<div class="recstrip"><span class="st st-${st}">${statusLabel(st)}</span><span>Eval runs <b>${p.evalRuns}</b> · GO <b>${p.evalGo}</b></span><span>Tests passed <b>${p.testsPassed}/${p.tests}</b></span>${p.completedAt && !skill ? `<span>Sustain by <b>${fmtDate(p.dueAt)}</b></span>` : ''}</div>` : '';
     $('#introBody').innerHTML = `
       ${laneStrip}<p class="kicker">${esc((t.mos || []).join(' · '))} · ${esc(taskNumberLabel(pkg))}</p><h1>${esc(t.title)}</h1>
-      ${t.verified ? '<p class="badges"><span class="badge ok">Doctrine based</span></p>' : ''}
       <div class="glance"><div><small>Steps</small><b>${pkg.STEPS.length}</b></div><div><small>Kit</small><b>${pkg.TOOLS.length} items</b></div><div><small>Knowledge check</small><b>${pkg.QUIZ.perAttempt} Q · ${pkg.QUIZ.passPct}%</b></div><div><small>Bank</small><b>${pkg.QUESTION_BANK.length} items</b></div></div>
       ${rec}
       <div class="warnbox"><h3>Cautions</h3><ul>${li(t.cautions)}</ul></div>

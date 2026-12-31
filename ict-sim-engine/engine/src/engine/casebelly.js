@@ -2,6 +2,7 @@
 // again; the belly has four areas, named by the PATIENT'S right and left, checked over the shirt. Also the examiner's hand, the marks on
 // the areas already checked, the stethoscope, and the warm compress. Visual and hit-testing only; no grading happens here.
 import { THREE } from './render.js';
+import { reduced } from './motion.js';
 import { swing } from './rigpose.js';
 import { localSkin } from './skinsheet.js';
 import { rescuerHand, poseHandOnSkin } from './hands.js';
@@ -71,7 +72,7 @@ export function createBelly(cas, { seat, front, check = true, onSettled = () => 
   const settled = () => { carry(); cas.bakeCollider(); furniture(state === 'lying' ? 1 : 0); show(); onSettled(); };
   function to(name, now) {
     state = name; pressing = null; hands.forEach((h) => { h.visible = false; });
-    if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) { move = null; set(at[name]); return settled(); }
+    if (now || reduced()) { move = null; set(at[name]); return settled(); }
     const from = snap(), goal = at[name], t0 = performance.now(), mine = {}; move = mine; show();
     const frame = () => {
       if (gone || move !== mine) return;
@@ -151,7 +152,7 @@ export function createBelly(cas, { seat, front, check = true, onSettled = () => 
     const frame = () => {
       if (gone || pressing !== mine) return;
       const t = (performance.now() - t0) / (PRESS_S * 1000); if (t >= 1) { hand.visible = false; pressing = null; return; }
-      const down = Math.sin(Math.min(1, t * 1.15) * Math.PI); // comes down, presses in a little, and lifts off
+      const down = reduced() ? 1 : Math.sin(Math.min(1, t * 1.15) * Math.PI); // comes down, presses in a little, and lifts off; with reduced motion it only rests there
       poseHandOnSkin(hand, p.toArray(), out.toArray(), along, 16, SHIRT + 0.05 - 0.062 * down); requestAnimationFrame(frame);
     };
     frame();

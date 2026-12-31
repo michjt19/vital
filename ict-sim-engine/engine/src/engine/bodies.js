@@ -2,6 +2,7 @@
 // others are files the app fetches from its own site when a task that uses them opens (pkg.BODY). Both are baked by
 // tools/bake_human.py, with the same skeleton and faces.
 import { HUMAN_META, HUMAN_BUF } from '../assets/human.js';
+import { fetchJson } from './download.js';
 
 // { meta, buf (base64) } → { meta, pos, idx, si, sw, mask, fs, fp, fh }
 function decode({ meta, buf }) {
@@ -16,7 +17,7 @@ export const defaultBody = () => first || (first = decode({ meta: HUMAN_META, bu
 const loaded = new Map(); // url → promise, one download per session; a failed one is forgotten so it can be tried again
 export function loadBody(url) {
   if (!loaded.has(url)) {
-    loaded.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }).then((file) => {
+    loaded.set(url, fetchJson(url).then((file) => {
       if (file.meta.bones.map((b) => b.name).join() !== HUMAN_META.bones.map((b) => b.name).join()) throw new Error(`${url}: a different skeleton`);
       return decode(file);
     }).catch((e) => { loaded.delete(url); throw e; }));

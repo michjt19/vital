@@ -6,6 +6,11 @@ export const okIds = (list) => list.filter((x) => x.ok).map((x) => x.v);
 
 // The items of a list that this patient is offered (an item with `for` belongs to certain protocols only).
 export const forCase = (list, c) => list.filter((x) => !x.for || x.for.includes(c.protocol));
+// How many coached steps a patient of this task has, before one is chosen: '8', or '9 or 10' when it depends on the patient.
+export function stepCount({ CASES, CONTENT }) {
+  const n = [...new Set(CASES.map((c) => forCase(CONTENT.FLOW, c).length))].sort((a, b) => a - b);
+  return n.length < 3 ? n.join(' or ') : `${n[0]} to ${n.at(-1)}`;
+}
 // Where an item belongs on this patient.
 export const partsOf = (t, c) => (t.site ? [c.site] : t.parts);
 export const labelOf = (list, v) => { const o = list.find((x) => (x.v ?? x.id) === v); return o?.t ?? o?.label ?? v; };

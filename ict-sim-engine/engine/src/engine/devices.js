@@ -3,6 +3,7 @@
 // Geometry stays inside the same footprint as the validated hit/handle math in each package scene,
 // so swapping a model can never change a GO/NO-GO decision.
 import { THREE, canvasTex, rng } from './render.js';
+import { reduced } from './motion.js';
 import { rescuerHand } from './hands.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -220,12 +221,11 @@ export const DEVICE_MODELS = {
 // Visual only — validation reads state, never mesh transforms. Disabled under reduced motion.
 export function createSettler() {
   const st = new WeakMap();
-  const reduce = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   return function settle(obj, dir, dist = 0.05, dur = 0.38) {
     let s = st.get(obj); if (!s) { s = { vis: false, t0: -1 }; st.set(obj, s); }
     const now = performance.now() / 1000;
     if (obj.visible && !s.vis) s.t0 = now; s.vis = obj.visible;
-    if (s.t0 < 0 || !obj.visible || reduce()) return;
+    if (s.t0 < 0 || !obj.visible || reduced()) return;
     const k = Math.min(1, (now - s.t0) / dur), off = dist * Math.pow(1 - k, 3);
     obj.position.x += dir[0] * off; obj.position.y += dir[1] * off; obj.position.z += dir[2] * off;
     if (k >= 1) s.t0 = -1;

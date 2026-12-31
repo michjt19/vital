@@ -50,6 +50,7 @@ export function createCoachView(el, on, place, { STAGES, KIT, cite, end: CLOSING
   const curve = (x, y, dx, dy) => `M${x} ${y}q${dx * 0.5 - dy * 0.10} ${dy * 0.5 + dx * 0.10} ${dx} ${dy}`;
   function drawMark(m, { touching, filled, breath } = {}) {
     const p = m && (m.screen ? { x: m.screen[0] * el.clientWidth, y: m.screen[1] * el.clientHeight } : place(m.at)); if (!p) { if (!mark.hidden) { mark.setAttribute('hidden', ''); mark.hidden = true; } ring = null; return; }
+    if (mark.hidden !== false || !ring || Math.hypot(ring.x - p.x, ring.y - p.y) > 60) { mark.classList.remove('new'); void mark.getBoundingClientRect(); mark.classList.add('new'); } // a new place: it pulses again, then rests
     if (mark.hidden !== false) { mark.removeAttribute('hidden'); mark.hidden = false; } if (!ring || Math.hypot(ring.x - p.x, ring.y - p.y) > 60) ring = p; else ring = { x: ring.x + (p.x - ring.x) * 0.35, y: ring.y + (p.y - ring.y) * 0.35 };
     const fill = m.wait ?? filled ?? 0, x = ring.x, y = ring.y; mark.classList.toggle('touching', !!touching && !fill); mark.classList.toggle('holding', fill > 0); mark.classList.toggle('round', !!m.round);
     $('.co-ring').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${m.breath ? (breath < 0.42 ? 0.86 + 0.5 * (breath / 0.42) : 1.36 - 0.5 * ((breath - 0.42) / 0.58)).toFixed(3) : 1})`); $('.co-fill').setAttribute('stroke-dashoffset', String(100 - 100 * fill));
