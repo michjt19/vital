@@ -4,11 +4,12 @@
 // never shown (its painted-on uniform looks skin-tight): the player waits for her file instead (caseplayer.js, pkg.BODY).
 import { THREE, GLSL_NOISE } from './render.js';
 import { HUMAN_META } from '../assets/human.js';
+import { fetchJson } from './download.js';
 
 const MALE = 'assets/patient.json', FEMALE = 'assets/patient-f.json';
 const files = new Map(); // one download for the whole session, shared by every case that uses it
 function fetchPatient(url) {
-  if (!files.has(url)) files.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { files.delete(url); throw e; }));
+  if (!files.has(url)) files.set(url, fetchJson(url).catch((e) => { files.delete(url); throw e; }));
   return files.get(url);
 }
 
@@ -35,6 +36,7 @@ Object.assign(LOOKS, {
   e: herLook(0xd9bfa6, 0x5b5e63, 'ponytail', 0x6b574a, 0x2a1c15),
 });
 const isHer = (who) => ['c', 'd', 'e'].includes(who), fileOf = (who) => (isHer(who) ? FEMALE : MALE);
+export const lookFiles = (looks) => [...new Set(looks.map(fileOf))]; // the files these looks are made from
 // The pictures inside a file, decoded once and shared by every scene that uses them.
 const pictures = new Map(), images = new THREE.ImageLoader();
 function picture(file, data, name) {

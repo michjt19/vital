@@ -4,6 +4,7 @@
 // is on his back for the whole visit; `comms` = a table of phones and radios in the room. spec comes from the case (config.js). `iv` = an IV line can be started (caseiv.js). Visual and hit-testing only;
 // no grading happens here.
 import { THREE, disposeTree, GLSL_NOISE } from './render.js';
+import { reduced } from './motion.js';
 import { createCasualty } from './casualty.js';
 import { dressPatient, PLAIN_SKIN } from './patientskin.js';
 import { createCupHold } from './cuphold.js';
@@ -122,7 +123,7 @@ function privacyCurtain() {
   return { group: g, dispose() { gone = true; },
     draw(want) {
       if (on === want) return; on = want; const from = cloth.scale.x, to = want ? 1 : BUNCHED, t0 = performance.now();
-      const frame = () => { if (gone || on !== want) return; const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - t0) / (DRAW_S * 1000)); cloth.scale.x = from + (to - from) * t * t * (3 - 2 * t); if (t < 1) requestAnimationFrame(frame); };
+      const frame = () => { if (gone || on !== want) return; const t = reduced() ? 1 : Math.min(1, (performance.now() - t0) / (DRAW_S * 1000)); cloth.scale.x = from + (to - from) * t * t * (3 - 2 * t); if (t < 1) requestAnimationFrame(frame); };
       frame();
     } };
 }

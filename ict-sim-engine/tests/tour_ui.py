@@ -58,6 +58,7 @@ with sync_playwright() as p:
         check(f'step {k + 1}: title "{ttl}"', ttl in title(pg), title(pg))
         check(f'step {k + 1}: counter {k + 1} of 9', f'{k + 1} of 9' in pg.inner_text('.tc-count'))
         check(f'step {k + 1}: spotlight covers the feature', hole_on(pg, sel))
+        if k == 0: check('the ring pulses for under 5 seconds, then rests (WCAG 2.2.2)', (lambda ms: 0 < ms < 5000)(pg.evaluate("()=>{const a=document.querySelector('#tourHole').getAnimations({subtree:true}).find((x)=>x.animationName==='tourPulse');return a?a.effect.getComputedTiming().endTime:0}")))
         pg.screenshot(path=OUT_DIR + f'tour_step{k + 1}.png')
     # Settings: gated on the profile
     check('settings: Save and finish disabled until the profile is filled', pg.is_disabled('#tourNext') and 'Still needed' in pg.inner_text('#tourGate'))

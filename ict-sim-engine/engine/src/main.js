@@ -28,6 +28,7 @@ import { createRegistry, validatePackage, kindOf, taskNumberLabel, shownStatus }
 import { canonId, canonFlags } from './engine/aliases.js';
 import { controlsHtml, CASE_CONTROLS } from './engine/guide.js';
 import { createRenderer, disposeTree } from './engine/render.js';
+import { reduced } from './engine/motion.js';
 import { createRunner } from './engine/runner.js';
 import { stepTitle, errorTitle } from './engine/scoring.js';
 import { toolImg } from './engine/thumbs.js';
@@ -117,7 +118,7 @@ try { R = createRenderer($('#gl')); }
 catch (err) { $('#fatal').hidden = false; $('#fatal').textContent = 'WebGL failed to start — the 3D simulator needs a WebGL-capable browser. Catalog and records still work. ' + err.message; }
 const runner = R ? createRunner({ R, store, bus }) : null;
 const casePlayer = R ? createCasePlayer({ R, store, bus }) : null;
-const laneDeps = { store, sound: () => prefs.sound !== 'off', reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches,
+const laneDeps = { store, sound: () => prefs.sound !== 'off', reduced,
   lost: () => surfaceError('The 3D view was lost (graphics driver reset or memory pressure). Close other tabs, then open the lane again. An Evaluation you had started is saved as left early.') };
 const traumaLane = __LANES_V2__ && R ? createTraumaLane({ ...laneDeps, review: { keep } }) : null;
 const medicalLane = __LANES_V2__ && R ? createMedicalLane({ ...laneDeps, review: { keep: keepMedical } }) : null;
@@ -454,7 +455,7 @@ function renderGame() {
     <details${open ? ' open' : ''}><summary><b>${got} of ${list.length}</b> badges</summary><ul class="badgeshelf">${list.map((b) => `<li class="${b.earned ? 'got' : ''}" title="${esc(b.desc)}"><span aria-hidden="true">${b.earned ? '★' : '☆'}</span><b>${esc(b.label)}</b><small>${b.earned ? (b.earnedAt ? 'Earned ' + longDate(b.earnedAt) : 'Earned') : esc(b.desc)}</small></li>`).join('')}</ul></details>
     <p class="hnote">This tracks your practice habit only. It is not a measure of clinical competence.</p>`;
 }
-const TAG_ICO = { nogo: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>', go: '<path d="M2.5 8.5l3.7 3.7 7.3-8"/>', warn: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/>', info: '<circle cx="8" cy="8" r="6.2"/><path d="M8 8V1.8A6.2 6.2 0 0 1 8 14.2z" fill="currentColor"/>', none: '<circle cx="8" cy="8" r="5.6"/>' };
+const TAG_ICO = { over: '<path d="M8 2 14.6 13.6H1.4zM8 6.4v3.4M8 11.9v.1"/>', nogo: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>', go: '<path d="M2.5 8.5l3.7 3.7 7.3-8"/>', warn: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/>', info: '<circle cx="8" cy="8" r="6.2"/><path d="M8 8V1.8A6.2 6.2 0 0 1 8 14.2z" fill="currentColor"/>', none: '<circle cx="8" cy="8" r="5.6"/>' };
 const homeTag = (text, tone) => `<span class="htag ${tone}"><svg viewBox="0 0 16 16" aria-hidden="true">${TAG_ICO[tone]}</svg>${esc(text)}</span>`;
 // One task's status in Home's words: [text, tone]. Tasks, the task's own page, My training and the printed transcript all use it.
 // p.status goes through shownStatus first. A completed skill reads "Complete · GO" (D4 addendum).
@@ -526,6 +527,7 @@ function catCard(it, tag) {
       <p class="tnote">${esc(taskNote(it.p))}</p>${more ? `<div class="tags">${more}</div>` : ''}
       <div class="tf"><span class="small">${v.ok ? '' : '<b class="bad">Quarantined</b>'}</span>${v.ok ? `<a class="btn sm primary" href="#task-${pk.id}" aria-label="Open ${esc(it.title)}">Open</a>` : `<span class="tag bad" title="${esc(v.issues.join('; '))}">Blocked</span>`}</div></div></li>`;
 }
+$('#catList').addEventListener('click', (e) => { if (!e.target.closest('#catClear')) return; catQuery = ''; $('#topSearch').value = ''; renderCatalog(); $('#topSearch').focus(); });
 const CAT_EMPTY = { all: '', work: 'Nothing needs work right now.', due: 'Nothing is due in the next 30 days.', new: 'You have started every task.', go: 'No tasks here right now. Pass a test to add one.' };
 $('#catTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-cattab]'); if (!b) return; catTab = b.dataset.cattab; renderCatalog(); $(`#catTabs [data-cattab="${catTab}"]`).focus(); });
 function renderCatalog() {
@@ -543,11 +545,12 @@ function renderCatalog() {
   }
   const hit = (code) => (i) => !q || `${code} ${i.title} ${i.region} ${taskNumberLabel(i.pk.pkg)}`.toLowerCase().includes(q);
   const items = homeOrder(all.filter(hit(grp.code)), null), inTab = (t) => items.filter((i) => !t.states || t.states.includes(homeState(i.p))), tab = TASK_TABS.find((t) => t.id === catTab), shown = inTab(tab);
-  $('#catTabs').hidden = !all.length;
+  const none = !!q && !items.length; // nothing matches the search: a row of zeros helps nobody, so the tabs go and Clear search comes
+  $('#catTabs').hidden = !all.length || none;
   $('#catTabs').innerHTML = TASK_TABS.map((t) => `<button type="button" data-cattab="${t.id}" aria-pressed="${t === tab}">${t.label} <b>${inTab(t).length}</b></button>`).join('');
   const sAll = catalogEntries(ADDITIONAL_SKILLS), skills = sAll.filter(hit('additional skill non-ict'));
   $('#catSummary').textContent = q ? `${items.length + skills.length} matching “${catQuery.trim()}”` : '';
-  $('#catList').innerHTML = shown.length ? shown.map((it) => catCard(it, grp.code)).join('') : `<li class="empty">${q ? 'No ICTs match.' : all.length ? CAT_EMPTY[tab.id] : 'No ICTs delivered yet.'}</li>`;
+  $('#catList').innerHTML = shown.length ? shown.map((it) => catCard(it, grp.code)).join('') : `<li class="empty">${none ? 'No ICTs match. <button type="button" class="btn sm" id="catClear">Clear search</button>' : q ? 'No ICTs match.' : all.length ? CAT_EMPTY[tab.id] : 'No ICTs delivered yet.'}</li>`;
   // Additional skills (Non-ICTs): own section after the ICTs, never mixed into the ICT list (D4).
   $('#catSkillsSec').hidden = !sAll.length || !!tab.states; // the tabs sort ICTs only, so the skills show under All
   $('#catSkills').innerHTML = skills.length ? skills.map((it) => catCard(it, 'Additional skill')).join('') : '<li class="empty">No additional skills match.</li>';
@@ -564,7 +567,7 @@ function renderTask(id) {
   const facts = [['Status', taskTag(pk, { ...p, status: shownStatus(pk, p.status) })], ['Evaluation runs', `${p.evalGo} GO / ${p.evalRuns}`], ['Best GO time', Number.isFinite(p.bestTime) ? mmss(p.bestTime) : '—'], ['Practice runs', p.instrRuns], ['Knowledge checks passed', `${p.testsPassed} / ${p.tests}`], ['Last trained', p.lastPlayed ? fmtAgo(p.lastPlayed) : '—'], ...(sk ? [] : [['Sustain by', p.dueAt ? fmtDate(p.dueAt) : '—']]), ['Confidence gain', (() => { const c = confidencePairs(store.view, pk.id); return c.n >= CONF_MIN_TASK ? `${fmtDelta(c.avg)} <small class="muted">(${c.n} runs)</small>` : '—'; })()]];
   $('#taskBody').innerHTML = `
     <div class="tdhead"><div><p class="kicker"><span class="mono">${esc(taskNumberLabel(pk))}</span> · ${esc(t.mos.join(' / '))}</p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
-      <p class="badges">${t.verified ? '<span class="badge ok">Doctrine based</span>' : ''}${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
+      <p class="badges">${reviewBadge(pk.id)}<span class="badge">3D · ${pk.STEPS.length} steps</span><span class="badge">${pk.QUESTION_BANK.length}-item question bank</span>${v.ok ? '<span class="badge ok">Contract valid</span>' : '<span class="badge warn">Quarantined</span>'}</p>
       <p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div><div class="tdimg">${heroImg(pk, 300)}</div></div>
     <div class="tdgrid"><div class="stack">
       <div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
@@ -590,7 +593,7 @@ function renderTask(id) {
 function renderCaseTask(pk) {
   const t = pk.TASK, missed = missedPlan(pk, store.progress(pk.id).lastGraded); // only when this soldier's last test of this task was a NO-GO
   $('#taskBody').innerHTML = `<div class="tdhead"><div><p class="kicker"><span class="mono">${esc(t.number)}</span></p><h1 id="tdTitle" tabindex="-1">${esc(t.title)}</h1>
-      <p class="badges"><span class="badge">Doctrine based</span>${reviewBadge(pk.id)}</p><p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div></div>
+      ${reviewBadge(pk.id) ? `<p class="badges">${reviewBadge(pk.id)}</p>` : ''}<p class="lead" style="margin-top:12px">${esc(t.summary)}</p></div></div>
     <div class="tdgrid"><div class="stack"><div class="card"><h2>Conditions &amp; standards</h2><div class="cs"><div><h3>Conditions</h3><p>${esc(t.conditions)}</p></div><div><h3>Standards</h3><p>${esc(t.standards)}</p></div></div></div>
       <div class="card" style="border-color:color-mix(in srgb,var(--nogo) 35%,transparent)"><h2 class="bad">Cautions</h2><ul class="cautions">${t.cautions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div class="card"><h2>References</h2><ul class="reflist">${t.refs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
@@ -1111,7 +1114,7 @@ function maybeOnboard() {
 }
 // The tour itself (welcome → overview → live walkthrough of the real pages → Settings profile) lives in tour.js.
 tour = createTour({
-  $, esc, go: (h) => { location.hash = h; }, closeDrawer, reduced: () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches,
+  $, esc, go: (h) => { location.hash = h; }, closeDrawer, reduced,
   navIcon: (nav) => $(`.side [data-nav="${nav}"] svg`)?.outerHTML || '',
   // offerOrientation: only on the first-run tour of an account that has not finished or skipped onboarding (D4).
   ctx: () => { const L = store.learner, mine = myMos();

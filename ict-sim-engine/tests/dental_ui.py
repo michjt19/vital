@@ -194,6 +194,15 @@ with sync_playwright() as p:
         start(pg, 'evaluation', 'A'); act(pg, 'tooth'); check('A: no tooth has come out, and it says so', 'No tooth has come out.' in body(pg)); back(pg); act(pg, 'treat'); check('Evaluation shows both sets of directions, so neither hints', pg.locator('#cpPanel select[data-kind="sig"], #cpPanel select[data-kind="absig"]').count() == 2); exit_(pg)
 
     if want('app'):
+        open_task(pg, 'instructional'); check('the start page promises the steps the patients really have (9 or 10)', 'work through 9 or 10 coached steps' in body(pg), body(pg)[:300]); exit_(pg)
+        # a reading that was taken looks the same whatever its value: a fever must not look like a pass (D45)
+        start(pg, 'instructional', 'B'); pg.click('#cpTray [data-tool="gloves"]'); airway(pg, P['B'], sit=False); nxt(pg); vitals(pg)
+        got = pg.evaluate("()=>{const go=document.createElement('i');go.style.color='var(--go)';document.body.append(go);const g=getComputedStyle(go).color;go.remove();return [...document.querySelectorAll('#cpPanel .cp-list li.ok')].map((l)=>getComputedStyle(l).color!==g&&getComputedStyle(l,'::before').backgroundColor!==g)}")
+        check('a fever and a fast pulse are not shown in the GO color', len(got) == 4 and all(got), str(got)); exit_(pg)
+        # Settings, Reduce motion: the camera goes there at once
+        CAM = "async()=>{const R=__ICT.R,fly=R.slow||R.flyTo;fly('full',null,true);await new Promise((r)=>setTimeout(r,150));fly('site');return R.tweening}"
+        start(pg, 'instructional', 'A'); check('the camera glides when nothing asks for less motion', pg.evaluate(CAM) is True); pg.evaluate("()=>{document.documentElement.dataset.motion='reduce'}")
+        check('with Reduce motion on, the camera does not glide', pg.evaluate(CAM) is False); pg.evaluate("()=>{delete document.documentElement.dataset.motion}"); exit_(pg)
         start(pg, 'instructional', 'A'); check('the button names this task’s own card', pg.inner_text('#cpAlgo').strip() == 'View dental card'); pg.click('#cpAlgo'); check('the card opens at its list of pages', pg.locator('#algoList [data-algo-v]').count() == 4 and pg.locator('#algoDlg .algo-tabs').is_hidden(), pg.inner_text('#algoDlg')[:300]); shot(pg, 'card_list')
         pg.select_option('#algoPick', 'card-med'); check('medicines: text, with the source of the doses', '2 tablets every 6 hours' in pg.inner_text('#algoCard') and 'Simulated' in pg.inner_text('#algoSrc') and pg.locator('#algoImg').is_hidden(), pg.inner_text('#algoDlg')[:400]); shot(pg, 'card_med')
         pg.select_option('#algoPick', 'card-fill'); check('filling: the steps, and that they are not current Army doctrine', '8. Have him bite' in pg.inner_text('#algoCard') and 'not current Army doctrine' in pg.inner_text('#algoSrc')); shot(pg, 'card_fill')

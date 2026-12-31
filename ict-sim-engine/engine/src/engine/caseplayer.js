@@ -21,10 +21,11 @@ import { viewPadHtml, wireViewPad } from './viewpad.js';
 import { $, esc, shuffle, mulberry32, mmss } from './util.js';
 import { createCaseScene } from './casescene.js';
 import { loadBody } from './bodies.js';
-import { loadLooks } from './patientskin.js';
+import { loadLooks, lookFiles } from './patientskin.js';
+import { arrived } from './download.js';
 import { entryHtml, collectEntry } from './docentry.js';
 import { measureVerdicts, runGo, errorTitle } from './scoring.js';
-import { orderReview, resultHead } from './casekit.js';
+import { orderReview, resultHead, stepCount } from './casekit.js';
 import { missedPlan } from './missed.js';
 import { longDate } from '../home.js';
 import { createAlgoView } from './algoview.js';
@@ -132,6 +133,10 @@ export function createCasePlayer({ R, store, bus }) {
     heard = new Set(now.map(words)); heardAt = title; if (!list.length) return;
     const text = list.map((t) => (/[.!?:]$/.test(t) ? t : `${t}.`)).join(' '); live.textContent = live.textContent === text ? `${text}\u00a0` : text; // a line that did not change is not read again
   }
+  // More of the step below the edge: the last lines fade out instead of being cut through. On phones the whole panel scrolls, so nothing fades there.
+  const fade = () => { const b = panel.querySelector('.cp-body'); b?.classList.toggle('below', b.scrollHeight - b.scrollTop - b.clientHeight > 8); };
+  panel.addEventListener('scroll', fade, true); panel.addEventListener('toggle', fade, true);
+  new MutationObserver(fade).observe(panel, { childList: true, subtree: true }); new ResizeObserver(fade).observe(panel);
   // A step with more words than room and nothing to press in it can be scrolled with the arrow keys once Tab reaches it.
   function reach() {
     const b = panel.querySelector('.cp-body'); if (!b || b.scrollHeight <= b.clientHeight + 1 || b.querySelector('button,select,input,a[href],summary')) return;
@@ -154,7 +159,11 @@ export function createCasePlayer({ R, store, bus }) {
     const mine = {}; loading = mine; body = null;
     const say = (title, text, retry) => { panel.innerHTML = `${header(mode)}<div class="cp-body"><h2>${esc(title)}</h2><p class="cp-how">${esc(text)}</p></div><footer><span></span>${retry ? `<button type="button" class="primary" data-cp="retry" data-mode="${mode}">Try again</button>` : ''}</footer>`; tell(); };
     say('Getting the patient ready…', 'This takes a moment the first time.'); panel.querySelector('[data-cp="exit"]').focus();
-    Promise.all([loadBody(pkg.BODY), loadLooks(pkg.CASES.map((c) => c.scene.look))]).then(
+    const looks = pkg.CASES.map((c) => c.scene.look), files = [pkg.BODY, ...lookFiles(looks)];
+    panel.querySelector('.cp-body').insertAdjacentHTML('beforeend', '<div class="cp-load" role="progressbar" aria-label="Patient download" aria-valuemin="0" aria-valuemax="100"><span></span><i><b></b></i></div>');
+    const bar = panel.querySelector('.cp-load'), show = () => { if (loading !== mine) return; const pct = Math.floor(arrived(files) * 100); bar.setAttribute('aria-valuenow', pct); bar.firstChild.textContent = pct < 100 ? `${pct}% downloaded` : 'Downloaded. Setting up the room.'; bar.querySelector('b').style.transform = `scaleX(${pct / 100})`; setTimeout(show, 120); };
+    show();
+    Promise.all([loadBody(pkg.BODY), loadLooks(looks)]).then(
       ([b]) => { if (loading !== mine) return; loading = null; body = b; enter(mode); },
       (e) => { if (loading !== mine) return; loading = null; console.warn('[patient] not loaded:', e.message || e); say('The patient did not load', 'Check your connection, then try again.', true); panel.querySelector('[data-cp="retry"]').focus(); });
   }
@@ -166,7 +175,7 @@ export function createCasePlayer({ R, store, bus }) {
     const evalRun = mode === 'evaluation', copy = C().COPY;
     const brief = evalRun ? copy.evalBrief
       || `A Soldier comes to sick call with ${copy.evalComplaint}. Choose actions from the list in the order you would do them. Each opens its own screen; go back to the list when you are done. Order counts, and anything you give the patient cannot be taken back. Press End encounter when you are finished. No hints or corrections. Scored GO or NO-GO for practice.`
-      : copy.coachBrief || `You will see one patient and work through ${flow().length} coached steps. Choose a patient, then start.`;
+      : copy.coachBrief || `You will see one patient and work through ${stepCount(pkg)} coached steps. Choose a patient, then start.`;
     const t = pkg.TASK;
     panel.innerHTML = `${header(mode)}
       <div class="cp-body"><h2>${esc(copy.welcome || 'Welcome to sick call')}</h2><p class="cp-how">${esc(brief)}</p>

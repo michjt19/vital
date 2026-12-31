@@ -62,7 +62,8 @@ test('card: a GO that still needs its knowledge check never asks for another tes
 test('card: new, due, overdue and current', () => {
   assert.deepEqual([card([]).tag, card([]).buttons[0]], ['Not started', ['instructional', 'Practice']]);
   assert.match(card(pass('x', NOW - 345 * DAY)).text, /^Sustain by \w+ \d+, 20\d\d\./); assert.equal(card(pass('x', NOW - 345 * DAY)).tag, 'Due soon');
-  assert.equal(card(pass('x', NOW - 400 * DAY)).tag, 'Overdue'); assert.match(card(pass('x', NOW - 400 * DAY)).text, /sustain-by date was \w+ \d+, 20\d\d/);
+  assert.equal(card(pass('x', NOW - 400 * DAY)).tag, 'Overdue'); assert.equal(card(pass('x', NOW - 400 * DAY)).tone, 'over'); // its own tag, never NO-GO's (D45)
+  assert.match(card(pass('x', NOW - 400 * DAY)).text, /sustain-by date was \w+ \d+, 20\d\d/);
   assert.equal(card(pass('x', NOW - DAY)).tag, 'GO'); assert.match(card(pass('x', NOW - DAY)).text, /^You have a GO on every task in VITAL\./);
 });
 test('note under the other tasks', () => {

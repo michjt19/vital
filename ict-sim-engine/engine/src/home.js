@@ -37,7 +37,7 @@ function missedText(run, since) {
 }
 
 // tone: colour of the status tag. Tags on the small cards use the same words.
-export const HOME_TAG = { missed: ['NO-GO', 'nogo'], overdue: ['Overdue', 'nogo'], started: ['In progress', 'info'], due: ['Due soon', 'warn'], new: ['Not started', 'none'], current: ['GO', 'go'] };
+export const HOME_TAG = { missed: ['NO-GO', 'nogo'], overdue: ['Overdue', 'over'], started: ['In progress', 'info'], due: ['Due soon', 'warn'], new: ['Not started', 'none'], current: ['GO', 'go'] };
 const AGAIN = [['instructional', 'Practice again'], ['evaluation', 'Test again']];
 // hasPlan = VITAL can say which steps were missed (engine/missed.js), so practice covers only those. Once the task was practiced after
 // the NO-GO, the test leads instead.

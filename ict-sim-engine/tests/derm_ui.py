@@ -143,7 +143,7 @@ with sync_playwright() as p:
     if want('a'):
         pg.goto(URL + '#task-derm-0125'); pg.wait_for_selector('#taskBody .launch', timeout=60000)
         body = pg.inner_text('#taskBody')
-        check('the task page says doctrine based and names no reviewer', 'Doctrine based' in body and not re.search(r'\b(sme|verified|reviewed)\b', body, re.I), body[:200])
+        check('the task page has no doctrine label and names no reviewer (D45)', 'doctrine based' not in body.lower() and not re.search(r'\b(sme|verified|reviewed)\b', body, re.I), body[:200])
         check('task page: conditions, standards and cautions, no patient menu, no other task', 'Conditions' in body and 'Cautions' in body and '0250' not in body and pg.locator('#cpCase').count() == 0)
         shot(pg, 'task')
         pg.goto(URL + '#ict-derm-0125'); pg.wait_for_selector('#taskBody .launch', timeout=30000)

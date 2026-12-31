@@ -75,6 +75,9 @@ chk('prototype strip',               '#EEF4F1', '#26382F', 4.5);
 // Status tags on Home (.htag) and the outline of a secondary button, light then dark theme
 chk('NO-GO tag',                     '#FFFFFF', '#B3261E', 4.5);
 chk('Due soon tag',                  '#6B4200', '#FFE9AE', 4.5);
+chk('Overdue tag',                   WARN, SURF, 4.5);
+chk('dark Overdue tag',              '#f2a73b', '#141920', 4.5);
+for (const [n, c] of Object.entries({ bg: '#0b0e12', 'bg-2': '#0f1318', surface: '#141920', 'surface-2': '#192029', raised: '#1e2631', hover: '#222b37' })) chk(`dark --text-3 on --${n}`, '#8792a0', c, 4.5);
 chk('dark NO-GO tag',                '#FFFFFF', '#C5362D', 4.5);
 chk('dark Due soon tag',             '#FFD97A', '#4A3608', 4.5);
 chk('--ctl outline on --surface',    '#8C877B', SURF, 3);

@@ -108,3 +108,9 @@ test('the results heading counts what was missed and says how much to fix', () =
   assert.deepEqual(K.resultHead(v('NO-GO', 'NO-GO', 'NO-GO', 'NO-GO'), 12), ['You missed all 4 measures.', 'Fix these 12 things.']);
   assert.deepEqual(K.resultHead(v('GO', 'GO', 'GO', 'GO'), 0), ['You got all 4 measures.']);
 });
+
+test('the start page promises the number of coached steps the patients really have', () => {
+  const pkg = (...fors) => ({ CASES: fors.map((_, i) => ({ protocol: `p${i}` })), CONTENT: { FLOW: [{}, {}, ...fors.flatMap((n, i) => Array(n).fill({ for: [`p${i}`] }))] } });
+  assert.equal(K.stepCount(pkg(0, 0)), '2'); assert.equal(K.stepCount(pkg(1, 0)), '2 or 3'); assert.equal(K.stepCount(pkg(3, 0, 1)), '2 to 5');
+  for (const t of TASKS) { const n = t.CASES.map((c) => steps(t, c).length), said = K.stepCount(t).split(/ or | to /).map(Number); assert.deepEqual([said[0], said.at(-1)], [Math.min(...n), Math.max(...n)], t.id); }
+});

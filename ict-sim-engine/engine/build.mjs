@@ -19,6 +19,7 @@ const PREVIEW = (process.env.VITAL_PREVIEW || '').split(',').filter(Boolean);
 // The Practice lanes page and both lanes behind it are live (D44). VITAL_LANES=0 builds the older Quick lane page instead: for tests of
 // that page only, never deployed.
 const LANES_V2 = process.env.VITAL_LANES !== '0';
+const PATIENT_FILES = ['patient.json', 'patient-f.json', 'human-f.json']; // 3D patients (patientskin.js, bodies.js)
 const OUT = ALL_TASKS || PREVIEW.length || !LANES_V2 ? 'dist-test' : 'dist';
 
 // --- font embedding ---
@@ -56,6 +57,7 @@ const r = await build({
     // Sign-in footer: one version (package.json).
     '__APP_VERSION__': JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version),
     '__PREVIEW__': JSON.stringify(PREVIEW),
+    '__PATIENT_BYTES__': JSON.stringify(Object.fromEntries(PATIENT_FILES.map((f) => [`assets/${f}`, fs.statSync(`src/assets/${f}`).size]))), // for the loading bar (download.js)
     '__LANES_V2__': JSON.stringify(LANES_V2),
     '__SUPABASE_URL__': JSON.stringify(SUPABASE_URL),
     '__SUPABASE_ANON_KEY__': JSON.stringify(SUPABASE_ANON_KEY),
@@ -98,7 +100,7 @@ out = out.replace('content="__CSP__"', () => `content="${CSP}"`); // the meta si
 fs.writeFileSync(`${OUT}/ict_sim_engine.html`, out);
 // files the app fetches from its own site
 fs.mkdirSync(`${OUT}/assets`, { recursive: true });
-for (const f of ['patient.json', 'patient-f.json', 'human-f.json']) fs.copyFileSync(`src/assets/${f}`, `${OUT}/assets/${f}`); // 3D patients (patientskin.js, bodies.js)
+for (const f of PATIENT_FILES) fs.copyFileSync(`src/assets/${f}`, `${OUT}/assets/${f}`);
 fs.copyFileSync('src/assets/patient-cutout.webp', `${OUT}/assets/patient-cutout.webp`); // About banner: a still of our own 3D patient
 fs.cpSync('src/assets/landing', `${OUT}/assets/landing`, { recursive: true }); // landing page: four pictures of real practice runs; waiting page: the empty room, light and dark
 if (LANES_V2) for (const d of ['lanes', 'lane']) fs.cpSync(`src/assets/${d}`, `${OUT}/assets/${d}`, { recursive: true }); // Practice lanes page photos (lanes-page.js); trauma lane scene (trauma/scene/assets.js)

@@ -121,6 +121,7 @@ export function createTour(d) {
       <div class="tc-bar" aria-hidden="true">${WALK.map((_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</div>`;
   }
   function render() {
+    hole.classList.remove('new'); void hole.offsetWidth; hole.classList.add('new'); // the ring pulses again for each stop, then rests
     const s = step(), c = d.ctx();
     let html = '', back = 'Back', next = s.next || 'Next', skip = true;
     if (s.id === 'welcome') {
