@@ -91,6 +91,8 @@ with sync_playwright() as p:
     pg.click('#issueSend'); says(pg, '#issueDone', 'Received')
     check('send: confirmation says where a reply will be', all(t in pg.inner_text('#issueDone') for t in ('Received', 'Home page', 'My reports')) and pg.is_hidden('#issueForm'), pg.inner_text('#issueDlg'))
     check('send: row has context + note, no uid/ts', len(st['sent']) == 1 and st['sent'][0]['ict_id'] == 'skill-tourniquet' and st['sent'][0]['note'] == 'Standard text cites wrong table' and 'uid' not in st['sent'][0] and 'ts' not in st['sent'][0] and 'accessibility' not in st['sent'][0], st['sent'])
+    SAID = "()=>{const e=document.activeElement,t=(a,n)=>(n.getAttribute(a)||'').split(' ').map(i=>document.getElementById(i)?.innerText||'').join(' ');return [t('aria-labelledby',e.closest('[role=dialog]')),t('aria-describedby',e)]}"
+    got = pg.evaluate(SAID); check('send: a screen reader is told it was received', got[0] == 'Received' and 'Home page' in got[1], got)
     check('send: Done has focus and closes it', pg.evaluate('document.activeElement.id') == 'issueOk'); pg.click('#issueOk'); pg.wait_for_selector('#issueDlg', state='hidden', timeout=5000)
     check('My reports is in the menu once there is a report', shown(pg, "()=>!document.querySelector('#navReports').hidden"))
     check('send: outbox emptied', pg.evaluate("JSON.parse(localStorage.getItem('ictse.issues.v1')||'[]').length") == 0)
@@ -101,7 +103,7 @@ with sync_playwright() as p:
     check('runner: step report names the step', ('step ' + step) in pg.inner_text('#issueWhere'), pg.inner_text('#issueWhere'))
     # offline → queued, then delivered on reconnect; duplicate resend counts as delivered
     st['down'] = True; pg.click('#issueSend'); says(pg, '#issueDone', 'Saved')
-    check('offline: saved on device message', 'when your connection returns' in pg.inner_text('#issueDone') and 'Received' not in pg.inner_text('#issueDone'), pg.inner_text('#issueDone')); pg.click('#issueOk')
+    check('offline: saved on device message', 'when your connection returns' in pg.inner_text('#issueDone') and 'Received' not in pg.inner_text('#issueDone'), pg.inner_text('#issueDone')); got = pg.evaluate(SAID); check('offline: a screen reader is told it was saved, not sent', got[0] == 'Saved on this device' and 'Not sent yet' in got[1], got); pg.click('#issueOk')
     q = pg.evaluate("JSON.parse(localStorage.getItem('ictse.issues.v1')||'[]')")
     check('offline: queued with step id, empty note → null', len(q) == 1 and q[0]['step_id'] == step and q[0]['note'] is None, q)
     check('runner: still running after report', pg.evaluate('__ICT.S.running') is True)

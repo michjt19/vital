@@ -903,7 +903,7 @@ const issueLabels = () => { const a = $('#issueAccess').checked; $('#issueLbl').
 const closeIssue = () => { $('#issueDlg').hidden = true; issueCtx = null; };
 function openIssue(ctx) {
   issueCtx = ctx; $('#issueWhere').textContent = issueWhere({ ict_id: ctx.ict, step_id: ctx.step, question_id: ctx.question }, taskShort);
-  $('#issueNote').value = ''; $('#issueAccess').checked = !!ctx.access; issueLabels(); $('#issueMsg').textContent = ''; $('#issueSend').disabled = false; $('#issueForm').hidden = false; $('#issueDone').hidden = true; $('#issueDlg').hidden = false; $('#issueNote').focus();
+  $('#issueNote').value = ''; $('#issueAccess').checked = !!ctx.access; issueLabels(); $('#issueMsg').textContent = ''; $('#issueSend').disabled = false; $('#issueForm').hidden = false; $('#issueDone').hidden = true; $('#issueDlg').setAttribute('aria-labelledby', 'issT'); $('#issueDlg').hidden = false; $('#issueNote').focus();
 }
 bus.on('issue:open', openIssue);
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-issue-ict]'); if (b) openIssue({ ict: b.dataset.issueIct }); });
@@ -920,7 +920,7 @@ $('#issueSend').addEventListener('click', async () => {
   await flushIssues(); const queued = readQueue().some((x) => x?.client_id === r.client_id); renderReplyNotice();
   if (issueCtx !== ctx) return; // closed while it was sending
   $('#issueDoneT').textContent = queued ? 'Saved on this device' : 'Received'; $('#issueDoneP').textContent = `${queued ? 'Not sent yet. VITAL tries again when your connection returns or you next open it. Stay signed in until it is sent. ' : ''}Any reply will appear on your Home page. You can see your report under My reports.`;
-  $('#issueForm').hidden = true; $('#issueDone').hidden = false; $('#issueOk').focus();
+  $('#issueForm').hidden = true; $('#issueDone').hidden = false; $('#issueDlg').setAttribute('aria-labelledby', 'issueDoneT'); $('#issueOk').focus(); // Done carries the message as its description, so a screen reader says it
 });
 $('#admRefresh').addEventListener('click', () => loadRoles().then(() => { if (!$('#v-admin').hidden) renderAdmin(); }));
 // ---------- PRACTICE LANES (design 2026-12-12 §3) ----------
