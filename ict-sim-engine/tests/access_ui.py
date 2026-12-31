@@ -3,14 +3,14 @@
 # Windows high contrast, zoom to 400%, wider text spacing, and every live sick-call task finished with the keyboard alone.
 # What it covers is what the Accessibility page (#accessibility) says has been checked. Change one, change the other.
 # axe-core is a tool for this test only (engine/package.json, devDependencies). It never ships.
-# Parts, so they can run side by side: out / in = the signed-out and signed-in pages, keysOut / keysIn = the focus ring on every page, menus = the menu, dialogs and high contrast, small = zoom and text spacing,
+# Parts, so they can run side by side: out / in = the signed-out and signed-in pages, keysOut / keysIn = the focus ring on every page, menus = the menu, dialogs and high contrast, small = zoom and text spacing, replies = My reports, Home's notice, the report box and the Admin page with reports in them,
 # derm / gyn / tele / dental / gi = each task by keyboard, laneTrauma / laneMedical = the practice lanes. No arguments = all of them.
 import sys, os, json, base64, functools, threading, http.server, pathlib
 sys.stdout.reconfigure(encoding='utf-8')
 from playwright.sync_api import sync_playwright
 from eng_common import URL, ARGS, login_stub, skip_onb, set_mos, ONBOARDED_ROWS
 TASKS = {'derm': 'derm-0125', 'gyn': 'gyn-0165', 'tele': 'tele-0167', 'dental': 'dental-0168', 'gi': 'gi-0239'}
-PARTS = sys.argv[1:] or ['out', 'in', 'keysOut', 'keysIn', 'menus', 'small', *TASKS, 'laneTrauma', 'laneMedical']
+PARTS = sys.argv[1:] or ['out', 'in', 'keysOut', 'keysIn', 'menus', 'small', 'replies', *TASKS, 'laneTrauma', 'laneMedical']
 HERE = pathlib.Path(__file__).resolve().parent; AXE = (HERE.parent / 'engine/node_modules/axe-core/axe.min.js').read_text(encoding='utf-8')
 fails = []
 def check(name, cond, detail=''):
@@ -24,7 +24,7 @@ srv = Server(('127.0.0.1', 0), functools.partial(Quiet, directory=str(DIST))); t
 SITE = f'http://127.0.0.1:{srv.server_port}/ict_sim_engine.html'
 # name of the page in the tab, per address
 OUT = {'landing': 'VITAL Simulation Platform', 'login': 'Sign in | VITAL', 'register': 'Request access | VITAL', 'reset-password': 'Choose a new password | VITAL', 'privacy': 'Privacy | VITAL', 'accessibility': 'Accessibility | VITAL'}
-IN = {'dashboard': 'Home | VITAL', 'catalog': 'Task catalog | VITAL', 'task-derm-0125': None, 'records': 'My training | VITAL', 'lanes': 'Practice lanes | VITAL', 'help': 'Help & tutorials | VITAL', 'settings': 'Settings | VITAL', 'about': 'About | VITAL', 'accessibility': 'Accessibility | VITAL'}
+IN = {'dashboard': 'Home | VITAL', 'catalog': 'Task catalog | VITAL', 'task-derm-0125': None, 'records': 'My training | VITAL', 'lanes': 'Practice lanes | VITAL', 'help': 'Help & tutorials | VITAL', 'reports': 'My reports | VITAL', 'settings': 'Settings | VITAL', 'about': 'About | VITAL', 'accessibility': 'Accessibility | VITAL'}
 VIS = "const vis=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';"
 
 def page(b, signed, vp=(1280, 800), theme='light', to=None, **kw):
@@ -71,7 +71,7 @@ def statement(b): # the Accessibility page: what a statement must have (OMB M-24
     pg = page(b, False, to='accessibility'); said = pg.inner_text('#infoAccess'); low = said.lower()
     check('statement: the standard, the date, what does not work and what was not tested', all(w in said for w in ('WCAG) 2.2, Levels A and AA', 'Section 508', 'What does not work yet', 'Not tested yet', 'Last updated')), said[:200])
     check('statement: it does not claim full conformance', 'does not meet every part' in low and not any(w in low for w in ('complies', 'compliant', 'fully conform', 'fully meets')))
-    how = 'Report an issue with this task'; check('statement: it says how to report a problem, and who cannot yet', how in said and 'without an account' in said, said[-400:]); pg.context.close()
+    how = 'Report an issue with this task'; check('statement: it says how to report a problem, and who cannot yet', how in said and 'without an approved account' in said, said[-400:]); pg.context.close()
     pg = page(b, True, to='task-derm-0125'); check('statement: that button is really on a task page', pg.locator('#taskBody button', has_text=how).is_visible()); pg.context.close()
 
 def pages(b, signed, want):
@@ -90,6 +90,26 @@ def keys(b, signed, want):
     reader = b.new_page(); pg = page(b, signed)
     for h in want: go(pg, h); rings(pg, reader, h)
     pg.context.close(); reader.close()
+
+# Reports with replies in them, for the Soldier who sent them and for the admin.
+def replies(b):
+    m = lambda i, admin, body, read=None: {'id': i, 'by_admin': admin, 'body': body, 'created_at': '2026-12-29T12:00:00Z', 'read_at': read}
+    r = lambda i, status, access, *ms: {'id': i, 'ict_id': None if access else 'derm-0125', 'step_id': None, 'question_id': None, 'accessibility': access, 'note': 'A made-up note about ' + status, 'status': status, 'created_at': '2026-12-2%dT12:00:00Z' % (len(i) + 3), 'issue_messages': list(ms)}
+    rows = [r('a', 'open', False), r('bb', 'question', True, m(1, True, 'Which page?')), r('cc', 'question', False, m(2, True, 'Which page?', 'x'), m(3, False, 'The first one')), r('ddd', 'under_review', False)]; done = [r('e', 'fixed', True, m(4, True, 'Fixed now')), r('ff', 'no_change', False, m(5, True, 'It matches')), r('ggg', 'resolved', False)]
+    def data(route):
+        u = route.request.url
+        if route.request.method != 'GET': return route.fulfill(status=204, body='') if 'admin_list' not in u else route.fulfill(status=200, content_type='application/json', body='[]')
+        route.fulfill(status=200, content_type='application/json', body=ONBOARDED_ROWS if 'training_events' in u else json.dumps([{'role': 'admin'}] if 'user_roles' in u else [] if 'issue_reports' not in u else rows + done if 'user_id' in u else done if 'fixed' in u else rows))
+    for vp, theme in (((1280, 800), 'light'), ((1280, 800), 'dark'), ((390, 800), 'light'), ((320, 700), 'light')):
+        pg = page(b, True, vp, theme); pg.route('**/rest/v1/**', data); pg.reload(); pg.wait_for_selector('#dReply .nudge', timeout=60000); size = f'{vp[0]} {theme}'
+        def look(name):
+            axe(pg, f'{name} {size}'); check(f'{name} {size}: edges, sizes, group names and nothing cut off', not (pg.evaluate(EDGES) or pg.evaluate(SMALL) or pg.evaluate(NAMES) or [x for x in pg.evaluate(CUT) if x]), [pg.evaluate(EDGES), pg.evaluate(SMALL), pg.evaluate(NAMES), pg.evaluate(CUT)])
+        look("Home's notice"); go(pg, 'reports'); pg.wait_for_selector('[data-answer]'); look('My reports'); go(pg, 'accessibility'); pg.click('#accReport'); look('report box, accessibility'); pg.fill('#issueNote', 'x'); pg.click('#issueSend'); pg.wait_for_selector('#issueDone:not([hidden])'); look('report box, sent')
+        pg.click('#issueOk'); check(f'{size}: closing the box goes back to its button', pg.evaluate('document.activeElement.id') == 'accReport'); go(pg, 'admin'); pg.wait_for_selector('[data-write]'); look('Admin with reports'); pg.click('[data-write]'); look('Admin, writing a reply')
+        if theme == 'light' and vp[0] == 1280: # with the keyboard alone: the kind, the words, send
+            reader = b.new_page(); rings(pg, reader, 'Admin with a reply open'); go(pg, 'reports'); rings(pg, reader, 'My reports with a question'); reader.close(); go(pg, 'admin'); pg.wait_for_selector('[data-write]')
+        else: pg.click('[data-reply-cancel]')
+        pg.click('#admIssueFilter [data-v=closed]'); pg.wait_for_function("()=>document.querySelector('#admIssues').innerText.includes('Fixed now')"); look('Admin, closed reports'); pg.context.close()
 
 def menus(b):
     # the menu on a phone, or on a computer zoomed in
@@ -226,6 +246,7 @@ with sync_playwright() as p:
     if 'keysIn' in PARTS: keys(b, True, IN)
     if 'menus' in PARTS: menus(b)
     if 'small' in PARTS: small(b)
+    if 'replies' in PARTS: replies(b)
     for k in TASKS:
         if k in PARTS: task(b, k)
     if 'laneTrauma' in PARTS: lanes(b, 'trauma')

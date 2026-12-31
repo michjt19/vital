@@ -3,7 +3,7 @@
 import './frameguard.js'; // must stay the first import: stops the app inside a cross-origin frame (VITAL-08)
 import { $, $$, esc, createBus, fmtDate, fmtAgo, mmss, newUuid } from './engine/util.js';
 import { FAVICON } from './assets/brand.js';
-import { signIn, signUp, signOut, deleteMyAccount, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, sendIssue, listIssues, setIssueStatus, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';
+import { signIn, signUp, signOut, deleteMyAccount, getSession, onAuthChange, getProfile, updateProfile, refreshIfNeeded, pushEvents, pullEvents, sendPasswordReset, updatePassword, setRecoverySession, getMyRoles, sendIssue, listIssues, setIssueStatus, listMyReports, replyIssue, answerIssue, readReplies, listContentFlags, setContentFlag, listMyValidations, saveValidation, deleteValidation, getMyAccountStatus, listAccounts, reviewAccount } from './auth.js';
 import { passwordProblem, authErrorText, resetRequestText } from './authmsg.js';
 import { wipeLocal, deviceHandedOver, EVENTS_KEY, signOutText, deleteConfirmed, deleteAccountText, deleteAccount } from './signout.js';
 import { ACCOUNT_KEY, accountGate, nextCache, accountActions, ACCOUNT_STATUS_LABEL } from './account.js';
@@ -12,7 +12,7 @@ import { lanesPage, lanesRecent, RECENT } from './lanes-page.js';
 import { nudge } from './nudge.js';
 import { valStatus, upcomingExpiries, taskOptions, taskLabel, validateEntry, VAL_NOTE_MAX, valTaskGroups, valLabels, keptOption, isSkillEntry } from './validation.js';
 import { ICTL_SL1 } from './ictl-sl1.js';
-import { ISSUE_NOTE_MAX, ISSUE_STATUS, newReport, reportRow, issueWhere, partitionQueue } from './issues.js';
+import { ISSUE_NOTE_MAX, newReport, reportRow, issueWhere, partitionQueue, OPEN_STATUSES, CLOSED_STATUSES, REPLY_KINDS, messagesOf, isClosed, isWaiting, needsAdmin, unreadIn, firstKind, myTag, adminTag, replyNotice, adminOrder } from './issues.js';
 import { isoDate } from './dates.js';
 import { homeState, homeOrder, homeCard, homeNote, taskNote, longDate, HOME_TAG, TASK_TABS } from './home.js';
 import { confidencePairs, CONF_MIN_TASK, CONF_MIN_DASH, sustainDaysFor } from './engine/progress.js';
@@ -287,7 +287,7 @@ function setAuthMode(authView) {
 // ---------- router ----------
 // Every page names itself in the browser tab, in history and to a screen reader. A task or a lane uses its own name.
 const PAGE_NAMES = { login: 'Sign in', register: 'Request access', 'reset-password': 'Choose a new password', pending: 'Waiting for approval', privacy: 'Privacy', accessibility: 'Accessibility',
-  dashboard: 'Home', catalog: 'Task catalog', task: 'Task', records: 'My training', lanes: 'Practice lanes', admin: 'Admin', help: 'Help & tutorials', settings: 'Settings', about: 'About', 'lane-trauma': 'Trauma lane', 'lane-medical': 'Medical lane' };
+  dashboard: 'Home', catalog: 'Task catalog', task: 'Task', records: 'My training', lanes: 'Practice lanes', admin: 'Admin', help: 'Help & tutorials', reports: 'My reports', settings: 'Settings', about: 'About', 'lane-trauma': 'Trauma lane', 'lane-medical': 'Medical lane' };
 const nameTab = (name) => { document.title = name ? `${name} | VITAL` : 'VITAL Simulation Platform'; };
 // Focus goes to the heading of a page that has just opened. Not on the first page of a visit, and not when the same page is only drawn again.
 let shownPage = '';
@@ -298,7 +298,7 @@ $('#helpCtl').innerHTML = controlsHtml(esc);
 $('#helpCaseCtl').innerHTML = controlsHtml(esc, CASE_CONTROLS);
 const livePlayers = registry.ids().filter(isActive).map((id) => isCase(registry.get(id).pkg));
 $('#helpHandsOn').hidden = !livePlayers.includes(false); $('#helpCase').hidden = !livePlayers.includes(true);
-const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'lanes', 'admin', 'help', 'settings', 'about'];
+const VIEWS = ['dashboard', 'catalog', 'task', 'records', 'lanes', 'admin', 'help', 'reports', 'settings', 'about'];
 let lastView = 'dashboard', lastArg = null, pendingMode = null, pendingLane = null;
 function launch(id, mode) { pendingMode = mode || null; location.hash = '#ict-' + id; }
 // Closes whatever run is open; true if one was. silent = with no "left early" record.
@@ -333,6 +333,7 @@ function route() {
     const [to, label] = member ? ['about', 'Back to About'] : session ? ['dashboard', 'Back'] : [publicBack, PUBLIC_BACK[publicBack]];
     $('#infoBack').href = '#' + to; $('#infoBack').textContent = label;
     $('#infoPagePrivacy').hidden = h !== 'privacy'; $('#infoPageAccess').hidden = h !== 'accessibility';
+    $('#accIn').hidden = !member; $('#accOut').hidden = member; // reporting needs an approved account
     nameTab(PAGE_NAMES[h]); shownPage = h; $('#v-info').scrollTop = 0; $(h === 'privacy' ? '#infoTitle' : '#infoAccessTitle').focus();
     return;
   }
@@ -384,13 +385,13 @@ function route() {
   casePlayer?.close();
   if (lane) abandonLane();
   const i = h.indexOf('-'), view0 = i < 0 ? h : h.slice(0, i), arg = i < 0 ? null : h.slice(i + 1);
-  const v = VIEWS.includes(view0) ? view0 : 'dashboard'; lastView = v; lastArg = arg;
+  const v = VIEWS.includes(view0) ? view0 : 'dashboard'; lastView = v; lastArg = arg; if (v !== 'reports') freshReplies.clear();
   $$('.view').forEach((el) => (el.hidden = el.id !== `v-${v}`));
   nameTab((v === 'task' && registry.get(canonId(arg || ''))?.pkg?.TASK.short) || PAGE_NAMES[v]);
   const navKey = v === 'task' ? 'catalog' : v;
   $$('[data-nav]').forEach((a) => a.setAttribute('aria-current', a.dataset.nav === navKey ? 'page' : 'false'));
   $('#navCount').textContent = catalogEntries(myMos()).length; // sidebar badge follows the profile MOS
-  ({ dashboard: renderDashboard, catalog: () => renderCatalog(), task: () => renderTask(arg), records: renderRecords, lanes: () => renderLanes(arg), admin: renderAdmin, help: () => crumbs(['Help & tutorials']), settings: renderSettings, about: renderAbout })[v]();
+  ({ dashboard: renderDashboard, catalog: () => renderCatalog(), task: () => renderTask(arg), records: renderRecords, lanes: () => renderLanes(arg), admin: renderAdmin, help: () => crumbs(['Help & tutorials']), reports: openReports, settings: renderSettings, about: renderAbout })[v]();
   $('#shellMain').scrollTop = 0;
   // Focus goes to the new page's heading, except when typing in the search box is what opened Tasks: the cursor stays there.
   const searching = v === 'catalog' && document.activeElement === $('#topSearch');
@@ -463,7 +464,7 @@ function renderDashboard() {
   const L = store.learner, hr = new Date().getHours();
   const hello = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${L.name ? ', ' + (L.rank && !L.name.toLowerCase().startsWith(L.rank.toLowerCase()) ? L.rank + ' ' : '') + L.name : ''}`;
   crumbs([hello]); $('#dGreeting').textContent = hello; // the top bar shows it; the page heading is the same words for screen readers
-  renderSetupPrompts();
+  renderSetupPrompts(); renderReplyNotice();
   const [top, ...rest] = homeRows(), host = $('#dMore'); host.hidden = !top;
   if (!top) $('#dNext').innerHTML = `<div class="hn-t"><h2>${SOON}</h2><p>${SOON_MORE}</p></div>`;
   else {
@@ -675,6 +676,8 @@ function renderRecords() {
 // ---------- roles (admin only) ----------
 // The server (RLS) is the authority; this only decides which links and controls to show. null = not loaded / offline.
 let roles = rolesState(null), rolesSeq = 0, admIssues = null;
+// Own reports with their replies (null = not loaded / offline). Kept in memory only, never on the device.
+let myReports = null, reportsFailed = false; const freshReplies = new Set(), answerDrafts = {};
 // Phase 3.5: myVals = own validation entries (null = not loaded/offline).
 let myVals = null, valEdit = null, valDelArm = null;
 // Validation tracker (D4 addendum): all 32 SL1 ICTs from the ICTL (src/ictl-sl1.js; package id when the ICT has a package,
@@ -706,7 +709,7 @@ function loadRoles() {
   if (!session) return Promise.resolve();
   const uid = session.user.id, seq = ++rolesSeq;
   listContentFlags().then((rows) => { if (seq !== rolesSeq || !rows) return; flags = canonFlags(rows); try { localStorage.setItem(FLAG_KEY, JSON.stringify(flags)); } catch { /* storage blocked */ } });
-  flushIssues();
+  flushIssues(); loadMyReports();
   listMyValidations(uid).then((v) => { if (seq !== rolesSeq || !session || session.user.id !== uid) return; myVals = v; if (lastView === 'dashboard' && !$('#v-dashboard').hidden) renderValHome(); if (lastView === 'records' && !$('#v-records').hidden) renderVals(); });
   return getMyRoles(uid).then((r) => {
     if (seq !== rolesSeq || !session || session.user.id !== uid) return;
@@ -715,8 +718,9 @@ function loadRoles() {
 }
 // Sign-out / account switch: drop every other-account record from memory and from the page (incl. the print sheet).
 function clearRoles() {
-  rolesSeq++; admSeq++; roles = rolesState(null); setAdminCount(0); admAccts = admIssues = myVals = valEdit = valDelArm = null; applyRoleNav(); renderNudge();
-  ['#admAccts', '#printRec', '#admIssues', '#admFlags', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
+  rolesSeq++; admSeq++; roles = rolesState(null); admPending = admToAnswer = 0; showAdminCount(); admAccts = admIssues = admReply = myReports = myVals = valEdit = valDelArm = null; reportsFailed = false; freshReplies.clear(); for (const k in answerDrafts) delete answerDrafts[k];
+  applyRoleNav(); renderNudge(); renderReplyNotice(); // own reports go too: the next account must not see them
+  ['#admAccts', '#printRec', '#admIssues', '#admFlags', '#rpMine', '#recVal', '#dVal'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ''; });
 }
 const roleMsg = (sel, err, okText) => { $(sel).className = 'small ' + (err ? 'bad' : 'ok'); $(sel).textContent = !err ? okText : err.local ? err.message : 'Could not save: ' + err.message; };
 // ---------- shared helpers + dashboard nudge ----------
@@ -743,7 +747,7 @@ function renderAdmAccts() {
   const host = $('#admAccts');
   $$('#admAcctFilter button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === admAcctFilter)));
   if (admAccts === null) { host.innerHTML = '<p class="small bad">Could not load accounts (check your connection). Use Refresh.</p>'; return; }
-  if (admAcctFilter === 'pending') setAdminCount(admAccts.length);
+  if (admAcctFilter === 'pending') { admPending = admAccts.length; showAdminCount(); }
   if (!admAccts.length) { host.innerHTML = `<p class="small">${admAcctFilter === 'pending' ? 'No accounts waiting for approval.' : 'None.'}</p>`; return; }
   const me = session?.user?.id, LBL = { approve: 'Approve', deny: 'Deny', suspend: 'Suspend' };
   host.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Person</th><th>Email</th><th>Requested</th><th>Status</th><th><span class="vh">Decision</span></th></tr></thead><tbody>${admAccts.map((a) =>
@@ -751,8 +755,14 @@ function renderAdmAccts() {
     `<td data-l="Email">${esc(a.email || '—')}</td><td data-l="Requested">${esc(fmtDate(Date.parse(a.requested_at)))}</td><td data-l="Status">${esc(ACCOUNT_STATUS_LABEL[a.status] || a.status)}${a.user_id === me ? ' <small class="muted">(you)</small>' : ''}</td>` +
     `<td><div class="row">${accountActions(a, me).map((act) => `<button class="btn sm${act === 'approve' ? ' primary' : ''}" data-acct="${esc(a.user_id)}" data-do="${act}">${LBL[act]}</button>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
-function setAdminCount(n) { const el = $('#navAdminCount'); el.hidden = !(n > 0); el.textContent = n > 0 ? String(n) : ''; el.setAttribute('aria-label', `${n} account${n === 1 ? '' : 's'} waiting for approval`); }
-function refreshAdminCount() { if (roles.isAdmin) listAccounts('pending').then((rows) => { if (rows && roles.isAdmin) setAdminCount(rows.length); }); else setAdminCount(0); }
+// The number on Admin: accounts waiting for approval plus reports that need a look (new, or the Soldier answered).
+let admPending = 0, admToAnswer = 0;
+function showAdminCount() { const n = admPending + admToAnswer, el = $('#navAdminCount'); el.hidden = !n; el.textContent = n ? String(n) : ''; el.setAttribute('aria-label', `${admPending} account${admPending === 1 ? '' : 's'} waiting for approval, ${admToAnswer} report${admToAnswer === 1 ? '' : 's'} to look at`); }
+function refreshAdminCount() {
+  if (!roles.isAdmin) { admPending = admToAnswer = 0; showAdminCount(); return; }
+  listAccounts('pending').then((rows) => { if (rows && roles.isAdmin) { admPending = rows.length; showAdminCount(); } });
+  listIssues(OPEN_STATUSES).then((rows) => { if (rows && roles.isAdmin) { admToAnswer = rows.filter(needsAdmin).length; showAdminCount(); } });
+}
 $('#admAcctFilter').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === admAcctFilter) return; admAcctFilter = b.dataset.v; loadAdmAccts(); });
 $('#admAccts').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-acct]'); if (!b) return;
@@ -769,30 +779,111 @@ function renderAdmin() {
   if (navVisibility(roles, prefs.viewAs).soldierView) { $('#admAccts').innerHTML = '<p class="small">You are in Soldier view, so admin tools are hidden. <button type="button" class="btn sm" data-viewas="admin">Back to admin view</button></p>'; $('#admIssues').innerHTML = $('#admFlags').innerHTML = ''; return; }
   if (!roles.isAdmin) { $('#admAccts').innerHTML = `<p class="small">${roles.loaded ? 'Admin role required.' : 'Checking access…'}</p>`; $('#admIssues').innerHTML = $('#admFlags').innerHTML = ''; return; }
   const seq = ++admSeq; loadAdmAccts(seq);
-  $('#admIssues').innerHTML = '<p class="small">Loading…</p>';
-  listIssues().then((q) => { if (seq !== admSeq || !roles.isAdmin) return; admIssues = q; renderAdmIssues(); });
-  listContentFlags().then((rows) => { if (seq !== admSeq || !roles.isAdmin || !rows) return; flags = canonFlags(rows); renderAdmIssues(); });
+  loadAdmIssues(seq); renderAdmFlags();
+  listContentFlags().then((rows) => { if (seq !== admSeq || !roles.isAdmin || !rows) return; flags = canonFlags(rows); renderAdmFlags(); });
 }
+let admIssueFilter = 'open', admReply = null; // admReply = the reply being written: { id, kind, text }
+function loadAdmIssues(seq = admSeq, quiet = false) {
+  if (!quiet) { admReply = null; $('#admIssues').innerHTML = '<p class="small">Loading…</p>'; }
+  $$('#admIssueFilter button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === admIssueFilter)));
+  const want = admIssueFilter;
+  return listIssues(want === 'open' ? OPEN_STATUSES : CLOSED_STATUSES).then((q) => {
+    if (seq !== admSeq || want !== admIssueFilter || !roles.isAdmin) return;
+    admIssues = q; if (q && want === 'open') { admToAnswer = q.filter(needsAdmin).length; showAdminCount(); } renderAdmIssues();
+  });
+}
+$('#admIssueFilter').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === admIssueFilter || !roles.isAdmin) return; admIssueFilter = b.dataset.v; $('#admIssueMsg').textContent = ''; loadAdmIssues(); });
 // Pseudonymous: the query never selects user_id, so the admin cannot see who filed a report.
-function renderAdmIssues() {
-  const host = $('#admIssues'), title = (id) => registry.get(id)?.pkg.TASK.short;
+const taskShort = (id) => registry.get(id)?.pkg.TASK.short;
+// One report's messages, oldest first. The report's own note is the first one. side = whose screen: 'admin' or 'me'.
+function reportThread(r, side) {
+  const who = (admin) => (admin ? (side === 'admin' ? 'Admin' : 'VITAL admin') : side === 'admin' ? 'Soldier (pseudonymous)' : 'You');
+  const line = (admin, at, body) => `<li><p class="small"><b>${who(admin)}</b> · ${esc(fmtDate(at))}</p>${body ? `<p class="inote">${esc(body)}</p>` : '<p class="small muted">No note.</p>'}</li>`;
+  return `<ol class="rp-thread">${line(false, r.created_at, r.note)}${messagesOf(r).map((m) => line(m.by_admin, m.created_at, m.body)).join('')}</ol>`;
+}
+function renderAdmFlags() {
+  const title = taskShort;
   const flagRows = playable().map((id) => `<div class="setrow"><div><b>${esc(title(id))}</b><small>${underReview(id) ? 'Shows “Under review” to Soldiers' : 'No flag'}</small></div><div class="seg" data-flag="${esc(id)}" role="group" aria-label="${esc(title(id))}"><button data-v="on" aria-pressed="${underReview(id)}">Under review</button><button data-v="off" aria-pressed="${!underReview(id)}">Clear</button></div></div>`).join('');
   $('#admFlags').innerHTML = flagRows;
-  if (admIssues === null) { host.innerHTML = '<p class="small bad">Could not load reports (check your connection). Use Refresh.</p>'; return; }
-  if (!admIssues.length) { host.innerHTML = '<p class="small">No open reports.</p>'; return; }
-  host.innerHTML = `<ul class="issues">${admIssues.map((r) => `<li><p><b>${esc(issueWhere(r, title))}</b> <span class="badge${r.status === 'open' ? ' warn' : ''}">${esc(ISSUE_STATUS[r.status] || r.status)}</span></p>
-    <p class="small muted">Soldier (pseudonymous) · ${esc(fmtDate(r.created_at))}</p>${r.note ? `<p class="inote">${esc(r.note)}</p>` : '<p class="small muted">No note.</p>'}
-    <div class="row">${r.status === 'open' ? `<button class="btn sm" data-iss="${esc(r.id)}" data-st="under_review">Mark under review</button>` : ''}<button class="btn sm" data-iss="${esc(r.id)}" data-st="resolved">Resolve</button></div></li>`).join('')}</ul>`;
 }
+function replyForm(r) {
+  return `<form class="rp-form" data-reply="${esc(r.id)}"><fieldset><legend>Kind of reply</legend><div class="seg" role="group" aria-label="Kind of reply">${Object.entries(REPLY_KINDS).map(([k, [name]]) => `<button type="button" data-kind="${k}" aria-pressed="${admReply.kind === k}">${name}</button>`).join('')}</div><p class="small" id="repHelp" role="status">${REPLY_KINDS[admReply.kind][1]}</p></fieldset>
+    <label for="repText">Your reply</label><textarea id="repText" rows="3" maxlength="${ISSUE_NOTE_MAX}">${esc(admReply.text)}</textarea><p class="small">They see this as “VITAL admin”. VITAL does not show you who they are. Do not include patient or personal information.</p><p class="small bad" id="repMsg" role="status"></p>
+    <div class="row"><button type="submit" class="primary">Send reply</button><button type="button" data-reply-cancel>Cancel</button></div></form>`;
+}
+function renderAdmIssues() {
+  const host = $('#admIssues');
+  if (admIssues === null) { host.innerHTML = '<p class="small bad">Could not load reports (check your connection). Use Refresh.</p>'; return; }
+  if (!admIssues.length) { host.innerHTML = `<p class="small">No ${admIssueFilter} reports.</p>`; return; }
+  // Closing without a reply is only for task mistakes nobody has replied to yet; the database refuses it for accessibility problems.
+  const actions = (r) => `<div class="row"><button class="btn sm${isWaiting(r) ? '' : ' primary'}" data-write="${esc(r.id)}">Write a reply</button>${r.status === 'open' ? `<button class="btn sm" data-iss="${esc(r.id)}" data-st="under_review">Mark under review</button>` : ''}${!r.accessibility && r.status !== 'question' ? `<button class="btn sm" data-iss="${esc(r.id)}" data-st="resolved">Close without a reply</button>` : ''}</div>`;
+  host.innerHTML = `<ul class="issues">${adminOrder(admIssues).map((r) => { const [text, cls] = adminTag(r);
+    return `<li><div class="rp-head"><h3>${esc(issueWhere(r, taskShort))}</h3><span class="badge${cls}">${esc(text)}</span>${r.accessibility ? '<span class="badge">Accessibility</span>' : ''}</div>${reportThread(r, 'admin')}${isClosed(r) ? '' : admReply?.id === r.id ? replyForm(r) : actions(r)}</li>`; }).join('')}</ul>`;
+}
+$('#admIssues').addEventListener('input', (e) => { if (e.target.id === 'repText' && admReply) admReply.text = e.target.value; });
+$('#admIssues').addEventListener('click', (e) => {
+  const w = e.target.closest('[data-write]'), k = e.target.closest('[data-kind]');
+  if (w) { const r = admIssues.find((x) => x.id === w.dataset.write); admReply = { id: r.id, kind: firstKind(r), text: '' }; $('#admIssueMsg').textContent = ''; renderAdmIssues(); $('#repText').focus(); }
+  else if (k) { admReply.kind = k.dataset.kind; $$('[data-kind]', k.parentNode).forEach((b) => b.setAttribute('aria-pressed', String(b === k))); $('#repHelp').textContent = REPLY_KINDS[admReply.kind][1]; }
+  else if (e.target.closest('[data-reply-cancel]')) { const id = admReply.id; admReply = null; renderAdmIssues(); $(`[data-write="${CSS.escape(id)}"]`)?.focus(); }
+});
+$('#admIssues').addEventListener('submit', async (e) => {
+  e.preventDefault(); if (!admReply) return; const { id, kind } = admReply, text = $('#repText').value.trim(), send = $('[type=submit]', e.target);
+  if (!text) { $('#repMsg').textContent = 'Write a reply first.'; $('#repText').focus(); return; }
+  send.disabled = true; $('#repMsg').textContent = ''; const r = await replyIssue(id, kind, text);
+  if (r.error) { if (admReply?.id === id && $('#repMsg')) { $('#repMsg').textContent = 'Could not send: ' + r.error.message; send.disabled = false; } return; }
+  admReply = null; roleMsg('#admIssueMsg', null, kind === 'question' ? 'Question sent.' : 'Reply sent and report closed. It is now under Closed.'); await loadAdmIssues(admSeq, true); $('#admIssuesT').focus({ preventScroll: true });
+});
 $('#v-admin').addEventListener('click', async (e) => {
   if (e.target.closest('[data-viewas]')) return setViewAs('admin');
   const b = e.target.closest('[data-iss]');
-  if (b) { b.disabled = true; const r = await setIssueStatus(b.dataset.iss, b.dataset.st); roleMsg('#admIssueMsg', r.error, b.dataset.st === 'resolved' ? 'Report resolved.' : 'Marked under review.');
-    if (!r.error) { if (b.dataset.st === 'resolved') admIssues = admIssues.filter((x) => x.id !== b.dataset.iss); else admIssues = admIssues.map((x) => (x.id === b.dataset.iss ? { ...x, status: b.dataset.st } : x)); } renderAdmIssues(); return; }
+  if (b) { b.disabled = true; const r = await setIssueStatus(b.dataset.iss, b.dataset.st), gone = r.error?.code === 'gone'; // no open report matched: another admin screen got there first
+    roleMsg('#admIssueMsg', gone ? { message: 'this report was changed on another screen. The list below is up to date.' } : r.error, b.dataset.st === 'resolved' ? 'Closed without a reply. It is now under Closed.' : 'Marked under review. The Soldier sees this in My reports.');
+    if (r.error && !gone) b.disabled = false; else { await loadAdmIssues(admSeq, true); $('#admIssuesT').focus({ preventScroll: true }); } return; }
   const f = e.target.closest('[data-flag] button'); if (!f) return;
   const id = f.closest('[data-flag]').dataset.flag, on = f.dataset.v === 'on'; if (underReview(id) === on) return;
   const r = await setContentFlag(id, on); if (!r.error) { flags = { ...flags, [id]: on }; try { localStorage.setItem(FLAG_KEY, JSON.stringify(flags)); } catch { /* storage blocked */ } }
-  roleMsg('#admIssueMsg', r.error, on ? 'Task flagged as under review.' : 'Flag cleared.'); renderAdmIssues();
+  roleMsg('#admIssueMsg', r.error, on ? 'Task flagged as under review.' : 'Flag cleared.'); renderAdmFlags();
+});
+
+// ---------- My reports: what this Soldier reported, and the replies ----------
+const waitingReports = () => (session ? partitionQueue(readQueue(), session.user.id).mine : []); // written here, not sent yet
+function loadMyReports() {
+  if (!session) return Promise.resolve(); const uid = session.user.id, seq = rolesSeq;
+  return listMyReports(uid).then((rows) => {
+    if (seq !== rolesSeq || !session || session.user.id !== uid) return;
+    reportsFailed = !rows; if (rows) myReports = rows; renderReplyNotice(); if (lastView === 'reports' && !$('#v-reports').hidden && !$('#shell').hidden) renderReports();
+  });
+}
+// The menu link appears once there is a report; the number and Home's notice count reports with a reply nobody has opened yet.
+function renderReplyNotice() {
+  const n = (myReports || []).filter((r) => unreadIn(r).length).length, c = $('#navReportsCount'), note = replyNotice(myReports, taskShort);
+  $('#navReports').hidden = !myReports?.length && !waitingReports().length;
+  c.hidden = !n; c.textContent = n ? String(n) : ''; c.setAttribute('aria-label', `${n} with a new reply`);
+  $('#dReply').innerHTML = note ? `<div class="nudge"><p><b>${esc(note.title)}</b><br>${esc(note.text)}</p><div class="row"><a class="btn primary" href="#reports">${esc(note.button)}</a></div></div>` : '';
+}
+function openReports() { crumbs(['My reports']); renderReports(); loadMyReports(); }
+function renderReports() {
+  const host = $('#rpMine'); if (host.contains(document.activeElement) && document.activeElement.matches('textarea')) return; // never redraw under someone's typing
+  const queued = waitingReports(), rows = myReports || [], unread = rows.flatMap(unreadIn);
+  rows.filter((r) => unreadIn(r).length).forEach((r) => freshReplies.add(r.id));
+  const problem = reportsFailed ? `<p class="small bad" role="status">Could not load your reports (check your connection). <button type="button" class="linkbtn" data-reports-again>Try again</button></p>` : '';
+  const card = (r, [text, tone], more = '') => `<li class="card"><div class="rp-head"><h2>${esc(issueWhere(r, taskShort))}</h2>${tone === 'wait' ? `<span class="badge warn">${esc(text)}</span>` : homeTag(text, tone)}${freshReplies.has(r.id) ? '<span class="badge">New reply</span>' : ''}</div>${r.accessibility ? '<p class="small">Accessibility problem</p>' : ''}${reportThread(r, 'me')}${more}</li>`;
+  const answer = (r) => `<form class="rp-form" data-answer="${esc(r.id)}"><label for="ans-${esc(r.id)}">Your answer</label><textarea id="ans-${esc(r.id)}" rows="3" maxlength="${ISSUE_NOTE_MAX}">${esc(answerDrafts[r.id] || '')}</textarea><p class="small">Goes to the VITAL admin without your name. Do not include patient or personal information.</p><p class="small bad" role="status"></p><div class="row"><button type="submit" class="primary">Send answer</button></div></form>`;
+  host.innerHTML = problem + (queued.length || rows.length
+    ? `<ul class="rp-list">${queued.map((q) => card({ ...q, id: q.client_id, created_at: q.ts }, ['Waiting to send', 'wait'], '<p class="small">Not sent yet. VITAL tries again when your connection returns or you next open it. Stay signed in until it is sent.</p>')).join('')}${rows.map((r) => card(r, myTag(r), isWaiting(r) ? answer(r) : r.status === 'resolved' ? '<p class="small">The VITAL admin closed this report without a reply.</p>' : '')).join('')}</ul>`
+    : problem ? '' : myReports ? '<div class="card"><p>You have not sent any reports. To send one, open a task page and choose <b>Report an issue with this task</b>.</p></div>' : '<p class="small">Loading…</p>');
+  if (unread.length) { const top = Math.max(...unread.map((m) => m.id)), now = new Date().toISOString(); // shown now, so read. If the server cannot be told, they count as new again next time.
+    readReplies(top).then((x) => { if (x.error) return; unread.forEach((m) => { m.read_at = now; }); renderReplyNotice(); }); }
+}
+$('#rpMine').addEventListener('input', (e) => { const f = e.target.closest('[data-answer]'); if (f) answerDrafts[f.dataset.answer] = e.target.value; });
+$('#rpMine').addEventListener('click', (e) => { if (e.target.closest('[data-reports-again]')) loadMyReports(); });
+$('#rpMine').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, id = f.dataset.answer, box = $('textarea', f), msg = $('[role=status]', f), send = $('[type=submit]', f), text = box.value.trim();
+  if (!text) { msg.textContent = 'Write an answer first.'; box.focus(); return; }
+  send.disabled = true; msg.textContent = ''; const r = await answerIssue(id, text);
+  if (r.error) { msg.textContent = 'Could not send: ' + r.error.message; send.disabled = false; return; }
+  delete answerDrafts[id]; $('#rpTitle').focus({ preventScroll: true }); announce('Answer sent.'); await loadMyReports();
 });
 
 // ---------- Phase 3.4: report-an-issue dialog + device outbox ----------
@@ -804,26 +895,32 @@ function flushIssues() {
   if (!session || issueBusy) return issueBusy || Promise.resolve(); const uid = session.user.id;
   issueBusy = (async () => { const { mine } = partitionQueue(readQueue(), uid); const sent = new Set();
     for (const r of mine) { const res = await sendIssue(reportRow(r)); if (res.error) break; sent.add(r.client_id); }
-    if (sent.size) writeQueue(readQueue().filter((r) => !sent.has(r?.client_id))); return sent.size; })().finally(() => { issueBusy = null; });
+    if (sent.size) { writeQueue(readQueue().filter((r) => !sent.has(r?.client_id))); loadMyReports(); } return sent.size; })().finally(() => { issueBusy = null; });
   return issueBusy;
 }
-window.addEventListener('online', () => flushIssues());
+window.addEventListener('online', () => { flushIssues(); if (reportsFailed) loadMyReports(); });
+const issueLabels = () => { const a = $('#issueAccess').checked; $('#issueLbl').textContent = a ? 'What happened?' : 'Note (optional)'; $('#issueTip').hidden = !a; $('#issueCount').textContent = `${$('#issueNote').value.length} / ${ISSUE_NOTE_MAX}`; };
+const closeIssue = () => { $('#issueDlg').hidden = true; issueCtx = null; };
 function openIssue(ctx) {
-  issueCtx = ctx; $('#issueWhere').textContent = issueWhere({ ict_id: ctx.ict, step_id: ctx.step, question_id: ctx.question }, (id) => registry.get(id)?.pkg.TASK.short);
-  $('#issueNote').value = ''; $('#issueCount').textContent = `0 / ${ISSUE_NOTE_MAX}`; $('#issueMsg').textContent = ''; $('#issueSend').disabled = false; $('#issueDlg').hidden = false; $('#issueNote').focus();
+  issueCtx = ctx; $('#issueWhere').textContent = issueWhere({ ict_id: ctx.ict, step_id: ctx.step, question_id: ctx.question }, taskShort);
+  $('#issueNote').value = ''; $('#issueAccess').checked = !!ctx.access; issueLabels(); $('#issueMsg').textContent = ''; $('#issueSend').disabled = false; $('#issueForm').hidden = false; $('#issueDone').hidden = true; $('#issueDlg').hidden = false; $('#issueNote').focus();
 }
 bus.on('issue:open', openIssue);
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-issue-ict]'); if (b) openIssue({ ict: b.dataset.issueIct }); });
-$('#issueNote').addEventListener('input', () => { $('#issueCount').textContent = `${$('#issueNote').value.length} / ${ISSUE_NOTE_MAX}`; });
-$('#issueCancel').addEventListener('click', () => { $('#issueDlg').hidden = true; issueCtx = null; });
-$('#issueDlg').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); $('#issueDlg').hidden = true; issueCtx = null; } });
+$('#accReport').addEventListener('click', () => openIssue({ access: true })); // the Accessibility page: about the whole site
+$('#issueNote').addEventListener('input', issueLabels); $('#issueAccess').addEventListener('change', () => { $('#issueMsg').textContent = ''; issueLabels(); });
+$('#issueCancel').addEventListener('click', closeIssue); $('#issueOk').addEventListener('click', closeIssue);
+$('#issueDlg').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeIssue(); } });
 $('#issueSend').addEventListener('click', async () => {
-  if (!issueCtx || !session) return; $('#issueSend').disabled = true;
-  const r = newReport(issueCtx, $('#issueNote').value, session.user.id);
-  if (!writeQueue([...readQueue(), r])) { $('#issueMsg').className = 'small bad'; $('#issueMsg').textContent = 'Could not save on this device (storage blocked).'; $('#issueSend').disabled = false; return; }
-  await flushIssues(); const queued = readQueue().some((x) => x?.client_id === r.client_id);
-  $('#issueMsg').className = 'small ok'; $('#issueMsg').textContent = queued ? 'Saved — it will send when your connection returns.' : 'Received — the admin will review.';
-  setTimeout(() => { if (issueCtx && $('#issueSend').disabled) { $('#issueDlg').hidden = true; issueCtx = null; } }, 1600);
+  if (!issueCtx || !session) return; const ctx = issueCtx, access = $('#issueAccess').checked;
+  if (access && !$('#issueNote').value.trim()) { $('#issueMsg').textContent = 'Say what happened before you send.'; $('#issueNote').focus(); return; } // an empty accessibility report cannot be acted on
+  $('#issueSend').disabled = true; $('#issueMsg').textContent = '';
+  const r = newReport(ctx, $('#issueNote').value, session.user.id, Date.now(), access);
+  if (!writeQueue([...readQueue(), r])) { $('#issueMsg').textContent = 'Could not save on this device (storage blocked).'; $('#issueSend').disabled = false; return; }
+  await flushIssues(); const queued = readQueue().some((x) => x?.client_id === r.client_id); renderReplyNotice();
+  if (issueCtx !== ctx) return; // closed while it was sending
+  $('#issueDoneT').textContent = queued ? 'Saved on this device' : 'Received'; $('#issueDoneP').textContent = `${queued ? 'Not sent yet. VITAL tries again when your connection returns or you next open it. Stay signed in until it is sent. ' : ''}Any reply will appear on your Home page. You can see your report under My reports.`;
+  $('#issueForm').hidden = true; $('#issueDone').hidden = false; $('#issueOk').focus();
 });
 $('#admRefresh').addEventListener('click', () => loadRoles().then(() => { if (!$('#v-admin').hidden) renderAdmin(); }));
 // ---------- PRACTICE LANES (design 2026-12-12 §3) ----------
@@ -917,8 +1014,8 @@ $('#abPrivacyMore').addEventListener('click', (e) => {
   const open = $('#abPrivacyAll').hidden;
   $('#abPrivacyAll').hidden = !open; e.currentTarget.setAttribute('aria-expanded', open); e.currentTarget.textContent = `${open ? 'Hide' : 'Read'} full privacy details`;
 });
-// The public Privacy page shows About's own wording, so the two can never disagree.
-$('#infoPrivacy').innerHTML = $('#abPrivacyAll dl').outerHTML;
+// The public Privacy page shows About's own wording, so the two can never disagree. There it is headings and paragraphs in one column, like Accessibility.
+$('#infoPrivacy').innerHTML = $$('#abPrivacyAll dl > div').map((d) => `<h2>${d.querySelector('dt').innerHTML}</h2><p>${d.querySelector('dd').innerHTML}</p>`).join('') + $('#abPrivacyAll dl + p').outerHTML;
 
 // ---------- records print ----------
 function printTranscript() {

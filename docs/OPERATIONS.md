@@ -30,6 +30,7 @@ Product rules live in `CLAUDE.md`. What was decided lives in `ict-sim-engine/eng
 - Every schema change is a file in `supabase/migrations/` named `<version>_<name>.sql`.
 - **The file's version must equal the version Supabase records** (`list_migrations` / `supabase migration list`). When a migration is applied through the Supabase MCP tool or dashboard, Supabase stamps it with the apply time: rename the file to that version right after applying.
 - Never edit an applied migration; add a new one.
+- Order when a change needs both: apply the migration first, then merge the app.
 - RLS on every table. Cross-table checks go through `SECURITY DEFINER` helpers in the `private` schema (not exposed by the API).
 - After a change, run the advisors (security + performance) and record any finding you accept in §6.
 
@@ -58,6 +59,7 @@ GitHub disables scheduled workflows in a repo with no commits for 60 days. If th
 | Finding | Why it stays |
 |---|---|
 | `admin_list_accounts`, `admin_review_account`, `admin_audit_log` are SECURITY DEFINER and callable by signed-in users | Intentional: each checks `private.is_admin()` first and refuses everyone else (42501). |
+| `admin_reply_issue`, `answer_issue`, `read_issue_replies` are SECURITY DEFINER and callable by signed-in users | Intentional: the first refuses non-admins (42501); the other two act only on the caller's own reports. |
 | `delete_my_account` is SECURITY DEFINER and callable by signed-in users | Intentional: it deletes only the caller's own account, and the app asks for a typed confirmation first. |
 | Leaked password protection disabled | Requires the Supabase Pro plan. Turn it on (Auth → Passwords) if the project is upgraded. |
 | Multiple permissive policies (admin `FOR ALL` + member `SELECT`) | Performance-only note; negligible at this data size. Revisit if tables reach ~100k rows. |
@@ -82,5 +84,6 @@ GitHub disables scheduled workflows in a repo with no commits for 60 days. If th
 ## 9. Owner-only decisions (not automated)
 
 - Resend account, sending domain and key → enables reminder emails. Before turning it on, add the reminder emails and Resend to About → Privacy.
-- Supabase Pro upgrade → daily backups, leaked-password protection, no pausing.
+- Supabase Pro upgrade → daily backups, leaked-password protection, no pausing. Before upgrading, change About → Privacy: connection logs are then kept 7 days instead of 1, and deleted accounts stay in the daily backups for up to 7 days.
+- Supabase → Authentication → Audit Logs → "Write audit logs to the database" is off, checked 2026-12-29 (`auth.audit_log_entries` is empty). Keep it off: those rows hold emails and are not removed with an account, so About → Privacy would be wrong.
 - Medic Table sheets and the source documents listed as missing in `sources.md` → official content.

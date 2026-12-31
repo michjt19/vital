@@ -17,6 +17,7 @@ SIDEWAYS = "s=>[...document.querySelectorAll(s+' *')].filter(e=>e.tagName!='IMG'
 FOCUSED = "()=>{const e=document.activeElement,s=getComputedStyle(e);return {name:e.textContent.trim()||e.getAttribute('aria-label'),ring:s.boxShadow!=='none'||(s.outlineStyle!=='none'&&!/, 0\\)$/.test(s.outlineColor))}}" # a see-through outline (it is there for Windows high contrast) is not a ring
 def levels_ok(lv): return lv.count(1) == 1 and lv[0] == 1 and all(y <= x + 1 for x, y in zip(lv, lv[1:]))
 def visible(pg, v): return pg.is_visible(v)
+SHAPE = "s=>{const e=[...document.querySelectorAll(s+' h2,'+s+' p')].filter(x=>x.offsetParent),h=e.find(x=>x.tagName=='H2'),p=e.find(x=>x.tagName=='P'),g=x=>getComputedStyle(x);return {edges:new Set(e.map(x=>Math.round(x.getBoundingClientRect().left))).size,left:Math.round(h.getBoundingClientRect().left),width:Math.round(p.getBoundingClientRect().width),h2:g(h).fontSize+' '+g(h).marginTop+' '+g(h).marginBottom,p:g(p).fontSize+' '+g(p).lineHeight+' '+g(p).color}}"
 HEADS = "()=>[...document.querySelectorAll('#v-info h1,#v-info h2')].filter(x=>x.offsetParent).map(x=>x.textContent)"
 # the headline and the row under it: [space between text and button, how far the button ends from the end of the headline, how far the text starts from its start, same row]
 BLOCK = "()=>{const t=s=>{const r=document.createRange();r.selectNodeContents(document.querySelector('#v-landing '+s));return r.getBoundingClientRect()},h=t('h1'),l=t('.vp-lead'),b=document.querySelector('#authToRegister').getBoundingClientRect();return [Math.round(b.left-l.right),Math.round(b.right-h.right),Math.round(l.left-h.left),b.top<l.bottom&&b.bottom>l.top]}"
@@ -102,8 +103,10 @@ with sync_playwright() as p:
     pg.fill('#regName', 'Pat Example'); pg.click('#regPrivacy a'); pg.wait_for_timeout(200)
     check('the sign-up form opens the privacy page without an account', visible(pg, '#v-info') and not visible(pg, '#v-register'))
     check('focus lands on its heading', pg.evaluate('document.activeElement.id') == 'infoTitle')
-    check('it shows the same privacy text as About', pg.evaluate("()=>document.querySelector('#infoPrivacy').textContent.replace(/\\s+/g,' ').trim()===document.querySelector('#abPrivacyAll dl').textContent.replace(/\\s+/g,' ').trim()") and 'except the log entries' in pg.inner_text('#infoPrivacy'))
-    check('the privacy page is only about privacy', pg.evaluate(HEADS) == ['Privacy'] and not visible(pg, '#infoAccess'), pg.evaluate(HEADS))
+    check('it shows the same privacy text as About', pg.evaluate("()=>document.querySelector('#infoPrivacy').textContent.replace(/\\s+/g,'')===[...document.querySelectorAll('#abPrivacyAll dl,#abPrivacyAll dl+p')].map(e=>e.textContent).join('').replace(/\\s+/g,'')") and 'except the log entries' in pg.inner_text('#infoPrivacy'))
+    check('the privacy page says when it was last updated', 'Last updated' in pg.inner_text('#infoPagePrivacy'))
+    check('the privacy page is only about privacy', pg.evaluate(HEADS)[0] == 'Privacy' and 'Accessibility' not in pg.evaluate(HEADS) and not visible(pg, '#infoAccess'), pg.evaluate(HEADS))
+    check('each privacy topic is a heading', pg.evaluate(HEADS)[1:] == pg.evaluate("()=>[...document.querySelectorAll('#abPrivacyAll dt')].map(e=>e.textContent)"), pg.evaluate(HEADS)); privShape = pg.evaluate(SHAPE, '#infoPrivacy')
     check('privacy page: one main heading, no skipped levels', levels_ok(pg.evaluate(LEVELS, '#v-info')), pg.evaluate(LEVELS, '#v-info'))
     check('privacy page: logo is drawn', pg.evaluate("()=>document.querySelector('#v-info .vp-wm use').getBBox().width>100"))
     check('back link names the form', pg.inner_text('#infoBack') == 'Back to your request'); pg.click('#infoBack'); pg.wait_for_timeout(200)
@@ -112,6 +115,7 @@ with sync_playwright() as p:
     pg.goto(URL + '#landing'); pg.wait_for_selector('#v-landing:not([hidden])'); pg.click('#v-landing a[href="#accessibility"]'); pg.wait_for_timeout(200)
     check('Accessibility opens its own page, with focus on its heading', visible(pg, '#v-info') and pg.evaluate('document.activeElement.id') == 'infoAccessTitle')
     check('the accessibility page is only about accessibility', pg.evaluate(HEADS)[0] == 'Accessibility' and 'Privacy' not in pg.evaluate(HEADS) and not visible(pg, '#infoPrivacy'), pg.evaluate(HEADS))
+    check('Privacy and Accessibility share one layout: one column, same edge, width, sizes and spacing (Sam, 2026-12-29)', privShape == pg.evaluate(SHAPE, '#infoAccess') and privShape['edges'] == 1, (privShape, pg.evaluate(SHAPE, '#infoAccess')))
     said = pg.inner_text('#infoAccess'); check('it names the standard, what works, what does not, what is needed and how to report a problem', all(w in said for w in ('WCAG', 'Section 508', 'The standard', 'What works', 'What does not work yet', 'What you need', 'Report a problem', 'Last updated')), said[:300])
     check('accessibility page: one main heading, no skipped levels', levels_ok(pg.evaluate(LEVELS, '#v-info')), pg.evaluate(LEVELS, '#v-info'))
     pg.go_back(); pg.wait_for_timeout(200); check('browser Back returns to the landing page', visible(pg, '#v-landing'))

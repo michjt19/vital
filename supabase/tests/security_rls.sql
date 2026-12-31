@@ -1,7 +1,7 @@
 -- security_rls.sql — RLS / grant assertions for SECURITY_AUDIT.md (VITAL-01, 05, 11, 15, 16) and the trainer-feature removal.
 -- Self-contained: creates throwaway users and rows, checks what each role can and cannot do, and ALWAYS rolls
 -- back (the last statement raises). Run in the Supabase SQL editor (or psql as postgres) AFTER the 20261213071xxx
--- migrations and the remove_trainer_features migration are applied. The error message at the end is the report: every line must start with "PASS".
+-- migrations, the remove_trainer_features migration and 20261230044344_issue_replies are applied. The error message at the end is the report: every line must start with "PASS".
 begin;
 
 create temp table t_result (n serial, name text, ok boolean, info text) on commit drop;
@@ -101,6 +101,56 @@ do $$ begin
   exception when others then insert into t_result (name, ok, info) values ('owner cannot delete audit', sqlstate = '42501', sqlstate); end;
 end $$;
 
+-- ---------- replies to reports (20261230044344_issue_replies) ----------
+insert into public.issue_reports (id, user_id, client_id, ict_id, note, accessibility) values
+  ('e0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000b', 'rls-rep-b1', 'gi-0239', 'rls note b1', false),
+  ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-00000000000a', 'rls-rep-a1', 'gi-0239', 'rls note a1', false),
+  ('e0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-00000000000b', 'rls-rep-b2', null, 'rls note b2', true);
+select pg_temp.expect('B reads only own reports', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$select 1 from public.issue_reports$$), 'ok:2');
+select pg_temp.expect('A cannot read B reports', pg_temp.as_user('a0000000-0000-4000-8000-00000000000a', $$select 1 from public.issue_reports where user_id = 'b0000000-0000-4000-8000-00000000000b'$$), 'ok:0');
+select pg_temp.expect('pending P reads no reports', pg_temp.as_user('c0000000-0000-4000-8000-00000000000c', $$select 1 from public.issue_reports$$), 'ok:0');
+select pg_temp.expect('anon cannot read reports', pg_temp.as_user(null, $$select 1 from public.issue_reports$$), 'err:42501');
+select pg_temp.expect('B cannot change own report status', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$update public.issue_reports set status = 'fixed' where id = 'e0000000-0000-4000-8000-000000000001'$$), 'ok:0');
+select pg_temp.expect('B cannot change own report text', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$update public.issue_reports set note = 'x' where id = 'e0000000-0000-4000-8000-000000000001'$$), 'err:42501');
+select pg_temp.expect('B sends an accessibility report', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$insert into public.issue_reports (client_id, note, accessibility) values ('rls-rep-b3', 'rls note b3', true)$$), 'ok:1');
+select pg_temp.expect('B sends a report the way the app did before', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$insert into public.issue_reports (client_id, ict_id, step_id, question_id, note) values ('rls-rep-b4', 'gi-0239', null, null, null)$$), 'ok:1');
+select pg_temp.expect('B cannot send a report as A', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$insert into public.issue_reports (user_id, client_id) values ('a0000000-0000-4000-8000-00000000000a', 'rls-rep-x1')$$), 'err:42501');
+select pg_temp.expect('B cannot send a report already closed', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$insert into public.issue_reports (client_id, status) values ('rls-rep-x2', 'fixed')$$), 'err:42501');
+select pg_temp.expect('admin cannot change report text', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$update public.issue_reports set note = 'x' where id = 'e0000000-0000-4000-8000-000000000001'$$), 'err:42501');
+select pg_temp.expect('admin cannot mark fixed without a reply', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$update public.issue_reports set status = 'fixed' where id = 'e0000000-0000-4000-8000-000000000001'$$), 'err:42501');
+select pg_temp.expect('admin can mark under review', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$update public.issue_reports set status = 'under_review' where id = 'e0000000-0000-4000-8000-000000000001'$$), 'ok:1');
+select pg_temp.expect('admin cannot close an accessibility report without a reply', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$update public.issue_reports set status = 'resolved' where id = 'e0000000-0000-4000-8000-000000000003'$$), 'err:23514');
+select pg_temp.expect('admin can close a task report without a reply', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$update public.issue_reports set status = 'resolved' where id = 'e0000000-0000-4000-8000-000000000002'$$), 'ok:1');
+select pg_temp.expect('B cannot reply as an admin', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'fixed', 'x')$$), 'err:42501');
+select pg_temp.expect('pending P cannot reply', pg_temp.as_user('c0000000-0000-4000-8000-00000000000c', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'fixed', 'x')$$), 'err:42501');
+select pg_temp.expect('anon cannot reply', pg_temp.as_user(null, $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'fixed', 'x')$$), 'err:42501');
+select pg_temp.expect('B cannot answer before a question', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$select public.answer_issue('e0000000-0000-4000-8000-000000000001', 'x')$$), 'err:55000');
+select pg_temp.expect('admin: an empty reply is refused', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'question', '  ')$$), 'err:22023');
+select pg_temp.expect('admin: a reply over 500 characters is refused', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'question', repeat('x', 501))$$), 'err:22023');
+select pg_temp.expect('admin: an unknown kind is refused', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'resolved', 'x')$$), 'err:22023');
+select pg_temp.expect('admin asks a question', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'question', 'rls question')$$), 'ok:1');
+select pg_temp.expect('the question sets the status', (select status from public.issue_reports where id = 'e0000000-0000-4000-8000-000000000001'), 'question');
+select pg_temp.expect('admin cannot close a question without a reply', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$update public.issue_reports set status = 'resolved' where id = 'e0000000-0000-4000-8000-000000000001'$$), 'ok:0');
+select pg_temp.expect('B reads the question', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$select 1 from public.issue_messages$$), 'ok:1');
+select pg_temp.expect('A cannot read messages on B report', pg_temp.as_user('a0000000-0000-4000-8000-00000000000a', $$select 1 from public.issue_messages$$), 'ok:0');
+select pg_temp.expect('pending P reads no messages', pg_temp.as_user('c0000000-0000-4000-8000-00000000000c', $$select 1 from public.issue_messages$$), 'ok:0');
+select pg_temp.expect('anon cannot read messages', pg_temp.as_user(null, $$select 1 from public.issue_messages$$), 'err:42501');
+select pg_temp.expect('B cannot add a message directly', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$insert into public.issue_messages (report_id, by_admin, body) values ('e0000000-0000-4000-8000-000000000001', true, 'x')$$), 'err:42501');
+select pg_temp.expect('admin cannot add or change a message directly', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$update public.issue_messages set body = 'x'$$), 'err:42501');
+select pg_temp.expect('A reading replies does not mark B replies', pg_temp.as_user('a0000000-0000-4000-8000-00000000000a', $$select public.read_issue_replies(9223372036854775807)$$), 'ok:1');
+select pg_temp.expect('B reply still unread', (select count(*)::text from public.issue_messages where report_id = 'e0000000-0000-4000-8000-000000000001' and read_at is null), '1');
+select pg_temp.expect('B marks own replies read', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$select public.read_issue_replies(9223372036854775807)$$), 'ok:1');
+select pg_temp.expect('B reply is read', (select count(*)::text from public.issue_messages where report_id = 'e0000000-0000-4000-8000-000000000001' and read_at is null), '0');
+select pg_temp.expect('A cannot answer B report', pg_temp.as_user('a0000000-0000-4000-8000-00000000000a', $$select public.answer_issue('e0000000-0000-4000-8000-000000000001', 'x')$$), 'err:P0002');
+select pg_temp.expect('B answers', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$select public.answer_issue('e0000000-0000-4000-8000-000000000001', 'rls answer')$$), 'ok:1');
+select pg_temp.expect('B cannot answer twice', pg_temp.as_user('b0000000-0000-4000-8000-00000000000b', $$select public.answer_issue('e0000000-0000-4000-8000-000000000001', 'x')$$), 'err:55000');
+select pg_temp.expect('admin marks it fixed', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'fixed', 'rls fixed')$$), 'ok:1');
+select pg_temp.expect('a closed report takes no more replies', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000001', 'question', 'x')$$), 'err:55000');
+select pg_temp.expect('admin cannot reopen a closed report', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$update public.issue_reports set status = 'open' where id = 'e0000000-0000-4000-8000-000000000001'$$), 'ok:0');
+select pg_temp.expect('admin replies to the accessibility report', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$select public.admin_reply_issue('e0000000-0000-4000-8000-000000000003', 'no_change', 'rls no change')$$), 'ok:1');
+select pg_temp.expect('each reply is logged with the admin who sent it', (select count(*)::text from audit.audit_log where action = 'issue_reports.update' and target_id in ('e0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000003') and actor = 'd0000000-0000-4000-8000-00000000000d'), '4');
+select pg_temp.expect('no message text in the log', (select count(*)::text from audit.audit_log where detail::text ~ 'rls (question|answer|fixed|no change)'), '0');
+
 -- ---------- self-service account deletion (20261221101208_delete_account) ----------
 insert into public.issue_reports (user_id, client_id, ict_id, note) values ('b0000000-0000-4000-8000-00000000000b', 'b-issue-1', 'tq-tfc', 'test');
 select pg_temp.expect('admin sets a content flag', pg_temp.as_user('d0000000-0000-4000-8000-00000000000d', $$insert into public.content_flags (ict_id, under_review) values ('rls-test-flag', true)$$), 'ok:1');
@@ -116,7 +166,8 @@ select pg_temp.expect('B: every row gone', (select (
   + (select count(*) from public.account_status where user_id = 'b0000000-0000-4000-8000-00000000000b')
   + (select count(*) from public.training_events where user_id = 'b0000000-0000-4000-8000-00000000000b')
   + (select count(*) from public.validation_entries where user_id = 'b0000000-0000-4000-8000-00000000000b')
-  + (select count(*) from public.issue_reports where user_id = 'b0000000-0000-4000-8000-00000000000b'))::text), '0');
+  + (select count(*) from public.issue_reports where user_id = 'b0000000-0000-4000-8000-00000000000b')
+  + (select count(*) from public.issue_messages where body like 'rls %'))::text), '0');
 select pg_temp.expect('B deletion audited, no name or email', (select count(*)::text from audit.audit_log where action = 'account.delete_self' and actor = 'b0000000-0000-4000-8000-00000000000b' and target_user = 'b0000000-0000-4000-8000-00000000000b' and detail = '{}'::jsonb), '1');
 select pg_temp.expect('B cascade logged without row images', (select count(*)::text from audit.audit_log where target_user = 'b0000000-0000-4000-8000-00000000000b' and action like '%.delete' and detail <> '{"via":"account.delete_self"}'::jsonb), '0');
 select pg_temp.expect('B report text not copied to the log', (select count(*)::text from audit.audit_log where detail::text like '%b-issue-1%'), '0');

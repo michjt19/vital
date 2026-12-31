@@ -2,6 +2,30 @@
 
 Running list of what is shipped, in progress and waiting on Sam. Newest first. Entries are not rewritten, so an older one can name a file or page that has since gone.
 
+## 2026-12-30: Replies to reports (live, approved by Sam)
+
+- Sam asked whether people who report a problem should get a reply, then chose to build it from the clickable sample (`reports/Replies to reports, sample.html`), 2026-12-29. Replaces "Soldiers cannot see the status of their own reports" (roadmap 3.4).
+- The Soldier: ticks "This is an accessibility problem" if it is one, sees a notice on Home when there is a reply, and reads and answers it in My reports. My reports shows in the menu once a report has been sent. The Accessibility page has a Report a problem button for signed-in people.
+- The administrator: replies with Question, Fixed or No change. Fixed and No change close the report. A task mistake can be closed without a reply; an accessibility problem cannot, and the database enforces that. The number on Admin now counts accounts to approve plus reports to look at.
+- No VITAL screen shows the administrator who sent a report. The security log can link a report's text to an account ID, as before; Privacy now says administrators can read it. No email is sent and no reply time is promised.
+- Reply and answer text is not copied to the security log, so it goes when the account is deleted. The report's own text still is, as before. About → Privacy says both.
+- Admins can now change only a report's status, not its text, because the Soldier sees that text as their own words.
+- Still true: nobody can report a problem without an account.
+- Database: `20261230044344_issue_replies.sql`, applied to live 2026-12-30 before the app, after a trial run there that was rolled back. 98 of 98 checks in `supabase/tests/security_rls.sql` pass on live. Tested first on a throwaway Postgres (PGlite): all 27 migrations apply in order, and five rules broken on purpose, one at a time, were each caught.
+- Reviews 2026-12-30: compliance passed, with wording points taken (Privacy now says accessibility reports are stored and that administrators can read the security log; an unsent report says to stay signed in). The consistency audit found that an admin screen left open on a second device could close a report that already had a reply. The database now refuses that.
+- Also fixed: the "0 / 500" counter was too faint in the dark theme (4.34 to 1, 4.5 needed), the report box did not follow the dark theme, and the logo link on the public pages was 20 px tall on a 320 px screen (24 needed).
+- Tests: `issues_unit.mjs`, `issues_ui.py` (a Soldier and an admin with one pretend server), `access_ui.py replies`, `security_rls.sql`. Every browser suite was run 2026-12-30. `medical_lane_ui.py` now waits for the oximeter to be put away; on a busy computer it could click a button that had just gone. Still failing, on the live version too: `eng_ci0037.py`, because the intro of that task (switched off on the site) no longer says "Training aid".
+
+## 2026-12-29: Privacy page checked against the code, the live database and the two hosts (live 2026-12-30, approved by Sam)
+
+- Sam asked for the page to be accurate with every system and process involved, 2026-12-29. Every sentence was checked against the source, the live Supabase project (rules, delete function, security log, server logs, sign-in settings) and what GitHub and Supabase publish.
+- What it said was mostly right. Left out: connection logs (GitHub logs every visitor's IP address; Supabase logs IP address, approximate location, browser, email and account ID), notes on validation dates, the scrambled password, what the data is used for, and that display settings stay after signing out.
+- Now stated: a waiting, not approved or suspended account cannot be deleted by its owner yet, because the Settings page only opens for approved accounts.
+- Layout: Sam asked whether Privacy should be built like Accessibility, 2026-12-29. It is now one column with the same headings, width and spacing, and each topic is a real heading, so a screen reader can jump between them. About keeps its two columns inside its panel. `landing_ui.py` checks that the two pages match.
+- The page has a "Last updated" date. Change it whenever the text changes. Text is still written once, in About.
+- Will make the page wrong: turning on email through Resend, or moving Supabase to a paid plan (docs/OPERATIONS.md section 9).
+- Not done: no contact for privacy questions (Sam: no public email address, 2026-12-29).
+
 ## 2026-12-29: Accessibility: the site checked and fixed, and a full page about it (live)
 
 - Sam: develop the accessibility page first, make sure the standards are met across the site, "do it correctly and to what is standard and required", 2026-12-29. Privacy and Accessibility are two pages now (Sam: "split them", the same day). The addresses `#privacy` and `#accessibility` did not change.
