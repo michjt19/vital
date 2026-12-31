@@ -75,7 +75,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.goto(URL + '#ict-ci-0037'); pg.wait_for_selector('#iStart', timeout=120000)
     pg.evaluate("()=>{const r=__ICT.R.renderer;r.shadowMap.enabled=false;r.setPixelRatio(0.35);__ICT.R.resize()}")  # software GL: keep frames cheap
-    check('intro: task number and training-aid framing', '081-000-0037' in pg.inner_text('#introBody') and 'Training aid' in pg.inner_text('#introBody'))
+    check('intro: task number and training-aid framing', '081-000-0037' in pg.inner_text('#introBody') and 'VITAL supplements hands-on training.' in pg.inner_text('#introBody'))
 
     # ---------- A. GO ----------
     try:
