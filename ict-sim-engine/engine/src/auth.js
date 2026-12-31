@@ -123,10 +123,16 @@ export const listAccounts = (status) => rd(sb.rpc('admin_list_accounts', { p_sta
 export const reviewAccount = (userId, approve, note) => wr(sb.rpc('admin_review_account', { p_user: userId, p_approve: !!approve, p_note: note || null }));
 
 // A delete/update that RLS filters out returns no error and no rows; report that instead of claiming success.
-const wr1 = async (q, what) => { try { const { data, error } = await q.select('id'); if (error) return { error: { message: error.message, code: error.code } }; return data && data.length ? {} : { error: { message: `${what} not found or you no longer have access` } }; } catch (e) { return { error: { message: e?.message || 'Network error' } }; } };
-// Phase 3.4 issue reports. Insert-only for users; a duplicate client_id (23505) means it already arrived.
+const wr1 = async (q, what) => { try { const { data, error } = await q.select('id'); if (error) return { error: { message: error.message, code: error.code } }; return data && data.length ? {} : { error: { message: `${what} not found or you no longer have access`, code: 'gone' } }; } catch (e) { return { error: { message: e?.message || 'Network error' } }; } };
+// Issue reports. A Soldier adds and reads their own; a duplicate client_id (23505) means it already arrived. The admin list never selects user_id.
+// Replies (migration 20261230044344) are written only through the three functions below, which check who is asking.
 export async function sendIssue(row) { const r = await wr(sb.from('issue_reports').insert(row)); return r.error && r.error.code !== '23505' ? r : {}; }
-export const listIssues = () => rd(sb.from('issue_reports').select('id,ict_id,step_id,question_id,note,status,created_at').in('status', ['open', 'under_review']).order('created_at', { ascending: false }).limit(200));
+const ISSUE_COLS = 'id,ict_id,step_id,question_id,accessibility,note,status,created_at,issue_messages';
+export const listIssues = (statuses) => rd(sb.from('issue_reports').select(`${ISSUE_COLS}(id,by_admin,body,created_at)`).in('status', statuses).order('created_at', { ascending: false }).limit(200));
+export const listMyReports = (userId) => rd(sb.from('issue_reports').select(`${ISSUE_COLS}(id,by_admin,body,created_at,read_at)`).eq('user_id', userId).order('created_at', { ascending: false }).limit(200));
+export const replyIssue = (id, kind, body) => wr(sb.rpc('admin_reply_issue', { p_report: id, p_kind: kind, p_body: body }));
+export const answerIssue = (id, body) => wr(sb.rpc('answer_issue', { p_report: id, p_body: body }));
+export const readReplies = (throughId) => wr(sb.rpc('read_issue_replies', { p_through: throughId }));
 export const setIssueStatus = (id, status) => wr1(sb.from('issue_reports').update({ status }).eq('id', id), 'Report');
 // Phase 3.5 self-reported validation dates (reference only). Owner read/write only.
 export const listMyValidations = (userId) => rd(sb.from('validation_entries').select('id,ict_id,validated_date,expiration_date,note').eq('user_id', userId).order('expiration_date', { ascending: true, nullsFirst: false }));

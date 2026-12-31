@@ -5,6 +5,7 @@
 # Needs the test build:  VITAL_ALL_TASKS=1 npm run build   (writes dist-test/)
 # Run from repo root:  python ict-sim-engine/tests/medical_lane_ui.py [run|trap|harm|early|left|keys]   (no word = all). LANE_SHOTS=<dir> also saves pictures.
 # The page clock runs faster than real time, and at() moves the run clock forward between steps; the rules only ever see run time.
+# After an oxygen reading the lane puts the oximeter away by itself. put_down() waits for that; without it a busy computer clicks a button that has just gone.
 import os
 os.environ['LANE_KIND'] = 'medical'
 from lane_common import *
@@ -38,10 +39,10 @@ def full_run(r):
     door(r); ask(r, 'complaint'); primary(r); ask(r, 'allergies'); treat(r); r.shot('02-treated')
     r.use('ready'); r.use('skin', 'Feel'); count(r, 'pulse', 30, 60); every(r, 'bleeding'); r.use('ambulance', '#emergency'); r.use('provider', '#severe'); r.shot('03-called'); every(r, 'cover')
     ask(r, 'events', 'signs', 'onset', 'provocation', 'quality', 'region', 'severity', 'time', 'interventions', 'meds', 'history', 'lastIntake')
-    every(r, 'bp'); r.use('oxOn', 'Clip'); r.use('oxRead', stay=True); r.pg.wait_for_function(f"()=>{LANE}.lane.state.log.some(e=>e.type==='oxRead')"); r.use('temp', 'Take'); r.use('iv', 'Scrub', 'Slide', '#tko'); r.shot('04-line')
+    every(r, 'bp'); r.use('oxOn', 'Clip'); r.use('oxRead', stay=True); r.pg.wait_for_function(f"()=>{LANE}.lane.state.log.some(e=>e.type==='oxRead')"); r.put_down(); r.use('temp', 'Take'); r.use('iv', 'Scrub', 'Slide', '#tko'); r.shot('04-line')
     r.use('med-diphenhydramine', {'dose': 50, 'unit': 'mg', 'route': 'IV'}, 'Push it slowly'); every(r, 'stinger'); r.use('cold', 'Lay'); r.shot('05-packed')
     one = r.js("LANE.state.log.find(e=>e.type==='epi').t"); r.at(one + 302); r.use('how'); count(r, 'breaths'); every(r, 'listen'); epi(r); r.shot('06-second'); r.use('checkGear', 'Check')
-    two = r.js("LANE.state.log.filter(e=>e.type==='epi').at(-1).t"); r.at(two + 100); r.use('how'); r.use('avpu'); r.use('airway', 'Hold his chin'); count(r, 'breaths'); every(r, 'listen'); count(r, 'pulse', 30, 50); r.use('skin', 'Feel'); every(r, 'bp'); r.use('oxRead', stay=True); r.pg.wait_for_function(f"()=>{LANE}.lane.state.log.at(-1).type==='oxRead'")
+    two = r.js("LANE.state.log.filter(e=>e.type==='epi').at(-1).t"); r.at(two + 100); r.use('how'); r.use('avpu'); r.use('airway', 'Hold his chin'); count(r, 'breaths'); every(r, 'listen'); count(r, 'pulse', 30, 50); r.use('skin', 'Feel'); every(r, 'bp'); r.use('oxRead', stay=True); r.pg.wait_for_function(f"()=>{LANE}.lane.state.log.at(-1).type==='oxRead'"); r.put_down()
     r.use('note', {'problem': 'severe', 'done': ['epi1', 'epi2', 'oxygen', 'flat', 'iv', 'dph', 'stinger'], 'plan': 'er'}); r.pg.wait_for_function(f"()=>{LANE}.lane.flags.crew", timeout=60000); r.shot('07-crew')
     every(r, 'litter'); every(r, 'straps'); r.shot('08-litter'); r.log = r.js("LANE.state.log.map(e=>e.t.toFixed(0)+' '+e.type+' '+JSON.stringify({...e,t:undefined,type:undefined,result:undefined}))"); r.use('report', '#M', '#I', '#S', '#T'); r.shot('09-report'); r.use('handoff')
 

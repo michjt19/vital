@@ -248,6 +248,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
     <p class="navgrp">Support</p>
     <nav class="nav" aria-label="Support">
       <a href="#help" data-nav="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Help &amp; tutorials</a>
+      <a href="#reports" data-nav="reports" id="navReports" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M7.5 9.5h9M7.5 13h6"/></svg>My reports<span class="navcount" id="navReportsCount" hidden></span></a>
       <a href="#admin" data-nav="admin" id="navAdmin" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6"/><path d="M17 11.5h5M19.5 9v5"/></svg>Admin<span class="navcount" id="navAdminCount" hidden></span></a>
     </nav>
     <nav class="nav navacct" aria-label="Account">
@@ -271,7 +272,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 <style>
 /* Home: the next task (picked in src/home.js), up to four more, recent activity, this week */
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#v-dashboard{padding-top:26px}#dProfileCta:not(:empty){margin-bottom:16px}
+#v-dashboard{padding-top:26px}#dProfileCta:not(:empty),#dReply:not(:empty){margin-bottom:16px}
 #dNext{display:grid;grid-template-columns:248px minmax(0,1fr);background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
 .hn-i{background:var(--sage);display:grid;place-items:center;min-height:224px}.hn-i img{width:212px;filter:drop-shadow(0 12px 14px rgba(38,56,47,.22))}.hn-i svg{width:56px;fill:none;stroke:var(--sage-text);stroke-width:1.5}
 .hn-t{padding:26px 32px 28px;align-self:center}.hn-t:only-child{grid-column:1/-1}.hn-t h2{font:700 30px/1.15 var(--font-display);letter-spacing:-.02em;margin:14px 0 6px;text-wrap:balance}.hn-t p{margin:0;font-size:17px;line-height:1.45;color:var(--text-2)}.hn-t .row{margin-top:20px;gap:12px}.hn-t .row>*{min-height:46px;padding:0 22px;font-size:16px}.hn-t .row>:not(.primary){background:var(--surface);border-color:var(--ctl)}
@@ -378,7 +379,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
 .vp-foot nav{display:flex;flex:none;align-items:flex-start;gap:24px;margin-top:-4px}.vp-foot nav a{padding:4px 0;color:var(--text);text-decoration:none}.vp-foot nav a:hover{text-decoration:underline;text-underline-offset:4px}
 .vp .vp-strip{padding:14px 20px;border-radius:var(--r);background:var(--accent-soft);font-size:.93em;line-height:1.5}
 .vp-facts dd{color:var(--text-2);font-size:.97em}.vp-facts dl{columns:2;column-gap:48px}.vp-facts dl>div{break-inside:avoid;padding-bottom:16px}.vp-facts dt{margin-bottom:2px}
-.vp-info{padding-block:28px 48px}.vp-info h1{margin:14px 0 30px;font-size:2.4em}.vp-info .vp-facts{margin-bottom:24px}.vp-info p,.vp-info li{max-width:70ch;color:var(--text-2)}
+.vp-info{padding-block:28px 48px}.vp-info h1{margin:14px 0 30px;font-size:2.4em}.vp-info p,.vp-info li{max-width:70ch;color:var(--text-2)}
 .vp-info h2{margin:34px 0 10px}.vp-info p+p,.vp-info ul+p{margin-top:12px}.vp-info ul{margin:12px 0 0;padding-left:1.15em;list-style:disc}.vp-info li+li{margin-top:9px}.vp-info li b{color:var(--text)}
 #v-about .vp-hero{display:flex;align-items:center;min-height:228px;padding:30px 44px;border-radius:var(--r-xl)}#v-about .vp-t{width:min(600px,58%)}
 #v-about h1{font-size:2.8em}#v-about .vp-lead{margin-top:14px;font-size:1.13em;line-height:1.55}#v-about .vp-pt{right:26px;top:16px;width:min(470px,42%);height:calc(100% - 16px)}
@@ -402,7 +403,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
   .vp-facts dl{columns:1}.vp-panel>.vp-facts{padding:24px 22px 8px}.vp .vp-cred{padding:0 4px}
 }
 @container (max-width:32em){#v-landing .vp-lead br{display:none}} /* too narrow to give each sentence its own line */
-@container (max-width:339px){.vp-wm{width:92px}}
+@container (max-width:339px){.vp-wm{width:92px;padding:3px 0}} /* the logo is 20 px tall here; the link is at least 24 */
 @media(max-width:640px){
   .auth-main{padding:26px 20px 40px;align-items:start}.auth-box h1{margin-bottom:16px}.auth-lead{margin-top:-6px}
 }
@@ -412,6 +413,7 @@ body.in-ict #shell,body.in-ict .skip{display:none}
     <section id="v-dashboard" class="view" aria-labelledby="dGreeting">
       <h1 id="dGreeting" class="vh" tabindex="-1">Welcome</h1>
       <div id="dProfileCta"></div>
+      <div id="dReply" role="status"></div>
       <section id="dNext" aria-label="Your next task"></section>
       <section id="dMore" aria-label="More tasks" hidden></section>
       <div class="hlow"><section id="dAct" aria-label="Recent activity"></section><div class="hside"><section id="dGame" aria-label="This week"></section><div class="nudge" id="dNudge" hidden role="status"></div></div></div>
@@ -824,14 +826,30 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
     </section>
 
 
+<!-- ===== MY REPORTS ===== -->
+<style>
+/* A report and the messages under it: My reports and Admin */
+.rp-list{list-style:none;margin:0;padding:0;display:grid;gap:16px}#rpMine p{margin:0}.rp-list p.small{margin:2px 0 0!important}
+.rp-head{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.rp-head h2{font-size:18px;margin:0;overflow-wrap:anywhere}.rp-head h3{font-size:15px;margin:0;overflow-wrap:anywhere}#admIssuesT{outline:none}
+.rp-thread{list-style:none;margin:12px 0 0;padding:0}.issues .rp-thread li,.rp-thread li{border:0;border-top:1px solid var(--border);border-radius:0;padding:12px 0}.rp-thread p{margin:0;max-width:70ch}
+.rp-form{border-top:1px solid var(--border);padding-top:14px}.rp-form fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}.rp-form>label,.rp-form legend{display:block;font-size:14px;font-weight:600;padding:0;margin:0 0 6px}.rp-form .small{margin:8px 0 0!important}
+.rp-form textarea,#issueNote{display:block;width:100%;max-width:70ch;font:inherit;font-size:15px;line-height:1.5;color:var(--text);background:var(--surface);border:1px solid var(--ctl);border-radius:var(--r-lg);padding:10px 12px;resize:vertical}
+.dlg label.rp-check{display:grid;grid-template-columns:20px minmax(0,1fr);gap:2px 10px;align-items:start;margin:14px 0;font-size:15px;color:var(--text)}.rp-check input{width:20px;height:20px;min-height:0;margin:2px 0 0;padding:0}.rp-check small{grid-column:2;font-weight:400;font-size:13px;color:var(--text-2)}
+@media(max-width:480px){.rp-form .seg button{padding:6px 12px;white-space:nowrap}}
+</style>
+    <section id="v-reports" class="view" hidden aria-labelledby="rpTitle">
+      <div class="pagehead"><div><p class="kicker">Support</p><h1 id="rpTitle" tabindex="-1">My reports</h1><p class="sub">What you have reported and any replies. The VITAL admin does not see your name.</p></div></div>
+      <div id="rpMine"></div>
+    </section>
+
 <!-- ===== ADMIN ===== -->
     <section id="v-admin" class="view" hidden aria-labelledby="admTitle">
-      <div class="pagehead"><div><p class="kicker">Admin</p><h1 id="admTitle" tabindex="-1">Admin queue</h1><p class="sub">Approve new accounts, review content reports and flag tasks under review. Every decision records who made it.</p></div></div>
+      <div class="pagehead"><div><p class="kicker">Admin</p><h1 id="admTitle" tabindex="-1">Admin queue</h1><p class="sub">Approve new accounts, answer reports and flag tasks under review. Every decision records who made it.</p></div></div>
       <div class="rgrid">
         <div class="card" id="admAcctCard"><div class="cardhead"><h2>Account requests</h2><div class="row" style="margin:0"><div class="seg" id="admAcctFilter" role="group" aria-label="Show accounts"><button data-v="pending" aria-pressed="true">Pending</button><button data-v="approved" aria-pressed="false">Approved</button><button data-v="denied" aria-pressed="false">Not approved</button></div><button class="btn sm" id="admRefresh">Refresh</button></div></div>
           <p class="small">Every new account waits here until you approve it. Until then it can sign in but sees nothing and syncs nothing. Check the email and name against who you expect before approving.</p>
           <div id="admAccts"></div><p class="small" id="admAcctMsg" role="status"></p></div>
-        <div class="card" id="admIssuesCard"><div class="cardhead"><h2>Content issue reports</h2></div><div id="admIssues"></div><p class="small" id="admIssueMsg" role="status"></p>
+        <div class="card" id="admIssuesCard"><div class="cardhead"><h2 id="admIssuesT" tabindex="-1">Reports</h2><div class="seg" id="admIssueFilter" role="group" aria-label="Show reports"><button data-v="open" aria-pressed="true">Open</button><button data-v="closed" aria-pressed="false">Closed</button></div></div><div id="admIssues"></div><p class="small" id="admIssueMsg" role="status"></p>
           <h3 style="margin-top:16px">Under-review flags</h3><p class="small">Shows “⚠ Under review” on the task in the catalog and task page.</p><div id="admFlags"></div></div>
       </div>
     </section>
@@ -857,7 +875,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
           <section id="abPrivacy">
             <h2>Privacy</h2>
             <dl>
-              <div><dt>What is stored</dt><dd>Your profile, training record, validation dates and content reports, in a US-hosted database.</dd></div>
+              <div><dt>What is stored</dt><dd>Your profile, training record, validation dates and reports, in a US-hosted database.</dd></div>
               <div><dt>Who sees it</dt><dd>In VITAL, only you see your training record. Administrators see your registration details.</dd></div>
               <div><dt>Your control</dt><dd>Once approved, you can delete your account in <a href="#settings">Settings</a>. Security log entries remain.</dd></div>
             </dl>
@@ -865,12 +883,14 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
           </section>
         </div>
         <div class="vp-facts" id="abPrivacyAll" hidden><h3>Full privacy details</h3><dl>
-          <div><dt>What is stored</dt><dd>Your name, rank, MOS, unit, sign-in details and account status, your training record, the validation dates you enter, and any content reports you send.</dd></div>
-          <div><dt>Where it is stored</dt><dd>In VITAL's database, hosted by Supabase in the United States, and in this browser until you sign out.</dd></div>
-          <div><dt>Who can see it</dt><dd>In VITAL, only you can see your training record and validation dates. Administrators see your name, rank, MOS, unit, email, account status, and your sign-up, review and last sign-in dates, so they can manage accounts. VITAL shows them content reports without your name, but stores each one under your account ID. Whoever maintains the database has technical access to all of it.</dd></div>
-          <div><dt>Removing it</dt><dd>Signing out removes your data from this browser. Once your account is approved, you can delete it in Settings, which permanently deletes all of it except the log entries listed under What stays after deletion.</dd></div>
-          <div><dt>What stays after deletion</dt><dd>VITAL's security log, which adds entries and never changes them. It holds a note that the account was deleted and the entries made before that: your account request and approval, any admin role you held and actions you took as an administrator, and changes administrators made to content reports you sent, including the report's text. Entries are under your account ID. VITAL adds no name, email or training results to them, but a report's text holds whatever you typed.</dd></div>
-        </dl></div>
+          <div><dt>What is stored</dt><dd>Your name, rank, MOS, unit, email and account status, and a scrambled copy of your password. Also your training record, the validation dates and notes you enter, and any reports you send about a task or an accessibility problem, with their replies. The training record is what you do in VITAL: tasks, runs, results, times, mistakes, confidence ratings and badges.</dd></div>
+          <div><dt>What is logged when you connect</dt><dd>GitHub, which hosts VITAL's pages, logs every visitor's IP address for security. When you request access, sign in or use your account, Supabase, which hosts VITAL's database, logs your IP address, approximate location, browser, email and account ID. VITAL can see those logs for one day. Supabase also keeps the IP address and browser of each sign-in until you sign out while online or delete your account.</dd></div>
+          <div><dt>How it is used</dt><dd>To sign you in, approve accounts, save your progress, fix problems and reply to your reports. The logs are for security and finding faults. VITAL uses no ads, analytics tools or cookies. The only email it sends is a password reset link you ask for.</dd></div>
+          <div><dt>Where it is stored</dt><dd>In VITAL's database, hosted by Supabase in the United States, and in this browser until you sign out. VITAL does not send it to any other company.</dd></div>
+          <div><dt>Who can see it</dt><dd>In VITAL, only you can see your training record and your validation dates and notes. Administrators see your name, rank, MOS, unit, email, account status, and your sign-up, review and last sign-in dates, so they can manage accounts. VITAL shows them your reports, and your answers to their questions, without your name, but stores each report under your account ID. They can also read VITAL's security log, which holds a report's text beside your account ID once an administrator has acted on it. Whoever maintains the database has technical access to all of it.</dd></div>
+          <div><dt>Changing or removing it</dt><dd>You can change your name, unit and MOS in Settings, and download a summary of your task results in My training. Signing out removes your data from this browser. Display settings, such as theme and text size, stay. Once your account is approved, you can delete it in Settings, which permanently deletes all of it except the log entries listed under What stays after deletion. An account that is waiting, was not approved or is suspended cannot be deleted in VITAL yet.</dd></div>
+          <div><dt>What stays after deletion</dt><dd>VITAL's security log, which adds entries and never changes them. It holds a note that the account was deleted and the entries made before that: your account request and approval, any admin role you held and actions you took as an administrator, and changes administrators made to reports you sent, including the report's text. It does not hold the replies or your answers. Entries are under your account ID. VITAL adds no name, email or training results to them, but a report's text holds whatever you typed. Deleting your account does not clear the Supabase and GitHub connection logs.</dd></div>
+        </dl><p>Last updated December 30, 2026.</p></div>
       </div>
       <p class="vp-strip" id="abNotice">VITAL supplements hands-on training. Results are your own practice record, not proof of task currency, certification or qualification. Real patient care follows current guidelines and unit SOP.</p>
       <p class="vp-cred">3D patient: MakeHuman and MPFB2, CC0 1.0. Software: three.js and Supabase, MIT License. Fonts: Inter and Inter Tight, SIL Open Font License 1.1.</p>
@@ -924,7 +944,7 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
       <a class="lnk" id="infoBack" href="#landing">Back to the start page</a>
       <div id="infoPagePrivacy">
         <h1 id="infoTitle" tabindex="-1">Privacy</h1>
-        <div class="vp-facts" id="infoPrivacy"></div>
+        <div id="infoPrivacy"></div>
       </div>
       <div id="infoPageAccess" hidden>
         <h1 id="infoAccessTitle" tabindex="-1">Accessibility</h1>
@@ -953,9 +973,11 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
           <h2>What you need</h2>
           <p>A current web browser that can show 3D graphics (WebGL), with JavaScript turned on. After you sign in, Settings has a dark theme, large text and Reduce motion. Reduce motion also removes the muzzle flashes in the trauma lane.</p>
           <h2>Report a problem</h2>
-          <p>After you sign in, open any task page and choose <b>Report an issue with this task</b>. Say which page you were on, what you were trying to do, and which browser, screen reader or other tool you use.</p>
-          <p>Reports go to the VITAL admin without your name, so do not expect a reply. There is no way to report a problem without an account yet.</p>
-          <p>Last updated December 29, 2026.</p>
+          <p>Tell the VITAL admin what you could not read, reach or use. Say which page you were on, what you were trying to do, and which browser, screen reader or other tool you use.</p>
+          <p id="accIn" hidden><button type="button" class="primary" id="accReport">Report a problem</button></p>
+          <p id="accOut">To send a report, sign in and come back to this page, or choose <b>Report an issue with this task</b> on any task page.</p>
+          <p>Reports go to the VITAL admin without your name. Any reply appears on your Home page. There is no set reply time. There is no way to report a problem without an approved account yet.</p>
+          <p>Last updated December 30, 2026.</p>
         </div>
       </div>
     </main>
@@ -1131,10 +1153,13 @@ html[data-motion=reduce] :is(.tl-grain,.tl-wave i,.co-line,.co-arrow,.co-card.in
   <p class="small">Want a copy first? <a href="#records" id="delExport">Download your record (xAPI) from My training</a>.</p>
   <label class="small" for="delType">Type DELETE to confirm</label><input id="delType" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%">
   <p class="small" id="delMsg" role="status"></p><div class="row"><button id="delNo" class="primary">Keep my account</button><button id="delYes" class="destructive" disabled>Delete my account</button></div></div></div>
-<div id="issueDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="issT"><div class="box"><p class="kicker">Report an issue</p><h2 id="issT">What looks wrong?</h2>
+<div id="issueDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="issT"><div class="box"><p class="kicker">Report an issue</p><div id="issueForm"><h2 id="issT">What looks wrong?</h2>
   <p class="small">About: <b id="issueWhere"></b>. Reports go to the VITAL admin without your name. Do not include patient or personal information.</p>
-  <label class="small" for="issueNote">Note (optional)</label><textarea id="issueNote" maxlength="500" rows="4" style="width:100%"></textarea><p class="small muted" id="issueCount" aria-live="polite"></p>
-  <p class="small" id="issueMsg" role="status"></p><div class="row"><button id="issueSend" class="primary">Send report</button><button id="issueCancel">Cancel</button></div></div></div>
+  <label class="rp-check"><input type="checkbox" id="issueAccess"><span>This is an accessibility problem</span><small>You could not read, reach or use something.</small></label>
+  <label class="small" for="issueNote" id="issueLbl">Note (optional)</label><textarea id="issueNote" maxlength="500" rows="4"></textarea><p class="small" id="issueCount" aria-live="polite"></p>
+  <p class="small" id="issueTip" hidden>Say which page you were on and which browser, screen reader or other tool you use.</p>
+  <p class="small bad" id="issueMsg" role="status"></p><div class="row"><button id="issueSend" class="primary">Send report</button><button id="issueCancel">Cancel</button></div></div>
+  <div id="issueDone" hidden><h2 id="issueDoneT">Received</h2><p id="issueDoneP"></p><div class="row"><button id="issueOk" class="primary" aria-describedby="issueDoneT issueDoneP">Done</button></div></div></div></div>
 <div id="algoDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="algoT"><div class="box"><div class="algo-top"><h2 id="algoT">ADTMC Algorithm</h2><button id="algoClose" type="button">Close</button></div><div class="algo-bar"><label for="algoPick"><span id="algoPickT">Protocol</span><select id="algoPick"></select></label><div class="algo-tabs" role="group" aria-label="Page"><button type="button" data-algo="algorithm" aria-pressed="true">Algorithm</button><button type="button" data-algo="instructions" aria-pressed="false">Instructions</button></div></div><p class="small" id="algoHint">For reference only. Looking here does not pick the protocol for your patient.</p><p class="small" id="algoNote"></p><div class="algo-page" id="algoPage" tabindex="0" role="region" aria-label="Pamphlet page"><p class="small" id="algoMsg" role="status"></p><div id="algoList" class="algo-list"></div><div id="algoCard" class="algo-card" hidden></div><img id="algoImg" alt="" hidden></div><p class="small muted algo-foot"><span id="algoSrc"></span><span>VITAL supplements hands-on training.</span></p></div></div>
 <div id="simGuideDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="sgT"><div class="box"><p class="kicker" id="sgKicker">Run paused</p><h2 id="sgT">Simulation Guide</h2><p class="small" id="sgNote"></p><dl class="ctl" id="sgList"></dl><div id="sgTask"></div><p class="small muted">VITAL supplements hands-on training.</p><div class="row"><button id="sgClose" class="primary" type="button">Close</button></div></div></div>
 <div id="exitDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="exT"><div class="box"><p class="kicker">Leave task</p><h2 id="exT">Exit this task?</h2><p class="small">An unfinished run is logged as abandoned. Completed runs and tests stay in your record.</p><div class="row"><button id="exitLeave" class="primary">Exit task</button><button id="exitStay">Stay</button></div></div></div>

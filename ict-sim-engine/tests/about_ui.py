@@ -41,8 +41,11 @@ with sync_playwright() as p:
     check('the short version does not promise deletion before approval', 'once approved' in short)
     check('one click opens them in place', pg.is_visible('#abPrivacyAll') and pg.get_attribute('#abPrivacyMore', 'aria-expanded') == 'true' and pg.inner_text('#abPrivacyMore') == 'Hide full privacy details')
     priv = pg.inner_text('#abPrivacyAll').lower()
-    for what in ('name', 'rank', 'mos', 'unit', 'email', 'training record', 'validation dates', 'content reports', 'security log', 'united states'):
+    for what in ('name', 'rank', 'mos', 'unit', 'email', 'password', 'training record', 'validation dates and notes', 'reports you send about a task or an accessibility problem, with their replies', 'reply to your reports', 'they can also read', 'does not hold the replies or your answers', 'security log', 'united states', 'ip address', 'approximate location', 'github', 'supabase', 'cookies', 'display settings'):
         check(f'privacy names: {what}', what in priv)
+    check('privacy: says who cannot delete their own account yet', 'waiting, was not approved or is suspended cannot be deleted in vital yet' in priv)
+    check('privacy: the date it was last updated', 'last updated' in priv)
+    check('privacy: no cookies, as it says (nothing in the page reads or sets one)', 'document.cookie' not in pg.content())
     check('privacy: deletion is not described as removing everything', 'except the log entries' in priv)
     check('lines stay readable with everything open (at most 80 characters)', pg.evaluate(LINE) <= 80, round(pg.evaluate(LINE)))
     pg.focus('#abPrivacyMore'); pg.keyboard.press('Enter')

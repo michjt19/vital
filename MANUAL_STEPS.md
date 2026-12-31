@@ -192,6 +192,6 @@ Results as of 2026-12-12 are summarised in `SECURITY_AUDIT.md` §4 A.
   openssl s_client -connect sebunpcvjeccozxsxgbq.supabase.co:443 -servername sebunpcvjeccozxsxgbq.supabase.co </dev/null 2>/dev/null | grep -E "^ +[0-9]+ s:|a:PKEY"
   openssl s_client -connect michjt19.github.io:443 -servername michjt19.github.io </dev/null 2>/dev/null | grep -E "^ +[0-9]+ s:|a:PKEY"
   ```
-- **Monthly:** Supabase → **Advisors → Security Advisor**; resolve new warnings. The "authenticated can execute SECURITY DEFINER" warnings for `admin_list_accounts`, `admin_review_account` and `admin_audit_log` are intended: each refuses non-admins inside the function. So is the one for `delete_my_account`: it deletes only the caller's own account.
+- **Monthly:** Supabase → **Advisors → Security Advisor**; resolve new warnings. The "authenticated can execute SECURITY DEFINER" warnings for `admin_list_accounts`, `admin_review_account` and `admin_audit_log` are intended: each refuses non-admins inside the function. So is the one for `delete_my_account`: it deletes only the caller's own account. So are those for `admin_reply_issue` (refuses non-admins), `answer_issue` and `read_issue_replies` (only the caller's own reports).
 - **Quarterly:** review who holds the admin role (query 3.9) and the audit log.
 - **On any suspected leak:** Project Settings → API Keys → roll the affected key; Edge Functions → Secrets → update; Vault → rotate `validation_reminders_cron_secret` and update the Edge Function `CRON_SECRET` to match.

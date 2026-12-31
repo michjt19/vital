@@ -456,7 +456,7 @@ create policy "admin manages reports" on public.issue_reports
   );
 ```
 
-**Anonymity (my call):** `user_id` is stored for deduplication but the admin queue displays only "Soldier (pseudonymous)" — never name, rank, or unit. Soldiers cannot see the status of their own reports; the submit confirmation just says "Received — the admin will review."
+**Anonymity (my call):** `user_id` is stored for deduplication but the admin queue displays only "Soldier (pseudonymous)" — never name, rank, or unit. Soldiers cannot see the status of their own reports; the submit confirmation just says "Received — the admin will review." *Changed 2026-12-29 (Sam): Soldiers see their own reports, the status and any reply, and can answer a question. The admin still never sees who sent one. See status.md.*
 
 ---
 
