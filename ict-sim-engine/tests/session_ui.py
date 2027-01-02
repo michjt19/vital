@@ -38,7 +38,9 @@ def open_(b):
 
 def kept(b):
     ctx, server, pg = signed_in(b); at = "()=>{const a=document.activeElement;return a.id||a.getAttribute('href')||a.dataset.mode||a.dataset.cattab||a.localName}"
-    pg.focus('#dMore a[href="#task-gi-0239"]'); arrives(pg, server, missed('a')); check('Home: the keyboard stays on the same card', pg.evaluate(at) == '#task-gi-0239', pg.evaluate(at))
+    # Home puts a different task on top each day (home.js, homeOrder), so take a card that is in the list today. Not derm-0125: the record that arrives moves it to the top.
+    pg.wait_for_selector('#dMore li a'); card = next(h for h in pg.locator('#dMore li a').evaluate_all("e=>e.map(a=>a.getAttribute('href'))") if h != '#task-derm-0125')
+    pg.focus(f'#dMore a[href="{card}"]'); arrives(pg, server, missed('a')); check('Home: the keyboard stays on the same card', pg.evaluate(at) == card, (card, pg.evaluate(at)))
     go(pg, '#catalog', '#catList .tcard'); pg.click('#catTabs [data-cattab="work"]'); pg.fill('#topSearch', 'dent'); pg.focus('#topSearch'); arrives(pg, server, missed('b', 'gyn-0165'))
     check('Tasks: still typing in the search box, same search', pg.evaluate(at) == 'topSearch' and pg.input_value('#topSearch') == 'dent' and pg.locator('#catList .tcard').count() == 1, (pg.evaluate(at), pg.locator('#catList .tcard').count()))
     go(pg, '#task-tele-0167', '#taskBody .launch'); pg.focus('#taskBody [data-mode="evaluation"]'); arrives(pg, server, missed('c', 'gyn-0165', 60000)); check("a task's page: the keyboard stays on the button", pg.evaluate(at) == 'evaluation', pg.evaluate(at))
