@@ -9,7 +9,7 @@
   },
   "license": "UNLICENSED",
   "dependencies": {
-    "@supabase/supabase-js": "2.120.0",
+    "@supabase/supabase-js": "2.120.1",
     "three": "0.170.0"
   },
   "private": true,
